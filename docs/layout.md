@@ -23,6 +23,7 @@ docs/                # NOIT documentation, devlog, decisions, specs
 ```
 
 Rules
+
 - Every package has a SPEC.md (copy docs/SPEC_TEMPLATE.md).
 - packages/schema and packages/blocks change only in small PRs labelled `shared`, reviewed by both.
 - Internal packages export TypeScript source directly (no build step); apps and services compile them.
