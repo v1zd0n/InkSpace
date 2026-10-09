@@ -1,0 +1,24 @@
+* @v1zd0n @Viktor-Nedev
+
+# Owners from docs/layout.md.
+# Student A = @Viktor-Nedev, Student B = @v1zd0n.
+
+# Student A
+/apps/studio/       @Viktor-Nedev
+/packages/sketch/   @Viktor-Nedev
+/packages/a11y/     @Viktor-Nedev
+/packages/voice/    @Viktor-Nedev
+/services/vision/   @Viktor-Nedev
+
+# Student B
+/packages/content/  @v1zd0n
+/services/api/      @v1zd0n
+/services/runtime/  @v1zd0n
+/services/build/    @v1zd0n
+/services/deploy/   @v1zd0n
+/services/agent/    @v1zd0n
+
+# Shared - reviewed by both
+/packages/schema/   @Viktor-Nedev @v1zd0n
+/packages/blocks/   @Viktor-Nedev @v1zd0n
+/.github/           @Viktor-Nedev @v1zd0n

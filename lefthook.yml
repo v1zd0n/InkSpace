@@ -1,0 +1,17 @@
+pre-commit:
+  jobs:
+    - name: gitleaks
+      run: gitleaks protect --staged --redact --no-banner
+
+    - name: prettier
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: eslint
+      glob: '*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'
+      run: pnpm exec eslint {staged_files}
+
+pre-push:
+  jobs:
+    - name: typecheck
+      run: pnpm turbo typecheck

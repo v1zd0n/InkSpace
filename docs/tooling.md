@@ -1,29 +1,35 @@
 # Tooling
 
 ## Runtime and packages
+
 - Node.js 24 LTS. `.nvmrc` = `24`. `package.json` engines: `"node": ">=24 <25"`.
 - pnpm through Corepack. Root `package.json` has `"packageManager": "pnpm@<version>"` (use the version `pnpm -v` prints).
 - pnpm workspaces: `apps/*`, `packages/*`, `services/*`.
 
 ## Monorepo
+
 - Turborepo. Tasks: build, lint, typecheck, test, dev. `test` and `typecheck` depend on `^build`.
 - Internal packages (`packages/*`) export their TypeScript source directly via `exports` -> `./src/index.ts`.
 
 ## Language and quality
+
 - TypeScript, strict, shared `tsconfig.base.json` (target ES2023, module/moduleResolution NodeNext for services, Bundler for apps/studio).
 - ESLint flat config at the root: @eslint/js recommended, typescript-eslint recommended, eslint-plugin-jsx-a11y (strict) and eslint-plugin-react-hooks for React code, eslint-config-prettier last.
 - Prettier: printWidth 100, singleQuote true, trailingComma all.
 
 ## Testing
+
 - Vitest for unit tests in every package (`vitest run`).
 - Later (not in the scaffold): Testing Library, fast-check, Playwright + @axe-core/playwright, MSW.
 
 ## Git hooks (lefthook)
+
 - pre-commit: `gitleaks protect --staged --redact` (skip with a warning if gitleaks is not installed), Prettier on staged files, ESLint on staged JS/TS files.
 - pre-push: `pnpm turbo typecheck`.
 - Hooks installed automatically through a `prepare` script.
 
 ## CI (GitHub Actions)
+
 - `.github/workflows/ci.yml`: on pull_request and push to main; concurrency group per ref with cancel-in-progress; timeout 15 min; Node 24 with the pnpm cache; `pnpm install --frozen-lockfile`; `pnpm format:check`; `pnpm turbo lint typecheck test build`.
 - Second job: gitleaks on full history (`fetch-depth: 0`, gitleaks/gitleaks-action@v2 with GITHUB_TOKEN).
 - `.github/dependabot.yml`: weekly, ecosystems npm and github-actions, group minor+patch updates.
@@ -31,10 +37,12 @@
 - `.github/CODEOWNERS`: from docs/layout.md owners.
 
 ## Editor
+
 - `.vscode/extensions.json` recommends: ESLint, Prettier, Vitest, Playwright, Docker, EditorConfig, Claude Code.
 - `.vscode/settings.json`: format on save with Prettier, ESLint fix on save.
 
 ## Project rules for Claude Code (go into CLAUDE.md)
+
 - Every page change goes through operations from packages/schema. Never mutate pages directly.
 - Every UI element works by keyboard and screen reader (WCAG 2.2 AA).
 - Every new function gets a test. Run tests before saying a task is done.
