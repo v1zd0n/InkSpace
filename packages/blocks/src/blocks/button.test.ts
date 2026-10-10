@@ -31,6 +31,12 @@ describe('button block', () => {
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 
+  it('keeps a phone number on one line', async () => {
+    const html = render(button({ label: 'Обадете се: 0431 6 23 45', href: 'tel:+35943162345' }));
+    expect(html).toContain('>Обадете&nbsp;се:&nbsp;0431&nbsp;6&nbsp;23&nbsp;45</a>');
+    expect(await fragmentProblems(html)).toEqual([]);
+  });
+
   it('is plain text, not a link, when the address is unsafe', () => {
     expect(render(button({ label: 'Натисни', href: 'javascript:alert(1)' }))).toBe(
       '<span class="t-button b-cta t-button--primary">Натисни</span>',

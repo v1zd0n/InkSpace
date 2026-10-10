@@ -41,7 +41,9 @@ export default defineBlock({
     const hint = newTab
       ? `<span class="visually-hidden"> ${ctx.esc(ctx.strings.opensInNewTab)}</span>`
       : '';
-    return `<a class="${cls}" href="${ctx.esc(href)}"${target}${ctx.attrs(block)}>${ctx.esc(label)}${hint}</a>`;
+    // A phone number must not break across two lines.
+    const text = href.startsWith('tel:') ? ctx.esc(label).replace(/ /g, '&nbsp;') : ctx.esc(label);
+    return `<a class="${cls}" href="${ctx.esc(href)}"${target}${ctx.attrs(block)}>${text}${hint}</a>`;
   },
   css: [
     ':where(.t-button) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: var(--space-2) var(--space-6); border: 2px solid var(--color-primary); border-radius: var(--radius-md); font-weight: 700; text-decoration: none; }',
