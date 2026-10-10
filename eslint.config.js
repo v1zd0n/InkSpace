@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import i18next from 'eslint-plugin-i18next';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
@@ -15,6 +16,24 @@ export default tseslint.config(
   {
     files: ['apps/studio/**/*.{js,jsx,ts,tsx}'],
     ...reactHooks.configs.flat.recommended,
+  },
+  {
+    // UI text comes from translation keys: no literal text in JSX, nor in the attributes
+    // people read or hear. Tests may use literal text.
+    files: ['apps/studio/src/**/*.tsx'],
+    ignores: ['apps/studio/src/**/*.test.tsx'],
+    plugins: { i18next },
+    rules: {
+      'i18next/no-literal-string': [
+        'error',
+        {
+          mode: 'jsx-only',
+          'jsx-attributes': {
+            include: ['alt', 'aria-label', 'aria-description', 'label', 'placeholder', 'title'],
+          },
+        },
+      ],
+    },
   },
   prettier,
 );
