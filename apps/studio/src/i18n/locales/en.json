@@ -1,0 +1,126 @@
+{
+  "app": {
+    "name": "Sketch Site Builder",
+    "documentTitle": "{{page}} · Sketch Site Builder"
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…",
+    "backToProjects": "Back to my projects"
+  },
+  "language": {
+    "label": "Language",
+    "bg": "Български",
+    "en": "English"
+  },
+  "nav": {
+    "label": "Main menu",
+    "projects": "My projects",
+    "newSite": "New site",
+    "signedInAs": "Signed in as {{name}}",
+    "logout": "Log out"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "intro": "Log in to keep working on your sites.",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account yet?",
+      "registerLink": "Create an account"
+    },
+    "register": {
+      "title": "Create an account",
+      "intro": "The account is free. You only need a name, an email and a password.",
+      "submit": "Create account",
+      "submitting": "Creating…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Log in"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "newPasswordHint": "At least 8 characters."
+    },
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name must be 100 characters or fewer.",
+      "emailRequired": "Enter an email.",
+      "emailInvalid": "Enter an email like name@example.com.",
+      "emailTooLong": "The email must be 254 characters or fewer.",
+      "passwordRequired": "Enter a password.",
+      "passwordTooShort": "The password must be at least 8 characters.",
+      "passwordTooLong": "The password must be 200 characters or fewer.",
+      "invalidCredentials": "The email or password is not correct.",
+      "emailTaken": "There is already an account with this email. Log in or use another email.",
+      "unexpected": "Something went wrong. Please try again in a moment."
+    }
+  },
+  "projects": {
+    "title": "My projects",
+    "newSite": "New site",
+    "empty": "You have no sites yet.",
+    "createFirst": "Create your first site",
+    "updatedAt": "Last changed: {{date}}",
+    "published": "Published",
+    "notPublished": "Not published yet",
+    "edit": "Edit",
+    "editLabel": "Edit “{{name}}”",
+    "manage": "Manage",
+    "manageLabel": "Manage “{{name}}”"
+  },
+  "project": {
+    "navLabel": "Project",
+    "editor": "Editor",
+    "manage": "Manage"
+  },
+  "editor": {
+    "documentTitle": "{{name}} – editor",
+    "historyLabel": "Change history",
+    "undo": "Undo",
+    "redo": "Redo",
+    "publish": "Publish",
+    "device": {
+      "label": "View",
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone"
+    },
+    "blocksPanel": "Blocks",
+    "tabs": {
+      "layers": "Layers",
+      "addBlock": "Add block"
+    },
+    "layersEmpty": "The page has no blocks yet.",
+    "addBlockEmpty": "This is where you will pick new blocks for the page.",
+    "preview": "Page preview",
+    "previewEmpty": "This is where you will see the page exactly as it will look when published.",
+    "settings": "Settings",
+    "settingsEmpty": "Select a block to see its settings."
+  },
+  "manage": {
+    "documentTitle": "{{name}} – manage",
+    "title": "Manage “{{name}}”",
+    "overview": "Overview",
+    "overviewIntro": "This is where you will see whether the site is online and manage its forms, publishing, address and team."
+  },
+  "wizard": {
+    "title": "New site",
+    "intro": "Soon you will answer a few easy questions here and get a finished site."
+  },
+  "errors": {
+    "notFound": {
+      "title": "Page not found",
+      "text": "The address may be wrong, or the page no longer exists."
+    },
+    "projectNotFound": {
+      "title": "Project not found",
+      "text": "It may have been deleted, or it belongs to someone else."
+    },
+    "generic": {
+      "title": "Something went wrong",
+      "text": "Try reloading the page. If the problem stays, try again later."
+    }
+  }
+}
