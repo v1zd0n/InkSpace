@@ -6,7 +6,8 @@
   "common": {
     "skipToContent": "Към основното съдържание",
     "loading": "Зареждане…",
-    "backToProjects": "Към моите проекти"
+    "backToProjects": "Към моите проекти",
+    "cancel": "Отказ"
   },
   "language": {
     "label": "Език",
@@ -99,7 +100,27 @@
     "previewFrameTitle": "Преглед на страницата „{{title}}“",
     "settings": "Настройки",
     "settingsEmpty": "Изберете блок, за да видите настройките му.",
-    "selectedBlock": "Избран блок: {{name}}"
+    "selectedBlock": "Избран блок: {{name}}",
+    "layers": {
+      "label": "Слоеве на страницата",
+      "help": "Стрелки нагоре и надолу: движение. Стрелка надясно и наляво: отваряне и затваряне. Enter: избор. Delete: изтриване. F2: преименуване.",
+      "level": "ниво {{level}}",
+      "named": "„{{name}}“",
+      "renameLabel": "Ново име на блока",
+      "deleteTitle": "Да изтрия ли блока?",
+      "deleteText": "„{{label}}“ ще бъде изтрит заедно с всичко в него.",
+      "deleteConfirm": "Изтрий"
+    },
+    "announce": {
+      "selected": "Избрано: {{label}}",
+      "deleted": "Изтрито: {{label}}",
+      "renamed": "Новото име е „{{name}}“",
+      "nameRemoved": "Името е премахнато"
+    },
+    "history": {
+      "delete": "изтриване на „{{label}}“",
+      "rename": "преименуване на „{{label}}“"
+    }
   },
   "manage": {
     "documentTitle": "{{name}} – управление",

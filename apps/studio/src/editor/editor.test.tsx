@@ -101,7 +101,7 @@ describe('editor frame', () => {
 
     const panel = await screen.findByRole('complementary', { name: 'Блокове' });
     expect(within(panel).getByRole('tablist', { name: 'Блокове' })).toBeInTheDocument();
-    expect(within(panel).getByText('Страницата още няма блокове.')).toBeVisible();
+    expect(within(panel).getByRole('tree', { name: 'Слоеве на страницата' })).toBeVisible();
 
     await user.click(within(panel).getByRole('tab', { name: 'Добави блок' }));
 

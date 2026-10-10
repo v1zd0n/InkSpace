@@ -1,5 +1,6 @@
 import './styles/global.css';
 
+import { prepareAnnouncer } from '@ssb/a11y';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
@@ -14,6 +15,8 @@ async function start() {
     await startMockApi();
   }
   await restoreLanguage();
+  // Live regions must exist before the first announcement, or screen readers miss it.
+  prepareAnnouncer();
 
   const root = document.getElementById('root');
   if (!root) {

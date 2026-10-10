@@ -555,3 +555,113 @@ main[tabindex='-1']:focus {
   font-weight: 700;
   border-bottom-color: var(--color-primary);
 }
+
+/* Layers tree (WAI-ARIA tree view) */
+.tree,
+.tree [role='group'] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree__item:focus {
+  outline: none;
+}
+
+.tree__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding-block: var(--space-1);
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.tree__item[data-hovered] > .tree__row {
+  background: var(--color-canvas);
+}
+
+/* Selected: filled and bold. Focus: a ring. Both can show at once and differ in shape. */
+.tree__item[aria-selected='true'] > .tree__row {
+  font-weight: 700;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.tree__item:focus-visible > .tree__row {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.tree__toggle {
+  flex: none;
+  width: 1.25rem;
+  text-align: center;
+}
+
+.tree__toggle--closed::before {
+  content: '▸' / '';
+}
+
+.tree__toggle--open::before {
+  content: '▾' / '';
+}
+
+.tree__label {
+  overflow-wrap: anywhere;
+}
+
+.tree__rename {
+  flex: 1;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  border: 2px solid var(--color-focus);
+  border-radius: var(--radius);
+}
+
+.editor-panel__help {
+  margin-top: var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* Dialogs */
+.dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.dialog__title {
+  font-size: 1.25rem;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.button--danger {
+  color: var(--color-on-primary);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button--danger:hover {
+  color: var(--color-on-primary);
+  background: #8f1b12;
+}

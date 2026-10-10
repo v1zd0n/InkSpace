@@ -6,7 +6,8 @@
   "common": {
     "skipToContent": "Skip to main content",
     "loading": "Loading…",
-    "backToProjects": "Back to my projects"
+    "backToProjects": "Back to my projects",
+    "cancel": "Cancel"
   },
   "language": {
     "label": "Language",
@@ -99,7 +100,27 @@
     "previewFrameTitle": "Preview of the page “{{title}}”",
     "settings": "Settings",
     "settingsEmpty": "Select a block to see its settings.",
-    "selectedBlock": "Selected block: {{name}}"
+    "selectedBlock": "Selected block: {{name}}",
+    "layers": {
+      "label": "Page layers",
+      "help": "Up and Down arrows: move. Right and Left arrows: open and close. Enter: select. Delete: delete. F2: rename.",
+      "level": "level {{level}}",
+      "named": "“{{name}}”",
+      "renameLabel": "New block name",
+      "deleteTitle": "Delete this block?",
+      "deleteText": "“{{label}}” will be deleted with everything inside it.",
+      "deleteConfirm": "Delete"
+    },
+    "announce": {
+      "selected": "Selected: {{label}}",
+      "deleted": "Deleted: {{label}}",
+      "renamed": "Renamed to “{{name}}”",
+      "nameRemoved": "The name was removed"
+    },
+    "history": {
+      "delete": "deleting “{{label}}”",
+      "rename": "renaming “{{label}}”"
+    }
   },
   "manage": {
     "documentTitle": "{{name}} – manage",

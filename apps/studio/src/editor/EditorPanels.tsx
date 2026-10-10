@@ -6,12 +6,14 @@ import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
 import { blockName } from './blockLabels';
 import { deviceWidths, useEditorStore } from './editorStore';
+import { LayersTree } from './layers/LayersTree';
 import { PreviewFrame } from './preview/PreviewFrame';
 
 /** Left panel: the layers tree (A3) and the block library. */
 export function BlocksPanel() {
   const { t } = useTranslation();
   const headingId = useId();
+  const hasBlocks = useEditorStore((state) => (state.page?.root.children.length ?? 0) > 0);
 
   return (
     <aside aria-labelledby={headingId} className="editor-panel editor-panel--blocks">
@@ -24,7 +26,14 @@ export function BlocksPanel() {
           {
             id: 'layers',
             label: t('editor.tabs.layers'),
-            content: <p className="empty-state">{t('editor.layersEmpty')}</p>,
+            content: hasBlocks ? (
+              <>
+                <LayersTree />
+                <p className="editor-panel__help">{t('editor.layers.help')}</p>
+              </>
+            ) : (
+              <p className="empty-state">{t('editor.layersEmpty')}</p>
+            ),
           },
           {
             id: 'add-block',
