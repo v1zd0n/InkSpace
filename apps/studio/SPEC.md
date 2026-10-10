@@ -107,6 +107,12 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - dnd-kit's screen reader announcements and instructions are translated. Its keyboard sensor is not used: its attributes would break the tree pattern, and keyboard users have the alternatives below.
 - Without dragging (WCAG 2.5.7): Alt + Up/Down moves the focused tree item among its siblings, Alt + Left moves it out after its parent, Alt + Right into the end of the block above; the buttons "Премести нагоре", "Премести надолу" and "Премести в…" act on the selected block. A button that cannot act stays focusable (`aria-disabled`) and says why. "Премести в…" is a modal dialog with two selects: the containers that accept the block, then the position in it.
 
+### Responsive views (A7)
+
+- The device switch in the top bar picks desktop (1280 × 800 px), tablet (768 × 1024 px) or phone (390 × 844 px). The page is laid out at exactly that size inside the frame, so the site's media queries (`@ssb/schema` breakpoints, the CSS generator of `@ssb/blocks`) see the real device width, and the frame is shrunk to fit the centre when needed. A line above it says the view, the width and the scale.
+- Style fields edit the current view: desktop → `base`, tablet → `tablet`, phone → `mobile`. Values are inherited base → tablet → mobile (column spans do not reach phones).
+- In tablet and phone views a field with no value of its own says "Наследено от изглед „Компютър“." (linked with `aria-describedby`); the empty choice of a select or colour field names the inherited value ("Като в изглед „Компютър“: Голям"). A field with its own value gets "Върни наследеното", which removes it (`null` in an `updateStyle` patch), announces it and keeps focus on the field.
+
 ## Done when
 
 A1 Studio shell:
@@ -137,6 +143,11 @@ A6 Moving blocks:
 
 - Every move works by mouse (tree and preview, Playwright), by keyboard (Alt + arrows, buttons, "Move to…") and by touch (dnd-kit touch sensor; manual check on a phone or tablet still to do).
 - Unit tests cover invalid targets: a column outside columns, a footer in a section, a heading in a heading, a block inside itself, the page itself, places that do not exist.
+
+A7 Responsive views:
+
+- The blog fixture is laid out at 1280, 768 and 390 px with no sideways scrolling, columns side by side on wide screens and stacked on phones (Playwright, with axe).
+- A style set in the phone view changes phones only and can be reset to the inherited value. That per-view changes survive a reload is checked with autosave (A8).
 
 ## Out of scope
 

@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A7 Responsive views: the preview lays the page out at the device's real width (1280, 768 or 390 px) and scales the frame down to fit, so the site's media queries match the device. Style fields of the tablet and phone views say where an inherited value comes from, their empty choice names it, and "Върни наследеното" removes the view's own value.
+- Hard: a 1 px frame border made the page 1278 px wide, one pixel off every breakpoint check; the frame now has an outline instead.
 - A6 Moving blocks: drag and drop with dnd-kit in the layers tree and over the preview (the preview reports where its blocks are, and the studio lays drop boxes over the frame), with drop lines, boxes and a dashed red box plus an explanation where a block may not go. Without dragging: Alt + arrows in the tree, "move up/down" buttons and a "Move to…" dialog that lists only allowed places. Every move is one undoable move operation; dnd-kit's announcements are in Bulgarian.
 - Found and fixed a bug from 0.9: the base `a { color }` rule beat the zero-specificity button styles, so primary buttons had blue text on a blue background. Element defaults are now inside :where() too.
 - Hard: dragging over an iframe. Pointer events inside the frame never reach the studio, so while dragging a transparent layer covers the frame and holds the drop boxes.

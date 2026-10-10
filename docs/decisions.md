@@ -46,3 +46,6 @@ One line per decision: date - decision - why.
 - 2026-10-10 - The preview reports block positions to the studio, and the studio puts drop boxes over the frame - the frame is sandboxed, so the studio cannot look inside it.
 - 2026-10-10 - Buttons that cannot act use aria-disabled instead of disabled - focus stays on them after the last possible move, and pressing them says why.
 - 2026-10-10 - Element defaults in the base CSS are in :where() - they must never beat block type styles (primary buttons had invisible text).
+- 2026-10-10 - The preview is laid out at the device's real size and scaled with a CSS transform - media queries inside the frame see the real width; a narrower frame would show the wrong layout.
+- 2026-10-10 - In tablet and phone views, selects and colour fields show the view's own value and name the inherited one in their empty choice - choosing "default" in a narrower view then means "inherit", and nothing jumps back.
+- 2026-10-10 - "Reset to inherited" only in tablet and phone views - in the desktop view the empty choice already goes back to the block's default.
