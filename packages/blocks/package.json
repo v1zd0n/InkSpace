@@ -7,8 +7,18 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "prepare": "node scripts/generate-registry.mjs",
+    "build": "node scripts/generate-registry.mjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "node scripts/generate-registry.mjs && tsc --noEmit",
+    "test": "node scripts/generate-registry.mjs && vitest run"
+  },
+  "dependencies": {
+    "@ssb/schema": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "html-validate": "^11.16.2",
+    "vitest": "^5.0.3"
   }
 }

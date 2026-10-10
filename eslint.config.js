@@ -10,6 +10,11 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   {
+    // Small Node scripts, e.g. code generation in packages/blocks/scripts.
+    files: ['**/scripts/**/*.{js,mjs}'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
+  },
+  {
     files: ['apps/studio/**/*.{jsx,tsx}'],
     ...jsxA11y.flatConfigs.strict,
   },

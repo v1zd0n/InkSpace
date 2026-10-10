@@ -152,3 +152,6 @@ vite.config.ts.timestamp-*
 test-results/
 playwright-report/
 blob-report/
+
+# Block registry, generated from packages/blocks/src/blocks/
+packages/blocks/src/registry.gen.ts
