@@ -90,6 +90,22 @@ describe('previewBridge (inside the preview frame)', () => {
     expect(hovered?.style.display).toBe('none');
   });
 
+  it('reports where every block is, once per frame', async () => {
+    const { posted } = setup();
+    window.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+
+    const layouts = posted.filter((message) => (message as { type: string }).type === 'layout') as {
+      blocks: { id: string; width: number }[];
+    }[];
+    expect(layouts).toHaveLength(1);
+    const ids = layouts[0]?.blocks.map((box) => box.id);
+    expect(ids).toContain('hero-title');
+    expect(ids).toContain('footer-mail');
+    expect(parsePreviewMessage(layouts[0])).not.toBeNull();
+  });
+
   it('ignores messages that do not come from the studio window', () => {
     const { send } = setup();
     const before = document.body.innerHTML;
@@ -114,6 +130,14 @@ describe('parsePreviewMessage', () => {
       type: 'select',
       blockId: 'x',
     });
+    const box = { id: 'x', x: 1, y: 2, width: 3, height: 4 };
+    expect(
+      parsePreviewMessage({
+        source: 'ssb-preview',
+        type: 'layout',
+        blocks: [{ ...box, extra: 1 }],
+      }),
+    ).toEqual({ source: 'ssb-preview', type: 'layout', blocks: [box] });
   });
 
   it('rejects anything else', () => {
@@ -125,6 +149,13 @@ describe('parsePreviewMessage', () => {
       { source: 'ssb-preview', type: 'select' },
       { source: 'ssb-preview', type: 'select', blockId: 5 },
       { source: 'ssb-preview', type: 'delete', blockId: 'x' },
+      { source: 'ssb-preview', type: 'layout', blocks: 'all' },
+      { source: 'ssb-preview', type: 'layout', blocks: [{ id: 'x', x: 1, y: 2, width: 3 }] },
+      {
+        source: 'ssb-preview',
+        type: 'layout',
+        blocks: [{ id: 'x', x: Number.NaN, y: 0, width: 0, height: 0 }],
+      },
     ]) {
       expect(parsePreviewMessage(value), JSON.stringify(value)).toBeNull();
     }

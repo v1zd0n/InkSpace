@@ -6,11 +6,13 @@ import type { SiteData } from '../../api/pages';
 import { blockName } from '../blockLabels';
 import { useEditorStore } from '../editorStore';
 import {
+  type BlockBox,
   type OverlayTarget,
   parsePreviewMessage,
   type StudioMessage,
   studioSource,
 } from './bridge';
+import { PreviewDropLayer } from './PreviewDropLayer';
 import { previewDocument, renderPayload } from './previewDocument';
 
 type Outgoing = StudioMessage extends infer M
@@ -40,6 +42,7 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
   const lastSelected = useRef<string | null>(null);
   const [frame, setFrame] = useState<{ pageId: string; html: string } | null>(null);
   const [readyPageId, setReadyPageId] = useState<string | null>(null);
+  const [boxes, setBoxes] = useState<readonly BlockBox[]>([]);
 
   // A new document only when another page is opened (derived state, set during render).
   if (frame?.pageId !== page.id) {
@@ -56,6 +59,7 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
       if (message?.type === 'ready') setReadyPageId(framePageId);
       else if (message?.type === 'hover') hoverBlock(message.blockId);
       else if (message?.type === 'select') selectBlock(message.blockId);
+      else if (message?.type === 'layout') setBoxes(message.blocks);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -85,14 +89,17 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
   }, [ready, page, selectedId, hoveredId, i18n.language, post]);
 
   return (
-    <iframe
-      ref={frameRef}
-      key={framePageId}
-      title={t('editor.previewFrameTitle', { title: page.title })}
-      srcDoc={frame?.html}
-      // Scripts run (the bridge), but the page gets its own origin: no access to the studio.
-      sandbox="allow-scripts"
-      className="editor-preview__iframe"
-    />
+    <div className="editor-preview__stage">
+      <iframe
+        ref={frameRef}
+        key={framePageId}
+        title={t('editor.previewFrameTitle', { title: page.title })}
+        srcDoc={frame?.html}
+        // Scripts run (the bridge), but the page gets its own origin: no access to the studio.
+        sandbox="allow-scripts"
+        className="editor-preview__iframe"
+      />
+      <PreviewDropLayer boxes={ready ? boxes : []} />
+    </div>
   );
 }

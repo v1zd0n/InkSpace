@@ -6,11 +6,35 @@
 export const previewSource = 'ssb-preview';
 export const studioSource = 'ssb-studio';
 
+/** Where a block is in the preview, in CSS pixels from the top left of the frame's viewport. */
+export interface BlockBox {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** From the preview to the studio. */
 export type PreviewMessage =
   | { source: typeof previewSource; type: 'ready' }
   | { source: typeof previewSource; type: 'hover'; blockId: string | null }
-  | { source: typeof previewSource; type: 'select'; blockId: string };
+  | { source: typeof previewSource; type: 'select'; blockId: string }
+  | { source: typeof previewSource; type: 'layout'; blocks: BlockBox[] };
+
+/** More boxes than any real page has; a bigger message is ignored. */
+const maxBoxes = 5000;
+
+function isBox(value: unknown): value is BlockBox {
+  if (typeof value !== 'object' || value === null) return false;
+  const box = value as Record<string, unknown>;
+  return (
+    typeof box.id === 'string' &&
+    [box.x, box.y, box.width, box.height].every(
+      (number) => typeof number === 'number' && Number.isFinite(number),
+    )
+  );
+}
 
 /** A block to outline in the preview, with the name shown on the outline. */
 export interface OverlayTarget {
@@ -45,6 +69,21 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
   if (message.type === 'select' && typeof message.blockId === 'string') {
     return { source: previewSource, type: 'select', blockId: message.blockId };
   }
+  if (
+    message.type === 'layout' &&
+    Array.isArray(message.blocks) &&
+    message.blocks.length <= maxBoxes &&
+    message.blocks.every(isBox)
+  ) {
+    const blocks = message.blocks.map(({ id, x, y, width, height }) => ({
+      id,
+      x,
+      y,
+      width,
+      height,
+    }));
+    return { source: previewSource, type: 'layout', blocks };
+  }
   return null;
 }
 
@@ -55,6 +94,8 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
  * - Pointer over a block → "hover"; click on a block → "select". Links do not navigate.
  * - "render" replaces the page body and CSS without reloading, so the scroll position stays.
  * - "highlight" draws the selection and hover outlines with the block's name.
+ * - "layout" tells the studio where every block is (after each render, scroll and resize), so
+ *   blocks can be dragged and dropped over the preview.
  * - Links and buttons get tabindex="-1": the preview is for looking; keyboard users edit
  *   through the layers tree and the settings panel.
  */
@@ -67,6 +108,7 @@ export function previewBridge(
   let selected: OverlayTarget | null = null;
   let hovered: OverlayTarget | null = null;
   let lastHover: string | null = null;
+  let layoutPending = false;
 
   const post = (message: Record<string, unknown>) =>
     parentWin.postMessage({ source: 'ssb-preview', ...message }, '*');
@@ -152,6 +194,31 @@ export function previewBridge(
     place('selected', selected);
   };
 
+  // At most one layout message per frame, however many scroll events come.
+  const sendLayout = () => {
+    if (layoutPending) return;
+    layoutPending = true;
+    win.requestAnimationFrame(() => {
+      layoutPending = false;
+      const blocks = [...doc.querySelectorAll<HTMLElement>('[data-block-id]')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          id: element.dataset.blockId,
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+      post({ type: 'layout', blocks });
+    });
+  };
+
+  const redraw = () => {
+    draw();
+    sendLayout();
+  };
+
   win.addEventListener('message', (event: MessageEvent) => {
     if (event.source !== parentWin) return;
     const message = event.data as StudioMessage | undefined;
@@ -161,7 +228,7 @@ export function previewBridge(
       if (style) style.textContent = message.css;
       doc.body.innerHTML = message.html;
       quiet();
-      draw();
+      redraw();
     } else if (message.type === 'highlight') {
       selected = message.selected;
       hovered = message.hovered;
@@ -186,11 +253,14 @@ export function previewBridge(
     if (id) post({ type: 'select', blockId: id });
   });
   doc.addEventListener('submit', (event) => event.preventDefault());
-  win.addEventListener('resize', draw);
-  win.addEventListener('scroll', draw, { passive: true });
+  win.addEventListener('resize', redraw);
+  win.addEventListener('scroll', redraw, { passive: true });
+  // Images change the layout when they finish loading.
+  doc.addEventListener('load', sendLayout, true);
 
   quiet();
   post({ type: 'ready' });
+  sendLayout();
 }
 
 /** The bridge as an inline script for the preview document. */

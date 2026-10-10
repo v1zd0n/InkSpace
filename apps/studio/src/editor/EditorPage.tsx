@@ -4,6 +4,7 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useProjectData } from '../projects/loaders';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { EditorTopBar } from './EditorTopBar';
+import { MoveProvider } from './move/MoveProvider';
 import { useSelectionAnnouncements } from './useSelectionAnnouncements';
 
 /** The editor frame: top bar, blocks panel, page preview and settings panel. */
@@ -16,11 +17,13 @@ export function EditorPage() {
   return (
     <div className="editor">
       <EditorTopBar projectId={project.id} projectName={project.name} />
-      <div className="editor__workspace">
-        <BlocksPanel />
-        <PreviewArea />
-        <SettingsPanel />
-      </div>
+      <MoveProvider>
+        <div className="editor__workspace">
+          <BlocksPanel />
+          <PreviewArea />
+          <SettingsPanel />
+        </div>
+      </MoveProvider>
     </div>
   );
 }

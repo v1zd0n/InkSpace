@@ -1,4 +1,5 @@
-import { defaultTokens, findBlock } from '@ssb/schema';
+import { newBlock } from '@ssb/blocks';
+import { createPage, defaultTokens, findBlock } from '@ssb/schema';
 import { fixtures } from '@ssb/schema/fixtures';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -185,5 +186,77 @@ describe('LayersTree', () => {
 
     expect(item(titleName)).toBeInTheDocument();
     await waitFor(() => expect(liveText()).toBe('Името е премахнато'));
+  });
+
+  it('moves the focused block with Alt and the arrow keys, and keeps the focus on it', async () => {
+    const user = setup();
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+
+    const hero = findBlock(useEditorStore.getState().page!, 'hero')!.block;
+    expect(hero.children.map((child) => child.id)).toEqual([
+      'hero-intro',
+      'hero-title',
+      'hero-photo',
+      'hero-cta',
+    ]);
+    expect(item(introName)).toHaveFocus();
+    expect(useEditorStore.getState().history.past.at(-1)?.ops).toEqual([
+      { type: 'move', id: 'hero-intro', newParentId: 'hero', index: 0 },
+    ]);
+    await waitFor(() =>
+      expect(liveText()).toMatch(/^Преместено: Текст: .*Позиция 1 от 4 в „Секция: Начало“\.$/),
+    );
+
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await waitFor(() => expect(liveText()).toBe('Блокът вече е най-отгоре.'));
+  });
+
+  it('explains why a block cannot go where Alt and an arrow would take it', async () => {
+    const user = setup();
+    await user.tab();
+    await user.keyboard('{ArrowDown}{Alt>}{ArrowLeft}{/Alt}');
+
+    expect(item(titleName)).toHaveFocus();
+    expect(useEditorStore.getState().history.past).toHaveLength(0);
+    await waitFor(() =>
+      expect(liveText()).toBe(
+        '„Заглавие“ не може да е в „Страница“. Може да е само в: Колона, Долна част или Секция.',
+      ),
+    );
+  });
+
+  it('moves a block into the block above it and back out with Alt + Right and Left', async () => {
+    const section = newBlock('section', {
+      id: 'first',
+      props: { label: 'Първа' },
+      children: [newBlock('heading', { id: 'first-title', props: { text: 'Първо' } })],
+    });
+    const row = newBlock('columns', { id: 'row', children: [newBlock('column', { id: 'only' })] });
+    act(() =>
+      useEditorStore.getState().loadPage({
+        projectId: 'demo-blog',
+        site: useEditorStore.getState().site!,
+        page: createPage({ id: 'small', title: 'Малка', children: [section, row] }),
+        version: 1,
+      }),
+    );
+    const user = setup();
+    await user.tab();
+    await user.keyboard('{End}');
+    await user.keyboard('{ArrowUp}');
+    expect(item('Колони')).toHaveFocus();
+
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    const childrenOf = (id: string) =>
+      findBlock(useEditorStore.getState().page!, id)!.block.children.map((child) => child.id);
+    expect(childrenOf('first')).toEqual(['first-title', 'row']);
+    expect(item('Колони')).toHaveFocus();
+    expect(item('Колони')).toHaveAttribute('aria-level', '2');
+
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    expect(childrenOf('root')).toEqual(['first', 'row']);
+    expect(item('Колони')).toHaveFocus();
   });
 });

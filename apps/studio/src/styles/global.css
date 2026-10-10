@@ -159,7 +159,8 @@ main[tabindex='-1']:focus {
   background: var(--color-primary-dark);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   color: var(--color-muted);
   background: var(--color-disabled-bg);
   border-color: var(--color-border-soft);
@@ -466,6 +467,14 @@ main[tabindex='-1']:focus {
   min-height: 75vh;
   background: #ffffff;
   border: 1px solid var(--color-border-soft);
+}
+
+/* The frame and the drag-and-drop layer over it. */
+.editor-preview__stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 60rem) {
@@ -926,6 +935,128 @@ textarea.field__input {
 
 .colour-contrast__result--large::before,
 .colour-contrast__result--fail::before {
+  content: '⚠ ' / '';
+}
+
+/* Moving blocks (A6). Drop places differ in shape, not only in colour: a line before or after,
+   a box for inside, a dashed box where the block may not go. The drag preview says it in words. */
+.button--small {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+}
+
+.move-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.tree__row {
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.tree__item[data-dragging] > .tree__row {
+  opacity: 0.5;
+}
+
+[data-drop='before'] {
+  box-shadow: inset 0 3px 0 var(--color-primary);
+}
+
+[data-drop='after'] {
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+}
+
+[data-drop='inside'] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  background-color: rgb(29 78 216 / 10%);
+}
+
+[data-drop='invalid'] {
+  outline: 2px dashed var(--color-danger);
+  outline-offset: -2px;
+  background-color: rgb(180 35 24 / 8%);
+}
+
+.preview-layer {
+  position: absolute;
+  inset: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* While dragging, the layer covers the frame, so the pointer stays in the studio's document. */
+.preview-layer[data-dragging] {
+  pointer-events: auto;
+}
+
+.preview-layer__box {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.preview-layer__handle {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: 0 0 0 var(--radius);
+  transform: translateX(-100%);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.preview-layer__handle::before {
+  content: '⠿ ' / '';
+}
+
+/* Below and to the right of the pointer, so the drop place under it stays visible. */
+.drag-preview {
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: 20rem;
+  margin: 2.25rem 0 0 1rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+  cursor: grabbing;
+}
+
+.drag-preview__label {
+  font-weight: 700;
+}
+
+.drag-preview__status {
+  color: var(--color-muted);
+}
+
+.drag-preview[data-invalid] {
+  border-color: var(--color-danger);
+}
+
+.drag-preview[data-invalid] .drag-preview__status {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.drag-preview[data-invalid] .drag-preview__status::before {
   content: '⚠ ' / '';
 }
 

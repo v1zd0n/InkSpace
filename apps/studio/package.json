@@ -14,6 +14,7 @@
     "api:generate": "openapi-typescript ../../docs/api/openapi.yaml -o src/api/openapi.gen.ts && prettier --write src/api/openapi.gen.ts"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "@ssb/a11y": "workspace:*",
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",

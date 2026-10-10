@@ -15,6 +15,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useEditorStore } from '../editorStore';
+import { type Step, stepPlace } from '../move/moves';
+import { problemText } from '../move/moveTexts';
+import { useBlockDrag, useBlockDrop } from '../move/MoveProvider';
+import { useMoveBlock } from '../move/useMoveBlock';
 import { layerLabel, visibleRows } from './layerRows';
 
 /** The layer name people can type is kept as short as the page format allows. */
@@ -66,6 +70,96 @@ function RenameInput({
   );
 }
 
+const altSteps: Readonly<Record<string, Step>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'out',
+  ArrowRight: 'in',
+};
+
+interface TreeItemProps {
+  block: Block;
+  level: number;
+  posInSet: number;
+  setSize: number;
+  labelId: string;
+  label: string;
+  selected: boolean;
+  hovered: boolean;
+  tabbable: boolean;
+  expanded: boolean;
+  /** The rename field, while this block is being renamed. */
+  rename: ReactNode;
+  register(id: string, element: HTMLDivElement | null): void;
+  /** The child items, when the item is open. */
+  children: ReactNode;
+}
+
+/**
+ * One item of the tree. Its row can be dragged with a mouse or a finger and is a drop target;
+ * keyboard users move blocks with Alt + arrows instead (handled by the tree).
+ */
+function TreeItem({
+  block,
+  level,
+  posInSet,
+  setSize,
+  labelId,
+  label,
+  selected,
+  hovered,
+  tabbable,
+  expanded,
+  rename,
+  register,
+  children,
+}: TreeItemProps) {
+  const hasChildren = block.children.length > 0;
+  const drag = useBlockDrag(`tree:${block.id}`, block.id, !rename);
+  const drop = useBlockDrop(`tree:${block.id}`, block.id);
+
+  return (
+    <div
+      ref={(element) => register(block.id, element)}
+      role="treeitem"
+      aria-labelledby={labelId}
+      aria-level={level}
+      aria-posinset={posInSet}
+      aria-setsize={setSize}
+      aria-selected={selected}
+      aria-expanded={hasChildren ? expanded : undefined}
+      tabIndex={tabbable ? 0 : -1}
+      data-block-id={block.id}
+      data-hovered={hovered || undefined}
+      data-dragging={drag.isDragging || undefined}
+      className="tree__item"
+    >
+      <div
+        ref={(element) => {
+          drag.attach(element);
+          drop.attach(element);
+        }}
+        {...drag.listeners}
+        className="tree__row"
+        data-drop={drop.indicator}
+        style={{ paddingInlineStart: `${(level - 1) * 1.25}rem` }}
+      >
+        <span
+          className={`tree__toggle${hasChildren ? (expanded ? ' tree__toggle--open' : ' tree__toggle--closed') : ''}`}
+          aria-hidden="true"
+          data-toggle={hasChildren || undefined}
+        />
+        {rename ?? (
+          <span id={labelId} className="tree__label">
+            {label}
+          </span>
+        )}
+      </div>
+      {expanded && <div role="group">{children}</div>}
+    </div>
+  );
+}
+
 /** The tree item element of an event, and its block id. */
 function itemOf(target: EventTarget | null): { element: HTMLElement; id: string } | null {
   const element = (target as HTMLElement | null)?.closest<HTMLElement>('[role="treeitem"]');
@@ -77,7 +171,8 @@ function itemOf(target: EventTarget | null): { element: HTMLElement; id: string 
  * The blocks of the page as a tree (WAI-ARIA tree view pattern). This is the main way keyboard
  * and screen reader users find their way around the page:
  * Up/Down move, Right/Left open and close (or go to the first child / the parent), Home/End,
- * Enter selects, Delete deletes after asking, F2 renames. Only one item is in the Tab order.
+ * Enter selects, Delete deletes after asking, F2 renames, Alt + arrows move the block (up, down,
+ * out of its parent, into the block above). Only one item is in the Tab order.
  */
 export function LayersTree() {
   const { t, i18n } = useTranslation();
@@ -87,6 +182,7 @@ export function LayersTree() {
   const selectBlock = useEditorStore((state) => state.selectBlock);
   const hoverBlock = useEditorStore((state) => state.hoverBlock);
   const apply = useEditorStore((state) => state.apply);
+  const move = useMoveBlock();
 
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -156,6 +252,24 @@ export function LayersTree() {
     const row = rows[index];
     if (!row || renamingId) return;
     const id = row.block.id;
+    const step = event.altKey ? altSteps[event.key] : undefined;
+    if (step) {
+      event.preventDefault();
+      const place = stepPlace(page, id, step);
+      if (!place) {
+        announce(t(`editor.move.noStep.${step}`));
+        return;
+      }
+      const problem = move(id, place);
+      if (problem) {
+        announce(problemText(problem, i18n.language, t));
+        return;
+      }
+      // The block keeps the focus, also when it went into a closed block.
+      setOpen(place.parentId, true);
+      focusItem(id);
+      return;
+    }
     const goTo = (target: number) => {
       const next = rows[target];
       if (next) focusItem(next.block.id);
@@ -241,50 +355,40 @@ export function LayersTree() {
     if (nextId) focusItem(nextId);
   };
 
+  const register = (id: string, element: HTMLDivElement | null) => {
+    if (element) items.current.set(id, element);
+    else items.current.delete(id);
+  };
+
   const renderItems = (blocks: readonly Block[], level: number): ReactNode =>
     blocks.map((block, index) => {
-      const hasChildren = block.children.length > 0;
-      const expanded = hasChildren && !collapsed.has(block.id);
-      const labelId = `${idPrefix}-${block.id}`;
+      const expanded = block.children.length > 0 && !collapsed.has(block.id);
       return (
-        <div
+        <TreeItem
           key={block.id}
-          ref={(element) => {
-            if (element) items.current.set(block.id, element);
-            else items.current.delete(block.id);
-          }}
-          role="treeitem"
-          aria-labelledby={labelId}
-          aria-level={level}
-          aria-posinset={index + 1}
-          aria-setsize={blocks.length}
-          aria-selected={block.id === selectedId}
-          aria-expanded={hasChildren ? expanded : undefined}
-          tabIndex={block.id === activeId ? 0 : -1}
-          data-block-id={block.id}
-          data-hovered={block.id === hoveredId || undefined}
-          className="tree__item"
-        >
-          <div className="tree__row" style={{ paddingInlineStart: `${(level - 1) * 1.25}rem` }}>
-            <span
-              className={`tree__toggle${hasChildren ? (expanded ? ' tree__toggle--open' : ' tree__toggle--closed') : ''}`}
-              aria-hidden="true"
-              data-toggle={hasChildren || undefined}
-            />
-            {renamingId === block.id ? (
+          block={block}
+          level={level}
+          posInSet={index + 1}
+          setSize={blocks.length}
+          labelId={`${idPrefix}-${block.id}`}
+          label={labelOf(block)}
+          selected={block.id === selectedId}
+          hovered={block.id === hoveredId}
+          tabbable={block.id === activeId}
+          expanded={expanded}
+          rename={
+            renamingId === block.id ? (
               <RenameInput
                 initial={block.meta?.name ?? ''}
                 label={t('editor.layers.renameLabel')}
                 onDone={(value) => finishRename(block.id, value)}
               />
-            ) : (
-              <span id={labelId} className="tree__label">
-                {labelOf(block)}
-              </span>
-            )}
-          </div>
-          {expanded && <div role="group">{renderItems(block.children, level + 1)}</div>}
-        </div>
+            ) : null
+          }
+          register={register}
+        >
+          {expanded ? renderItems(block.children, level + 1) : null}
+        </TreeItem>
       );
     });
 
