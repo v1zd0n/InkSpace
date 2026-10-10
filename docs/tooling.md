@@ -14,13 +14,15 @@
 ## Language and quality
 
 - TypeScript, strict, shared `tsconfig.base.json` (target ES2023, module/moduleResolution NodeNext for services, Bundler for apps/studio).
-- ESLint flat config at the root: @eslint/js recommended, typescript-eslint recommended, eslint-plugin-jsx-a11y (strict) and eslint-plugin-react-hooks for React code, eslint-config-prettier last.
+- ESLint flat config at the root: @eslint/js recommended, typescript-eslint recommended, eslint-plugin-jsx-a11y (strict) and eslint-plugin-react-hooks for React code, eslint-plugin-i18next (`no-literal-string`) for studio source files, eslint-config-prettier last.
 - Prettier: printWidth 100, singleQuote true, trailingComma all.
 
 ## Testing
 
 - Vitest for unit tests in every package (`vitest run`).
-- Later (not in the scaffold): Testing Library, fast-check, Playwright + @axe-core/playwright, MSW.
+- Studio: Vitest in happy-dom with Testing Library and MSW (the same mock API as `pnpm dev`).
+- Studio browser tests: Playwright + @axe-core/playwright, `pnpm --filter @ssb/studio e2e` (once before: `pnpm --filter @ssb/studio exec playwright install chromium`). Added to CI in A19.
+- Later: fast-check (A8).
 
 ## Git hooks (lefthook)
 

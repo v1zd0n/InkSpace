@@ -6,24 +6,78 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 ## Inputs
 
-What it receives, with types.
+- The API described in `docs/api/openapi.yaml`, through the typed client in `src/api`. The client is generated with `pnpm --filter @ssb/studio api:generate`.
+- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). Demo account: `demo@primer.bg` / `demo-parola`.
+- What people do: mouse, keyboard, touch and pen (voice later).
 
 ## Outputs
 
-What it returns or produces.
+- The studio UI, in Bulgarian (default) and English.
+- Page changes as operations from `@ssb/schema`, sent to the API (from task A2 on).
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
+- `@ssb/a11y` (`announce()`, `describePage()`), from A3.
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch.
+
+## Structure
+
+| Folder / file    | Contents                                                              |
+| ---------------- | --------------------------------------------------------------------- |
+| `src/router.tsx` | All routes, their loaders, actions and middleware                     |
+| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)         |
+| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                   |
+| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects        |
+| `src/editor`     | Editor frame and the editor store (project, page, selection, history) |
+| `src/auth`       | Login and registration pages, form checks                             |
+| `src/projects`   | Project list and the project loaders                                  |
+| `src/manage`     | Management tab (A17 adds the panels)                                  |
+| `src/wizard`     | Guided wizard (A16)                                                   |
+| `src/layout`     | Page layouts, project navigation, "not found" and error pages         |
+| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field   |
+| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)     |
+| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows        |
+
+## Routes
+
+| Path                     | Page                            | Who         |
+| ------------------------ | ------------------------------- | ----------- |
+| `/login`, `/register`    | Log in, create an account       | Guests only |
+| `/projects`              | Project list                    | Logged in   |
+| `/new`                   | Guided wizard (A16)             | Logged in   |
+| `/p/:projectId/edit`     | Editor                          | Logged in   |
+| `/p/:projectId/manage/*` | Management tab (A17 adds parts) | Logged in   |
+| Anything else            | "Page not found"                | Everyone    |
+
+Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio.
 
 ## Rules
 
-Constraints and edge cases.
+- Every page change goes through operations from `@ssb/schema`. The editor store only loads pages; it never edits them.
+- No literal UI text. Every text comes from `src/i18n/locales`; `bg.json` is the source and `en.json` has the same keys and placeholders (a test checks this). ESLint (`i18next/no-literal-string`) blocks literal text in JSX and in `aria-label`, `alt`, `title`, `placeholder` and `label`.
+- Every page has one `h1` (`PageHeading`), one `main#main-content`, the skip link as the first Tab stop and its own tab title (`useDocumentTitle`). After each navigation focus moves to the new `h1`.
+- Forms: visible labels; hints and errors linked with `aria-describedby`; after a failed submit focus goes to the first invalid field; problems with the whole form use `role="alert"`.
+- Controls are at least 44 px high, focus shows a 3 px ring, text contrast is at least 4.5:1 and UI borders at least 3:1. Nothing is shown by colour alone.
+- Every new function gets a test. Whole-app tests render the real routes against the mock API (`src/test/renderApp.tsx`).
 
 ## Done when
 
-Testable acceptance criteria.
+A1 Studio shell:
+
+- You can register and log in (mocked), see the project list and open the editor frame.
+- An axe scan of every route shows no violations: `pnpm --filter @ssb/studio e2e`.
+- The editor frame has a top bar (project name, undo/redo, device switch, Publish), a left panel (layers / add block), the page preview in the centre and a settings panel on the right.
 
 ## Out of scope
 
-What this package does NOT do.
+- Storing data and sessions: `services/api`.
+- Turning pages into a published site: `services/build` and `services/deploy`.
+- The page format and the blocks: `packages/schema` and `packages/blocks`.
+
+## Commands
+
+- `pnpm --filter @ssb/studio dev`: studio with the mock API on http://localhost:5173
+- `pnpm --filter @ssb/studio test`: unit and whole-app tests (Vitest, happy-dom)
+- `pnpm --filter @ssb/studio e2e`: Playwright + axe in Chromium (once before: `pnpm --filter @ssb/studio exec playwright install chromium`)
+- `pnpm --filter @ssb/studio api:generate`: regenerate `src/api/openapi.gen.ts` after changing `docs/api/openapi.yaml`
