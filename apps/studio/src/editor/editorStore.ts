@@ -20,11 +20,25 @@ export const deviceBreakpoints: Readonly<Record<Device, Breakpoint>> = {
   phone: 'mobile',
 };
 
+/** The device that shows each breakpoint (the reverse of deviceBreakpoints). */
+export const breakpointDevices: Readonly<Record<Breakpoint, Device>> = {
+  base: 'desktop',
+  tablet: 'tablet',
+  mobile: 'phone',
+};
+
 /** Preview width of each device in CSS pixels. */
 export const deviceWidths: Readonly<Record<Device, number>> = {
   desktop: previewWidths.base,
   tablet: previewWidths.tablet,
   phone: previewWidths.mobile,
+};
+
+/** Preview height of each device in CSS pixels: a laptop screen, a tablet and a phone upright. */
+export const deviceHeights: Readonly<Record<Device, number>> = {
+  desktop: 800,
+  tablet: 1024,
+  phone: 844,
 };
 
 /** One undo step: operations applied together and the inverses that undo them, in undo order. */

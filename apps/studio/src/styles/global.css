@@ -448,25 +448,45 @@ main[tabindex='-1']:focus {
   background: var(--color-canvas);
 }
 
-.editor-preview__frame {
-  display: flex;
-  width: 100%;
-  min-height: 60vh;
-  margin: 0 auto;
+.editor-preview__size {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  text-align: center;
 }
 
-.editor-preview__frame > .empty-state {
+/* The page is laid out at the device's size and shrunk to fit (see PreviewArea). */
+.editor-preview__frame {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.editor-preview__viewport {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+.editor-preview__scaler {
+  display: flex;
+  transform-origin: top left;
+}
+
+.editor-preview__scaler > .empty-state {
   margin: auto;
   padding: var(--space-6);
   text-align: center;
 }
 
+/* An outline, not a border: the page inside gets exactly the device's width. */
 .editor-preview__iframe {
   flex: 1;
   width: 100%;
-  min-height: 75vh;
+  height: 100%;
   background: #ffffff;
-  border: 1px solid var(--color-border-soft);
+  border: 0;
+  outline: 1px solid var(--color-border-soft);
 }
 
 /* The frame and the drag-and-drop layer over it. */
@@ -984,7 +1004,7 @@ textarea.field__input {
 
 .preview-layer {
   position: absolute;
-  inset: 1px;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -1011,7 +1031,9 @@ textarea.field__input {
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: 0 0 0 var(--radius);
-  transform: translateX(-100%);
+  /* Counter the preview's scale, so the handle stays big enough to grab. */
+  transform: translateX(-100%) scale(calc(1 / var(--preview-scale, 1)));
+  transform-origin: top right;
   pointer-events: auto;
   cursor: grab;
   touch-action: none;

@@ -1,14 +1,15 @@
 import { findBlock } from '@ssb/schema';
-import { useId } from 'react';
+import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
 import { blockName } from './blockLabels';
-import { deviceWidths, useEditorStore } from './editorStore';
+import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
 import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
+import { previewScale, useElementWidth } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 
 /** Left panel: the layers tree (A3) and the block library. */
@@ -49,29 +50,56 @@ export function BlocksPanel() {
   );
 }
 
-/** Centre: the live preview of the page, as wide as the chosen device. */
+/**
+ * Centre: the live preview of the page. The page is laid out at the chosen device's real size
+ * (so the site's media queries match the device) and shrunk to fit the space when needed.
+ */
 export function PreviewArea() {
   const { t } = useTranslation();
   const device = useEditorStore((state) => state.device);
   const page = useEditorStore((state) => state.page);
   const site = useEditorStore((state) => state.site);
   const headingId = useId();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const width = deviceWidths[device];
+  const height = deviceHeights[device];
+  const scale = previewScale(useElementWidth(areaRef), width);
 
   return (
     <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
       <h2 id={headingId} className="visually-hidden">
         {t('editor.preview')}
       </h2>
-      <div
-        className="editor-preview__frame"
-        data-device={device}
-        style={{ maxWidth: `${deviceWidths[device]}px` }}
-      >
-        {page && site ? (
-          <PreviewFrame page={page} site={site} />
-        ) : (
-          <p className="empty-state">{t('editor.previewEmpty')}</p>
-        )}
+      <p className="editor-preview__size">
+        {t('editor.previewSize', {
+          device: t(`editor.device.${device}`),
+          width,
+          percent: Math.round(scale * 100),
+        })}
+      </p>
+      <div ref={areaRef} className="editor-preview__frame" data-device={device}>
+        <div
+          className="editor-preview__viewport"
+          style={{ width: `${width * scale}px`, height: `${height * scale}px` }}
+        >
+          <div
+            className="editor-preview__scaler"
+            style={
+              {
+                width: `${width}px`,
+                height: `${height}px`,
+                transform: scale < 1 ? `scale(${scale})` : undefined,
+                '--preview-scale': scale,
+              } as CSSProperties
+            }
+          >
+            {page && site ? (
+              <PreviewFrame page={page} site={site} />
+            ) : (
+              <p className="empty-state">{t('editor.previewEmpty')}</p>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );
