@@ -17,3 +17,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - A sixth operation, updateMeta, next to the five page operations - renaming a layer (A3) and confirming a recognized block (A15) must be undoable too, without touching what visitors see.
 - 2026-10-10 - Breakpoints desktop first: tablet ≤ 1024 px, mobile ≤ 600 px (previews 1280 / 768 / 390 px) - plain max-width media queries give the base → tablet → mobile inheritance for free.
 - 2026-10-10 - Style values only from a fixed list (tokens, fixed scales, #rrggbb) - a page can never inject CSS into the published site.
+- 2026-10-10 - Block registry generated from src/blocks/ by a script on install and before build, typecheck and test; the generated file is not committed - no shared list file, so adding a block never conflicts.
+- 2026-10-10 - Classes t-<type> and b-<id>; type CSS inside :where() - styles set on one block always win over the type's defaults.
+- 2026-10-10 - Column spans do not carry over to phones: columns stack unless a phone span is set - the one exception to base → tablet → mobile, because half-width columns are unreadable at 390 px.
+- 2026-10-10 - allowedChildren may name a category (@content) - a new content block is allowed in sections, columns and footers without editing them.
+- 2026-10-10 - html-validate (MIT) in the block tests - "renders valid HTML" is checked by a real HTML5 validator, not by eye.

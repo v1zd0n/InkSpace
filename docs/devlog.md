@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- 0.9 First blocks (packages/blocks): defineBlock, a registry generated from src/blocks/, one renderer and one CSS generator for both the preview and the published site, accessibility rules; blocks page, section, columns, column, heading, text, image, button, spacer and footer, each tested for valid HTML (html-validate), escaping and its rules.
+- Hard: CSS specificity (type styles in :where so block styles win) and columns on phones, which must stack even when desktop spans are set.
 - 0.8 Page format (packages/schema): Zod schemas for blocks, pages, sites, styles and design tokens; the five operations plus updateMeta, each returning its inverse; validate() and checkOp() against a block registry; findBlock, walk, outline; JSON Schema in dist/. A fast-check test undoes 100 random operations and gets the same page back.
 - Hard: exact undo. An empty style breakpoint or empty meta must never be stored, otherwise undo gives back an equal-looking but different page.
 - 0.7 Local services: Docker Compose with PostgreSQL 18 + pgvector and RustFS as S3 storage, because MinIO no longer publishes images.
