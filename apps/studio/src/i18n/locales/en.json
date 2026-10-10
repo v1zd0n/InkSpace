@@ -119,7 +119,137 @@
     },
     "history": {
       "delete": "deleting “{{label}}”",
-      "rename": "renaming “{{label}}”"
+      "rename": "renaming “{{label}}”",
+      "change": "changing “{{field}}” of “{{block}}”",
+      "changeStyle": "changing “{{field}}” of “{{block}}” ({{device}})"
+    },
+    "properties": {
+      "content": "Content",
+      "style": "Style",
+      "advanced": "Advanced",
+      "noContent": "This block has no content settings.",
+      "noStyle": "This block has no style settings.",
+      "unknownType": "This kind of block is unknown, so its settings cannot be shown.",
+      "styleScope": {
+        "desktop": "Changes apply to every view unless tablet or phone sets something else.",
+        "tablet": "Changes apply to tablets and phones unless phone sets something else.",
+        "phone": "Changes apply to phones only."
+      },
+      "default": "Default",
+      "slider": "{{label}}, slider",
+      "customColour": "Another colour",
+      "colourCode": "Colour code",
+      "colourCodeHelp": "For example #1d4ed8.",
+      "layerName": "Name in the layers",
+      "layerNameHelp": "Helps you find the block. Visitors of the site do not see it.",
+      "unsupported": "This setting cannot be changed here yet.",
+      "notApplied": "The page has not changed.",
+      "tokens": {
+        "colour": {
+          "primary": "Primary (theme)",
+          "secondary": "Secondary (theme)",
+          "background": "Background (theme)",
+          "text": "Text (theme)",
+          "accent": "Accent (theme)"
+        },
+        "font": {
+          "heading": "The heading font",
+          "body": "The body text font"
+        },
+        "space": "Step {{step}} ({{size}})",
+        "radius": {
+          "sm": "Small ({{px}} px)",
+          "md": "Medium ({{px}} px)",
+          "lg": "Large ({{px}} px)"
+        }
+      },
+      "styles": {
+        "color": {
+          "label": "Text colour"
+        },
+        "backgroundColor": {
+          "label": "Background colour"
+        },
+        "fontFamily": {
+          "label": "Font"
+        },
+        "fontSize": {
+          "label": "Text size",
+          "options": {
+            "sm": "Small",
+            "md": "Normal",
+            "lg": "Large",
+            "xl": "Larger",
+            "2xl": "Very large",
+            "3xl": "Largest"
+          }
+        },
+        "fontWeight": {
+          "label": "Letter weight",
+          "options": {
+            "normal": "Normal",
+            "bold": "Bold"
+          }
+        },
+        "textAlign": {
+          "label": "Alignment",
+          "options": {
+            "left": "Left",
+            "center": "Centre",
+            "right": "Right"
+          }
+        },
+        "padding": {
+          "label": "Inner spacing",
+          "help": "The empty space between the edge of the block and its content."
+        },
+        "paddingBlock": {
+          "label": "Space above and below"
+        },
+        "paddingInline": {
+          "label": "Space left and right"
+        },
+        "gap": {
+          "label": "Space between the columns"
+        },
+        "borderRadius": {
+          "label": "Rounded corners"
+        },
+        "maxWidth": {
+          "label": "Maximum width",
+          "options": {
+            "narrow": "Narrow",
+            "medium": "Medium",
+            "wide": "Wide",
+            "full": "Full width"
+          }
+        },
+        "span": {
+          "label": "Width in columns",
+          "help": "From 1 to 12. At 12 the column fills the whole row."
+        },
+        "hidden": {
+          "label": "Hide in this view",
+          "help": "A hidden block does not show in this view and smaller ones, unless they show it again."
+        }
+      },
+      "errors": {
+        "required": "This field cannot be empty.",
+        "tooShort_one": "At least {{count}} character is needed.",
+        "tooShort_other": "At least {{count}} characters are needed.",
+        "tooLong_one": "At most {{count}} character is allowed.",
+        "tooLong_other": "At most {{count}} characters are allowed.",
+        "tooSmall": "The smallest allowed value is {{min}}.",
+        "tooBig": "The largest allowed value is {{max}}.",
+        "number": "Enter a number.",
+        "wholeNumber": "Enter a whole number.",
+        "option": "Choose a value from the list.",
+        "format": "The value is not in the right form. See the help for this field.",
+        "colour": "Enter a colour like #1d4ed8: a # and 6 characters from 0 to 9 and a to f.",
+        "unsafeUrl": "This address cannot be used. Start with https://, mailto: or tel:, or give a page (/about) or a section (#contact).",
+        "notAllowed": "This value is not allowed here.",
+        "invalid": "This value cannot be used."
+      }
     }
   },
   "manage": {

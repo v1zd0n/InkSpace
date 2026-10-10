@@ -629,6 +629,145 @@ main[tabindex='-1']:focus {
   color: var(--color-muted);
 }
 
+/* Properties panel (A4) */
+.properties {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.properties__selected {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+}
+
+.properties__description,
+.properties__scope,
+.properties__empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.properties__group {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.properties__title {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  font-size: 0.9375rem;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+textarea.field__input {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.field__number,
+.field__colour,
+.field__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.field__input--number {
+  flex: none;
+  width: 5.5rem;
+}
+
+.field__slider {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target-size);
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.field__colour .field__input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Decorative sample; the select says which colour it is. */
+.field__swatch {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* A native checkbox drawn as a switch: the knob moves, so the state is not only a colour. */
+.field__switch-input {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  margin: 0;
+  appearance: none;
+  background: var(--color-bg);
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.field__switch-input::before {
+  content: '';
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--color-border);
+  border-radius: 50%;
+  transition: transform 0.15s ease-out;
+}
+
+.field__switch-input:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.field__switch-input:checked::before {
+  background: var(--color-on-primary);
+  transform: translateX(1.25rem);
+}
+
+.field__switch-input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.field__switch .field__label {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field__switch-input::before {
+    transition: none;
+  }
+}
+
+/* High contrast mode draws the native checkbox, which it always shows correctly. */
+@media (forced-colors: active) {
+  .field__switch-input {
+    appearance: auto;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.field-group {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+}
+
 /* Dialogs */
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));

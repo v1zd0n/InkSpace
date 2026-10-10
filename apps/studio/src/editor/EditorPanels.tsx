@@ -8,6 +8,7 @@ import { blockName } from './blockLabels';
 import { deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
 import { PreviewFrame } from './preview/PreviewFrame';
+import { PropertiesPanel } from './properties/PropertiesPanel';
 
 /** Left panel: the layers tree (A3) and the block library. */
 export function BlocksPanel() {
@@ -74,7 +75,7 @@ export function PreviewArea() {
   );
 }
 
-/** Right panel: settings of the selected block (A4). */
+/** Right panel: settings of the selected block, generated from its definition (A4). */
 export function SettingsPanel() {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -87,11 +88,17 @@ export function SettingsPanel() {
       <h2 id={headingId} className="editor-panel__title">
         {t('editor.settings')}
       </h2>
-      <p className="empty-state">
-        {selected
-          ? t('editor.selectedBlock', { name: blockName(selected, i18n.language) })
-          : t('editor.settingsEmpty')}
-      </p>
+      {selected ? (
+        <>
+          <p className="properties__selected">
+            {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
+          </p>
+          {/* A fresh panel per block, so nothing typed for one block shows on another. */}
+          <PropertiesPanel key={selected.id} block={selected} />
+        </>
+      ) : (
+        <p className="empty-state">{t('editor.settingsEmpty')}</p>
+      )}
     </aside>
   );
 }
