@@ -1,3 +1,7 @@
-export function a11yPackageName(): string {
-  return '@ssb/a11y';
-}
+export {
+  announce,
+  announceDelay,
+  type AnnounceOptions,
+  type Politeness,
+  prepareAnnouncer,
+} from './announce.js';
