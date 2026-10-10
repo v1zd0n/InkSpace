@@ -1,0 +1,77 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { loginAsDemo, renderApp } from '../test/renderApp';
+
+describe('layouts', () => {
+  it('make the skip link the first stop of the Tab key', async () => {
+    const { user } = renderApp('/login');
+    await screen.findByRole('heading', { level: 1, name: 'Вход' });
+
+    await user.tab();
+
+    expect(screen.getByRole('link', { name: 'Към основното съдържание' })).toHaveFocus();
+  });
+
+  it('show "page not found" for unknown addresses', async () => {
+    renderApp('/no-such-page');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Страницата не е намерена' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.title).toBe('Страницата не е намерена · Sketch Site Builder'),
+    );
+  });
+
+  it('switch every text to English, including the page title', async () => {
+    const { user } = renderApp('/login');
+    await screen.findByRole('heading', { level: 1, name: 'Вход' });
+
+    await user.selectOptions(screen.getByLabelText('Език'), 'en');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Log in · Sketch Site Builder'));
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('show who is logged in', async () => {
+    loginAsDemo();
+    renderApp('/projects');
+
+    const header = await screen.findByRole('banner');
+    expect(within(header).getByText('Влезли сте като Демо потребител')).toBeInTheDocument();
+  });
+});
+
+describe('wizard', () => {
+  it('has its own page', async () => {
+    loginAsDemo();
+    renderApp('/new');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Нов сайт' })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Нов сайт · Sketch Site Builder'));
+  });
+});
+
+describe('management', () => {
+  it('shows the overview of the project', async () => {
+    loginAsDemo();
+    renderApp('/p/demo-blog/manage');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Управление на „Моят блог“' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.title).toBe('Моят блог – управление · Sketch Site Builder'),
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Преглед' })).toBeInTheDocument();
+
+    const projectNav = screen.getByRole('navigation', { name: 'Проект' });
+    expect(within(projectNav).getByRole('link', { name: 'Управление' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});

@@ -1,0 +1,21 @@
+import { generatePath } from 'react-router';
+
+/** Every address in the studio. Build links from here instead of writing paths by hand. */
+export const paths = {
+  home: '/',
+  login: '/login',
+  register: '/register',
+  logout: '/logout',
+  projects: '/projects',
+  newSite: '/new',
+  editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
+  manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
+} as const;
+
+/** The login page, set to come back to `url` after logging in. */
+export function loginPathFor(url: string): string {
+  const { pathname, search, hash } = new URL(url);
+  const target = `${pathname}${search}${hash}`;
+  if (target === paths.projects) return paths.login;
+  return `${paths.login}?${new URLSearchParams({ redirectTo: target }).toString()}`;
+}
