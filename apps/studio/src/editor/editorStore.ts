@@ -1,4 +1,11 @@
-import { type Breakpoint, type Operation, type Page, previewWidths } from '@ssb/schema';
+import {
+  applyOps,
+  type Breakpoint,
+  findBlock,
+  type Operation,
+  type Page,
+  previewWidths,
+} from '@ssb/schema';
 import { create } from 'zustand';
 
 import type { SiteData } from '../api/pages';
@@ -57,6 +64,11 @@ interface EditorState {
   closeProject(): void;
   /** Shows a page loaded from the API. Page changes go through operations, never through this. */
   loadPage(loaded: LoadedEditorPage): void;
+  /**
+   * Changes the page with operations, as one undo step described by `label`. Throws
+   * OperationError and changes nothing when an operation does not fit the page.
+   */
+  apply(ops: readonly Operation[], label: string): void;
   selectBlock(blockId: string | null): void;
   hoverBlock(blockId: string | null): void;
   setDevice(device: Device): void;
@@ -93,6 +105,18 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       hoveredBlockId: null,
       history: emptyHistory,
     }),
+  apply: (ops, label) => {
+    const { page, history, selectedBlockId, hoveredBlockId } = get();
+    if (!page || ops.length === 0) return;
+    const { page: next, inverses } = applyOps(page, ops);
+    const stillThere = (id: string | null) => (id && findBlock(next, id) ? id : null);
+    set({
+      page: next,
+      history: { past: [...history.past, { ops, inverses, label }], future: [] },
+      selectedBlockId: stillThere(selectedBlockId),
+      hoveredBlockId: stillThere(hoveredBlockId),
+    });
+  },
   selectBlock: (selectedBlockId) => set({ selectedBlockId }),
   hoverBlock: (hoveredBlockId) => set({ hoveredBlockId }),
   setDevice: (device) => set({ device }),

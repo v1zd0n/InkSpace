@@ -78,6 +78,37 @@ describe('editor store', () => {
     expect(store.getState()).toMatchObject({ projectId: null, page: null, device: 'phone' });
   });
 
+  it('changes the page only through operations, one undo step per call', () => {
+    store.getState().loadPage(loaded());
+    store.getState().selectBlock('latest');
+
+    store.getState().apply(
+      [
+        { type: 'updateProps', id: 'hero-title', patch: { text: 'Ново заглавие' } },
+        { type: 'remove', id: 'latest' },
+      ],
+      'две промени',
+    );
+
+    const { page, history, selectedBlockId } = store.getState();
+    expect(JSON.stringify(page)).toContain('Ново заглавие');
+    expect(page?.root.children.map((block) => block.id)).toEqual(['hero', 'footer']);
+    expect(history.past).toHaveLength(1);
+    expect(history.past[0]?.label).toBe('две промени');
+    expect(history.past[0]?.inverses.map((op) => op.type)).toEqual(['insert', 'updateProps']);
+    // The selected block is gone, so nothing is selected.
+    expect(selectedBlockId).toBeNull();
+  });
+
+  it('changes nothing when an operation does not fit', () => {
+    store.getState().loadPage(loaded());
+    const before = store.getState().page;
+
+    expect(() => store.getState().apply([{ type: 'remove', id: 'missing' }], 'x')).toThrow();
+    expect(store.getState().page).toBe(before);
+    expect(store.getState().history.past).toHaveLength(0);
+  });
+
   it('remembers the block under the pointer', () => {
     store.getState().hoverBlock('hero-photo');
     expect(store.getState().hoveredBlockId).toBe('hero-photo');
