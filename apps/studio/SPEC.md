@@ -71,6 +71,15 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Bridge messages: from the preview `ready`, `hover`, `select`; from the studio `render` and `highlight` (outlines with the block's name). Messages are only accepted from the other window.
 - Links in the preview select their block instead of navigating and are taken out of the Tab order: keyboard and screen reader users edit through the layers tree and the settings panel.
 
+### Layers tree (A3)
+
+- `src/editor/layers/LayersTree.tsx` follows the WAI-ARIA tree view pattern with `role="tree"`, `treeitem` and `group` on `div` elements (jsx-a11y strict does not allow these roles on lists). One item is in the Tab order: the last focused one, or the selected one.
+- Keys: Up/Down move, Right opens or goes to the first child, Left closes or goes to the parent, Home/End, Enter selects, Delete deletes after a confirmation dialog, F2 renames (Enter keeps, Escape cancels, an empty name removes the name).
+- Each item reads as one sentence: type, heading level, the name people gave it and a short summary, e.g. "Заглавие, ниво 1: Моята история".
+- Selection and hover are shared with the preview. A block selected in the preview opens its parents in the tree. Every new selection is announced with `announce()` from `@ssb/a11y`.
+- Deleting and renaming are operations (`remove`, `updateMeta`) applied through `useEditorStore().apply(ops, label)`, one undo step each.
+- `ConfirmDialog` uses a native modal `<dialog role="alertdialog">`: focus starts on Cancel, Escape cancels, focus goes back when it closes.
+
 ## Done when
 
 A1 Studio shell:
@@ -82,6 +91,10 @@ A1 Studio shell:
 A2 Live preview:
 
 - Changing the page in the store updates the preview at once; clicking a block selects it; the preview equals the published HTML apart from the editor markers.
+
+A3 Layers tree:
+
+- The whole page can be explored, selected, renamed and deleted without a mouse (keyboard tests with Testing Library and Playwright). Manual check with NVDA or VoiceOver still to do.
 
 ## Out of scope
 

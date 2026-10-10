@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A3 Layers tree: WAI-ARIA tree of the page's blocks with full keyboard support (arrows, Home/End, Enter, Delete with a confirmation dialog, F2 to rename), each item read as a sentence, selection and hover shared with the preview. announce() in packages/a11y says every selection, deletion and rename.
+- Hard: jsx-a11y strict does not accept the tree roles on ul/li, so the tree is built from div elements; nested items needed event delegation on the tree so clicks and keys are not handled twice.
 - A2 Live preview: the editor loads the site and the page into its store; the page is rendered by @ssb/blocks into a sandboxed iframe (srcdoc), with a small bridge script that reports hover and click and draws the selection outline with the block's name. Later changes go in as messages, so the frame keeps its scroll position.
 - Hard: a cold dev server plus two parallel browsers made the first e2e requests fail; the dev server now warms up its entry files and Playwright opens the studio once before the tests.
 - 0.11 API contract: the OpenAPI draft now also covers creating a project, the site (settings, tokens, pages), loading a page, saving operations with a version check, and publishing. The studio's typed client and the MSW mock implement all of it; the mock applies and validates operations like the real API will. Waiting for B's review.

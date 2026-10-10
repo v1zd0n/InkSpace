@@ -28,3 +28,6 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Live preview in an iframe with srcdoc and sandbox="allow-scripts" (no allow-same-origin) - the site's CSS stays apart from the studio's, and the page cannot touch the studio's session.
 - 2026-10-10 - Preview updates as postMessage (new body + CSS) instead of a new srcdoc - the frame never reloads, so the scroll position stays while editing.
 - 2026-10-10 - The editor route does not revalidate after unrelated actions - reloading the page from the API would throw away changes that are not saved yet.
+- 2026-10-10 - The layers tree uses role="tree"/"treeitem"/"group" on div elements - jsx-a11y strict refuses interactive roles on ul/li, and the project does not switch its rules off.
+- 2026-10-10 - Selection is announced from one place (a store subscription in the editor) - selecting in the tree or in the preview always says the same sentence.
+- 2026-10-10 - Confirmations use the native modal <dialog> - focus is kept inside and Escape works without extra code.
