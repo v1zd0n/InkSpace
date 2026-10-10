@@ -6,6 +6,13 @@
 - pnpm through Corepack. Root `package.json` has `"packageManager": "pnpm@<version>"` (use the version `pnpm -v` prints).
 - pnpm workspaces: `apps/*`, `packages/*`, `services/*`.
 
+## Local services (Docker Compose)
+
+- `docker-compose.yml` at the root: PostgreSQL 18 with pgvector (service `db`, port 5432) and RustFS, an S3-compatible file storage (service `storage`, S3 API on port 9000, web console on 9001). Ports are bound to 127.0.0.1 only.
+- First time: `cp .env.example .env` and change the passwords. `.env` is never committed.
+- `docker compose up -d` starts both, `docker compose ps` shows them as healthy, `docker compose down` stops them (data stays in named volumes).
+- `docker/db/*.sql` runs once on a fresh database volume (it enables the `vector` extension).
+
 ## Monorepo
 
 - Turborepo. Tasks: build, lint, typecheck, test, dev. `test` and `typecheck` depend on `^build`.

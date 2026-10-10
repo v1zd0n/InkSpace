@@ -11,3 +11,5 @@ One line per decision: date - decision - why.
 - 2026-10-10 - happy-dom instead of jsdom for studio unit tests - with jsdom the suite timed out on Windows; happy-dom runs it about 3x faster.
 - 2026-10-10 - @axe-core/playwright (MPL-2.0) as a dev dependency - MPL-2.0 is GPL-compatible and the package never ships in the app.
 - 2026-10-10 - eslint-plugin-i18next blocks literal UI text in the studio - the "text only through translation keys" rule is checked on every commit.
+- 2026-10-10 - RustFS instead of MinIO for local file storage - MinIO no longer publishes Docker images; RustFS is S3-compatible, Apache-2.0 and uses the same ports.
+- 2026-10-10 - PostgreSQL 18 with pgvector 0.8 (pgvector/pgvector image) - one database for data and for the assistant's embeddings.
