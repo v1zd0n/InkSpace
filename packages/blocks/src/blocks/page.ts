@@ -13,6 +13,7 @@ export default defineBlock({
   props: z.object({}),
   defaults: {},
   allowedChildren: ['section', 'columns', 'spacer', 'footer'],
+  styles: [],
   render: (block, ctx) => {
     const content = block.children.filter((child) => child.type !== 'footer');
     const footers = block.children.filter((child) => child.type === 'footer');

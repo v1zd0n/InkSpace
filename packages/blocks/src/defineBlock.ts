@@ -1,4 +1,4 @@
-import type { Block, Page, Style } from '@ssb/schema';
+import type { Block, Page, Style, StyleProperty } from '@ssb/schema';
 import type { z } from 'zod';
 
 import type { SiteStrings } from './strings.js';
@@ -105,6 +105,8 @@ export interface BlockDefinition<Props extends Record<string, unknown> = Record<
   readonly defaults: Props;
   /** Style of a new block of this type, e.g. the width of a new column. */
   readonly defaultStyle?: Style;
+  /** Style properties people can change on this block type (the editor shows only these). */
+  readonly styles: readonly StyleProperty[];
   /** Block types allowed inside this block; "@content" means every block of category content. */
   readonly allowedChildren: readonly string[];
   /** Semantic HTML of the block. User text must go through ctx.esc, URLs through ctx.url. */

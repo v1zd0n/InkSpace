@@ -13,6 +13,7 @@ export default defineBlock({
   }),
   defaults: { src: '', alt: '', decorative: false },
   allowedChildren: [],
+  styles: ['borderRadius', 'maxWidth', 'hidden'],
   render: (block, ctx) => {
     const { alt, caption, decorative } = block.props;
     const src = ctx.url(block.props.src);

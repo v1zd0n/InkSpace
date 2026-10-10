@@ -30,6 +30,7 @@ export default defineBlock({
   }),
   defaults: { label: 'Научете повече', href: '#', newTab: false, variant: 'primary' },
   allowedChildren: [],
+  styles: ['fontSize', 'hidden'],
   render: (block, ctx) => {
     const { label, newTab, variant } = block.props;
     const href = ctx.url(block.props.href);

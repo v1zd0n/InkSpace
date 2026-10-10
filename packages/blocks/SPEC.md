@@ -31,6 +31,7 @@ The library of blocks that pages are built from. Each block is declared with def
 | `props`           | Zod object; every field has `.describe('<prop name>')`, used for its label         |
 | `defaults`        | Props of a new block (must pass `props`, the registry checks it)                   |
 | `defaultStyle`    | Style of a new block (optional), e.g. a new column is 6 of 12 wide                 |
+| `styles`          | Style properties people can change on the block; the properties panel shows these  |
 | `allowedChildren` | Types allowed inside; `@content` means every content block                         |
 | `render`          | Semantic HTML; user text through `ctx.esc`, URLs through `ctx.url`                 |
 | `css`             | Styles shared by the type, every selector inside `:where(...)`                     |

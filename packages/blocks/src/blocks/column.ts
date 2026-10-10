@@ -10,6 +10,7 @@ export default defineBlock({
   // Half of the 12-column grid; the editor and the layout inference change it.
   defaultStyle: { base: { span: 6 } },
   allowedChildren: ['@content', 'columns', 'spacer'],
+  styles: ['span', 'backgroundColor', 'padding', 'textAlign', 'hidden'],
   render: (block, ctx) =>
     `<div class="${ctx.cls(block)}"${ctx.attrs(block)}>${ctx.children(block)}</div>`,
   css: ':where(.t-column) { grid-column: 1 / -1; min-width: 0; }',

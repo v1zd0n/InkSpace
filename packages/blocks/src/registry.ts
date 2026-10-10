@@ -1,4 +1,4 @@
-import type { BlockRegistryLike } from '@ssb/schema';
+import { type BlockRegistryLike, styleDeclSchema } from '@ssb/schema';
 
 import type { AnyBlockDefinition, BlockCategory } from './defineBlock.js';
 
@@ -17,10 +17,13 @@ function isCategory(value: string): value is BlockCategory {
   return (categories as readonly string[]).includes(value);
 }
 
+const styleProperties = new Set(Object.keys(styleDeclSchema.shape));
+
 /**
  * Builds a registry and checks the definitions: unique types, defaults that match the props,
- * and allowedChildren that name known types or categories ("@content"). Categories are resolved
- * here, so a new content block is allowed everywhere content is, without editing other blocks.
+ * known style properties, and allowedChildren that name known types or categories ("@content").
+ * Categories are resolved here, so a new content block is allowed everywhere content is, without
+ * editing other blocks.
  */
 export function createRegistry(definitions: readonly AnyBlockDefinition[]): BlockRegistry {
   const types = new Set<string>();
@@ -35,6 +38,14 @@ export function createRegistry(definitions: readonly AnyBlockDefinition[]): Bloc
       throw new Error(
         `Defaults of "${definition.type}" do not match its props: ${defaults.error.message}`,
       );
+    }
+
+    const seen = new Set<string>();
+    for (const property of definition.styles) {
+      if (!styleProperties.has(property) || seen.has(property)) {
+        throw new Error(`"${definition.type}" lists unknown or repeated style "${property}"`);
+      }
+      seen.add(property);
     }
   }
 

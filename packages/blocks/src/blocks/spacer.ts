@@ -10,6 +10,7 @@ export default defineBlock({
   }),
   defaults: { size: 'md' },
   allowedChildren: [],
+  styles: ['hidden'],
   // Only space: hidden from screen readers.
   render: (block, ctx) =>
     `<div class="${ctx.cls(block, `t-spacer--${block.props.size}`)}" aria-hidden="true"${ctx.attrs(block)}></div>`,

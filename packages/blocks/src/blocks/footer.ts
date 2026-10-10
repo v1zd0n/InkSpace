@@ -10,6 +10,7 @@ export default defineBlock({
   }),
   defaults: {},
   allowedChildren: ['@content', 'columns', 'spacer'],
+  styles: ['backgroundColor', 'color', 'textAlign', 'paddingBlock', 'hidden'],
   render: (block, ctx) => {
     const text = block.props.text?.trim();
     const line = text ? `<p class="t-footer__text">${ctx.esc(text)}</p>` : '';

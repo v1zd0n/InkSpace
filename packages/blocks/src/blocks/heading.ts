@@ -11,6 +11,7 @@ export default defineBlock({
   }),
   defaults: { text: 'Заглавие', level: 2 },
   allowedChildren: [],
+  styles: ['color', 'fontFamily', 'fontSize', 'fontWeight', 'textAlign', 'hidden'],
   render: (block, ctx) =>
     `<h${block.props.level} class="${ctx.cls(block)}"${ctx.attrs(block)}>${ctx.esc(block.props.text)}</h${block.props.level}>`,
   headingLevel: (props) => props.level,

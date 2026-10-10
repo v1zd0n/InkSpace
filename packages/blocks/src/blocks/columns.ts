@@ -12,6 +12,7 @@ export default defineBlock({
   props: z.object({}),
   defaults: {},
   allowedChildren: ['column'],
+  styles: ['gap', 'hidden'],
   render: (block, ctx) =>
     `<div class="${ctx.cls(block)}"${ctx.attrs(block)}>${ctx.children(block)}</div>`,
   css: [

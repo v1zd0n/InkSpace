@@ -18,6 +18,15 @@ export default defineBlock({
   }),
   defaults: {},
   allowedChildren: ['@content', 'columns', 'spacer'],
+  styles: [
+    'backgroundColor',
+    'color',
+    'textAlign',
+    'paddingBlock',
+    'paddingInline',
+    'maxWidth',
+    'hidden',
+  ],
   render: (block, ctx) => {
     const { label, anchor } = block.props;
     const id = anchor ? ` id="${ctx.esc(anchor)}"` : '';

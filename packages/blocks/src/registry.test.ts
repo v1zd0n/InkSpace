@@ -11,6 +11,7 @@ const minimal = (type: string, extra: Partial<AnyBlockDefinition> = {}): AnyBloc
   props: z.object({}),
   defaults: {},
   allowedChildren: [],
+  styles: [],
   render: () => '',
   a11y: [],
   sketch: [],
@@ -82,6 +83,17 @@ describe('the block registry', () => {
     }
   });
 
+  it('lets people hide every block except the page, and only columns have a width', () => {
+    for (const definition of registry.all()) {
+      expect(definition.styles.includes('hidden'), definition.type).toBe(
+        definition.type !== 'page',
+      );
+      expect(definition.styles.includes('span'), definition.type).toBe(
+        definition.type === 'column',
+      );
+    }
+  });
+
   it('gives every sketch signature a score between 0 and 1', () => {
     for (const definition of registry.all()) {
       for (const signature of definition.sketch) {
@@ -100,6 +112,13 @@ describe('createRegistry', () => {
   it('refuses defaults that do not match the props', () => {
     const broken = minimal('note', { props: z.object({ size: z.number() }), defaults: {} });
     expect(() => createRegistry([broken])).toThrow(/Defaults of "note"/);
+  });
+
+  it('refuses unknown or repeated style properties', () => {
+    const unknown = minimal('note', { styles: ['colour' as never] });
+    expect(() => createRegistry([unknown])).toThrow(/unknown or repeated style "colour"/);
+    const repeated = minimal('note', { styles: ['color', 'color'] });
+    expect(() => createRegistry([repeated])).toThrow(/repeated style "color"/);
   });
 
   it('refuses unknown child types and categories', () => {

@@ -18,6 +18,7 @@ export default defineBlock({
   }),
   defaults: { text: 'Напишете текста тук.' },
   allowedChildren: [],
+  styles: ['color', 'fontSize', 'fontWeight', 'textAlign', 'hidden'],
   render: (block, ctx) => {
     const html = paragraphs(block.props.text)
       .map((paragraph) => `<p>${ctx.esc(paragraph).replace(/\n/g, '<br>')}</p>`)
