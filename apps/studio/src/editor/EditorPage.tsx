@@ -1,0 +1,24 @@
+import { useTranslation } from 'react-i18next';
+
+import { useDocumentTitle } from '../components/useDocumentTitle';
+import { useProjectData } from '../projects/loaders';
+import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
+import { EditorTopBar } from './EditorTopBar';
+
+/** The editor frame: top bar, blocks panel, page preview and settings panel. */
+export function EditorPage() {
+  const { t } = useTranslation();
+  const { project } = useProjectData();
+  useDocumentTitle(t('editor.documentTitle', { name: project.name }));
+
+  return (
+    <div className="editor">
+      <EditorTopBar projectId={project.id} projectName={project.name} />
+      <div className="editor__workspace">
+        <BlocksPanel />
+        <PreviewArea />
+        <SettingsPanel />
+      </div>
+    </div>
+  );
+}
