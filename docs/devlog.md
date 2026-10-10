@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A2 Live preview: the editor loads the site and the page into its store; the page is rendered by @ssb/blocks into a sandboxed iframe (srcdoc), with a small bridge script that reports hover and click and draws the selection outline with the block's name. Later changes go in as messages, so the frame keeps its scroll position.
+- Hard: a cold dev server plus two parallel browsers made the first e2e requests fail; the dev server now warms up its entry files and Playwright opens the studio once before the tests.
 - 0.11 API contract: the OpenAPI draft now also covers creating a project, the site (settings, tokens, pages), loading a page, saving operations with a version check, and publishing. The studio's typed client and the MSW mock implement all of it; the mock applies and validates operations like the real API will. Waiting for B's review.
 - 0.10 Fixtures: five sample pages (empty, blog, portfolio, small business, edge cases). html-validate found that phone numbers in buttons could break across lines; they now use non-breaking spaces.
 - 0.9 First blocks (packages/blocks): defineBlock, a registry generated from src/blocks/, one renderer and one CSS generator for both the preview and the published site, accessibility rules; blocks page, section, columns, column, heading, text, image, button, spacer and footer, each tested for valid HTML (html-validate), escaping and its rules.

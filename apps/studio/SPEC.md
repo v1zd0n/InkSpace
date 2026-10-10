@@ -62,6 +62,15 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Controls are at least 44 px high, focus shows a 3 px ring, text contrast is at least 4.5:1 and UI borders at least 3:1. Nothing is shown by colour alone.
 - Every new function gets a test. Whole-app tests render the real routes against the mock API (`src/test/renderApp.tsx`).
 
+### Live preview (A2)
+
+- The editor route loads the site (settings, tokens, pages) and the page (`?page=` or the home page) into the editor store. It does not reload after unrelated actions, so unsaved changes are never replaced.
+- The preview is an `<iframe srcdoc>` with `sandbox="allow-scripts"`: the site's CSS never mixes with the studio's, and the page cannot reach the studio (its origin is opaque).
+- The first document is `renderDocument` from `@ssb/blocks` in editor mode (blocks get `data-block-id`) plus the bridge script (`src/editor/preview/bridge.ts`). Without those two, it is exactly the published page (a test checks it).
+- After that every change is sent as a message with the new body and CSS, so the frame never reloads and keeps its scroll position.
+- Bridge messages: from the preview `ready`, `hover`, `select`; from the studio `render` and `highlight` (outlines with the block's name). Messages are only accepted from the other window.
+- Links in the preview select their block instead of navigating and are taken out of the Tab order: keyboard and screen reader users edit through the layers tree and the settings panel.
+
 ## Done when
 
 A1 Studio shell:
@@ -69,6 +78,10 @@ A1 Studio shell:
 - You can register and log in (mocked), see the project list and open the editor frame.
 - An axe scan of every route shows no violations: `pnpm --filter @ssb/studio e2e`.
 - The editor frame has a top bar (project name, undo/redo, device switch, Publish), a left panel (layers / add block), the page preview in the centre and a settings panel on the right.
+
+A2 Live preview:
+
+- Changing the page in the store updates the preview at once; clicking a block selects it; the preview equals the published HTML apart from the editor markers.
 
 ## Out of scope
 

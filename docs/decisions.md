@@ -25,3 +25,6 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Fixture pages live in packages/schema/fixtures and are exported as @ssb/schema/fixtures - tests, mocks and the studio share the same five pages.
 - 2026-10-10 - In the OpenAPI contract, pages, tokens and operations are plain objects; both sides check them with @ssb/schema - one source of truth for the page format.
 - 2026-10-10 - Every page has a version; saving operations needs the version they were made on (409 on mismatch) - two tabs or two people never overwrite each other silently.
+- 2026-10-10 - Live preview in an iframe with srcdoc and sandbox="allow-scripts" (no allow-same-origin) - the site's CSS stays apart from the studio's, and the page cannot touch the studio's session.
+- 2026-10-10 - Preview updates as postMessage (new body + CSS) instead of a new srcdoc - the frame never reloads, so the scroll position stays while editing.
+- 2026-10-10 - The editor route does not revalidate after unrelated actions - reloading the page from the API would throw away changes that are not saved yet.
