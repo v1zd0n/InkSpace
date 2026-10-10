@@ -11,8 +11,9 @@ Defines the page format: a tree of blocks that describes every page. Provides th
 
 ## Outputs
 
-- Types and Zod schemas: `Block`, `Page`, `Site`, `DesignTokens`, `Style`, `Operation`.
+- Types and Zod schemas: `Block`, `Page`, `Site`, `DesignTokens`, `Style`, `Operation`, `SiteOperation`, `TokensPatch`.
 - `applyOp(page, op)` → `{ page, inverse }`: the new page and the operation that undoes it. `applyOps(page, ops)` for a batch.
+- `applySiteOp(tokens, op)` → `{ tokens, inverse }` for site operations (`updateTokens`: a partial patch of colours, fonts, spacing and radii; the theme editor uses it). `applySiteOps` for a batch.
 - `validate(page, registry)` → `{ ok: true, page } | { ok: false, issues }`.
 - `checkOp(page, op, registry)` → `null` or the reason the operation is not allowed (for the editor, before it dispatches).
 - Helpers: `findBlock`, `walk`, `outline`, `createBlockId`, token helpers (`tokenVar`, `parseTokenRef`).

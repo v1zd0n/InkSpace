@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { blockSchema } from './block.js';
 import { operationSchema } from './operations.js';
 import { pageSchema, siteSchema } from './page.js';
+import { siteOperationSchema } from './siteOperations.js';
 import { styleSchema } from './style.js';
 import { tokensSchema } from './tokens.js';
 
@@ -22,6 +23,7 @@ export function buildJsonSchemas() {
     page: z.toJSONSchema(pageSchema, options),
     site: z.toJSONSchema(siteSchema, options),
     operation: z.toJSONSchema(operationSchema, options),
+    siteOperation: z.toJSONSchema(siteOperationSchema, options),
     tokens: z.toJSONSchema(tokensSchema, options),
   };
 }

@@ -45,6 +45,15 @@ export {
   slugSchema,
 } from './page.js';
 export {
+  applySiteOp,
+  applySiteOps,
+  type SiteApplyResult,
+  type SiteOperation,
+  siteOperationSchema,
+  type TokensPatch,
+  tokensPatchSchema,
+} from './siteOperations.js';
+export {
   fontSizes,
   maxWidths,
   type Style,
