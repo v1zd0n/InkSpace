@@ -54,6 +54,17 @@ export interface History {
   readonly future: readonly HistoryEntry[];
 }
 
+/** Changes of the same group closer together than this (ms) are one undo step, e.g. typing. */
+export const groupWindowMs = 1500;
+
+export interface ApplyOptions {
+  /**
+   * Changes with the same group that follow each other within groupWindowMs become one undo
+   * step: the letters typed into one field, the steps of one slider drag.
+   */
+  readonly group?: string;
+}
+
 export interface LoadedEditorPage {
   projectId: string;
   site: SiteData;
@@ -66,23 +77,39 @@ interface EditorState {
   /** Settings, design tokens and pages of the open project. */
   site: SiteData | null;
   page: Page | null;
-  /** Server version the local page is based on; saving operations needs it (A8). */
+  /** Server version the local page is based on; saving operations needs it. */
   pageVersion: number;
+  /** Operations applied to the page (also by undo and redo) that are not saved yet, in order. */
+  pending: readonly Operation[];
   selectedBlockId: string | null;
   /** Block under the pointer in the preview or the layers tree. */
   hoveredBlockId: string | null;
   device: Device;
   history: History;
+  /** The group of the last change and when it was made; only that step can still grow. */
+  lastGroup: { readonly key: string; readonly at: number } | null;
   /** Opens a project; switching to another project starts with a clean state. */
   openProject(projectId: string): void;
   closeProject(): void;
   /** Shows a page loaded from the API. Page changes go through operations, never through this. */
   loadPage(loaded: LoadedEditorPage): void;
   /**
-   * Changes the page with operations, as one undo step described by `label`. Throws
-   * OperationError and changes nothing when an operation does not fit the page.
+   * Changes the page with operations, as one undo step described by `label` (or as part of the
+   * last step, see ApplyOptions.group). Throws OperationError and changes nothing when an
+   * operation does not fit the page.
    */
-  apply(ops: readonly Operation[], label: string): void;
+  apply(ops: readonly Operation[], label: string, options?: ApplyOptions): void;
+  /** Undoes the last step and returns it, or null when there is nothing to undo. */
+  undo(): HistoryEntry | null;
+  /** Redoes the last undone step and returns it, or null when there is nothing to redo. */
+  redo(): HistoryEntry | null;
+  /** The first `count` pending operations were saved; the page is now at `version`. */
+  markSaved(count: number, version: number): void;
+  /**
+   * Applies operations that were made earlier but never saved (kept offline), without adding
+   * an undo step. Throws OperationError and changes nothing when they do not fit the page.
+   */
+  restorePending(ops: readonly Operation[]): void;
   selectBlock(blockId: string | null): void;
   hoverBlock(blockId: string | null): void;
   setDevice(device: Device): void;
@@ -96,12 +123,26 @@ const noProject = {
   site: null,
   page: null,
   pageVersion: 0,
+  pending: [],
   selectedBlockId: null,
   hoveredBlockId: null,
   history: emptyHistory,
+  lastGroup: null,
 } as const;
 
-/** State of the project open in the editor: site, page, selection and undo history. */
+/** The selection and hover, without blocks that are gone from the page. */
+function keepExisting(
+  page: Page,
+  ids: { selectedBlockId: string | null; hoveredBlockId: string | null },
+) {
+  const stillThere = (id: string | null) => (id && findBlock(page, id) ? id : null);
+  return {
+    selectedBlockId: stillThere(ids.selectedBlockId),
+    hoveredBlockId: stillThere(ids.hoveredBlockId),
+  };
+}
+
+/** State of the project open in the editor: site, page, selection, undo history and saving. */
 export const useEditorStore = create<EditorState>()((set, get) => ({
   ...noProject,
   device: 'desktop',
@@ -115,21 +156,79 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       site,
       page,
       pageVersion: version,
+      pending: [],
       selectedBlockId: null,
       hoveredBlockId: null,
       history: emptyHistory,
+      lastGroup: null,
     }),
-  apply: (ops, label) => {
-    const { page, history, selectedBlockId, hoveredBlockId } = get();
+  apply: (ops, label, { group } = {}) => {
+    const state = get();
+    const { page, history, lastGroup } = state;
     if (!page || ops.length === 0) return;
     const { page: next, inverses } = applyOps(page, ops);
-    const stillThere = (id: string | null) => (id && findBlock(next, id) ? id : null);
+    const now = Date.now();
+    const last = history.past.at(-1);
+    const grows =
+      last !== undefined &&
+      group !== undefined &&
+      lastGroup?.key === group &&
+      now - lastGroup.at <= groupWindowMs;
+    const step: HistoryEntry = grows
+      ? { ops: [...last.ops, ...ops], inverses: [...inverses, ...last.inverses], label: last.label }
+      : { ops, inverses, label };
     set({
       page: next,
-      history: { past: [...history.past, { ops, inverses, label }], future: [] },
-      selectedBlockId: stillThere(selectedBlockId),
-      hoveredBlockId: stillThere(hoveredBlockId),
+      history: {
+        past: grows ? [...history.past.slice(0, -1), step] : [...history.past, step],
+        future: [],
+      },
+      pending: [...state.pending, ...ops],
+      lastGroup: group === undefined ? null : { key: group, at: now },
+      ...keepExisting(next, state),
     });
+  },
+  undo: () => {
+    const state = get();
+    const step = state.history.past.at(-1);
+    if (!state.page || !step) return null;
+    const { page: next } = applyOps(state.page, step.inverses);
+    set({
+      page: next,
+      history: {
+        past: state.history.past.slice(0, -1),
+        future: [...state.history.future, step],
+      },
+      pending: [...state.pending, ...step.inverses],
+      lastGroup: null,
+      ...keepExisting(next, state),
+    });
+    return step;
+  },
+  redo: () => {
+    const state = get();
+    const step = state.history.future.at(-1);
+    if (!state.page || !step) return null;
+    const { page: next } = applyOps(state.page, step.ops);
+    set({
+      page: next,
+      history: {
+        past: [...state.history.past, step],
+        future: state.history.future.slice(0, -1),
+      },
+      pending: [...state.pending, ...step.ops],
+      lastGroup: null,
+      ...keepExisting(next, state),
+    });
+    return step;
+  },
+  markSaved: (count, version) =>
+    set((state) => ({ pending: state.pending.slice(count), pageVersion: version })),
+  restorePending: (ops) => {
+    const state = get();
+    if (!state.page || ops.length === 0) return;
+    const { page: next } = applyOps(state.page, ops);
+    set({ page: next, pending: [...state.pending, ...ops], ...keepExisting(next, state) });
   },
   selectBlock: (selectedBlockId) => set({ selectedBlockId }),
   hoverBlock: (hoveredBlockId) => set({ hoveredBlockId }),

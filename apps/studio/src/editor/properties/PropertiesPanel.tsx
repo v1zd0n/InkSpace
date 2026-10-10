@@ -59,10 +59,11 @@ function tokenLabel(t: TFunction, tokens: DesignTokens, value: string): string |
 /** Changes the page with one operation, after checking it against the block definitions. */
 function useCommit() {
   const apply = useEditorStore((state) => state.apply);
-  return (op: Operation, label: string): FieldProblem | null => {
+  /** `group`: changes of one field that follow each other quickly are one undo step. */
+  return (op: Operation, label: string, group?: string): FieldProblem | null => {
     const page = useEditorStore.getState().page;
     if (!page || checkOp(page, op, registry)) return { code: 'invalid' };
-    apply([op], label);
+    apply([op], label, group === undefined ? {} : { group });
     return null;
   };
 }
@@ -165,6 +166,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
     commit(
       { type: 'updateProps', id: block.id, patch: { [field.name]: value ?? null } },
       t('editor.history.change', { field: propTexts.label(field), block: name }),
+      `props:${block.id}:${field.name}`,
     );
 
   const commitStyle = (field: FieldSpec, value: unknown) => {
@@ -183,6 +185,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
         block: name,
         device: t(`editor.device.${device}`),
       }),
+      `style:${block.id}:${breakpoint}:${field.name}`,
     );
   };
 
@@ -213,6 +216,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
         patch: { name: typeof value === 'string' ? value : null },
       },
       t('editor.history.rename', { label: name }),
+      `meta:${block.id}:name`,
     );
 
   const propField = (field: FieldSpec) => (
