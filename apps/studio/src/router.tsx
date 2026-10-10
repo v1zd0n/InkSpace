@@ -3,6 +3,7 @@ import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 import { loginAction, logoutAction, registerAction } from './auth/actions';
 import { LoginPage } from './auth/LoginPage';
 import { RegisterPage } from './auth/RegisterPage';
+import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
@@ -64,7 +65,12 @@ export const routes: RouteObject[] = [
             ErrorBoundary: ProjectErrorPage,
             children: [
               { index: true, loader: projectIndexLoader },
-              { path: 'edit', Component: EditorPage },
+              {
+                path: 'edit',
+                Component: EditorPage,
+                loader: editorLoader,
+                shouldRevalidate: editorShouldRevalidate,
+              },
               {
                 Component: AppLayout,
                 children: [
