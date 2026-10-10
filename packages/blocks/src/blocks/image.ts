@@ -55,7 +55,10 @@ export default defineBlock({
       name: 'Снимка',
       description: 'Снимка или картинка с кратко описание.',
       props: {
-        src: { label: 'Снимка' },
+        src: {
+          label: 'Адрес на снимката',
+          help: 'Например https://primer.bg/snimka.jpg или /media/snimka.jpg.',
+        },
         alt: {
           label: 'Описание на снимката',
           help: 'Какво се вижда на снимката — за хората, които не я виждат.',
@@ -71,7 +74,10 @@ export default defineBlock({
       name: 'Image',
       description: 'A photo or picture with a short description.',
       props: {
-        src: { label: 'Image' },
+        src: {
+          label: 'Image address',
+          help: 'For example https://example.com/photo.jpg or /media/photo.jpg.',
+        },
         alt: {
           label: 'Image description',
           help: 'What the image shows, for people who cannot see it.',

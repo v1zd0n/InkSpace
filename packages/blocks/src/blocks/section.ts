@@ -14,7 +14,8 @@ export default defineBlock({
       // "main" is the id of the page's main content.
       .refine((value) => value !== 'main')
       .optional()
-      .describe('anchor'),
+      .describe('anchor')
+      .meta({ group: 'advanced' }),
   }),
   defaults: {},
   allowedChildren: ['@content', 'columns', 'spacer'],
