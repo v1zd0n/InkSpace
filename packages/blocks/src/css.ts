@@ -57,13 +57,17 @@ export function tokenCss(input: DesignTokens): string {
   ])}\n}`;
 }
 
-/** Page-wide styles of every published site: readable defaults, focus, skip link, reduced motion. */
+/**
+ * Page-wide styles of every published site: readable defaults, focus, skip link, reduced motion.
+ * Element defaults sit inside :where() like the block type styles, so they never beat them
+ * (a plain `a { color }` would paint a primary button's text in the button's own colour).
+ */
 export const baseCss = `*, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-body); font-size: var(--text-md); line-height: 1.6; color: var(--color-text); background: var(--color-background); }
-h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); line-height: 1.2; margin: 0 0 var(--space-3); }
-p { margin: 0 0 var(--space-3); }
-img { display: block; max-width: 100%; height: auto; }
-a { color: var(--color-primary); }
+:where(h1, h2, h3, h4, h5, h6) { font-family: var(--font-heading); line-height: 1.2; margin: 0 0 var(--space-3); }
+:where(p) { margin: 0 0 var(--space-3); }
+:where(img) { display: block; max-width: 100%; height: auto; }
+:where(a) { color: var(--color-primary); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .skip-link { position: absolute; top: var(--space-2); left: var(--space-2); z-index: 10; padding: var(--space-2) var(--space-4); color: var(--color-text); background: var(--color-background); border: 2px solid var(--color-text); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }

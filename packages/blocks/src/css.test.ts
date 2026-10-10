@@ -1,7 +1,7 @@
 import { type Block, createBlock, createPage, defaultTokens, type Page } from '@ssb/schema';
 import { describe, expect, it } from 'vitest';
 
-import { generateCss, styleDeclarations, tokenCss } from './css.js';
+import { baseCss, generateCss, styleDeclarations, tokenCss } from './css.js';
 import { registry } from './index.js';
 
 function pageWith(...children: Block[]): Page {
@@ -86,6 +86,16 @@ describe('generateCss', () => {
     expect(css.indexOf(':root')).toBe(0);
     expect(css).toContain('.skip-link');
     expect(css).toContain('prefers-reduced-motion');
+  });
+
+  it('gives element defaults zero specificity, so block type styles always win', () => {
+    // A plain `a { color }` made the text of primary buttons invisible (blue on blue).
+    for (const selector of ['a', 'p', 'img', 'h1, h2, h3, h4, h5, h6']) {
+      expect(baseCss).toContain(`:where(${selector}) {`);
+      const lines = baseCss.split('\n');
+      expect(lines.some((line) => line.startsWith(`${selector} {`))).toBe(false);
+    }
+    expect(css.indexOf(':where(a)')).toBeLessThan(css.indexOf(':where(.t-button--primary)'));
   });
 
   it('includes the styles of every block type, with zero specificity', () => {

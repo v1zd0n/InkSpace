@@ -68,7 +68,7 @@ The studio builds the settings of a block from its definition, so a block needs 
 
 - The editor preview and the published site use the same `renderDocument` and `generateCss`, so the editor shows exactly what gets published. In editor mode every block also gets `data-block-id` and `data-block-type`; nothing else differs.
 - All user text is escaped; links and images only accept http(s), mailto, tel, site paths and #anchors. Unknown or invalid blocks render as a fixed comment that never repeats user data.
-- CSS: tokens become custom properties (`--color-primary`, `--space-4`, …); every block gets the classes `t-<type>` and `b-<id>`. Type styles have zero specificity (`:where`), so styles set on one block always win. Styles follow base → tablet → mobile, except column spans: phones stack columns unless a phone span is set. `hidden` uses non-overlapping media ranges.
+- CSS: tokens become custom properties (`--color-primary`, `--space-4`, …); every block gets the classes `t-<type>` and `b-<id>`. Type styles have zero specificity (`:where`), so styles set on one block always win; the element defaults of the base styles (`a`, `p`, `img`, headings) are inside `:where` too, so they never beat a type style. Styles follow base → tablet → mobile, except column spans: phones stack columns unless a phone span is set. `hidden` uses non-overlapping media ranges.
 - Accessibility rules so far: one h1 per page, no skipped heading levels, images need a description unless decorative, buttons need a working address and a label that says where they lead, text must not be empty.
 - Built-in texts of the published site (skip link, "opens in a new tab") follow the site language, not the studio language.
 
