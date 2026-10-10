@@ -6,24 +6,68 @@ The library of blocks that pages are built from. Each block is declared with def
 
 ## Inputs
 
-What it receives, with types.
+- Pages, tokens and site settings in the format of `@ssb/schema`.
+- Block definitions: one file per block in `src/blocks/`, each `export default defineBlock({...})`.
 
 ## Outputs
 
-What it returns or produces.
+- `registry`: every block definition, found automatically by `scripts/generate-registry.mjs` (it writes `src/registry.gen.ts`, which is not committed; `pnpm install` and every build, typecheck and test regenerate it). `registry` implements `BlockRegistryLike`, so `validate()` and `checkOp()` from `@ssb/schema` work with it.
+- `renderDocument(page, { registry, tokens, settings, mode })`: a complete HTML document. `renderPage` and `renderBlock` give the body or one block.
+- `generateCss(page, { tokens, registry })`: the whole stylesheet of a page.
+- `checkA11y(page, registry)`: accessibility issues of a page; `a11yMessage(issue, 'bg' | 'en')` explains one.
+- `newBlock(type, init)`: a block with its type's default props and style.
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema` for the page format, tokens, breakpoints and style values.
+- `zod` for the props schemas.
+
+## A block definition
+
+| Field             | What it is                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `type`            | Unique name, e.g. `heading`                                                        |
+| `category`        | `structure`, `layout` or `content`                                                 |
+| `props`           | Zod object; every field has `.describe('<prop name>')`, used for its label         |
+| `defaults`        | Props of a new block (must pass `props`, the registry checks it)                   |
+| `defaultStyle`    | Style of a new block (optional), e.g. a new column is 6 of 12 wide                 |
+| `allowedChildren` | Types allowed inside; `@content` means every content block                         |
+| `render`          | Semantic HTML; user text through `ctx.esc`, URLs through `ctx.url`                 |
+| `css`             | Styles shared by the type, every selector inside `:where(...)`                     |
+| `headingLevel`    | For heading-like blocks: their level, for the page outline and heading order       |
+| `a11y`            | Accessibility rules: `{ id, check(block, context) }`                               |
+| `sketch`          | How people draw the block on paper (used by the meaning rules, A13)                |
+| `docs`            | English purpose, when to use, example props (for developers and the AI assistant)  |
+| `labels`          | Bulgarian and English: block name, description, prop labels, help and option names |
+
+## The first blocks
+
+| Block                | HTML                                       | Allowed inside                    |
+| -------------------- | ------------------------------------------ | --------------------------------- |
+| `page` (root)        | skip link, `<main>`, then footers          | section, columns, spacer, footer  |
+| `section`            | `<section>` (a named region with a label)  | content, columns, spacer          |
+| `columns` / `column` | 12-column grid / one column                | column / content, columns, spacer |
+| `heading`            | `<h1>`…`<h6>`                              | –                                 |
+| `text`               | paragraphs `<p>`                           | –                                 |
+| `image`              | `<figure>` with `<img>` and `<figcaption>` | –                                 |
+| `button`             | `<a>` styled as a button                   | –                                 |
+| `spacer`             | empty `<div aria-hidden="true">`           | –                                 |
+| `footer`             | `<footer>`                                 | content, columns, spacer          |
 
 ## Rules
 
-Constraints and edge cases.
+- The editor preview and the published site use the same `renderDocument` and `generateCss`, so the editor shows exactly what gets published. In editor mode every block also gets `data-block-id` and `data-block-type`; nothing else differs.
+- All user text is escaped; links and images only accept http(s), mailto, tel, site paths and #anchors. Unknown or invalid blocks render as a fixed comment that never repeats user data.
+- CSS: tokens become custom properties (`--color-primary`, `--space-4`, …); every block gets the classes `t-<type>` and `b-<id>`. Type styles have zero specificity (`:where`), so styles set on one block always win. Styles follow base → tablet → mobile, except column spans: phones stack columns unless a phone span is set. `hidden` uses non-overlapping media ranges.
+- Accessibility rules so far: one h1 per page, no skipped heading levels, images need a description unless decorative, buttons need a working address and a label that says where they lead, text must not be empty.
+- Built-in texts of the published site (skip link, "opens in a new tab") follow the site language, not the studio language.
 
 ## Done when
 
-Testable acceptance criteria.
+- `defineBlock`, the auto-registry and the CSS generator are covered by tests.
+- Each of the 8 blocks has tests: it renders valid HTML (html-validate), escapes user text and passes or reports its accessibility rules.
+- Every prop has a label, and every enum option a name, in Bulgarian and English.
 
 ## Out of scope
 
-What this package does NOT do.
+- Turning sketches into blocks (`@ssb/sketch`), editing UI (`apps/studio`), deploying (`services/build`, `services/deploy`).
