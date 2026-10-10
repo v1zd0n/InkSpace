@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB).
 
 ## Structure
 
@@ -113,6 +113,15 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Style fields edit the current view: desktop → `base`, tablet → `tablet`, phone → `mobile`. Values are inherited base → tablet → mobile (column spans do not reach phones).
 - In tablet and phone views a field with no value of its own says "Наследено от изглед „Компютър“." (linked with `aria-describedby`); the empty choice of a select or colour field names the inherited value ("Като в изглед „Компютър“: Голям"). A field with its own value gets "Върни наследеното", which removes it (`null` in an `updateStyle` patch), announces it and keeps focus on the field.
 
+### Undo, redo and autosave (A8)
+
+- History: every `apply(ops, label)` is one undo step of operations and their inverses. Changes with the same `group` within 1.5 s grow the last step instead: the letters typed into one field, the steps of one slider or colour drag (the properties panel groups by block and field). Undo applies the inverses, redo the operations again; a new change clears the redo list.
+- Ctrl+Z / Cmd+Z undoes, Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y redoes, anywhere in the editor except in an open dialog and the rename field (the physical key counts, so the Bulgarian layout works). The toolbar buttons do the same, carry `aria-keyshortcuts`, stay focusable when there is nothing to do and say so. Each undo and redo is announced: "Отменено: промяна на „Текст“ в „Заглавие“".
+- Every operation that changes the page, undo and redo included, goes into `pending` in the store. The autosaver (`src/editor/save/autosave.ts`) sends them 2 seconds after the last change with the version they were made on, one batch at a time; changes made during a save go in the next batch.
+- Unsaved operations are mirrored to IndexedDB at once (`offlineQueue.ts`). Without a connection (`navigator.onLine`, or a request that fails) nothing is sent; the status says so and the batch goes when the `online` event comes or after 10 s. When the editor opens a page and finds kept changes for the same version, it re-applies and saves them and announces it; kept changes one version behind already reached the server and are dropped; older ones stay kept and the status says the page changed elsewhere.
+- Before another page or project opens, the loader saves what is pending (or keeps it offline). Leaving the tab with unsaved changes makes the browser ask first.
+- The status in the top bar is in words: "Всичко е записано.", "Има незаписани промени.", "Записване…", "Няма връзка…", "Страницата е променена другаде…", "Записването не успя…". Screen readers hear the problems and the recovery, not every "saved".
+
 ## Done when
 
 A1 Studio shell:
@@ -148,6 +157,11 @@ A7 Responsive views:
 
 - The blog fixture is laid out at 1280, 768 and 390 px with no sideways scrolling, columns side by side on wide screens and stacked on phones (Playwright, with axe).
 - A style set in the phone view changes phones only and can be reset to the inherited value. That per-view changes survive a reload is checked with autosave (A8).
+
+A8 Undo, redo and autosave:
+
+- Property test (fast-check): random operations, some grouped like typing, undone all give back the starting page and redone all the edited page.
+- Playwright: going offline and back loses nothing; a tab closed offline gets its changes back from IndexedDB; a phone-only change is still there after a reload; Ctrl+Z and Ctrl+Shift+Z work in the browser.
 
 ## Out of scope
 

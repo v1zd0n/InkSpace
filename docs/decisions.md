@@ -49,3 +49,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - The preview is laid out at the device's real size and scaled with a CSS transform - media queries inside the frame see the real width; a narrower frame would show the wrong layout.
 - 2026-10-10 - In tablet and phone views, selects and colour fields show the view's own value and name the inherited one in their empty choice - choosing "default" in a narrower view then means "inherit", and nothing jumps back.
 - 2026-10-10 - "Reset to inherited" only in tablet and phone views - in the desktop view the empty choice already goes back to the block's default.
+- 2026-10-10 - Undo steps grow while the same field changes within 1.5 s - undo takes back a word or a whole drag, not one letter or one pixel.
+- 2026-10-10 - Ctrl+Z is the editor's undo also inside the settings fields - one undo for everything, so people never wonder which history a key press belongs to.
+- 2026-10-10 - Undo and redo are sent to the server as the operations they apply - the server only ever sees operations, so saving needs no special case.
+- 2026-10-10 - Unsaved operations are mirrored to IndexedDB at once (idb-keyval, Apache-2.0), not only when offline - a crash or a closed tab cannot lose more than what was never applied.
+- 2026-10-10 - Kept changes are re-applied only on the version they were made on - one version later means they reached the server; older means the page changed elsewhere, and they stay kept until a merge view exists.

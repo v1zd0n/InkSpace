@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A8 Undo, redo and autosave: undo steps from operations and their inverses, with typing in one field (and one slider or colour drag) grouped into one step; Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z, toolbar buttons and announcements. Autosave sends the pending operations 2 s after the last change with their base version, mirrors them to IndexedDB at once and waits while offline; a tab closed without a connection gets its changes back the next time. A fast-check test undoes random operations and gets the same page back.
+- Hard: the mock API runs inside the page, so "offline" in the browser never fails a request; autosave asks navigator.onLine first and also treats a failed request as offline.
 - A7 Responsive views: the preview lays the page out at the device's real width (1280, 768 or 390 px) and scales the frame down to fit, so the site's media queries match the device. Style fields of the tablet and phone views say where an inherited value comes from, their empty choice names it, and "Върни наследеното" removes the view's own value.
 - Hard: a 1 px frame border made the page 1278 px wide, one pixel off every breakpoint check; the frame now has an outline instead.
 - A6 Moving blocks: drag and drop with dnd-kit in the layers tree and over the preview (the preview reports where its blocks are, and the studio lays drop boxes over the frame), with drop lines, boxes and a dashed red box plus an explanation where a block may not go. Without dragging: Alt + arrows in the tree, "move up/down" buttons and a "Move to…" dialog that lists only allowed places. Every move is one undoable move operation; dnd-kit's announcements are in Bulgarian.
