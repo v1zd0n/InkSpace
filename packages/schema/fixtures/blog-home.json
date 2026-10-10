@@ -1,0 +1,257 @@
+{
+  "id": "blog-home",
+  "slug": "",
+  "title": "Блогът на Мария",
+  "seo": {
+    "title": "Блогът на Мария – история и малки музеи",
+    "description": "Статии на учителка по история за музеите и забележителностите на Пловдив."
+  },
+  "root": {
+    "id": "root",
+    "type": "page",
+    "props": {},
+    "style": {},
+    "children": [
+      {
+        "id": "hero",
+        "type": "section",
+        "props": {
+          "label": "Начало"
+        },
+        "style": {
+          "base": {
+            "textAlign": "center",
+            "paddingBlock": "token:space-10"
+          },
+          "mobile": {
+            "paddingBlock": "token:space-6"
+          }
+        },
+        "children": [
+          {
+            "id": "hero-title",
+            "type": "heading",
+            "props": {
+              "text": "Блогът на Мария",
+              "level": 1
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-intro",
+            "type": "text",
+            "props": {
+              "text": "Здравейте! Аз съм Мария, учителка по история от Пловдив.\n\nТук пиша за малките музеи, които открих с учениците си, и за местата, които си струва да видите."
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-photo",
+            "type": "image",
+            "props": {
+              "src": "/media/maria.jpg",
+              "alt": "Мария пред Античния театър в Пловдив",
+              "decorative": false
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-cta",
+            "type": "button",
+            "props": {
+              "label": "Прочетете последната статия",
+              "href": "/statii/rimskiyat-stadion",
+              "newTab": false,
+              "variant": "primary"
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "latest",
+        "type": "section",
+        "props": {
+          "label": "Последни статии",
+          "anchor": "statii"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "latest-title",
+            "type": "heading",
+            "props": {
+              "text": "Последни статии",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "latest-row",
+            "type": "columns",
+            "props": {},
+            "style": {},
+            "children": [
+              {
+                "id": "post-1",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  }
+                },
+                "children": [
+                  {
+                    "id": "post-1-title",
+                    "type": "heading",
+                    "props": {
+                      "text": "Римският стадион",
+                      "level": 3
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-1-text",
+                    "type": "text",
+                    "props": {
+                      "text": "Как разказах на шестокласниците за състезанията в древния Филипопол."
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-1-link",
+                    "type": "button",
+                    "props": {
+                      "label": "Прочетете „Римският стадион“",
+                      "href": "/statii/rimskiyat-stadion",
+                      "newTab": false,
+                      "variant": "secondary"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "post-2",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  }
+                },
+                "children": [
+                  {
+                    "id": "post-2-title",
+                    "type": "heading",
+                    "props": {
+                      "text": "Музеят на тютюна",
+                      "level": 3
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-2-text",
+                    "type": "text",
+                    "props": {
+                      "text": "Една малко позната сбирка в Стария град и защо децата я обичат."
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-2-link",
+                    "type": "button",
+                    "props": {
+                      "label": "Прочетете „Музеят на тютюна“",
+                      "href": "/statii/muzeyat-na-tyutyuna",
+                      "newTab": false,
+                      "variant": "secondary"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "post-3",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  }
+                },
+                "children": [
+                  {
+                    "id": "post-3-title",
+                    "type": "heading",
+                    "props": {
+                      "text": "Тракийски съкровища",
+                      "level": 3
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-3-text",
+                    "type": "text",
+                    "props": {
+                      "text": "Пет съкровища, които можете да видите без да пътувате далеч."
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "post-3-link",
+                    "type": "button",
+                    "props": {
+                      "label": "Прочетете „Тракийски съкровища“",
+                      "href": "/statii/trakiyski-sakrovishta",
+                      "newTab": false,
+                      "variant": "secondary"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "props": {
+          "text": "© 2026 Мария Петрова"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "footer-mail",
+            "type": "button",
+            "props": {
+              "label": "Пишете ми",
+              "href": "mailto:maria@primer.bg",
+              "newTab": false,
+              "variant": "secondary"
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}
