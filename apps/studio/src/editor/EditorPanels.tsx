@@ -7,6 +7,7 @@ import { Tabs } from '../components/Tabs';
 import { blockName } from './blockLabels';
 import { deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
+import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 
@@ -29,6 +30,7 @@ export function BlocksPanel() {
             label: t('editor.tabs.layers'),
             content: hasBlocks ? (
               <>
+                <MoveControls />
                 <LayersTree />
                 <p className="editor-panel__help">{t('editor.layers.help')}</p>
               </>
