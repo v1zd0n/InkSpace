@@ -103,7 +103,7 @@
     "selectedBlock": "Selected block: {{name}}",
     "layers": {
       "label": "Page layers",
-      "help": "Up and Down arrows: move. Right and Left arrows: open and close. Enter: select. Delete: delete. F2: rename.",
+      "help": "Up and Down arrows: move around. Right and Left arrows: open and close. Enter: select. Delete: delete. F2: rename. Alt and arrows: move the block (up, down, out, in).",
       "level": "level {{level}}",
       "named": "“{{name}}”",
       "renameLabel": "New block name",
@@ -121,7 +121,8 @@
       "delete": "deleting “{{label}}”",
       "rename": "renaming “{{label}}”",
       "change": "changing “{{field}}” of “{{block}}”",
-      "changeStyle": "changing “{{field}}” of “{{block}}” ({{device}})"
+      "changeStyle": "changing “{{field}}” of “{{block}}” ({{device}})",
+      "move": "moving “{{label}}”"
     },
     "properties": {
       "content": "Content",
@@ -247,6 +248,51 @@
         "notAllowed": "This value is not allowed here.",
         "invalid": "This value cannot be used."
       }
+    },
+    "move": {
+      "controls": "Move the selected block",
+      "up": "Move up",
+      "down": "Move down",
+      "to": "Move to…",
+      "page": "The page",
+      "nth": "{{position}} of {{count}}",
+      "moved": "Moved: {{label}}. Position {{position}} of {{count}} in “{{parent}}”.",
+      "problems": {
+        "samePlace": "The block is already there.",
+        "insideItself": "A block cannot go inside itself.",
+        "notAllowed": "“{{type}}” cannot go in “{{parent}}”. It can only go in: {{places}}.",
+        "cannotMove": "The block cannot go here."
+      },
+      "noStep": {
+        "up": "The block is already at the top.",
+        "down": "The block is already at the bottom.",
+        "out": "The block cannot go further out.",
+        "in": "There is no block above it to go into."
+      },
+      "zones": {
+        "before": "Before “{{target}}”",
+        "after": "After “{{target}}”",
+        "inside": "At the end of “{{target}}”"
+      },
+      "drag": {
+        "handle": "Move",
+        "start": "Picked up: {{label}}. Drop it over another block.",
+        "over": "{{place}}.",
+        "overInvalid": "Not here. {{reason}}",
+        "invalidDrop": "Dropped where it cannot go. Nothing changed.",
+        "cancel": "Moving cancelled. Nothing changed.",
+        "instructions": "Blocks move with a mouse or a finger. With a keyboard: Alt and the arrow keys in the layers tree, or the “Move to…” button."
+      },
+      "dialog": {
+        "title": "Move “{{label}}”",
+        "where": "Where",
+        "position": "Position",
+        "start": "At the start",
+        "after": "After “{{label}}”",
+        "confirm": "Move",
+        "none": "There is no other place this block can go."
+      },
+      "selectFirst": "First select a block in the layers."
     }
   },
   "manage": {
