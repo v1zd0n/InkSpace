@@ -20,7 +20,11 @@ import { deviceBreakpoints, useEditorStore } from '../editorStore';
 import { type FieldSpec, fieldSpec, fieldSpecs, styleFieldSpecs } from './controls';
 import { customControlNames } from './customControls';
 import { type FieldProblem, styleValueAt, styleValueToStore } from './fieldValues';
-import { type FieldTexts, PropertyField } from './PropertyField';
+import { blockColours, colourOf } from './colourContext';
+import { type FieldColours, type FieldTexts, PropertyField } from './PropertyField';
+
+const isColourProperty = (name: string): name is 'color' | 'backgroundColor' =>
+  name === 'color' || name === 'backgroundColor';
 
 /** The name people give a block in the layers tree, edited in "Advanced". */
 const layerNameField = fieldSpec('name', blockMetaSchema.shape.name);
@@ -49,13 +53,6 @@ function tokenLabel(t: TFunction, tokens: DesignTokens, value: string): string |
     default:
       return undefined;
   }
-}
-
-/** The CSS colour of a theme colour or a colour code. */
-function colourOf(tokens: DesignTokens, value: string): string | undefined {
-  const ref = parseTokenRef(value);
-  if (ref?.kind === 'color') return tokens.colors[ref.name];
-  return /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
 }
 
 /** Changes the page with one operation, after checking it against the block definitions. */
@@ -102,26 +99,31 @@ export function PropertiesPanel({ block }: { block: Block }) {
     StyleText
   >;
 
-  const swatch = (value: string) => colourOf(tokens, value);
+  const page = useEditorStore((state) => state.page);
+  const around = page ? blockColours(page, block.id, breakpoint, tokens) : undefined;
+  const colours: FieldColours = {
+    resolve: (ref) => colourOf(tokens, ref),
+    fallback: (field) =>
+      around && isColourProperty(field.name) ? around.fallback(field.name) : tokens.colors.text,
+    partner: (field) =>
+      around && isColourProperty(field.name) ? around.partner(field.name) : undefined,
+  };
   const propTexts: FieldTexts = {
     label: (field) => labels?.props[field.labelKey]?.label ?? field.name,
     help: (field) => labels?.props[field.labelKey]?.help,
     option: (field, value) =>
       tokenLabel(t, tokens, value) ?? labels?.props[field.labelKey]?.options?.[value] ?? value,
-    swatch,
   };
   const styleFieldTexts: FieldTexts = {
     label: (field) => styleTexts[field.name]?.label ?? field.name,
     help: (field) => styleTexts[field.name]?.help,
     option: (field, value) =>
       tokenLabel(t, tokens, value) ?? styleTexts[field.name]?.options?.[value] ?? value,
-    swatch,
   };
   const metaTexts: FieldTexts = {
     label: () => t('editor.properties.layerName'),
     help: () => t('editor.properties.layerNameHelp'),
     option: (_field, value) => value,
-    swatch,
   };
 
   const commitProp = (field: FieldSpec, value: unknown) =>
@@ -165,6 +167,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
       field={field}
       value={block.props[field.name]}
       texts={propTexts}
+      colours={{ ...colours, partner: () => undefined }}
       onCommit={(value) => commitProp(field, value)}
     />
   );
@@ -200,6 +203,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
                     field={field}
                     value={styleValueAt(block.style, breakpoint, field.name as StyleProperty).value}
                     texts={styleFieldTexts}
+                    colours={colours}
                     onCommit={(value) => commitStyle(field, value)}
                   />
                 ))}

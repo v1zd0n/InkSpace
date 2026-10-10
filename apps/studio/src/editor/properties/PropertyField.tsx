@@ -2,6 +2,7 @@ import { announce } from '@ssb/a11y';
 import { type ChangeEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ColourPicker, type ContrastPartner } from '../../components/colour/ColourPicker';
 import type { FieldSpec } from './controls';
 import { type PropertyControl, propertyControl } from './customControls';
 import { checkField, type FieldProblem, inputText, parseInput, sameValue } from './fieldValues';
@@ -12,14 +13,23 @@ export interface FieldTexts {
   help(field: FieldSpec): string | undefined;
   /** Name of a value to choose: an enum value or a token reference such as "token:primary". */
   option(field: FieldSpec, value: string): string;
-  /** CSS colour of a colour value, for the sample next to colour fields. */
-  swatch(value: string): string | undefined;
+}
+
+/** What colour fields need from the page: theme colours and the colours around the block. */
+export interface FieldColours {
+  /** #rrggbb of a theme colour reference. */
+  resolve(ref: string): string | undefined;
+  /** The colour that shows when the field has no value of its own. */
+  fallback(field: FieldSpec): string;
+  /** The colour this one is read against, for the contrast check. */
+  partner(field: FieldSpec): ContrastPartner | undefined;
 }
 
 export interface PropertyFieldProps {
   readonly field: FieldSpec;
   readonly value: unknown;
   readonly texts: FieldTexts;
+  readonly colours?: FieldColours | undefined;
   /** Changes the page; returns the problem when the value could not be applied. */
   onCommit(value: unknown): FieldProblem | null;
 }
@@ -245,80 +255,24 @@ function SwitchControl(props: PropertyFieldProps) {
   );
 }
 
-const customColour = 'custom';
-
-/**
- * Colours: a theme colour or a colour code. The full colour picker with contrast checks
- * replaces this control (A5).
- */
+/** Colours: the colour picker with theme colours, recent colours, an own colour and contrast. */
 function ColourControl(props: PropertyFieldProps) {
-  const { field, value, texts } = props;
-  const { t } = useTranslation();
+  const { field, value, texts, colours } = props;
   const state = useFieldState(props);
-  const help = texts.help(field);
-  const ids = useFieldIds(help, null);
-  const code = useFieldIds(t('editor.properties.colourCodeHelp'), state.error);
-  const isCode = typeof value === 'string' && value.startsWith('#');
-  const [choseCode, setChoseCode] = useState(false);
-  const [shown, setShown] = useState(value);
-  if (!sameValue(shown, value)) {
-    setShown(value);
-    setChoseCode(false);
-  }
-  const showCode = isCode || choseCode;
-  const sample = typeof value === 'string' ? texts.swatch(value) : undefined;
-
   return (
-    <div className="field">
-      <label htmlFor={ids.id} className="field__label">
-        {texts.label(field)}
-      </label>
-      <Help id={ids.helpId} text={help} />
-      <div className="field__colour">
-        <select
-          id={ids.id}
-          className="field__input"
-          value={showCode ? customColour : inputText(value)}
-          aria-describedby={ids.describedBy}
-          onChange={(event) => {
-            const choice = event.target.value;
-            setChoseCode(choice === customColour);
-            if (choice !== customColour) state.change(choice);
-          }}
-        >
-          {field.optional && <option value="">{t('editor.properties.default')}</option>}
-          {field.options?.map((option) => (
-            <option key={option} value={option}>
-              {texts.option(field, option)}
-            </option>
-          ))}
-          <option value={customColour}>{t('editor.properties.customColour')}</option>
-        </select>
-        {sample && (
-          <span className="field__swatch" style={{ backgroundColor: sample }} aria-hidden="true" />
-        )}
-      </div>
-      {showCode && (
-        <>
-          <label htmlFor={code.id} className="field__label">
-            {t('editor.properties.colourCode')}
-          </label>
-          <Help id={code.helpId} text={t('editor.properties.colourCodeHelp')} />
-          <input
-            id={code.id}
-            type="text"
-            className="field__input"
-            autoComplete="off"
-            spellCheck={false}
-            value={state.draft ?? (isCode ? inputText(value) : '')}
-            aria-invalid={state.error ? true : undefined}
-            aria-describedby={code.describedBy}
-            onChange={(event) => state.change(event.target.value)}
-          />
-          <ErrorText id={code.errorId} text={state.error} />
-        </>
-      )}
-    </div>
+    <ColourPicker
+      label={texts.label(field)}
+      help={texts.help(field)}
+      value={typeof value === 'string' ? value : undefined}
+      fallback={colours?.fallback(field) ?? '#000000'}
+      themeColours={field.options ?? []}
+      resolveToken={(ref) => colours?.resolve(ref)}
+      themeLabel={(ref) => texts.option(field, ref)}
+      optional={field.optional}
+      contrast={colours?.partner(field)}
+      error={state.error}
+      onChange={(next) => state.commit(next, null)}
+    />
   );
 }
 
@@ -335,7 +289,7 @@ function withValue(object: Record<string, unknown>, key: string, value: unknown)
 }
 
 /** Nested objects: a fieldset whose legend names the group. */
-function FieldsetControl({ field, value, texts, onCommit }: PropertyFieldProps) {
+function FieldsetControl({ field, value, texts, colours, onCommit }: PropertyFieldProps) {
   const helpId = useId();
   const help = texts.help(field);
   const object = isRecord(value) ? value : {};
@@ -354,6 +308,7 @@ function FieldsetControl({ field, value, texts, onCommit }: PropertyFieldProps) 
           field={child}
           value={object[child.name]}
           texts={texts}
+          colours={colours}
           onCommit={(next) => onCommit(withValue(object, child.name, next))}
         />
       ))}

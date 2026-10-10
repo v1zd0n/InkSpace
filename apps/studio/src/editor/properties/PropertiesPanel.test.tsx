@@ -52,13 +52,8 @@ describe('PropertiesPanel', () => {
     expect(within(content).getByRole('slider', { name: 'Ниво, плъзгач' })).toHaveValue('1');
 
     const style = group('Стил');
-    for (const name of [
-      'Цвят на текста',
-      'Шрифт',
-      'Размер на текста',
-      'Дебелина на буквите',
-      'Подравняване',
-    ]) {
+    expect(within(style).getByRole('group', { name: 'Цвят на текста' })).toBeInTheDocument();
+    for (const name of ['Шрифт', 'Размер на текста', 'Дебелина на буквите', 'Подравняване']) {
       expect(within(style).getByRole('combobox', { name })).toBeInTheDocument();
     }
     expect(within(style).getByRole('switch', { name: 'Скрий в този изглед' })).not.toBeChecked();
@@ -190,22 +185,24 @@ describe('PropertiesPanel', () => {
     expect(blockOf('hero-photo').style).toEqual({ base: { hidden: true } });
   });
 
-  it('picks a theme colour or a colour code', async () => {
+  it('picks a theme colour or an own colour, with the contrast in words', async () => {
     const user = open('hero-title');
-    const colour = screen.getByRole('combobox', { name: 'Цвят на текста' });
-    await user.selectOptions(colour, 'Основен (от темата)');
+    const colour = screen.getByRole('group', { name: 'Цвят на текста' });
+    await user.click(within(colour).getByRole('radio', { name: 'Основен' }));
     expect(blockOf('hero-title').style.base?.color).toBe('token:primary');
+    expect(
+      within(colour).getByText(/^Контраст с фона: 6,\d+:1 – четим за всякакъв текст \(AA\)\.$/),
+    ).toBeInTheDocument();
 
-    await user.selectOptions(colour, 'Друг цвят');
-    const code = screen.getByRole('textbox', { name: 'Код на цвета' });
-    await user.type(code, '#12');
-    expect(code).toHaveAccessibleDescription(/Въведете цвят като #1d4ed8/);
-    expect(blockOf('hero-title').style.base?.color).toBe('token:primary');
+    await user.click(within(colour).getByRole('radio', { name: 'Свой цвят' }));
+    fireEvent.change(within(colour).getByRole('textbox', { name: 'Код на цвета' }), {
+      target: { value: '#777777' },
+    });
+    expect(blockOf('hero-title').style.base?.color).toBe('#777777');
 
-    await user.type(code, '3456');
-    expect(blockOf('hero-title').style.base?.color).toBe('#123456');
-    expect(code).not.toHaveAttribute('aria-invalid');
-    expect(colour).toHaveDisplayValue('Друг цвят');
+    await user.click(within(colour).getByRole('button', { name: 'Поправи контраста' }));
+    expect(blockOf('hero-title').style.base?.color).toBe('#747474');
+    expect(lastStep()?.label).toBe('промяна на „Цвят на текста“ в „Заглавие“ (Компютър)');
   });
 
   it('chooses spacing from the theme scale', async () => {

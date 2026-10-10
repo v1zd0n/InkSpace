@@ -137,20 +137,17 @@
       },
       "default": "Default",
       "slider": "{{label}}, slider",
-      "customColour": "Another colour",
-      "colourCode": "Colour code",
-      "colourCodeHelp": "For example #1d4ed8.",
       "layerName": "Name in the layers",
       "layerNameHelp": "Helps you find the block. Visitors of the site do not see it.",
       "unsupported": "This setting cannot be changed here yet.",
       "notApplied": "The page has not changed.",
       "tokens": {
         "colour": {
-          "primary": "Primary (theme)",
-          "secondary": "Secondary (theme)",
-          "background": "Background (theme)",
-          "text": "Text (theme)",
-          "accent": "Accent (theme)"
+          "primary": "Primary",
+          "secondary": "Secondary",
+          "background": "Background",
+          "text": "Text",
+          "accent": "Accent"
         },
         "font": {
           "heading": "The heading font",
@@ -274,6 +271,41 @@
     "generic": {
       "title": "Something went wrong",
       "text": "Try reloading the page. If the problem stays, try again later."
+    }
+  },
+  "colour": {
+    "default": "Default",
+    "theme": "Theme colours",
+    "recent": "Recently used",
+    "custom": "Own colour",
+    "area": "Saturation and brightness",
+    "areaValue": "Colour {{hex}}",
+    "hue": "Hue",
+    "hueValue": "{{degrees}} degrees",
+    "hex": "Colour code",
+    "hexHelp": "For example #1d4ed8.",
+    "rgb": "RGB",
+    "red": "Red (0–255)",
+    "green": "Green (0–255)",
+    "blue": "Blue (0–255)",
+    "hsl": "HSL",
+    "hueDegrees": "Hue (0–360)",
+    "saturation": "Saturation (0–100 %)",
+    "lightness": "Lightness (0–100 %)",
+    "eyedropper": "Pick a colour from the screen",
+    "errors": {
+      "hex": "Enter a code like #1d4ed8. The last valid colour stays.",
+      "range": "Enter a whole number from {{min}} to {{max}}. The last valid colour stays."
+    },
+    "contrast": {
+      "againstBackground": "Contrast with the background:",
+      "againstText": "Contrast with the text:",
+      "pass": "{{ratio}}:1 – readable for any text (AA).",
+      "large": "{{ratio}}:1 – large text only. Normal text needs at least 4.5:1.",
+      "fail": "{{ratio}}:1 – too low. Normal text needs at least 4.5:1, large text 3:1.",
+      "fix": "Fix the contrast",
+      "fixed": "Contrast fixed: {{ratio}}:1.",
+      "nowFailing": "Warning: the contrast is only {{ratio}}:1."
     }
   }
 }

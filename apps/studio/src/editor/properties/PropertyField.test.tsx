@@ -22,7 +22,6 @@ const texts: FieldTexts = {
   label: (field) => names[field.name] ?? field.name,
   help: (field) => (field.name === 'link' ? 'Къде води картата.' : undefined),
   option: (_field, value) => value,
-  swatch: () => undefined,
 };
 
 function Stars({ inputId, describedBy, invalid, value, onChange }: PropertyControlProps) {
