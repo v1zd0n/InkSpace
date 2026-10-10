@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- 0.8 Page format (packages/schema): Zod schemas for blocks, pages, sites, styles and design tokens; the five operations plus updateMeta, each returning its inverse; validate() and checkOp() against a block registry; findBlock, walk, outline; JSON Schema in dist/. A fast-check test undoes 100 random operations and gets the same page back.
+- Hard: exact undo. An empty style breakpoint or empty meta must never be stored, otherwise undo gives back an equal-looking but different page.
+- 0.7 Local services: Docker Compose with PostgreSQL 18 + pgvector and RustFS as S3 storage, because MinIO no longer publishes images.
 - A1 Studio shell: routes for login, registration, projects, editor, management and wizard; editor frame (top bar, blocks panel, preview, settings); i18next (bg default, en); Zustand stores; typed API client from a first OpenAPI draft (docs/api/openapi.yaml) with MSW mocks; skip link, landmarks, focus on the h1 after every navigation. Playwright + axe scan of every route: no violations.
 - Decided: auth checks as React Router middleware; happy-dom instead of jsdom for unit tests; ESLint blocks literal UI text.
 - Hard: brand-new library versions (MSW 3 renamed `onUnhandledRequest`, jest-dom types needed vitest inside the studio) and pnpm refusing packages published the same day.

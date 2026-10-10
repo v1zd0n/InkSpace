@@ -13,3 +13,7 @@ One line per decision: date - decision - why.
 - 2026-10-10 - eslint-plugin-i18next blocks literal UI text in the studio - the "text only through translation keys" rule is checked on every commit.
 - 2026-10-10 - RustFS instead of MinIO for local file storage - MinIO no longer publishes Docker images; RustFS is S3-compatible, Apache-2.0 and uses the same ports.
 - 2026-10-10 - PostgreSQL 18 with pgvector 0.8 (pgvector/pgvector image) - one database for data and for the assistant's embeddings.
+- 2026-10-10 - Zod 4 for the page format; JSON Schema from Zod's own toJSONSchema - zod-to-json-schema only supports Zod 3.
+- 2026-10-10 - A sixth operation, updateMeta, next to the five page operations - renaming a layer (A3) and confirming a recognized block (A15) must be undoable too, without touching what visitors see.
+- 2026-10-10 - Breakpoints desktop first: tablet ≤ 1024 px, mobile ≤ 600 px (previews 1280 / 768 / 390 px) - plain max-width media queries give the base → tablet → mobile inheritance for free.
+- 2026-10-10 - Style values only from a fixed list (tokens, fixed scales, #rrggbb) - a page can never inject CSS into the published site.
