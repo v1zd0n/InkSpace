@@ -8,6 +8,10 @@ export default defineConfig({
     // Serves the mock service worker script during `vite dev` only; production builds never get it.
     { ...msw({ mode: 'worker-only' }), apply: 'serve' },
   ],
+  server: {
+    // Transform the entry and the mock API before the first request, so a cold start is quick.
+    warmup: { clientFiles: ['./src/main.tsx', './src/mocks/browser.ts'] },
+  },
   test: {
     // Like a browser, happy-dom prints failed requests ("GET … 401 (Unauthorized)"); many tests
     // check such failures on purpose, so those lines are expected.
