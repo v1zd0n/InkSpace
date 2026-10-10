@@ -1,0 +1,132 @@
+import { registry, renderPage } from '@ssb/blocks';
+import { fixtures } from '@ssb/schema/fixtures';
+import { describe, expect, it } from 'vitest';
+
+import { parsePreviewMessage, previewBridge } from './bridge';
+
+/** Installs the bridge on the test document, with the blog fixture as the page. */
+function setup() {
+  document.head.innerHTML = '<style>body { color: black; }</style>';
+  document.body.innerHTML = renderPage(fixtures.blogHome, { registry, mode: 'editor' });
+  const posted: unknown[] = [];
+  const parent = { postMessage: (message: unknown) => void posted.push(message) };
+  previewBridge(window, parent);
+  const send = (data: unknown, source: unknown = parent) =>
+    window.dispatchEvent(new MessageEvent('message', { data, source: source as Window }));
+  const block = (id: string) => document.querySelector(`[data-block-id="${id}"]`) as HTMLElement;
+  return { posted, send, block };
+}
+
+describe('previewBridge (inside the preview frame)', () => {
+  it('tells the studio it is ready', () => {
+    const { posted } = setup();
+    expect(posted).toEqual([{ source: 'ssb-preview', type: 'ready' }]);
+  });
+
+  it('takes links and buttons out of the Tab order', () => {
+    setup();
+    const links = [...document.querySelectorAll('a')];
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((link) => link.getAttribute('tabindex') === '-1')).toBe(true);
+  });
+
+  it('reports the block under the pointer once per block', () => {
+    const { posted, block } = setup();
+    block('hero-title').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    block('hero-title').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    block('hero-intro')
+      .querySelector('p')
+      ?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+
+    expect(posted.slice(1)).toEqual([
+      { source: 'ssb-preview', type: 'hover', blockId: 'hero-title' },
+      { source: 'ssb-preview', type: 'hover', blockId: 'hero-intro' },
+    ]);
+  });
+
+  it('selects the clicked block and keeps its link from navigating', () => {
+    const { posted, block } = setup();
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    block('hero-cta').dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(posted.at(-1)).toEqual({ source: 'ssb-preview', type: 'select', blockId: 'hero-cta' });
+  });
+
+  it('shows new content and CSS from the studio without reloading', () => {
+    const { send } = setup();
+    send({
+      source: 'ssb-studio',
+      type: 'render',
+      html: '<main data-block-id="root"><a href="/x">Нов текст</a></main>',
+      css: 'main { color: red; }',
+    });
+
+    expect(document.body.textContent).toContain('Нов текст');
+    expect(document.head.querySelector('style')?.textContent).toBe('main { color: red; }');
+    expect(document.querySelector('a')?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('outlines the selected and the hovered block with their names', () => {
+    const { send } = setup();
+    send({
+      source: 'ssb-studio',
+      type: 'highlight',
+      selected: { id: 'hero-title', label: 'Заглавие' },
+      hovered: { id: 'hero-photo', label: 'Снимка' },
+      reveal: false,
+    });
+
+    const selected = document.getElementById('ssb-overlay-selected');
+    const hovered = document.getElementById('ssb-overlay-hovered');
+    expect(selected?.style.display).toBe('block');
+    expect(selected?.textContent).toBe('Заглавие');
+    expect(selected?.getAttribute('aria-hidden')).toBe('true');
+    expect(hovered?.textContent).toBe('Снимка');
+
+    send({ source: 'ssb-studio', type: 'highlight', selected: null, hovered: null, reveal: false });
+    expect(selected?.style.display).toBe('none');
+    expect(hovered?.style.display).toBe('none');
+  });
+
+  it('ignores messages that do not come from the studio window', () => {
+    const { send } = setup();
+    const before = document.body.innerHTML;
+    send({ source: 'ssb-studio', type: 'render', html: '<p>чужд</p>', css: '' }, {});
+    expect(document.body.innerHTML).toBe(before);
+  });
+});
+
+describe('parsePreviewMessage', () => {
+  it('accepts the messages of the preview', () => {
+    expect(parsePreviewMessage({ source: 'ssb-preview', type: 'ready' })).toEqual({
+      source: 'ssb-preview',
+      type: 'ready',
+    });
+    expect(parsePreviewMessage({ source: 'ssb-preview', type: 'hover', blockId: null })).toEqual({
+      source: 'ssb-preview',
+      type: 'hover',
+      blockId: null,
+    });
+    expect(parsePreviewMessage({ source: 'ssb-preview', type: 'select', blockId: 'x' })).toEqual({
+      source: 'ssb-preview',
+      type: 'select',
+      blockId: 'x',
+    });
+  });
+
+  it('rejects anything else', () => {
+    for (const value of [
+      null,
+      'ready',
+      { type: 'ready' },
+      { source: 'other', type: 'ready' },
+      { source: 'ssb-preview', type: 'select' },
+      { source: 'ssb-preview', type: 'select', blockId: 5 },
+      { source: 'ssb-preview', type: 'delete', blockId: 'x' },
+    ]) {
+      expect(parsePreviewMessage(value), JSON.stringify(value)).toBeNull();
+    }
+  });
+});

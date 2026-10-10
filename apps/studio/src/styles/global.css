@@ -448,15 +448,24 @@ main[tabindex='-1']:focus {
 }
 
 .editor-preview__frame {
-  display: grid;
-  place-items: center;
+  display: flex;
   width: 100%;
   min-height: 60vh;
   margin: 0 auto;
+}
+
+.editor-preview__frame > .empty-state {
+  margin: auto;
   padding: var(--space-6);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-soft);
   text-align: center;
+}
+
+.editor-preview__iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 75vh;
+  background: #ffffff;
+  border: 1px solid var(--color-border-soft);
 }
 
 @media (max-width: 60rem) {

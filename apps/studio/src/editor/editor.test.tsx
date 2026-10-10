@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
@@ -20,12 +20,46 @@ describe('editor frame', () => {
     expect(screen.getByRole('complementary', { name: 'Настройки' })).toBeInTheDocument();
   });
 
-  it('opens the project in the editor store', async () => {
+  it('opens the project and its home page in the editor store', async () => {
     loginAsDemo();
     renderApp('/p/demo-blog/edit');
 
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
-    expect(useEditorStore.getState().projectId).toBe('demo-blog');
+    expect(useEditorStore.getState()).toMatchObject({
+      projectId: 'demo-blog',
+      pageVersion: 1,
+      page: { id: 'blog-home' },
+    });
+  });
+
+  it('shows the page in the live preview and names the block selected there', async () => {
+    loginAsDemo();
+    renderApp('/p/demo-blog/edit');
+
+    const frame = (await screen.findByTitle(
+      'Преглед на страницата „Блогът на Мария“',
+    )) as HTMLIFrameElement;
+    expect(frame.getAttribute('srcdoc')).toContain('Блогът на Мария');
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { source: 'ssb-preview', type: 'select', blockId: 'hero-photo' },
+          source: frame.contentWindow,
+        }),
+      );
+    });
+
+    const settings = screen.getByRole('complementary', { name: 'Настройки' });
+    expect(within(settings).getByText('Избран блок: Снимка')).toBeInTheDocument();
+  });
+
+  it('opens another page of the project with ?page=', async () => {
+    loginAsDemo();
+    renderApp('/p/demo-blog/edit?page=blog-home');
+
+    await screen.findByTitle('Преглед на страницата „Блогът на Мария“');
+    expect(useEditorStore.getState().page?.id).toBe('blog-home');
   });
 
   it('marks the editor as the current project page', async () => {

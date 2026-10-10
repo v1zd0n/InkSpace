@@ -96,8 +96,10 @@
     "addBlockEmpty": "This is where you will pick new blocks for the page.",
     "preview": "Page preview",
     "previewEmpty": "This is where you will see the page exactly as it will look when published.",
+    "previewFrameTitle": "Preview of the page “{{title}}”",
     "settings": "Settings",
-    "settingsEmpty": "Select a block to see its settings."
+    "settingsEmpty": "Select a block to see its settings.",
+    "selectedBlock": "Selected block: {{name}}"
   },
   "manage": {
     "documentTitle": "{{name}} – manage",

@@ -1,0 +1,98 @@
+import { findBlock, type Page } from '@ssb/schema';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { SiteData } from '../../api/pages';
+import { blockName } from '../blockLabels';
+import { useEditorStore } from '../editorStore';
+import {
+  type OverlayTarget,
+  parsePreviewMessage,
+  type StudioMessage,
+  studioSource,
+} from './bridge';
+import { previewDocument, renderPayload } from './previewDocument';
+
+type Outgoing = StudioMessage extends infer M
+  ? M extends unknown
+    ? Omit<M, 'source'>
+    : never
+  : never;
+
+function overlayTarget(page: Page, id: string | null, language: string): OverlayTarget | null {
+  const block = id ? findBlock(page, id)?.block : undefined;
+  return block ? { id: block.id, label: blockName(block, language) } : null;
+}
+
+/**
+ * The live preview: the page rendered by @ssb/blocks inside a sandboxed iframe. The first
+ * document comes once per page; every change after that is sent as a message, so the frame
+ * never reloads and keeps its scroll position.
+ */
+export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
+  const { t, i18n } = useTranslation();
+  const selectedId = useEditorStore((state) => state.selectedBlockId);
+  const hoveredId = useEditorStore((state) => state.hoveredBlockId);
+  const selectBlock = useEditorStore((state) => state.selectBlock);
+  const hoverBlock = useEditorStore((state) => state.hoverBlock);
+
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const lastSelected = useRef<string | null>(null);
+  const [frame, setFrame] = useState<{ pageId: string; html: string } | null>(null);
+  const [readyPageId, setReadyPageId] = useState<string | null>(null);
+
+  // A new document only when another page is opened (derived state, set during render).
+  if (frame?.pageId !== page.id) {
+    setFrame({ pageId: page.id, html: previewDocument(page, site) });
+  }
+  const framePageId = frame?.pageId ?? null;
+  const ready = readyPageId !== null && readyPageId === page.id;
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      // The frame is sandboxed (its origin is "null"), so check where the message comes from.
+      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
+      const message = parsePreviewMessage(event.data);
+      if (message?.type === 'ready') setReadyPageId(framePageId);
+      else if (message?.type === 'hover') hoverBlock(message.blockId);
+      else if (message?.type === 'select') selectBlock(message.blockId);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [framePageId, hoverBlock, selectBlock]);
+
+  const post = useCallback(
+    (message: Outgoing) =>
+      frameRef.current?.contentWindow?.postMessage({ source: studioSource, ...message }, '*'),
+    [],
+  );
+
+  // Every change re-renders the whole page in the frame: simple, and fast enough so far.
+  useEffect(() => {
+    if (ready) post({ type: 'render', ...renderPayload(page, site) });
+  }, [ready, page, site, post]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const reveal = selectedId !== lastSelected.current;
+    lastSelected.current = selectedId;
+    post({
+      type: 'highlight',
+      selected: overlayTarget(page, selectedId, i18n.language),
+      hovered: overlayTarget(page, hoveredId, i18n.language),
+      reveal,
+    });
+  }, [ready, page, selectedId, hoveredId, i18n.language, post]);
+
+  return (
+    <iframe
+      ref={frameRef}
+      key={framePageId}
+      title={t('editor.previewFrameTitle', { title: page.title })}
+      srcDoc={frame?.html}
+      // Scripts run (the bridge), but the page gets its own origin: no access to the studio.
+      sandbox="allow-scripts"
+      className="editor-preview__iframe"
+    />
+  );
+}

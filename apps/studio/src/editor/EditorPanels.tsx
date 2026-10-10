@@ -1,9 +1,12 @@
+import { findBlock } from '@ssb/schema';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
+import { blockName } from './blockLabels';
 import { deviceWidths, useEditorStore } from './editorStore';
+import { PreviewFrame } from './preview/PreviewFrame';
 
 /** Left panel: the layers tree (A3) and the block library. */
 export function BlocksPanel() {
@@ -34,10 +37,12 @@ export function BlocksPanel() {
   );
 }
 
-/** Centre: the page preview (A2), as wide as the chosen device. */
+/** Centre: the live preview of the page, as wide as the chosen device. */
 export function PreviewArea() {
   const { t } = useTranslation();
   const device = useEditorStore((state) => state.device);
+  const page = useEditorStore((state) => state.page);
+  const site = useEditorStore((state) => state.site);
   const headingId = useId();
 
   return (
@@ -50,7 +55,11 @@ export function PreviewArea() {
         data-device={device}
         style={{ maxWidth: `${deviceWidths[device]}px` }}
       >
-        <p className="empty-state">{t('editor.previewEmpty')}</p>
+        {page && site ? (
+          <PreviewFrame page={page} site={site} />
+        ) : (
+          <p className="empty-state">{t('editor.previewEmpty')}</p>
+        )}
       </div>
     </main>
   );
@@ -58,15 +67,22 @@ export function PreviewArea() {
 
 /** Right panel: settings of the selected block (A4). */
 export function SettingsPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
+  const page = useEditorStore((state) => state.page);
+  const selectedId = useEditorStore((state) => state.selectedBlockId);
+  const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
 
   return (
     <aside aria-labelledby={headingId} className="editor-panel editor-panel--settings">
       <h2 id={headingId} className="editor-panel__title">
         {t('editor.settings')}
       </h2>
-      <p className="empty-state">{t('editor.settingsEmpty')}</p>
+      <p className="empty-state">
+        {selected
+          ? t('editor.selectedBlock', { name: blockName(selected, i18n.language) })
+          : t('editor.settingsEmpty')}
+      </p>
     </aside>
   );
 }
