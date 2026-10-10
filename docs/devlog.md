@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A5 Colour picker: theme colours first, then recent colours, then an own colour with the react-colorful picker area and synced hex, RGB and HSL fields, plus the eyedropper where the browser has it. Text and background colours show their contrast in words, and "Fix the contrast" moves the lightness until AA passes while the hue stays. The contrast math lives in packages/a11y and is tested with known pairs.
+- Hard: react-colorful names its sliders in English and reads the old keyCode of key events; the picker renames the sliders after every render, and the unit test sends keyCode itself (Playwright checks the real keys).
 - A4 Properties panel: the right panel builds the settings of the selected block from its Zod schema and its list of styles: text fields, text areas, selects, number fields with sliders, switches, theme tokens, colours and fieldsets, in the groups Content, Style (for the current view) and Advanced. Every change is one updateProps, updateStyle or updateMeta operation; invalid values stay in the field with an error linked by aria-describedby. A block can ask for a custom control by name.
 - Hard: Zod 4 keeps `.describe()` and `.meta()` on the outer schema, so the panel reads them before it unwraps `.optional()`; token fields are found by asking the schema which token references it accepts.
 - A3 Layers tree: WAI-ARIA tree of the page's blocks with full keyboard support (arrows, Home/End, Enter, Delete with a confirmation dialog, F2 to rename), each item read as a sentence, selection and hover shared with the preview. announce() in packages/a11y says every selection, deletion and rename.

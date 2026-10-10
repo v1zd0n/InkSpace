@@ -36,3 +36,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Invalid values are never applied: they stay in the field with an error and the page keeps the last valid value - the preview and the saved page are always valid, and nobody loses what they typed.
 - 2026-10-10 - Booleans are native checkboxes with role="switch" - screen readers say on and off, and Space works without extra code.
 - 2026-10-10 - A style value equal to the inherited one is not stored - pages stay small, and a later change to the desktop value still reaches the other views.
+- 2026-10-10 - react-colorful 5.8 (MIT) for the picker area - small, no dependencies, its sliders work with the arrow keys; everything else in the picker is native inputs.
+- 2026-10-10 - Colour choices are one group of native radio buttons (default, theme, recent, own) - arrow keys and screen readers work without custom keyboard code.
+- 2026-10-10 - Contrast ratios are rounded down before they are shown - 4.497:1 must never look like a passing 4.5:1.
+- 2026-10-10 - A text colour is checked against the nearest background up the block tree, a background against the nearest text colour - that is what visitors actually see.
+- 2026-10-10 - Recent colours are kept per browser in localStorage - they are a convenience, so the studio works the same without them.

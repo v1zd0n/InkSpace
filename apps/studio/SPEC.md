@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch.
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker).
 
 ## Structure
 
@@ -91,6 +91,14 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Invalid values stay in the field and are not applied. The error under the field is linked with `aria-describedby`, the field gets `aria-invalid` and the error is announced once. Zod issue codes become translated messages (`fieldValues.ts`).
 - Escape hatch: `registerPropertyControl(name, Component)` (`customControls.ts`); a prop asks for it with `.meta({ control: name })`. If no control has that name, the generic one is used.
 
+### Colour picker (A5)
+
+- `src/components/colour/ColourPicker.tsx` is used by every colour field (and later by the theme editor). It is a fieldset of native radio buttons, so arrow keys move between the choices: "Default" (for optional values), the theme colours, the recent colours, then "Own colour".
+- "Own colour" opens the react-colorful picker area and hue slider (both keyboard operable, named in the studio language) and hex, RGB and HSL fields that stay in sync. A wrong code shows an error next to the field and the last valid colour stays. Where the browser has the EyeDropper API (Chrome, Edge) a button picks a colour from the screen; elsewhere the button is not shown.
+- Recent colours: the last 8 own colours, kept in localStorage (`ssb.recentColours`); a colour is remembered when focus leaves the own colour, at the end of a drag and after the eyedropper or "fix".
+- Contrast: text colours are checked against the background they sit on (the block's own or the nearest ancestor's, otherwise the theme background), backgrounds against the text on them (`src/editor/properties/colourContext.ts`). The result is a sentence ("4,47:1 – само за голям текст…") with a check or warning sign, never only a colour. Ratios are rounded down, so a failing pair never shows as 4,5:1.
+- "Fix the contrast" applies `fixContrast` from `@ssb/a11y` (closest lightness that passes AA, same hue) and announces the new ratio. A change that makes a passing pair fail is announced once.
+
 ## Done when
 
 A1 Studio shell:
@@ -111,6 +119,11 @@ A4 Properties panel:
 
 - All blocks are editable with no block-specific panel code: a test maps every prop of every block to a control.
 - Every control has a label (checked for every block) and works by keyboard (Playwright edits a heading by keyboard and runs axe with the panel open).
+
+A5 Colour picker:
+
+- Contrast and "fix it" are unit-tested with known colour pairs in `@ssb/a11y`.
+- The picker works without a mouse: radio buttons, the picker sliders and all code fields by keyboard (Testing Library and Playwright, with axe on the open picker).
 
 ## Out of scope
 
