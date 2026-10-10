@@ -20,10 +20,10 @@ describe('editor store', () => {
     store.getState().loadPage({ id: 'home' });
     store.getState().selectBlock('heading-1');
 
-    store.getState().openProject('demo-event');
+    store.getState().openProject('demo-portfolio');
 
     expect(store.getState()).toMatchObject({
-      projectId: 'demo-event',
+      projectId: 'demo-portfolio',
       page: null,
       selectedBlockId: null,
     });

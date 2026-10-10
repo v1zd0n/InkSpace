@@ -1,8 +1,15 @@
+import { operationSchema } from '@ssb/schema';
 import { delay as wait, http, HttpResponse } from 'msw';
+import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
 import type { MockDb } from './db';
+
+const saveRequestSchema = z.object({
+  baseVersion: z.number().int().min(0),
+  operations: z.array(operationSchema).min(1).max(500),
+});
 
 function errorResponse(status: number, code: string, fields?: Record<string, string>) {
   const body: ApiErrorBody = {
@@ -89,12 +96,83 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       return HttpResponse.json<ProjectList>({ items: db.listProjects(user.id) });
     }),
 
+    http.post(apiUrl('/projects'), async ({ request }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const name = text((await readObject(request)).name).trim();
+      if (!name) return errorResponse(400, 'validation_failed', { name: 'required' });
+      if (name.length > 100) return errorResponse(400, 'validation_failed', { name: 'too_long' });
+      return HttpResponse.json(db.createProject(user.id, name), { status: 201 });
+    }),
+
     http.get<{ projectId: string }>(apiUrl('/projects/:projectId'), async ({ params }) => {
       await delay();
       const user = db.sessionUser();
       if (!user) return errorResponse(401, 'unauthorized');
       const project = db.findProject(user.id, params.projectId);
       return project ? HttpResponse.json(project) : errorResponse(404, 'not_found');
+    }),
+
+    http.get<{ projectId: string }>(apiUrl('/projects/:projectId/site'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const site = db.getSite(user.id, params.projectId);
+      return site ? HttpResponse.json(site) : errorResponse(404, 'not_found');
+    }),
+
+    http.get<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const stored = db.getPage(user.id, params.projectId, params.pageId);
+        return stored ? HttpResponse.json(stored) : errorResponse(404, 'not_found');
+      },
+    ),
+
+    http.post<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId/operations'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+
+        const body = saveRequestSchema.safeParse(await readObject(request));
+        if (!body.success) return errorResponse(400, 'invalid_operations');
+
+        const { baseVersion, operations } = body.data;
+        const result = db.saveOperations(
+          user.id,
+          params.projectId,
+          params.pageId,
+          baseVersion,
+          operations,
+        );
+        if (result.ok) return HttpResponse.json({ version: result.version });
+        if (result.reason === 'not_found') return errorResponse(404, 'not_found');
+        if (result.reason === 'version_conflict') {
+          return HttpResponse.json(
+            {
+              code: 'version_conflict',
+              message: 'The page changed since baseVersion',
+              currentVersion: result.currentVersion,
+            },
+            { status: 409 },
+          );
+        }
+        return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.post<{ projectId: string }>(apiUrl('/projects/:projectId/publish'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const published = db.publish(user.id, params.projectId);
+      return published ? HttpResponse.json(published) : errorResponse(404, 'not_found');
     }),
   ];
 }

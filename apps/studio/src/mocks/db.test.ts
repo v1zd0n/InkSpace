@@ -75,6 +75,26 @@ describe('createMockDb', () => {
     expect(createMockDb(storage).findUserByEmail(demoAccount.email)).toBeDefined();
   });
 
+  it('starts over when the saved data comes from an older version of the studio', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'ssb.mock-api',
+      JSON.stringify({ users: [], projects: [], sessionUserId: null }),
+    );
+
+    expect(createMockDb(storage).findUserByEmail(demoAccount.email)).toBeDefined();
+  });
+
+  it('gives every demo project its home page', () => {
+    const db = createMockDb();
+    const demo = db.findUserByEmail(demoAccount.email);
+    for (const project of db.listProjects(demo?.id ?? '')) {
+      expect(db.getPage(demo?.id ?? '', project.id, project.homePageId)?.page.id).toBe(
+        project.homePageId,
+      );
+    }
+  });
+
   it('reset() brings back the starting data', () => {
     const db = createMockDb();
     db.createUser({ name: 'Ана', email: 'ana@primer.bg', password: 'tainaparola' });

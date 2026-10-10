@@ -16,7 +16,7 @@ describe('project list', () => {
     const names = within(main)
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
-    expect(names).toEqual(['Моят блог', 'Пекарна „Слънце“', 'Училищен концерт']);
+    expect(names).toEqual(['Моят блог', 'Пекарна „Слънце“', 'Портфолио на Иван']);
 
     const blog = within(main).getAllByRole('listitem')[0];
     expect(blog).toHaveTextContent('Последна промяна: 8 октомври 2026 г.');
