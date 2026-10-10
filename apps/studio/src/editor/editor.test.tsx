@@ -78,8 +78,14 @@ describe('editor frame', () => {
     renderApp('/p/demo-blog/edit');
 
     const history = await screen.findByRole('group', { name: 'История на промените' });
-    expect(within(history).getByRole('button', { name: 'Отмени' })).toBeDisabled();
-    expect(within(history).getByRole('button', { name: 'Повтори' })).toBeDisabled();
+    expect(within(history).getByRole('button', { name: 'Отмени' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(history).getByRole('button', { name: 'Повтори' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('switches the preview device', async () => {

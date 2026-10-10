@@ -1,9 +1,12 @@
+import { announce } from '@ssb/a11y';
 import { data, type LoaderFunctionArgs, type ShouldRevalidateFunction } from 'react-router';
 
 import { ApiError } from '../api/client';
 import { getPage, getSite, type SiteData } from '../api/pages';
+import { i18n } from '../i18n';
 import { redirectIfSessionEnded } from '../projects/loaders';
 import { useEditorStore } from './editorStore';
+import { autosaver } from './save/autosave';
 
 /** The page the editor opens: the one in ?page=, else the home page (empty slug), else the first. */
 export function pageToOpen(site: SiteData, requested: string | null): string | undefined {
@@ -14,6 +17,8 @@ export function pageToOpen(site: SiteData, requested: string | null): string | u
 /** Loads the site and the page into the editor store, which is where the editor reads them. */
 export async function editorLoader({ params, request }: LoaderFunctionArgs) {
   const projectId = params.projectId ?? '';
+  // Changes of the page open now are saved (or kept offline) before another page replaces it.
+  await autosaver.flush();
   try {
     const site = await getSite(projectId);
     const pageId = pageToOpen(site, new URL(request.url).searchParams.get('page'));
@@ -21,6 +26,8 @@ export async function editorLoader({ params, request }: LoaderFunctionArgs) {
 
     const { page, version } = await getPage(projectId, pageId);
     useEditorStore.getState().loadPage({ projectId, site, page, version });
+    // Changes kept on this computer last time (tab closed, connection lost) come back.
+    if (await autosaver.restore(projectId, pageId)) announce(i18n.t('editor.save.restored'));
     return null;
   } catch (error) {
     redirectIfSessionEnded(error, request);

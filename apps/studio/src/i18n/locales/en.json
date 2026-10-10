@@ -122,7 +122,11 @@
       "rename": "renaming “{{label}}”",
       "change": "changing “{{field}}” of “{{block}}”",
       "changeStyle": "changing “{{field}}” of “{{block}}” ({{device}})",
-      "move": "moving “{{label}}”"
+      "move": "moving “{{label}}”",
+      "undone": "Undid: {{label}}",
+      "redone": "Redid: {{label}}",
+      "nothingToUndo": "There is nothing to undo.",
+      "nothingToRedo": "There is nothing to redo."
     },
     "properties": {
       "content": "Content",
@@ -298,7 +302,17 @@
       },
       "selectFirst": "First select a block in the layers."
     },
-    "previewSize": "{{device}} view: {{width}} px wide, shown at {{percent}} %."
+    "previewSize": "{{device}} view: {{width}} px wide, shown at {{percent}} %.",
+    "save": {
+      "saved": "Everything is saved.",
+      "unsaved": "There are unsaved changes.",
+      "saving": "Saving…",
+      "offline": "No connection. Changes are kept on this computer and saved when the connection is back.",
+      "conflict": "The page was changed elsewhere. Reload it to see the latest version; unsaved changes stay kept here.",
+      "error": "Saving failed. I will try again in a moment.",
+      "backOnline": "The connection is back. Everything is saved.",
+      "restored": "Unsaved changes from last time are back."
+    }
   },
   "manage": {
     "documentTitle": "{{name}} – manage",

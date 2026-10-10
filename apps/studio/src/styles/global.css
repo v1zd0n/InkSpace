@@ -1082,6 +1082,31 @@ textarea.field__input {
   content: '⚠ ' / '';
 }
 
+/* Save status (A8): words first; the sign in front is decoration. */
+.save-status {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.save-status[data-status='saved']::before {
+  content: '✓ ' / '';
+}
+
+.save-status[data-status='offline'],
+.save-status[data-status='conflict'],
+.save-status[data-status='error'] {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.save-status[data-status='offline']::before,
+.save-status[data-status='conflict']::before,
+.save-status[data-status='error']::before {
+  content: '⚠ ' / '';
+}
+
 /* Dialogs */
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));

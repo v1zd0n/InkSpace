@@ -5,6 +5,8 @@ import { useProjectData } from '../projects/loaders';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
+import { useAutosave } from './save/SaveStatus';
+import { useHistoryShortcuts } from './useHistory';
 import { useSelectionAnnouncements } from './useSelectionAnnouncements';
 
 /** The editor frame: top bar, blocks panel, page preview and settings panel. */
@@ -13,6 +15,8 @@ export function EditorPage() {
   const { project } = useProjectData();
   useDocumentTitle(t('editor.documentTitle', { name: project.name }));
   useSelectionAnnouncements();
+  useHistoryShortcuts();
+  useAutosave();
 
   return (
     <div className="editor">

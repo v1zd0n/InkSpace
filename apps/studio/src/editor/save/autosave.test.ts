@@ -1,0 +1,182 @@
+import { defaultTokens, findBlock, type Operation } from '@ssb/schema';
+import { fixtures } from '@ssb/schema/fixtures';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { VersionConflictError } from '../../api/pages';
+import { useEditorStore } from '../editorStore';
+import { createAutosaver, useSaveStatus } from './autosave';
+import type { OfflineQueue, QueuedChanges } from './offlineQueue';
+
+const store = () => useEditorStore.getState();
+const status = () => useSaveStatus.getState().status;
+const rename = (name: string): Operation => ({ type: 'updateMeta', id: 'hero', patch: { name } });
+
+function memoryQueue() {
+  const kept = new Map<string, QueuedChanges>();
+  const queue: OfflineQueue = {
+    read: async (projectId, pageId) => kept.get(`${projectId}/${pageId}`),
+    write: async (projectId, pageId, changes) => void kept.set(`${projectId}/${pageId}`, changes),
+    clear: async (projectId, pageId) => void kept.delete(`${projectId}/${pageId}`),
+  };
+  return { queue, kept: () => kept.get('demo-blog/blog-home') };
+}
+
+function load(version = 1) {
+  store().loadPage({
+    projectId: 'demo-blog',
+    site: {
+      settings: { name: 'Моят блог', language: 'bg' },
+      tokens: defaultTokens,
+      pages: [{ id: 'blog-home', slug: '', title: 'Блогът на Мария' }],
+    },
+    page: fixtures.blogHome,
+    version,
+  });
+}
+
+let online = true;
+const save = vi.fn<(...args: [string, string, number, Operation[]]) => Promise<number>>();
+let saver: ReturnType<typeof createAutosaver>;
+let memory: ReturnType<typeof memoryQueue>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  online = true;
+  save.mockReset();
+  save.mockImplementation(async (_project, _page, base) => base + 1);
+  memory = memoryQueue();
+  useSaveStatus.setState({ status: 'saved' });
+  load();
+  saver = createAutosaver({ save, queue: memory.queue, isOnline: () => online });
+  saver.start();
+});
+
+afterEach(() => {
+  saver.stop();
+  vi.useRealTimers();
+});
+
+describe('autosave', () => {
+  it('saves two seconds after the last change, with the version the changes were made on', async () => {
+    store().apply([rename('А')], 'преименуване');
+    expect(status()).toBe('unsaved');
+    await vi.advanceTimersByTimeAsync(1500);
+    store().apply([rename('Б')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(save).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledWith('demo-blog', 'blog-home', 1, [rename('А'), rename('Б')]);
+    expect(status()).toBe('saved');
+    expect(store().pending).toEqual([]);
+    expect(store().pageVersion).toBe(2);
+    expect(memory.kept()).toBeUndefined();
+  });
+
+  it('keeps unsaved changes in IndexedDB at once, before they are saved', async () => {
+    store().apply([rename('А')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(memory.kept()).toEqual({ baseVersion: 1, operations: [rename('А')] });
+  });
+
+  it('sends changes made during a save in the next batch, on the new version', async () => {
+    let finish: (version: number) => void = () => {};
+    save.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    store().apply([rename('А')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(status()).toBe('saving');
+
+    store().apply([rename('Б')], 'преименуване');
+    finish(2);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store().pending).toEqual([rename('Б')]);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenLastCalledWith('demo-blog', 'blog-home', 2, [rename('Б')]);
+    expect(status()).toBe('saved');
+  });
+
+  it('waits offline with the changes kept, and saves when the connection is back', async () => {
+    online = false;
+    store().apply([rename('А')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).not.toHaveBeenCalled();
+    expect(status()).toBe('offline');
+    expect(memory.kept()?.operations).toEqual([rename('А')]);
+
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(status()).toBe('saved');
+    expect(memory.kept()).toBeUndefined();
+  });
+
+  it('treats a failed request as offline and tries again later', async () => {
+    save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    store().apply([rename('А')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(status()).toBe('offline');
+    expect(store().pending).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(status()).toBe('saved');
+  });
+
+  it('stops on a version conflict and keeps the changes', async () => {
+    save.mockRejectedValueOnce(new VersionConflictError(5));
+    store().apply([rename('А')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(status()).toBe('conflict');
+    expect(memory.kept()?.operations).toEqual([rename('А')]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves at once on flush, e.g. before another page opens', async () => {
+    store().apply([rename('А')], 'преименуване');
+    await saver.flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(status()).toBe('saved');
+  });
+});
+
+describe('restoring kept changes', () => {
+  it('re-applies changes kept for the same version and saves them', async () => {
+    await memory.queue.write('demo-blog', 'blog-home', {
+      baseVersion: 1,
+      operations: [rename('Офлайн')],
+    });
+
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(1);
+    expect(findBlock(store().page!, 'hero')?.block.meta?.name).toBe('Офлайн');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenCalledWith('demo-blog', 'blog-home', 1, [rename('Офлайн')]);
+  });
+
+  it('drops kept changes whose batch already reached the server', async () => {
+    load(2);
+    await memory.queue.write('demo-blog', 'blog-home', {
+      baseVersion: 1,
+      operations: [rename('А')],
+    });
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(0);
+    expect(memory.kept()).toBeUndefined();
+    expect(store().pending).toEqual([]);
+  });
+
+  it('keeps changes made on an older page and says the page changed elsewhere', async () => {
+    load(5);
+    await memory.queue.write('demo-blog', 'blog-home', {
+      baseVersion: 1,
+      operations: [rename('А')],
+    });
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(0);
+    expect(memory.kept()).toBeDefined();
+    expect(status()).toBe('conflict');
+  });
+
+  it('restores nothing when nothing was kept', async () => {
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(0);
+  });
+});

@@ -4,6 +4,7 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { useEditorStore } from '../editor/editorStore';
+import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
 import { useSessionStore } from '../session/sessionStore';
 import { mockDb, server } from './server';
@@ -22,7 +23,9 @@ afterEach(async () => {
   mockDb.reset();
   window.localStorage.clear();
   useSessionStore.getState().reset();
+  autosaver.stop();
   useEditorStore.getState().reset();
+  useSaveStatus.setState({ status: 'saved' });
   await i18n.changeLanguage('bg');
 });
 

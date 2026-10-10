@@ -6,6 +6,7 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { DeviceSwitch } from './DeviceSwitch';
 import { HistoryControls } from './HistoryControls';
+import { SaveStatusText } from './save/SaveStatus';
 
 interface EditorTopBarProps {
   projectId: string;
@@ -25,6 +26,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
+        <SaveStatusText />
         <HistoryControls />
         <DeviceSwitch />
         {/* Publishing arrives together with the compiler and hosting (B5, B7). */}
