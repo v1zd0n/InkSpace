@@ -59,8 +59,20 @@ export function blockColours(
   tokens: DesignTokens,
 ): BlockColours {
   return {
-    fallback: (property) =>
-      shownColour(page, blockId, breakpoint, property, tokens, { includeSelf: false }),
+    // The block's own value from a wider view first, then what it gets from its ancestors.
+    fallback: (property) => {
+      const block = findBlock(page, blockId)?.block;
+      const inherited = block
+        ? colourOf(
+            tokens,
+            styleValueAt({ ...block.style, [breakpoint]: undefined }, breakpoint, property).value,
+          )
+        : undefined;
+      return (
+        inherited ??
+        shownColour(page, blockId, breakpoint, property, tokens, { includeSelf: false })
+      );
+    },
     partner: (property) =>
       property === 'color'
         ? {

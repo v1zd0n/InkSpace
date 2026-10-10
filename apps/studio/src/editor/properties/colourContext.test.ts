@@ -56,4 +56,9 @@ describe('blockColours', () => {
     expect(colours.fallback('color')).toBe('#ffffff');
     expect(colours.fallback('backgroundColor')).toBe('#000000');
   });
+
+  it('shows the own colour of the block from a wider view when this view has none', () => {
+    const phone = blockColours(page, 'intro', 'mobile', defaultTokens);
+    expect(phone.fallback('backgroundColor')).toBe('#b45309');
+  });
 });

@@ -1,3 +1,4 @@
+import { announce } from '@ssb/a11y';
 import { registry } from '@ssb/blocks';
 import {
   type Block,
@@ -16,7 +17,7 @@ import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { blockLabels, blockName } from '../blockLabels';
-import { deviceBreakpoints, useEditorStore } from '../editorStore';
+import { breakpointDevices, deviceBreakpoints, useEditorStore } from '../editorStore';
 import { type FieldSpec, fieldSpec, fieldSpecs, styleFieldSpecs } from './controls';
 import { customControlNames } from './customControls';
 import { type FieldProblem, styleValueAt, styleValueToStore } from './fieldValues';
@@ -114,11 +115,45 @@ export function PropertiesPanel({ block }: { block: Block }) {
     option: (field, value) =>
       tokenLabel(t, tokens, value) ?? labels?.props[field.labelKey]?.options?.[value] ?? value,
   };
+  /**
+   * A style field in the current view: selects and colours show the view's own value (their
+   * empty choice names the inherited one); switches and numbers show what applies. In tablet and
+   * phone views a note says where an inherited value comes from.
+   */
+  const styleView = (field: FieldSpec) => {
+    const property = field.name as StyleProperty;
+    const own = block.style[breakpoint]?.[property];
+    const inherited = styleValueAt(
+      { ...block.style, [breakpoint]: undefined },
+      breakpoint,
+      property,
+    );
+    const showsOwn = field.kind === 'select' || field.kind === 'token' || field.kind === 'colour';
+    const from = inherited.from ? t(`editor.device.${breakpointDevices[inherited.from]}`) : null;
+    return {
+      value: showsOwn ? own : styleValueAt(block.style, breakpoint, property).value,
+      own,
+      inherited: inherited.value,
+      from,
+    };
+  };
+  const optionName = (field: FieldSpec, value: unknown) =>
+    typeof value === 'string'
+      ? (tokenLabel(t, tokens, value) ?? styleTexts[field.name]?.options?.[value] ?? value)
+      : String(value);
   const styleFieldTexts: FieldTexts = {
     label: (field) => styleTexts[field.name]?.label ?? field.name,
     help: (field) => styleTexts[field.name]?.help,
-    option: (field, value) =>
-      tokenLabel(t, tokens, value) ?? styleTexts[field.name]?.options?.[value] ?? value,
+    option: (field, value) => optionName(field, value),
+    defaultOption: (field) => {
+      const { inherited, from } = styleView(field);
+      return from && inherited !== undefined
+        ? t('editor.properties.inheritedOption', {
+            device: from,
+            value: optionName(field, inherited),
+          })
+        : t('editor.properties.default');
+    },
   };
   const metaTexts: FieldTexts = {
     label: () => t('editor.properties.layerName'),
@@ -149,6 +184,25 @@ export function PropertiesPanel({ block }: { block: Block }) {
         device: t(`editor.device.${device}`),
       }),
     );
+  };
+
+  const resetStyle = (field: FieldSpec) => {
+    const label = styleFieldTexts.label(field);
+    const problem = commit(
+      {
+        type: 'updateStyle',
+        id: block.id,
+        breakpoint,
+        patch: { [field.name]: null } as StylePatch,
+      },
+      t('editor.history.changeStyle', {
+        field: label,
+        block: name,
+        device: t(`editor.device.${device}`),
+      }),
+    );
+    if (!problem) announce(t('editor.properties.resetDone', { field: label }));
+    return problem;
   };
 
   const commitName = (value: unknown) =>
@@ -196,17 +250,33 @@ export function PropertiesPanel({ block }: { block: Block }) {
             {styles.length ? (
               <>
                 <p className="properties__scope">{t(`editor.properties.styleScope.${device}`)}</p>
-                {styles.map((field) => (
-                  <PropertyField
-                    // A field per view, so text typed in one view never shows in another.
-                    key={`${breakpoint}:${field.name}`}
-                    field={field}
-                    value={styleValueAt(block.style, breakpoint, field.name as StyleProperty).value}
-                    texts={styleFieldTexts}
-                    colours={colours}
-                    onCommit={(value) => commitStyle(field, value)}
-                  />
-                ))}
+                {styles.map((field) => {
+                  const view = styleView(field);
+                  return (
+                    <PropertyField
+                      // A field per view, so text typed in one view never shows in another.
+                      key={`${breakpoint}:${field.name}`}
+                      field={field}
+                      value={view.value}
+                      texts={styleFieldTexts}
+                      colours={colours}
+                      note={
+                        view.own === undefined && view.from && view.inherited !== undefined
+                          ? t('editor.properties.inheritedFrom', { device: view.from })
+                          : undefined
+                      }
+                      reset={
+                        view.own !== undefined && breakpoint !== 'base'
+                          ? {
+                              label: t('editor.properties.reset'),
+                              onReset: () => resetStyle(field),
+                            }
+                          : undefined
+                      }
+                      onCommit={(value) => commitStyle(field, value)}
+                    />
+                  );
+                })}
               </>
             ) : (
               <p className="properties__empty">{t('editor.properties.noStyle')}</p>

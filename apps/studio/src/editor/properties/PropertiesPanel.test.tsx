@@ -152,8 +152,9 @@ describe('PropertiesPanel', () => {
     act(() => store().setDevice('phone'));
     expect(screen.getByText('Промените важат само за телефон.')).toBeInTheDocument();
     const size = screen.getByRole('combobox', { name: 'Размер на текста' });
-    // Phones inherit the desktop size until they get their own.
-    expect(size).toHaveDisplayValue('Голям');
+    // Phones inherit the desktop size until they get their own; the empty choice says so.
+    expect(size).toHaveDisplayValue('Като в изглед „Компютър“: Голям');
+    expect(size).toHaveAccessibleDescription('Наследено от изглед „Компютър“.');
 
     await user.selectOptions(size, 'Малък');
     expect(blockOf('hero-title').style).toEqual({
@@ -168,6 +169,38 @@ describe('PropertiesPanel', () => {
     });
   });
 
+  it('resets a value of the tablet or phone view to the inherited one', async () => {
+    const user = open('hero');
+    act(() => store().setDevice('phone'));
+    const space = screen.getByRole('combobox', { name: 'Разстояние отгоре и отдолу' });
+    // The phone has its own spacing; the desktop one is what it would inherit.
+    expect(space).toHaveDisplayValue('Стъпка 6 (2rem)');
+    expect(
+      within(space).getByRole('option', { name: 'Като в изглед „Компютър“: Стъпка 10 (6rem)' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Върни наследеното' }));
+    expect(blockOf('hero').style.mobile).toBeUndefined();
+    expect(space).toHaveFocus();
+    expect(space).toHaveAccessibleDescription('Наследено от изглед „Компютър“.');
+    await waitFor(() =>
+      expect(liveText()).toBe('„Разстояние отгоре и отдолу“ отново е наследено.'),
+    );
+    expect(lastStep()?.ops).toEqual([
+      { type: 'updateStyle', id: 'hero', breakpoint: 'mobile', patch: { paddingBlock: null } },
+    ]);
+  });
+
+  it('offers no reset on the desktop view and where nothing is set', () => {
+    open('hero');
+    expect(screen.queryByRole('button', { name: 'Върни наследеното' })).toBeNull();
+    act(() => store().setDevice('tablet'));
+    expect(screen.queryByRole('button', { name: 'Върни наследеното' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Подравняване' })).toHaveDisplayValue(
+      'Като в изглед „Компютър“: В средата',
+    );
+  });
+
   it('hides a block per view and stores nothing a view already inherits', async () => {
     const user = open('hero-photo');
     await user.click(screen.getByRole('switch', { name: 'Скрий в този изглед' }));
@@ -176,6 +209,7 @@ describe('PropertiesPanel', () => {
     act(() => store().setDevice('phone'));
     const hidden = screen.getByRole('switch', { name: 'Скрий в този изглед' });
     expect(hidden).toBeChecked();
+    expect(hidden).toHaveAccessibleDescription(/Наследено от изглед „Компютър“\.$/);
     await user.click(hidden);
     expect(blockOf('hero-photo').style).toEqual({
       base: { hidden: true },

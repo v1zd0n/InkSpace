@@ -247,7 +247,11 @@
         "unsafeUrl": "This address cannot be used. Start with https://, mailto: or tel:, or give a page (/about) or a section (#contact).",
         "notAllowed": "This value is not allowed here.",
         "invalid": "This value cannot be used."
-      }
+      },
+      "inheritedFrom": "Inherited from the {{device}} view.",
+      "inheritedOption": "As in the {{device}} view: {{value}}",
+      "reset": "Back to inherited",
+      "resetDone": "“{{field}}” is inherited again."
     },
     "move": {
       "controls": "Move the selected block",
@@ -293,7 +297,8 @@
         "none": "There is no other place this block can go."
       },
       "selectFirst": "First select a block in the layers."
-    }
+    },
+    "previewSize": "{{device}} view: {{width}} px wide, shown at {{percent}} %."
   },
   "manage": {
     "documentTitle": "{{name}} – manage",

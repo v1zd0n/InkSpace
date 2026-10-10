@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { type ChangeEvent, useId, useState } from 'react';
+import { type ChangeEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ColourPicker, type ContrastPartner } from '../../components/colour/ColourPicker';
@@ -13,6 +13,8 @@ export interface FieldTexts {
   help(field: FieldSpec): string | undefined;
   /** Name of a value to choose: an enum value or a token reference such as "token:primary". */
   option(field: FieldSpec, value: string): string;
+  /** Name of the empty choice of an optional field; "Default" when not given. */
+  defaultOption?(field: FieldSpec): string;
 }
 
 /** What colour fields need from the page: theme colours and the colours around the block. */
@@ -30,6 +32,10 @@ export interface PropertyFieldProps {
   readonly value: unknown;
   readonly texts: FieldTexts;
   readonly colours?: FieldColours | undefined;
+  /** Where the value comes from when the field has none of its own, e.g. a wider view. */
+  readonly note?: string | undefined;
+  /** Removes the field's own value, so the inherited one applies again. */
+  readonly reset?: { readonly label: string; onReset(): FieldProblem | null } | undefined;
   /** Changes the page; returns the problem when the value could not be applied. */
   onCommit(value: unknown): FieldProblem | null;
 }
@@ -78,13 +84,15 @@ function useFieldState({ field, value, onCommit }: PropertyFieldProps) {
   };
 }
 
-/** Ids of a field's control, help and error, and the aria-describedby that links them. */
-function useFieldIds(help: string | undefined, error: string | null) {
+/** Ids of a field's control, help, note and error, and the aria-describedby that links them. */
+function useFieldIds(help: string | undefined, error: string | null, note?: string) {
   const id = useId();
   const helpId = `${id}-help`;
+  const noteId = `${id}-note`;
   const errorId = `${id}-error`;
-  const describedBy = [help && helpId, error && errorId].filter(Boolean).join(' ') || undefined;
-  return { id, helpId, errorId, describedBy };
+  const describedBy =
+    [help && helpId, note && noteId, error && errorId].filter(Boolean).join(' ') || undefined;
+  return { id, helpId, noteId, errorId, describedBy };
 }
 
 function Help({ id, text }: { id: string; text: string | undefined }) {
@@ -103,12 +111,52 @@ function ErrorText({ id, text }: { id: string; text: string | null }) {
   ) : null;
 }
 
+/**
+ * Under a control: where an inherited value comes from, the button that resets the field's own
+ * value (focus then goes back to the control, since the button disappears) and the error.
+ */
+function FieldFooter({
+  ids,
+  note,
+  reset,
+  error,
+  focusControl = () => document.getElementById(ids.id)?.focus(),
+}: {
+  ids: { noteId: string; errorId: string; id: string };
+  note: string | undefined;
+  reset: PropertyFieldProps['reset'];
+  error: string | null;
+  focusControl?: () => void;
+}) {
+  return (
+    <>
+      {note && (
+        <p id={ids.noteId} className="field__note">
+          {note}
+        </p>
+      )}
+      {reset && (
+        <button
+          type="button"
+          className="button button--small field__reset"
+          onClick={() => {
+            if (!reset.onReset()) focusControl();
+          }}
+        >
+          {reset.label}
+        </button>
+      )}
+      <ErrorText id={ids.errorId} text={error} />
+    </>
+  );
+}
+
 /** Text, text area, link and image address fields. */
 function TextControl(props: PropertyFieldProps) {
   const { field, texts } = props;
   const state = useFieldState(props);
   const help = texts.help(field);
-  const ids = useFieldIds(help, state.error);
+  const ids = useFieldIds(help, state.error, props.note);
   const common = {
     id: ids.id,
     className: 'field__input',
@@ -137,7 +185,7 @@ function TextControl(props: PropertyFieldProps) {
           spellCheck={address ? false : undefined}
         />
       )}
-      <ErrorText id={ids.errorId} text={state.error} />
+      <FieldFooter ids={ids} note={props.note} reset={props.reset} error={state.error} />
     </div>
   );
 }
@@ -148,7 +196,7 @@ function NumberControl(props: PropertyFieldProps) {
   const { t } = useTranslation();
   const state = useFieldState(props);
   const help = texts.help(field);
-  const ids = useFieldIds(help, state.error);
+  const ids = useFieldIds(help, state.error, props.note);
   const label = texts.label(field);
   const step = field.step ?? 'any';
 
@@ -186,7 +234,7 @@ function NumberControl(props: PropertyFieldProps) {
           />
         )}
       </div>
-      <ErrorText id={ids.errorId} text={state.error} />
+      <FieldFooter ids={ids} note={props.note} reset={props.reset} error={state.error} />
     </div>
   );
 }
@@ -197,7 +245,7 @@ function SelectControl(props: PropertyFieldProps) {
   const { t } = useTranslation();
   const state = useFieldState(props);
   const help = texts.help(field);
-  const ids = useFieldIds(help, state.error);
+  const ids = useFieldIds(help, state.error, props.note);
 
   return (
     <div className="field">
@@ -213,14 +261,16 @@ function SelectControl(props: PropertyFieldProps) {
         aria-describedby={ids.describedBy}
         onChange={(event) => state.change(event.target.value)}
       >
-        {field.optional && <option value="">{t('editor.properties.default')}</option>}
+        {field.optional && (
+          <option value="">{texts.defaultOption?.(field) ?? t('editor.properties.default')}</option>
+        )}
         {field.options?.map((option) => (
           <option key={option} value={option}>
             {texts.option(field, option)}
           </option>
         ))}
       </select>
-      <ErrorText id={ids.errorId} text={state.error} />
+      <FieldFooter ids={ids} note={props.note} reset={props.reset} error={state.error} />
     </div>
   );
 }
@@ -230,7 +280,7 @@ function SwitchControl(props: PropertyFieldProps) {
   const { field, value, texts } = props;
   const state = useFieldState(props);
   const help = texts.help(field);
-  const ids = useFieldIds(help, state.error);
+  const ids = useFieldIds(help, state.error, props.note);
 
   return (
     <div className="field">
@@ -250,7 +300,7 @@ function SwitchControl(props: PropertyFieldProps) {
         </label>
       </div>
       <Help id={ids.helpId} text={help} />
-      <ErrorText id={ids.errorId} text={state.error} />
+      <FieldFooter ids={ids} note={props.note} reset={props.reset} error={state.error} />
     </div>
   );
 }
@@ -259,20 +309,37 @@ function SwitchControl(props: PropertyFieldProps) {
 function ColourControl(props: PropertyFieldProps) {
   const { field, value, texts, colours } = props;
   const state = useFieldState(props);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const ids = useFieldIds(undefined, null);
   return (
-    <ColourPicker
-      label={texts.label(field)}
-      help={texts.help(field)}
-      value={typeof value === 'string' ? value : undefined}
-      fallback={colours?.fallback(field) ?? '#000000'}
-      themeColours={field.options ?? []}
-      resolveToken={(ref) => colours?.resolve(ref)}
-      themeLabel={(ref) => texts.option(field, ref)}
-      optional={field.optional}
-      contrast={colours?.partner(field)}
-      error={state.error}
-      onChange={(next) => state.commit(next, null)}
-    />
+    <div ref={wrapperRef} className="field">
+      <ColourPicker
+        label={texts.label(field)}
+        help={texts.help(field)}
+        note={props.note}
+        value={typeof value === 'string' ? value : undefined}
+        fallback={colours?.fallback(field) ?? '#000000'}
+        defaultLabel={texts.defaultOption?.(field)}
+        themeColours={field.options ?? []}
+        resolveToken={(ref) => colours?.resolve(ref)}
+        themeLabel={(ref) => texts.option(field, ref)}
+        optional={field.optional}
+        contrast={colours?.partner(field)}
+        error={state.error}
+        onChange={(next) => state.commit(next, null)}
+      />
+      <FieldFooter
+        ids={ids}
+        note={undefined}
+        reset={props.reset}
+        error={null}
+        focusControl={() =>
+          wrapperRef.current
+            ?.querySelector<HTMLInputElement>('input[type="radio"]:checked')
+            ?.focus()
+        }
+      />
+    </div>
   );
 }
 
@@ -321,7 +388,7 @@ function CustomControl(props: PropertyFieldProps & { control: PropertyControl })
   const { field, value, texts, control: Control } = props;
   const state = useFieldState(props);
   const help = texts.help(field);
-  const ids = useFieldIds(help, state.error);
+  const ids = useFieldIds(help, state.error, props.note);
   const label = texts.label(field);
 
   return (
@@ -339,7 +406,7 @@ function CustomControl(props: PropertyFieldProps & { control: PropertyControl })
         label={label}
         onChange={(next) => state.commit(next, null)}
       />
-      <ErrorText id={ids.errorId} text={state.error} />
+      <FieldFooter ids={ids} note={props.note} reset={props.reset} error={state.error} />
     </div>
   );
 }

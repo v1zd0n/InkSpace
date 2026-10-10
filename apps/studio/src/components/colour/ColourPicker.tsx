@@ -25,6 +25,8 @@ export interface ContrastPartner {
 export interface ColourPickerProps {
   readonly label: string;
   readonly help?: string | undefined;
+  /** Where the colour comes from when there is no value, e.g. a wider view. */
+  readonly note?: string | undefined;
   /** A token reference ("token:primary"), a #rrggbb code, or undefined for the default. */
   readonly value: string | undefined;
   /** The colour that shows when there is no value (inherited or default), as #rrggbb. */
@@ -37,6 +39,8 @@ export interface ColourPickerProps {
   themeLabel(ref: string): string;
   /** Offer "Default", which removes the value. */
   readonly optional: boolean;
+  /** Name of that choice when it means more than "Default", e.g. "Като в „Компютър“: Основен". */
+  readonly defaultLabel?: string | undefined;
   readonly contrast?: ContrastPartner | undefined;
   /** A problem with the value reported from outside, shown under the picker. */
   readonly error?: string | null | undefined;
@@ -300,12 +304,14 @@ function CustomColour({
 export function ColourPicker({
   label,
   help,
+  note,
   value,
   fallback,
   themeColours,
   resolveToken,
   themeLabel,
   optional,
+  defaultLabel,
   contrast,
   error,
   onChange,
@@ -314,6 +320,7 @@ export function ColourPicker({
   const { t, i18n } = useTranslation();
   const name = useId();
   const helpId = `${name}-help`;
+  const noteId = `${name}-note`;
   const contrastId = `${name}-contrast`;
   const errorId = `${name}-error`;
   const store = storage === undefined ? safeLocalStorage() : storage;
@@ -401,7 +408,9 @@ export function ColourPicker({
   );
 
   const describedBy =
-    [help && helpId, check && contrastId, error && errorId].filter(Boolean).join(' ') || undefined;
+    [help && helpId, note && noteId, check && contrastId, error && errorId]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <fieldset className="colour-picker" aria-describedby={describedBy}>
@@ -411,8 +420,13 @@ export function ColourPicker({
           {help}
         </p>
       )}
+      {note && (
+        <p id={noteId} className="field__note">
+          {note}
+        </p>
+      )}
       <div className="colour-picker__options">
-        {optional && option('', t('colour.default'), fallback)}
+        {optional && option('', defaultLabel ?? t('colour.default'), fallback)}
         {themeColours.length > 0 && (
           <fieldset className="colour-picker__group">
             <legend className="colour-picker__legend">{t('colour.theme')}</legend>
