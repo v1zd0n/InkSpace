@@ -1,0 +1,75 @@
+import { type Block, type Page, walk } from '@ssb/schema';
+
+import type { A11yIssue, AnyBlockDefinition } from './defineBlock.js';
+import type { BlockRegistry } from './registry.js';
+
+/**
+ * Messages of the accessibility rules, by rule id. {{name}} is replaced by the issue's params.
+ * The studio shows them next to the block; the compiler prints them as warnings.
+ */
+export const a11yMessages = {
+  bg: {
+    'page-one-h1':
+      'Страницата трябва да има точно едно главно заглавие (ниво 1). Сега има {{count}}.',
+    'heading-order':
+      'Заглавието е ниво {{actual}}. Използвайте ниво {{expected}} или по-малко, за да не се пропуска ниво.',
+    'image-alt': 'Опишете снимката с няколко думи или я отбележете като украса.',
+    'image-src': 'Изберете снимка.',
+    'link-href': 'Бутонът няма работещ адрес.',
+    'link-text': 'Текстът на бутона трябва да казва къде води, не само „{{text}}“.',
+    'text-empty': 'Текстът е празен.',
+  },
+  en: {
+    'page-one-h1': 'A page needs exactly one main heading (level 1). It has {{count}}.',
+    'heading-order':
+      'This heading is level {{actual}}. Use level {{expected}} or lower so no level is skipped.',
+    'image-alt': 'Describe the image in a few words, or mark it as decorative.',
+    'image-src': 'Choose an image.',
+    'link-href': 'The button has no working address.',
+    'link-text': 'The button text should say where it leads, not only “{{text}}”.',
+    'text-empty': 'The text is empty.',
+  },
+} as const;
+export type A11yRuleId = keyof (typeof a11yMessages)['bg'];
+
+/** The message of an issue in a language, with its params filled in. */
+export function a11yMessage(issue: A11yIssue, language: 'bg' | 'en'): string {
+  const messages: Readonly<Record<string, string>> = a11yMessages[language];
+  const template = messages[issue.ruleId] ?? issue.ruleId;
+  return template.replace(/{{(\w+)}}/g, (_, name: string) => String(issue.params?.[name] ?? ''));
+}
+
+/** Props of a block with the definition's defaults filled in, or null when they are not valid. */
+export function parseProps(
+  definition: AnyBlockDefinition,
+  block: Block,
+): Record<string, unknown> | null {
+  const parsed = definition.props.safeParse({ ...definition.defaults, ...block.props });
+  return parsed.success ? parsed.data : null;
+}
+
+/** Runs the accessibility rules of every block, in reading order. */
+export function checkA11y(page: Page, registry: BlockRegistry): A11yIssue[] {
+  const typed: { block: Block; definition: AnyBlockDefinition; props: Record<string, unknown> }[] =
+    [];
+  walk(page.root, (block) => {
+    const definition = registry.get(block.type);
+    const props = definition && parseProps(definition, block);
+    if (definition && props) typed.push({ block, definition, props });
+  });
+
+  const headingLevels = typed
+    .map(({ definition, props }) => definition.headingLevel?.(props))
+    .filter((level): level is number => level !== undefined);
+
+  const issues: A11yIssue[] = [];
+  let previousHeadingLevel: number | null = null;
+  for (const { block, definition, props } of typed) {
+    for (const rule of definition.a11y) {
+      const found = rule.check({ ...block, props }, { page, previousHeadingLevel, headingLevels });
+      if (found) issues.push({ ruleId: rule.id, blockId: block.id, ...found });
+    }
+    previousHeadingLevel = definition.headingLevel?.(props) ?? previousHeadingLevel;
+  }
+  return issues;
+}
