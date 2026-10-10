@@ -18,7 +18,7 @@ describe('projects API against the mock', () => {
     expect(projects.map((project) => project.id)).toEqual([
       'demo-blog',
       'demo-bakery',
-      'demo-event',
+      'demo-portfolio',
     ]);
   });
 

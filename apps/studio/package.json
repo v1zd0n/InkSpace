@@ -14,12 +14,15 @@
     "api:generate": "openapi-typescript ../../docs/api/openapi.yaml -o src/api/openapi.gen.ts && prettier --write src/api/openapi.gen.ts"
   },
   "dependencies": {
+    "@ssb/blocks": "workspace:*",
+    "@ssb/schema": "workspace:*",
     "i18next": "^26.4.2",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-i18next": "^17.0.16",
     "react-router": "^8.4.0",
+    "zod": "^4.6.5",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

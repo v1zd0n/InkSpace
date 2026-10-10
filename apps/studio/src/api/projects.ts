@@ -1,4 +1,4 @@
-import { api, type Project, unwrap } from './client';
+import { api, type Project, type PublishResult, unwrap } from './client';
 
 /** Projects of the logged-in user, most recently changed first. */
 export async function listProjects(): Promise<Project[]> {
@@ -7,4 +7,16 @@ export async function listProjects(): Promise<Project[]> {
 
 export async function getProject(projectId: string): Promise<Project> {
   return unwrap(await api.GET('/projects/{projectId}', { params: { path: { projectId } } }));
+}
+
+/** A new project with an empty home page and the default design tokens. */
+export async function createProject(name: string): Promise<Project> {
+  return unwrap(await api.POST('/projects', { body: { name } }));
+}
+
+/** Builds the site and puts it online. */
+export async function publishProject(projectId: string): Promise<PublishResult> {
+  return unwrap(
+    await api.POST('/projects/{projectId}/publish', { params: { path: { projectId } } }),
+  );
 }

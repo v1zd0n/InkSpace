@@ -2,12 +2,16 @@ import createClient from 'openapi-fetch';
 
 import type { components, paths } from './openapi.gen';
 
-export type User = components['schemas']['User'];
-export type Project = components['schemas']['Project'];
-export type ProjectList = components['schemas']['ProjectList'];
-export type LoginRequest = components['schemas']['LoginRequest'];
-export type RegisterRequest = components['schemas']['RegisterRequest'];
-export type ApiErrorBody = components['schemas']['Error'];
+type Schemas = components['schemas'];
+export type User = Schemas['User'];
+export type Project = Schemas['Project'];
+export type ProjectList = Schemas['ProjectList'];
+export type LoginRequest = Schemas['LoginRequest'];
+export type RegisterRequest = Schemas['RegisterRequest'];
+export type PageSummary = Schemas['PageSummary'];
+export type PublishResult = Schemas['PublishResult'];
+export type VersionConflictBody = Schemas['VersionConflict'];
+export type ApiErrorBody = Schemas['Error'];
 
 // Same origin as the studio, so the API's session cookie is sent with every request.
 const apiBaseUrl = new URL('/api', window.location.origin).href;
@@ -30,13 +34,21 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly fields: Readonly<Record<string, string>>;
+  /** The whole error body, for errors with extra data (e.g. currentVersion of a conflict). */
+  readonly body: unknown;
 
-  constructor(status: number, code: string, fields: Readonly<Record<string, string>> = {}) {
+  constructor(
+    status: number,
+    code: string,
+    fields: Readonly<Record<string, string>> = {},
+    body: unknown = undefined,
+  ) {
     super(`API request failed: ${status} ${code}`);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.fields = fields;
+    this.body = body;
   }
 }
 
@@ -50,7 +62,7 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
 
 export function toApiError(response: Response, body: unknown): ApiError {
   return isErrorBody(body)
-    ? new ApiError(response.status, body.code, body.fields)
+    ? new ApiError(response.status, body.code, body.fields, body)
     : new ApiError(response.status, 'unexpected_response');
 }
 

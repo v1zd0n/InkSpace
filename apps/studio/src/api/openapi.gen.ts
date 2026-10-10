@@ -82,7 +82,8 @@ export interface paths {
     /** Projects of the current user, most recently updated first */
     get: operations['listProjects'];
     put?: never;
-    post?: never;
+    /** Create a project with an empty home page and the default design tokens */
+    post: operations['createProject'];
     delete?: never;
     options?: never;
     head?: never;
@@ -102,6 +103,88 @@ export interface paths {
     get: operations['getProject'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/site': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /** Settings, design tokens and the list of pages of a project */
+    get: operations['getSite'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/pages/{pageId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    /** Load a page with its current version */
+    get: operations['getPage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/pages/{pageId}/operations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply a batch of operations to a page (all or nothing)
+     * @description The API applies the operations in order with `applyOp` from @ssb/schema and checks
+     *     the result with `validate()`. If one operation fails, nothing is saved.
+     */
+    post: operations['saveOperations'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Build the site and put it online at its address */
+    post: operations['publishProject'];
     delete?: never;
     options?: never;
     head?: never;
@@ -142,9 +225,61 @@ export interface components {
        * @description When the site was last published; null if it was never published.
        */
       publishedAt: string | null;
+      /** @description Id of the page the editor opens first. */
+      homePageId: string;
+      /** @description Public address of the published site; null if it was never published. */
+      url: string | null;
     };
     ProjectList: {
       items: components['schemas']['Project'][];
+    };
+    CreateProjectRequest: {
+      name: string;
+    };
+    PageSummary: {
+      id: string;
+      slug: string;
+      title: string;
+    };
+    Site: {
+      /** @description `SiteSettings` from @ssb/schema: `name` and `language`. */
+      settings: {
+        name: string;
+        language: string;
+      };
+      /** @description `DesignTokens` from @ssb/schema. */
+      tokens: {
+        [key: string]: unknown;
+      };
+      pages: components['schemas']['PageSummary'][];
+    };
+    PageDocument: {
+      /** @description A `Page` from @ssb/schema. */
+      page: {
+        [key: string]: unknown;
+      };
+      version: number;
+    };
+    SaveOperationsRequest: {
+      /** @description The page version the operations were made on. */
+      baseVersion: number;
+      operations: {
+        [key: string]: unknown;
+      }[];
+    };
+    SaveOperationsResult: {
+      version: number;
+    };
+    VersionConflict: {
+      /** @constant */
+      code: 'version_conflict';
+      message: string;
+      currentVersion: number;
+    };
+    PublishResult: {
+      /** Format: date-time */
+      publishedAt: string;
+      url: string;
     };
     Error: {
       /** @description Machine-readable error code, for example `invalid_credentials`. */
@@ -188,6 +323,7 @@ export interface components {
   };
   parameters: {
     ProjectId: string;
+    PageId: string;
   };
   requestBodies: never;
   headers: never;
@@ -323,6 +459,32 @@ export interface operations {
       401: components['responses']['Unauthorized'];
     };
   };
+  createProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateProjectRequest'];
+      };
+    };
+    responses: {
+      /** @description The new project. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Project'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+    };
+  };
   getProject: {
     parameters: {
       query?: never;
@@ -341,6 +503,126 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Project'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getSite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What the editor needs besides the page itself. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Site'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageDocument'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  saveOperations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveOperationsRequest'];
+      };
+    };
+    responses: {
+      /** @description Saved; the page now has the returned version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SaveOperationsResult'];
+        };
+      };
+      /** @description An operation is invalid or does not fit the page (`code` = `invalid_operations`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The page changed since `baseVersion` (`code` = `version_conflict`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionConflict'];
+        };
+      };
+    };
+  };
+  publishProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Published. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublishResult'];
         };
       };
       401: components['responses']['Unauthorized'];
