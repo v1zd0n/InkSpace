@@ -41,3 +41,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Contrast ratios are rounded down before they are shown - 4.497:1 must never look like a passing 4.5:1.
 - 2026-10-10 - A text colour is checked against the nearest background up the block tree, a background against the nearest text colour - that is what visitors actually see.
 - 2026-10-10 - Recent colours are kept per browser in localStorage - they are a convenience, so the studio works the same without them.
+- 2026-10-10 - @dnd-kit/core 6.3 (MIT) for dragging, with only the mouse and touch sensors - its keyboard sensor's attributes would turn tree items into buttons; Alt + arrows and "Move to…" are the keyboard way.
+- 2026-10-10 - Drop place from the pointer: top and bottom quarter = before and after, middle = inside (only when the block can hold the dragged one) - one rule for the tree and the preview.
+- 2026-10-10 - The preview reports block positions to the studio, and the studio puts drop boxes over the frame - the frame is sandboxed, so the studio cannot look inside it.
+- 2026-10-10 - Buttons that cannot act use aria-disabled instead of disabled - focus stays on them after the last possible move, and pressing them says why.
+- 2026-10-10 - Element defaults in the base CSS are in :where() - they must never beat block type styles (primary buttons had invisible text).

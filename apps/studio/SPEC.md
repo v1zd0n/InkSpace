@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks).
 
 ## Structure
 
@@ -99,6 +99,14 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Contrast: text colours are checked against the background they sit on (the block's own or the nearest ancestor's, otherwise the theme background), backgrounds against the text on them (`src/editor/properties/colourContext.ts`). The result is a sentence ("4,47:1 – само за голям текст…") with a check or warning sign, never only a colour. Ratios are rounded down, so a failing pair never shows as 4,5:1.
 - "Fix the contrast" applies `fixContrast` from `@ssb/a11y` (closest lightness that passes AA, same hue) and announces the new ratio. A change that makes a passing pair fail is announced once.
 
+### Moving blocks (A6)
+
+- `src/editor/move/moves.ts` has the rules, without React: where a drop lands (`zoneAt`, `placeFor`: the top and bottom quarter of a block mean before and after, the middle means inside when the block can hold the dragged one), whether a block may go there (`moveProblem`: allowedChildren from the registry, never inside itself, not where it already is), keyboard steps (`stepPlace`) and every allowed place (`validPlaces`).
+- Every move is one `move` operation through `useMoveBlock()`, so it is one undo step, and says where the block went ("Преместено: … Позиция 2 от 4 в „Секция: Начало“.").
+- Dragging (`MoveProvider`, dnd-kit): mouse and touch (a short hold, so a finger can still scroll) in the layers tree and over the preview. The preview is another document, so the bridge reports where the blocks are (`layout` message) and the studio lays drop boxes over the frame while dragging; the selected block gets a "Премести" handle there. The drop place shows as a line (before, after), a box (inside) or a dashed red box (not allowed); the drag preview says it in words, e.g. "Тук не може. „Колона“ не може да е в „Секция“. Може да е само в: Колони." Dropping there changes nothing.
+- dnd-kit's screen reader announcements and instructions are translated. Its keyboard sensor is not used: its attributes would break the tree pattern, and keyboard users have the alternatives below.
+- Without dragging (WCAG 2.5.7): Alt + Up/Down moves the focused tree item among its siblings, Alt + Left moves it out after its parent, Alt + Right into the end of the block above; the buttons "Премести нагоре", "Премести надолу" and "Премести в…" act on the selected block. A button that cannot act stays focusable (`aria-disabled`) and says why. "Премести в…" is a modal dialog with two selects: the containers that accept the block, then the position in it.
+
 ## Done when
 
 A1 Studio shell:
@@ -124,6 +132,11 @@ A5 Colour picker:
 
 - Contrast and "fix it" are unit-tested with known colour pairs in `@ssb/a11y`.
 - The picker works without a mouse: radio buttons, the picker sliders and all code fields by keyboard (Testing Library and Playwright, with axe on the open picker).
+
+A6 Moving blocks:
+
+- Every move works by mouse (tree and preview, Playwright), by keyboard (Alt + arrows, buttons, "Move to…") and by touch (dnd-kit touch sensor; manual check on a phone or tablet still to do).
+- Unit tests cover invalid targets: a column outside columns, a footer in a section, a heading in a heading, a block inside itself, the page itself, places that do not exist.
 
 ## Out of scope
 
