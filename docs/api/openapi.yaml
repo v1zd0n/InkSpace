@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.2.0-draft
+  version: 0.3.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
     It covers the endpoints the studio calls first: the session (register, log in, log out,
-    current user), projects (list, create, open), loading a page, saving operations and
-    publishing. Student B owns the API and extends this file; the studio generates its typed
+    current user), projects (list, create, open), loading a page, saving page operations,
+    saving site operations (design tokens) and publishing. Student B owns the API and extends this file; the studio generates its typed
     client from it with `pnpm --filter @ssb/studio api:generate` and mocks it with MSW until
     the real API exists.
 
@@ -183,6 +183,45 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/site/operations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [projects]
+      operationId: saveSiteOperations
+      summary: Apply a batch of site operations, e.g. design token changes (all or nothing)
+      description: |
+        The API applies the operations in order with `applySiteOp` from @ssb/schema. If one
+        operation fails, nothing is saved. The site has its own version, separate from pages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSiteOperationsRequest'
+      responses:
+        '200':
+          description: Saved; the site now has the returned version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOperationsResult'
+        '400':
+          description: An operation is invalid (`code` = `invalid_operations`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The site changed since `baseVersion` (`code` = `version_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
   /projects/{projectId}/pages/{pageId}:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -395,8 +434,12 @@ components:
           type: string
     Site:
       type: object
-      required: [settings, tokens, pages]
+      required: [settings, tokens, pages, version]
       properties:
+        version:
+          type: integer
+          minimum: 0
+          description: Grows with every saved batch of site operations.
         settings:
           type: object
           description: '`SiteSettings` from @ssb/schema: `name` and `language`.'
@@ -440,6 +483,22 @@ components:
           items:
             type: object
             description: An `Operation` from @ssb/schema.
+            additionalProperties: true
+    SaveSiteOperationsRequest:
+      type: object
+      required: [baseVersion, operations]
+      properties:
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: The site version the operations were made on.
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            description: A `SiteOperation` from @ssb/schema.
             additionalProperties: true
     SaveOperationsResult:
       type: object

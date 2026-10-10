@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { demoAccount } from '../mocks/db';
 import { login } from './auth';
 import { ApiError } from './client';
-import { getPage, getSite, saveOperations, VersionConflictError } from './pages';
+import {
+  getPage,
+  getSite,
+  saveOperations,
+  saveSiteOperations,
+  VersionConflictError,
+} from './pages';
 import { createProject, listProjects, publishProject } from './projects';
 
 const logIn = () => login({ email: demoAccount.email, password: demoAccount.password });
@@ -61,6 +67,43 @@ describe('site and pages API against the mock', () => {
     ]).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ code: 'invalid_operations' });
+  });
+});
+
+describe('site operations (design tokens) against the mock', () => {
+  it('gives the site version and saves token changes with the next version', async () => {
+    await logIn();
+    expect((await getSite('demo-blog')).version).toBe(1);
+
+    const version = await saveSiteOperations('demo-blog', 1, [
+      { type: 'updateTokens', patch: { colors: { primary: '#0f5132' } } },
+    ]);
+    expect(version).toBe(2);
+    const site = await getSite('demo-blog');
+    expect(site.version).toBe(2);
+    expect(site.tokens.colors.primary).toBe('#0f5132');
+  });
+
+  it('refuses site operations made on an old version', async () => {
+    await logIn();
+    await saveSiteOperations('demo-blog', 1, [
+      { type: 'updateTokens', patch: { spacing: { unit: 0.3 } } },
+    ]);
+    const stale = saveSiteOperations('demo-blog', 1, [
+      { type: 'updateTokens', patch: { spacing: { unit: 0.2 } } },
+    ]);
+    await expect(stale).rejects.toBeInstanceOf(VersionConflictError);
+    await expect(stale).rejects.toMatchObject({ currentVersion: 2 });
+  });
+
+  it('refuses token values the format does not allow', async () => {
+    await logIn();
+    await expect(
+      saveSiteOperations('demo-blog', 1, [
+        { type: 'updateTokens', patch: { colors: { text: 'black' } } },
+      ]),
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_operations' });
+    expect((await getSite('demo-blog')).tokens).toEqual(defaultTokens);
   });
 });
 

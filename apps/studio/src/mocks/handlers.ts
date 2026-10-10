@@ -1,4 +1,4 @@
-import { operationSchema } from '@ssb/schema';
+import { operationSchema, siteOperationSchema } from '@ssb/schema';
 import { delay as wait, http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
@@ -9,6 +9,11 @@ import type { MockDb } from './db';
 const saveRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
   operations: z.array(operationSchema).min(1).max(500),
+});
+
+const saveSiteRequestSchema = z.object({
+  baseVersion: z.number().int().min(0),
+  operations: z.array(siteOperationSchema).min(1).max(500),
 });
 
 function errorResponse(status: number, code: string, fields?: Record<string, string>) {
@@ -158,6 +163,34 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
             {
               code: 'version_conflict',
               message: 'The page changed since baseVersion',
+              currentVersion: result.currentVersion,
+            },
+            { status: 409 },
+          );
+        }
+        return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/site/operations'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+
+        const body = saveSiteRequestSchema.safeParse(await readObject(request));
+        if (!body.success) return errorResponse(400, 'invalid_operations');
+
+        const { baseVersion, operations } = body.data;
+        const result = db.saveSiteOperations(user.id, params.projectId, baseVersion, operations);
+        if (result.ok) return HttpResponse.json({ version: result.version });
+        if (result.reason === 'not_found') return errorResponse(404, 'not_found');
+        if (result.reason === 'version_conflict') {
+          return HttpResponse.json(
+            {
+              code: 'version_conflict',
+              message: 'The site changed since baseVersion',
               currentVersion: result.currentVersion,
             },
             { status: 409 },

@@ -1,12 +1,14 @@
 import { registry } from '@ssb/blocks';
 import {
   applyOps,
+  applySiteOps,
   createPage,
   defaultTokens,
   type DesignTokens,
   type Operation,
   OperationError,
   type Page,
+  type SiteOperation,
   type SiteSettings,
   validate,
 } from '@ssb/schema';
@@ -32,11 +34,13 @@ interface StoredProject extends Project {
   ownerId: string;
   settings: SiteSettings;
   tokens: DesignTokens;
+  /** Grows with every saved batch of site operations (design tokens). */
+  siteVersion: number;
   pages: StoredPage[];
 }
 
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
-const formatVersion = 2;
+const formatVersion = 3;
 
 interface MockData {
   formatVersion: number;
@@ -71,6 +75,7 @@ function demoProject(
     url: dates.publishedAt ? `https://${id}.example` : null,
     settings: { name, language: 'bg' },
     tokens: copy(defaultTokens),
+    siteVersion: 1,
     pages: [{ page: copy(page), version: 1 }],
   };
 }
@@ -139,6 +144,7 @@ function sameEmail(a: string, b: string): boolean {
 export interface SiteData {
   settings: SiteSettings;
   tokens: DesignTokens;
+  version: number;
   pages: PageSummary[];
 }
 
@@ -167,6 +173,12 @@ export interface MockDb {
     pageId: string,
     baseVersion: number,
     operations: Operation[],
+  ): SaveResult;
+  saveSiteOperations(
+    userId: string,
+    projectId: string,
+    baseVersion: number,
+    operations: SiteOperation[],
   ): SaveResult;
   publish(userId: string, projectId: string): PublishResult | undefined;
 }
@@ -251,6 +263,7 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
         url: null,
         settings: { name: name.trim(), language: 'bg' },
         tokens: copy(defaultTokens),
+        siteVersion: 0,
         pages: [{ page: home, version: 0 }],
       };
       data.projects.push(project);
@@ -264,6 +277,7 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       return {
         settings: project.settings,
         tokens: project.tokens,
+        version: project.siteVersion,
         pages: project.pages.map(({ page }) => ({
           id: page.id,
           slug: page.slug,
@@ -308,6 +322,28 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       project.updatedAt = new Date().toISOString();
       save();
       return { ok: true, version: stored.version };
+    },
+
+    saveSiteOperations(userId, projectId, baseVersion, operations) {
+      const project = ownProject(userId, projectId);
+      if (!project) return { ok: false, reason: 'not_found' };
+      if (baseVersion !== project.siteVersion) {
+        return { ok: false, reason: 'version_conflict', currentVersion: project.siteVersion };
+      }
+      // Like the real API: apply all operations or none.
+      try {
+        project.tokens = applySiteOps(project.tokens, operations).tokens;
+      } catch (error) {
+        return {
+          ok: false,
+          reason: 'invalid_operations',
+          message: error instanceof Error ? error.message : '',
+        };
+      }
+      project.siteVersion += 1;
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true, version: project.siteVersion };
     },
 
     publish(userId, projectId) {

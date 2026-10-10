@@ -128,6 +128,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/site/operations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply a batch of site operations, e.g. design token changes (all or nothing)
+     * @description The API applies the operations in order with `applySiteOp` from @ssb/schema. If one
+     *     operation fails, nothing is saved. The site has its own version, separate from pages.
+     */
+    post: operations['saveSiteOperations'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/pages/{pageId}': {
     parameters: {
       query?: never;
@@ -242,6 +265,8 @@ export interface components {
       title: string;
     };
     Site: {
+      /** @description Grows with every saved batch of site operations. */
+      version: number;
       /** @description `SiteSettings` from @ssb/schema: `name` and `language`. */
       settings: {
         name: string;
@@ -262,6 +287,13 @@ export interface components {
     };
     SaveOperationsRequest: {
       /** @description The page version the operations were made on. */
+      baseVersion: number;
+      operations: {
+        [key: string]: unknown;
+      }[];
+    };
+    SaveSiteOperationsRequest: {
+      /** @description The site version the operations were made on. */
       baseVersion: number;
       operations: {
         [key: string]: unknown;
@@ -531,6 +563,52 @@ export interface operations {
       };
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
+    };
+  };
+  saveSiteOperations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveSiteOperationsRequest'];
+      };
+    };
+    responses: {
+      /** @description Saved; the site now has the returned version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SaveOperationsResult'];
+        };
+      };
+      /** @description An operation is invalid (`code` = `invalid_operations`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The site changed since `baseVersion` (`code` = `version_conflict`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionConflict'];
+        };
+      };
     };
   };
   getPage: {

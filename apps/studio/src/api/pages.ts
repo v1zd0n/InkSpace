@@ -3,6 +3,7 @@ import {
   type Operation,
   type Page,
   pageSchema,
+  type SiteOperation,
   type SiteSettings,
   siteSettingsSchema,
   tokensSchema,
@@ -17,6 +18,12 @@ export interface SiteData {
   pages: PageSummary[];
 }
 
+/** A site as loaded, with the version that saving site operations needs. */
+export interface LoadedSite extends SiteData {
+  /** Grows with every saved batch of site operations. */
+  version: number;
+}
+
 export interface LoadedPage {
   page: Page;
   /** Grows with every saved batch of operations; saving needs the version it started from. */
@@ -27,7 +34,7 @@ export interface LoadedPage {
  * Settings, tokens and pages of a project. The API sends tokens and settings as plain JSON, so
  * they are checked with @ssb/schema before the editor uses them.
  */
-export async function getSite(projectId: string): Promise<SiteData> {
+export async function getSite(projectId: string): Promise<LoadedSite> {
   const data = unwrap(
     await api.GET('/projects/{projectId}/site', { params: { path: { projectId } } }),
   );
@@ -35,6 +42,7 @@ export async function getSite(projectId: string): Promise<SiteData> {
     settings: siteSettingsSchema.parse(data.settings),
     tokens: tokensSchema.parse(data.tokens),
     pages: data.pages,
+    version: data.version,
   };
 }
 
@@ -77,6 +85,29 @@ export async function saveOperations(
   try {
     const result = await api.POST('/projects/{projectId}/pages/{pageId}/operations', {
       params: { path: { projectId, pageId } },
+      body: { baseVersion, operations },
+    });
+    return unwrap(result).version;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'version_conflict') {
+      throw new VersionConflictError(currentVersionOf(error.body));
+    }
+    throw error;
+  }
+}
+
+/**
+ * Saves a batch of site operations (design tokens) made on site version `baseVersion`; returns
+ * the new version. Throws VersionConflictError when the site changed in the meantime.
+ */
+export async function saveSiteOperations(
+  projectId: string,
+  baseVersion: number,
+  operations: SiteOperation[],
+): Promise<number> {
+  try {
+    const result = await api.POST('/projects/{projectId}/site/operations', {
+      params: { path: { projectId } },
       body: { baseVersion, operations },
     });
     return unwrap(result).version;
