@@ -80,6 +80,17 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Deleting and renaming are operations (`remove`, `updateMeta`) applied through `useEditorStore().apply(ops, label)`, one undo step each.
 - `ConfirmDialog` uses a native modal `<dialog role="alertdialog">`: focus starts on Cancel, Escape cancels, focus goes back when it closes.
 
+### Properties panel (A4)
+
+- `src/editor/properties/` builds the settings of the selected block from its definition. No block has panel code of its own.
+- Schema to control (`controls.ts`): string → text field (a text area when it may be longer than 200 characters), enum → select, number with both limits → number field and slider, boolean → switch (a checkbox with `role="switch"`), object → fieldset, token references → a select of the theme's tokens, colours → a theme colour or a colour code (A5 replaces it with the colour picker).
+- Hints in the schema: `.meta({ control })` asks for `textarea`, `url`, `image`, `colour` or a custom control; `.meta({ group: 'advanced' })` moves a prop to "Advanced".
+- Labels, help and option names come from the block's `labels` (by the `.describe()` key) in the studio language; the style labels come from `editor.properties.styles` in the translations.
+- Groups: Content (props), Style (the block's `styles`, for the view chosen in the top bar: desktop → base, tablet → tablet, phone → mobile) and Advanced (the layer name and props marked advanced).
+- Every valid change is one operation (updateProps, updateStyle or updateMeta), checked with `checkOp` and applied with `apply(ops, label)`. Clearing an optional field removes the value (`null` in the patch). A style value equal to the inherited one is not stored.
+- Invalid values stay in the field and are not applied. The error under the field is linked with `aria-describedby`, the field gets `aria-invalid` and the error is announced once. Zod issue codes become translated messages (`fieldValues.ts`).
+- Escape hatch: `registerPropertyControl(name, Component)` (`customControls.ts`); a prop asks for it with `.meta({ control: name })`. If no control has that name, the generic one is used.
+
 ## Done when
 
 A1 Studio shell:
@@ -95,6 +106,11 @@ A2 Live preview:
 A3 Layers tree:
 
 - The whole page can be explored, selected, renamed and deleted without a mouse (keyboard tests with Testing Library and Playwright). Manual check with NVDA or VoiceOver still to do.
+
+A4 Properties panel:
+
+- All blocks are editable with no block-specific panel code: a test maps every prop of every block to a control.
+- Every control has a label (checked for every block) and works by keyboard (Playwright edits a heading by keyboard and runs axe with the panel open).
 
 ## Out of scope
 

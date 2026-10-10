@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-10
 
+- A4 Properties panel: the right panel builds the settings of the selected block from its Zod schema and its list of styles: text fields, text areas, selects, number fields with sliders, switches, theme tokens, colours and fieldsets, in the groups Content, Style (for the current view) and Advanced. Every change is one updateProps, updateStyle or updateMeta operation; invalid values stay in the field with an error linked by aria-describedby. A block can ask for a custom control by name.
+- Hard: Zod 4 keeps `.describe()` and `.meta()` on the outer schema, so the panel reads them before it unwraps `.optional()`; token fields are found by asking the schema which token references it accepts.
 - A3 Layers tree: WAI-ARIA tree of the page's blocks with full keyboard support (arrows, Home/End, Enter, Delete with a confirmation dialog, F2 to rename), each item read as a sentence, selection and hover shared with the preview. announce() in packages/a11y says every selection, deletion and rename.
 - Hard: jsx-a11y strict does not accept the tree roles on ul/li, so the tree is built from div elements; nested items needed event delegation on the tree so clicks and keys are not handled twice.
 - A2 Live preview: the editor loads the site and the page into its store; the page is rendered by @ssb/blocks into a sandboxed iframe (srcdoc), with a small bridge script that reports hover and click and draws the selection outline with the block's name. Later changes go in as messages, so the frame keeps its scroll position.

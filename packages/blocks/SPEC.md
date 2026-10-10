@@ -41,6 +41,15 @@ The library of blocks that pages are built from. Each block is declared with def
 | `docs`            | English purpose, when to use, example props (for developers and the AI assistant)  |
 | `labels`          | Bulgarian and English: block name, description, prop labels, help and option names |
 
+## Props and the properties panel
+
+The studio builds the settings of a block from its definition, so a block needs no UI code:
+
+- `.describe('<prop>')` names the prop's label, help and option names in `labels`.
+- Strings that may be longer than 200 characters get a text area; `.meta({ control: 'textarea' | 'url' | 'image' | 'colour' })` asks for one of these controls, `.meta({ control: '<name>' })` for a custom control the studio registered.
+- `.meta({ group: 'advanced' })` shows the prop under "Advanced", e.g. the address of a section.
+- `styles` lists the style properties the block offers; the panel shows only those.
+
 ## The first blocks
 
 | Block                | HTML                                       | Allowed inside                    |

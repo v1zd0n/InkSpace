@@ -31,3 +31,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - The layers tree uses role="tree"/"treeitem"/"group" on div elements - jsx-a11y strict refuses interactive roles on ul/li, and the project does not switch its rules off.
 - 2026-10-10 - Selection is announced from one place (a store subscription in the editor) - selecting in the tree or in the preview always says the same sentence.
 - 2026-10-10 - Confirmations use the native modal <dialog> - focus is kept inside and Escape works without extra code.
+- 2026-10-10 - The properties panel is generated from the Zod schemas, with `.meta({ control })` and `.meta({ group })` hints and a registry for custom controls - a new block needs no panel code, and the rare special case still has a way out.
+- 2026-10-10 - Block definitions list the style properties they offer (`styles`) - a spacer should not offer a font size; the panel only shows settings that change something.
+- 2026-10-10 - Invalid values are never applied: they stay in the field with an error and the page keeps the last valid value - the preview and the saved page are always valid, and nobody loses what they typed.
+- 2026-10-10 - Booleans are native checkboxes with role="switch" - screen readers say on and off, and Space works without extra code.
+- 2026-10-10 - A style value equal to the inherited one is not stored - pages stay small, and a later change to the desktop value still reaches the other views.
