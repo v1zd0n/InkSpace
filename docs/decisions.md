@@ -22,3 +22,6 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Column spans do not carry over to phones: columns stack unless a phone span is set - the one exception to base → tablet → mobile, because half-width columns are unreadable at 390 px.
 - 2026-10-10 - allowedChildren may name a category (@content) - a new content block is allowed in sections, columns and footers without editing them.
 - 2026-10-10 - html-validate (MIT) in the block tests - "renders valid HTML" is checked by a real HTML5 validator, not by eye.
+- 2026-10-10 - Fixture pages live in packages/schema/fixtures and are exported as @ssb/schema/fixtures - tests, mocks and the studio share the same five pages.
+- 2026-10-10 - In the OpenAPI contract, pages, tokens and operations are plain objects; both sides check them with @ssb/schema - one source of truth for the page format.
+- 2026-10-10 - Every page has a version; saving operations needs the version they were made on (409 on mismatch) - two tabs or two people never overwrite each other silently.
