@@ -3,22 +3,26 @@ import { z } from 'zod';
 import { defineBlock } from '../defineBlock.js';
 
 /**
- * The root of every page (not one of the blocks people add). Everything except footers goes into
- * <main>; footers come after it, so screen readers find the main content and the footer as
- * separate landmarks. A skip link to <main> comes first.
+ * The root of every page (not one of the blocks people add). The menu comes before <main> (as
+ * the header), everything else except footers goes into <main>, and footers come after it, so
+ * screen readers find the header, the main content and the footer as separate landmarks. A skip
+ * link to <main> comes first.
  */
 export default defineBlock({
   type: 'page',
   category: 'structure',
   props: z.object({}),
   defaults: {},
-  allowedChildren: ['section', 'columns', 'spacer', 'footer'],
+  allowedChildren: ['navigation', 'section', 'columns', 'spacer', 'footer'],
   styles: [],
   render: (block, ctx) => {
-    const content = block.children.filter((child) => child.type !== 'footer');
+    const outside = new Set(['navigation', 'footer']);
+    const headers = block.children.filter((child) => child.type === 'navigation');
+    const content = block.children.filter((child) => !outside.has(child.type));
     const footers = block.children.filter((child) => child.type === 'footer');
     return (
       `<a class="skip-link" href="#main">${ctx.esc(ctx.strings.skipToContent)}</a>` +
+      headers.map((child) => ctx.render(child)).join('') +
       `<main id="main" tabindex="-1" class="${ctx.cls(block)}"${ctx.attrs(block)}>` +
       `${content.map((child) => ctx.render(child)).join('')}</main>` +
       footers.map((child) => ctx.render(child)).join('')
@@ -36,7 +40,8 @@ export default defineBlock({
   ],
   sketch: [],
   docs: {
-    purpose: 'The root of a page. Holds sections, rows of columns, spacers and the footer.',
+    purpose:
+      'The root of a page. Holds the menu, sections, rows of columns, spacers and the footer.',
     whenToUse: 'Created with every page; never added by hand.',
     example: {},
   },

@@ -48,6 +48,17 @@ describe('insertPlace', () => {
     });
   });
 
+  it('always puts a menu first on the page, where it becomes the header', () => {
+    expect(insertPlace(page, registry, 'navigation', 'post-2')).toEqual({
+      parentId: page.root.id,
+      index: 0,
+    });
+    expect(insertPlace(page, registry, 'navigation', null)).toEqual({
+      parentId: page.root.id,
+      index: 0,
+    });
+  });
+
   it('finds the first place that accepts a block the page itself does not', () => {
     expect(insertPlace(page, registry, 'heading', null)).toEqual({ parentId: 'hero', index: 4 });
     const empty = createPage({ id: 'empty', title: 'Празна' });
@@ -86,12 +97,15 @@ describe('starterBlock', () => {
     expect(libraryTypes(registry)).toEqual([
       'button',
       'columns',
+      'contact-form',
       'footer',
       'heading',
       'image',
+      'navigation',
       'section',
       'spacer',
       'text',
+      'video',
     ]);
   });
 });

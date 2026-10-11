@@ -29,22 +29,27 @@ describe('the block registry', () => {
       'button',
       'column',
       'columns',
+      'contact-form',
       'footer',
       'heading',
       'image',
+      'navigation',
       'page',
       'section',
       'spacer',
       'text',
+      'video',
     ]);
   });
 
   it('resolves categories in allowedChildren', () => {
     expect(registry.get('section')?.allowedChildren).toEqual([
       'button',
+      'contact-form',
       'heading',
       'image',
       'text',
+      'video',
       'columns',
       'spacer',
     ]);

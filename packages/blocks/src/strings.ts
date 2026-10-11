@@ -3,6 +3,16 @@ export interface SiteStrings {
   readonly skipToContent: string;
   readonly opensInNewTab: string;
   readonly imagePlaceholder: string;
+  readonly mainMenu: string;
+  readonly videoPlaceholder: string;
+  readonly videoLink: string;
+  readonly form: {
+    readonly name: string;
+    readonly email: string;
+    readonly message: string;
+    /** Said with every required field's label, so it is not shown by colour or a star alone. */
+    readonly required: string;
+  };
 }
 
 export const siteStrings: Readonly<Record<'bg' | 'en', SiteStrings>> = {
@@ -10,11 +20,19 @@ export const siteStrings: Readonly<Record<'bg' | 'en', SiteStrings>> = {
     skipToContent: 'Към основното съдържание',
     opensInNewTab: '(отваря се в нов раздел)',
     imagePlaceholder: 'Тук ще има снимка',
+    mainMenu: 'Основно меню',
+    videoPlaceholder: 'Тук ще има видео',
+    videoLink: 'Гледайте видеото',
+    form: { name: 'Име', email: 'Имейл', message: 'Съобщение', required: '(задължително)' },
   },
   en: {
     skipToContent: 'Skip to main content',
     opensInNewTab: '(opens in a new tab)',
     imagePlaceholder: 'An image goes here',
+    mainMenu: 'Main menu',
+    videoPlaceholder: 'A video goes here',
+    videoLink: 'Watch the video',
+    form: { name: 'Name', email: 'Email', message: 'Message', required: '(required)' },
   },
 };
 

@@ -53,17 +53,20 @@ The studio builds the settings of a block from its definition, so a block needs 
 
 ## The first blocks
 
-| Block                | HTML                                       | Allowed inside                    |
-| -------------------- | ------------------------------------------ | --------------------------------- |
-| `page` (root)        | skip link, `<main>`, then footers          | section, columns, spacer, footer  |
-| `section`            | `<section>` (a named region with a label)  | content, columns, spacer          |
-| `columns` / `column` | 12-column grid / one column                | column / content, columns, spacer |
-| `heading`            | `<h1>`…`<h6>`                              | –                                 |
-| `text`               | paragraphs `<p>`                           | –                                 |
-| `image`              | `<figure>` with `<img>` and `<figcaption>` | –                                 |
-| `button`             | `<a>` styled as a button                   | –                                 |
-| `spacer`             | empty `<div aria-hidden="true">`           | –                                 |
-| `footer`             | `<footer>`                                 | content, columns, spacer          |
+| Block                | HTML                                                                                                                        | Allowed inside                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `page` (root)        | skip link, menu, `<main>`, then footers                                                                                     | navigation, section, columns, spacer, footer |
+| `section`            | `<section>` (a named region with a label)                                                                                   | content, columns, spacer                     |
+| `columns` / `column` | 12-column grid / one column                                                                                                 | column / content, columns, spacer            |
+| `heading`            | `<h1>`…`<h6>`                                                                                                               | –                                            |
+| `text`               | paragraphs `<p>`                                                                                                            | –                                            |
+| `image`              | `<figure>` with `<img>` and `<figcaption>`                                                                                  | –                                            |
+| `button`             | `<a>` styled as a button                                                                                                    | –                                            |
+| `spacer`             | empty `<div aria-hidden="true">`                                                                                            | –                                            |
+| `footer`             | `<footer>`                                                                                                                  | content, columns, spacer                     |
+| `navigation`         | `<header>` with a named `<nav>` and a list of links (one per line, "text \| address")                                       | –                                            |
+| `video`              | `<figure>` with a YouTube (nocookie) or Vimeo (dnt) player with a title, or `<video controls>`; a placeholder in the editor | –                                            |
+| `contact-form`       | `<form method="post">`: name, email, message with labels, types, autocomplete and "(задължително)" in words                 | –                                            |
 
 ## Rules
 

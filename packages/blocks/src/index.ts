@@ -64,6 +64,8 @@ export {
   fontSubsets,
   type FontWeight,
 } from './fonts.js';
+export { type MenuLink, parseMenuLinks } from './blocks/navigation.js';
+export { type VideoSource, videoSource } from './blocks/video.js';
 export { escapeHtml, safeUrl } from './html.js';
 export { type BlockRegistry, createRegistry } from './registry.js';
 export {

@@ -18,6 +18,10 @@ export const a11yMessages = {
     'link-href': 'Бутонът няма работещ адрес.',
     'link-text': 'Текстът на бутона трябва да казва къде води, не само „{{text}}“.',
     'text-empty': 'Текстът е празен.',
+    'navigation-links': 'Менюто няма връзки. Добавете по една на ред: текст | адрес.',
+    'video-title':
+      'Дайте заглавие на видеото, за да знаят и хората, които не го виждат, какво показва.',
+    'video-url': 'Поставете адрес на видео от YouTube, Vimeo или видеофайл.',
   },
   en: {
     'page-one-h1': 'A page needs exactly one main heading (level 1). It has {{count}}.',
@@ -28,6 +32,9 @@ export const a11yMessages = {
     'link-href': 'The button has no working address.',
     'link-text': 'The button text should say where it leads, not only “{{text}}”.',
     'text-empty': 'The text is empty.',
+    'navigation-links': 'The menu has no links. Add one per line: text | address.',
+    'video-title': 'Give the video a title, so people who cannot see it know what it shows.',
+    'video-url': 'Paste the address of a YouTube or Vimeo video, or of a video file.',
   },
 } as const;
 export type A11yRuleId = keyof (typeof a11yMessages)['bg'];

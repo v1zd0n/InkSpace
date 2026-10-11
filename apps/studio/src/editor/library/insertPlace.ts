@@ -6,8 +6,8 @@ import type { Place } from '../move/moves';
 /**
  * Where a new block of `type` goes: inside the selected block (at its end) when it may hold it;
  * otherwise right after the selected block, or after the nearest of its parents whose parent
- * accepts it; without a selection at the end of the page, before the footer. Null when the
- * block fits nowhere.
+ * accepts it; without a selection at the end of the page, before the footer. A menu always goes
+ * first on the page, where it becomes the header. Null when the block fits nowhere.
  */
 export function insertPlace(
   page: Page,
@@ -15,6 +15,9 @@ export function insertPlace(
   type: string,
   selectedId: string | null,
 ): Place | null {
+  if (type === 'navigation' && registry.canContain(page.root.type, type)) {
+    return { parentId: page.root.id, index: 0 };
+  }
   const selected = selectedId ? findBlock(page, selectedId) : undefined;
   if (selected) {
     if (registry.canContain(selected.block.type, type)) {
