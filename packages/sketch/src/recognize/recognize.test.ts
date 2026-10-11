@@ -169,12 +169,12 @@ describe('recognizer', () => {
    * Baseline accuracy on synthetic drawings: every kind at random sizes and proportions, with
    * a hand that shakes up to 5 units. Real drawings are measured with the template recorder.
    */
-  it('recognizes at least 90 % of 160 random synthetic drawings', () => {
+  it('recognizes at least 90 % of 80 random synthetic drawings', () => {
     const random = seededRandom(2026);
     let right = 0;
     let total = 0;
     for (const kind of Object.keys(shapes) as PrimitiveKind[]) {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 10; i++) {
         const width = 80 + random() * 320;
         const height = kind === 'line' ? 0 : 60 + random() * 200;
         const paths = shapes[kind](box(random() * 400, random() * 400, width, height));

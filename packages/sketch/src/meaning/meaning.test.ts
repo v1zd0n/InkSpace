@@ -224,6 +224,8 @@ describe('interpret', () => {
         candidates.map((candidate) => candidate.type),
         kind,
       ).toEqual([type]);
+      // Chosen on purpose, so never "unsure".
+      expect(candidates[0]!.confidence).toBe(1);
     }
   });
 });

@@ -238,7 +238,8 @@ export function interpret(
       id: `candidate-${candidates.length + 1}`,
       type: winner.type,
       box: heading ? unionOf(mark.box, heading.box) : mark.box,
-      confidence: round(winner.score),
+      // Shapes from the palette were chosen on purpose: nothing to be unsure about.
+      confidence: [mark, ...consumed].every((item) => item.shape) ? 1 : round(winner.score),
       alternatives: ranked
         .slice(1, 4)
         .map((item) => ({ type: item.type, score: round(item.score) })),
