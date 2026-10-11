@@ -34,6 +34,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/auth`       | Login and registration pages, form checks                                                               |
 | `src/projects`   | Project list and the project loaders                                                                    |
 | `src/manage`     | Management tab (A17 adds the panels)                                                                    |
+| `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
+| `src/landing`    | The start page                                                                                          |
 | `src/wizard`     | Guided wizard (A16)                                                                                     |
 | `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
 | `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field, logo                               |
@@ -50,6 +52,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
 | `/p/:projectId/edit`     | Editor                           | Logged in   |
+| `/p/:projectId/sketch`   | Drawing canvas (A10)             | Logged in   |
 | `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
@@ -140,6 +143,17 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - Fonts: system fonts and six web fonts with Cyrillic (docs/fonts.md); spacing (four steps of the spacing unit) and corner radius (four sets), with "own" shown for values from elsewhere.
 - Every change is one `updateTokens` site operation (`@ssb/schema`) through `applySite()`: one undo step (a dragged colour too), autosaved to `POST /projects/{id}/site/operations` with the site version, and shown in the preview at once (the tokens become CSS custom properties).
 - The preview may not fetch fonts from the studio (sandboxed frame), so the studio loads the font files of the theme and sends `@font-face` rules with data: URLs in a `fonts` bridge message.
+
+### Drawing canvas (A10)
+
+- `/p/:projectId/sketch` ("Скица" in the project tabs). The sheet is 1280 × 1800 sketch units (`@ssb/sketch`); at 100 % its width fits the board, zoom goes from 50 % to 400 % and keeps the middle of the view in place.
+- Tools (native radio buttons): pencil, eraser (removes every line or shape it touches; one drag is one undo step), move (drag a shape, or its corner to resize) and hand (pan). Undo and redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), zoom buttons, "Цял лист", clear (after a confirmation, undoable).
+- Pointer Events for mouse, touch and pen; coalesced events give every point of fast movement. Each point is [x, y, time, pressure]: pens keep their pressure, mouse and touch get 0.5 and perfect-freehand simulates pressure from speed. `touch-action: none` on the sheet, so a finger draws instead of scrolling (the hand tool and the scroll bars pan).
+- "Изглаждане при треперене на ръката" averages each point with its neighbours and smooths harder; the choice is remembered in localStorage.
+- The board scrolls; the canvas lies over its visible part only, so it stays small at any zoom, and is redrawn on every change and scroll (`drawSketch`).
+- Keyboard and screen readers: the shape palette adds a perfect shape under what is drawn so far and moves focus to it. Every palette shape on the sheet is a real button over the drawing, in reading order, named with what it is, where it is and its size ("Снимка, горе вляво, 560 на 360"). Arrow keys move it (10 units, 1 with Alt), Shift + arrows resize it, Delete removes it (focus goes to the next shape); every change is announced. A series of key presses on one shape is one undo step.
+- The board is a group named "Лист за рисуване" and described by the text summary under it ("На листа: 3 линии и 2 фигури. Фигури: Заглавие горе вляво; …"); the canvas itself is hidden from screen readers.
+- The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded. "Превърни в страница" comes with A14.
 
 ### Design system (after Phase 1)
 
