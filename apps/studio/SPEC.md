@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md).
 
 ## Structure
 
@@ -122,6 +122,15 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Before another page or project opens, the loader saves what is pending (or keeps it offline). Leaving the tab with unsaved changes makes the browser ask first.
 - The status in the top bar is in words: "Всичко е записано.", "Има незаписани промени.", "Записване…", "Няма връзка…", "Страницата е променена другаде…", "Записването не успя…". Screen readers hear the problems and the recovery, not every "saved".
 
+### Theme editor (A9)
+
+- The settings panel has two tabs: "Блок" (the selected block) and "Тема на сайта" (`src/editor/theme/ThemePanel.tsx`).
+- Ready-made themes (`themes.ts`): classic (the default tokens), high contrast (yellow and white on black, AAA everywhere), calm (soft colours, more space) and nature. One click applies all tokens as one step; the current theme is a pressed button.
+- The five colours open the colour picker of A5 in a disclosure each, checked against the background (the background against the text). "Четимост на цветовете" lists every pair people read (text, primary, secondary and accent on the background, and the text of primary buttons) with its ratio in words.
+- Fonts: system fonts and six web fonts with Cyrillic (docs/fonts.md); spacing (four steps of the spacing unit) and corner radius (four sets), with "own" shown for values from elsewhere.
+- Every change is one `updateTokens` site operation (`@ssb/schema`) through `applySite()`: one undo step (a dragged colour too), autosaved to `POST /projects/{id}/site/operations` with the site version, and shown in the preview at once (the tokens become CSS custom properties).
+- The preview may not fetch fonts from the studio (sandboxed frame), so the studio loads the font files of the theme and sends `@font-face` rules with data: URLs in a `fonts` bridge message.
+
 ## Done when
 
 A1 Studio shell:
@@ -162,6 +171,11 @@ A8 Undo, redo and autosave:
 
 - Property test (fast-check): random operations, some grouped like typing, undone all give back the starting page and redone all the edited page.
 - Playwright: going offline and back loses nothing; a tab closed offline gets its changes back from IndexedDB; a phone-only change is still there after a reload; Ctrl+Z and Ctrl+Shift+Z work in the browser.
+
+A9 Theme editor:
+
+- Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
+- A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
 
 ## Out of scope
 

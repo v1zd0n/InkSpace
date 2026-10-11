@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-11
+
+- A9 Theme editor: a "Site theme" tab with four ready-made themes (classic, high contrast, calm, nature), the five colours with the colour picker and their contrast, a readable list of every colour pair, six self-hosted web fonts with Cyrillic, spacing and corners. Tokens belong to the site, so the page format got a site operation (updateTokens) with its inverse, the API draft a site version and an endpoint for site operations, and the store and autosave a second channel for them.
+- Hard: the sandboxed preview may not load fonts from the studio (CORS), so the studio loads the files and sends them as data: URLs. Bonus: with lang="bg" Lora shows the Bulgarian letter forms.
+
 ## 2026-10-10
 
 - A8 Undo, redo and autosave: undo steps from operations and their inverses, with typing in one field (and one slider or colour drag) grouped into one step; Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z, toolbar buttons and announcements. Autosave sends the pending operations 2 s after the last change with their base version, mirrors them to IndexedDB at once and waits while offline; a tab closed without a connection gets its changes back the next time. A fast-check test undoes random operations and gets the same page back.

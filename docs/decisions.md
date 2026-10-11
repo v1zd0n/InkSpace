@@ -54,3 +54,8 @@ One line per decision: date - decision - why.
 - 2026-10-10 - Undo and redo are sent to the server as the operations they apply - the server only ever sees operations, so saving needs no special case.
 - 2026-10-10 - Unsaved operations are mirrored to IndexedDB at once (idb-keyval, Apache-2.0), not only when offline - a crash or a closed tab cannot lose more than what was never applied.
 - 2026-10-10 - Kept changes are re-applied only on the version they were made on - one version later means they reached the server; older means the page changed elsewhere, and they stay kept until a merge view exists.
+- 2026-10-11 - Design tokens change through a site operation (updateTokens) with its own version and endpoint - tokens belong to the whole site, not to a page, and like page changes they must be undoable, checked and saved as operations.
+- 2026-10-11 - Web fonts are self-hosted from Fontsource packages, not loaded from Google Fonts - no visitor data goes to a third party (GDPR), and published sites work without outside services.
+- 2026-10-11 - Fonts under the SIL OFL 1.1 are allowed although the project is GPL v3 - fonts are assets, not linked code; the OFL explicitly allows bundling with any software, and the plan asks for open-licence fonts (docs/fonts.md).
+- 2026-10-11 - The preview gets fonts as data: URLs in a separate style element - the sandboxed frame cannot fetch them, and the page CSS sent on every change stays small.
+- 2026-10-11 - Ready-made themes are checked by a test for WCAG AA on every colour pair - a preset must never produce a site that is hard to read.
