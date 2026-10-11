@@ -1,0 +1,50 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export interface Config {
+  databaseUrl: string;
+  host: string;
+  port: number;
+  /** Session cookies only over HTTPS. On in production; local development uses plain HTTP. */
+  secureCookies: boolean;
+}
+
+/** The repository's .env (from .env.example), shared with docker compose. */
+const rootEnvFile = fileURLToPath(new URL('../../../.env', import.meta.url));
+let envFileLoaded = false;
+
+/** Loads the root .env once. Variables that are already set (e.g. in CI) win over the file. */
+function loadRootEnvFile(): void {
+  if (envFileLoaded) return;
+  envFileLoaded = true;
+  if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
+}
+
+/** Reads the API settings from the environment (by default process.env plus the root .env). */
+export function loadConfig(env?: Record<string, string | undefined>): Config {
+  if (!env) {
+    loadRootEnvFile();
+    env = process.env;
+  }
+  const databaseUrl = env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not set. Copy .env.example to .env in the repository root.');
+  }
+  return {
+    databaseUrl,
+    host: env.API_HOST ?? '127.0.0.1',
+    port: Number(env.API_PORT ?? 3000),
+    secureCookies: env.NODE_ENV === 'production',
+  };
+}
+
+/** The address of the test database: the same server, the database name with `_test` added. */
+export function testDatabaseUrl(databaseUrl: string): string {
+  const url = new URL(databaseUrl);
+  const name = decodeURIComponent(url.pathname.slice(1));
+  if (!/^[a-z0-9_]+$/i.test(name)) {
+    throw new Error(`The database name "${name}" must contain only letters, digits and _.`);
+  }
+  url.pathname = `/${name.endsWith('_test') ? name : `${name}_test`}`;
+  return url.toString();
+}

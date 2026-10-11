@@ -1,0 +1,137 @@
+import type { DesignTokens, Operation, Page, SiteSettings } from '@ssb/schema';
+import {
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * The database tables. After changing this file run `pnpm --filter @ssb/api db:generate`
+ * to write a migration into drizzle/, and commit both.
+ */
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Always stored trimmed and in lower case, so one address cannot register twice. */
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    /** argon2id hash (PHC string); the password itself is never stored. */
+    passwordHash: text('password_hash').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex('users_email_unique').on(table.email)],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** SHA-256 of the token in the cookie: a leaked database does not give working cookies. */
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('sessions_user_id_index').on(table.userId)],
+);
+
+export const projects = pgTable('projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  settings: jsonb('settings').$type<SiteSettings>().notNull(),
+  tokens: jsonb('tokens').$type<DesignTokens>().notNull(),
+  /** Grows with every saved batch of site operations (design tokens). */
+  siteVersion: integer('site_version').notNull().default(0),
+  homePageId: text('home_page_id').notNull(),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  url: text('url'),
+});
+
+export const roles = ['owner', 'editor', 'viewer'] as const;
+export type Role = (typeof roles)[number];
+export const roleEnum = pgEnum('project_role', roles);
+
+/** Who may open a project, and what they may do there. */
+export const projectMembers = pgTable(
+  'project_members',
+  {
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: roleEnum('role').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.userId] }),
+    index('project_members_user_id_index').on(table.userId),
+  ],
+);
+
+export const pages = pgTable(
+  'pages',
+  {
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** The page id from @ssb/schema; unique inside its project. */
+    id: text('id').notNull(),
+    /** Order of the page in the site's page list. */
+    position: integer('position').notNull().default(0),
+    /** The current page (a `Page` from @ssb/schema). */
+    document: jsonb('document').$type<Page>().notNull(),
+    /** Grows with every saved batch of operations. */
+    version: integer('version').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.id] })],
+);
+
+export const versionKinds = ['create', 'edit', 'restore'] as const;
+export type VersionKind = (typeof versionKinds)[number];
+export const versionKindEnum = pgEnum('page_version_kind', versionKinds);
+
+/**
+ * One row per saved batch: the operations and their inverses. Applying the inverses of the
+ * newer rows, newest first, gives back the page of an older version.
+ */
+export const pageVersions = pgTable(
+  'page_versions',
+  {
+    projectId: uuid('project_id').notNull(),
+    pageId: text('page_id').notNull(),
+    version: integer('version').notNull(),
+    kind: versionKindEnum('kind').notNull(),
+    operations: jsonb('operations').$type<Operation[]>().notNull(),
+    /** Undo of `operations`, already in the order to apply them. */
+    inverses: jsonb('inverses').$type<Operation[]>().notNull(),
+    /** For a restore: the version that was brought back. */
+    restoredFrom: integer('restored_from'),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.pageId, table.version] }),
+    foreignKey({
+      columns: [table.projectId, table.pageId],
+      foreignColumns: [pages.projectId, pages.id],
+    }).onDelete('cascade'),
+  ],
+);
