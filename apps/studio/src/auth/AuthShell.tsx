@@ -55,7 +55,7 @@ function SketchArt() {
           width="120"
           height="10"
           rx="5"
-          fill="#c7cbff"
+          fill="#ffd0bc"
         />
         <rect
           className="sketch-art__block"
@@ -65,7 +65,7 @@ function SketchArt() {
           width="120"
           height="40"
           rx="12"
-          fill="#ffd36e"
+          fill="#ffa95a"
         />
         <rect
           className="sketch-art__block"
@@ -75,7 +75,7 @@ function SketchArt() {
           width="50"
           height="40"
           rx="12"
-          fill="#f472b6"
+          fill="#ff5a5a"
         />
       </g>
     </svg>

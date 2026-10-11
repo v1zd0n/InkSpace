@@ -1,8 +1,8 @@
-/** A whole number from 0 to 359 that stays the same for the same file name. */
+/** A warm hue (red 0 to gold 45) that stays the same for the same file name. */
 export function mediaHue(name: string): number {
   let hash = 7;
-  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 360;
-  return hash;
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 997;
+  return hash % 46;
 }
 
 /**
@@ -14,7 +14,7 @@ export function mediaHue(name: string): number {
 export function placeholderImage(name: string): string {
   const hue = mediaHue(name);
   const sky = `hsl(${hue} 70% 88%)`;
-  const sun = `hsl(${(hue + 40) % 360} 90% 70%)`;
+  const sun = `hsl(${hue + 6} 95% 68%)`;
   const far = `hsl(${hue} 35% 62%)`;
   const near = `hsl(${hue} 40% 42%)`;
   return [

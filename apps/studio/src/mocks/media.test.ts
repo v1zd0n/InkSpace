@@ -10,12 +10,12 @@ describe('placeholderImage', () => {
     expect(svg).not.toContain('<text');
   });
 
-  it('gives each file the same colour every time, and different files their own', () => {
+  it('gives each file the same warm colour every time, and different files their own', () => {
     expect(placeholderImage('maria.jpg')).toBe(placeholderImage('maria.jpg'));
     expect(mediaHue('maria.jpg')).not.toBe(mediaHue('bakery.jpg'));
     for (const name of ['a', 'maria.jpg', 'много-дълго-име-на-снимка.webp']) {
       expect(mediaHue(name)).toBeGreaterThanOrEqual(0);
-      expect(mediaHue(name)).toBeLessThan(360);
+      expect(mediaHue(name)).toBeLessThanOrEqual(45);
     }
   });
 });

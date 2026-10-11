@@ -11,11 +11,14 @@ import { useSessionStore } from '../session/sessionStore';
 import { formatDate } from '../utils/formatDate';
 import type { projectsLoader } from './loaders';
 
-/** A colour of its own for each project, from its id, for the little picture of its site. */
+/**
+ * A colour of its own for each project, from its id, for the little picture of its site: a hue
+ * between the brand's red (0) and gold (45), so every card stays in the warm palette.
+ */
 export function projectHue(id: string): number {
   let hash = 0;
-  for (const char of id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 360;
-  return hash;
+  for (const char of id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 997;
+  return hash % 46;
 }
 
 /** A small drawing of a site page (decoration: the card's text says everything). */

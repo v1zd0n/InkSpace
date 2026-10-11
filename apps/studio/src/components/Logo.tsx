@@ -26,16 +26,16 @@ export function Logo({ showName = true }: { showName?: boolean }) {
       <svg className="logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#4f46e5" />
-            <stop offset="0.55" stopColor="#7c3aed" />
-            <stop offset="1" stopColor="#db2777" />
+            <stop offset="0" stopColor="#ff5a5a" />
+            <stop offset="0.5" stopColor="#ff8b5a" />
+            <stop offset="1" stopColor="#ffd45a" />
           </linearGradient>
         </defs>
         <rect width="40" height="40" rx="11" fill={`url(#${gradientId})`} />
         <path
           d="M9 27c3-6 6-9 9-9s3 5 6 5 4-6 7-8"
           fill="none"
-          stroke="#ffd36e"
+          stroke="#2a1205"
           strokeWidth="3"
           strokeLinecap="round"
         />

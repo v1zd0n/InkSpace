@@ -1,8 +1,8 @@
 /*
  * Design tokens of the studio. Contrast against white unless noted:
- * text 18.2:1, muted text 7.7:1, subtle text 4.9:1 (4.6:1 on the page background), primary
- * 6.3:1, success 6:1, warning 5.9:1, input borders 3.1:1, white on the brand gradient at least
- * 4.9:1 (WCAG 1.4.3 and 1.4.11).
+ * text 18.6:1, muted text 8.5:1, subtle text 5.9:1 (5.6:1 on the page background), primary
+ * 5.5:1, success 6:1, warning 5.9:1, input borders 3.8:1, the ink on the brand gradient at
+ * least 5.8:1 (WCAG 1.4.3 and 1.4.11).
  */
 :root {
   color-scheme: light;
@@ -23,55 +23,64 @@
   --text-2xl: 1.875rem;
   --text-3xl: 2.5rem;
 
-  /* Neutrals: a cool slate */
+  /* Neutrals: a warm stone, so greys sit well next to the warm brand */
   --gray-0: #ffffff;
-  --gray-25: #fbfbfe;
-  --gray-50: #f6f7fb;
-  --gray-100: #eef0f6;
-  --gray-150: #e5e8f0;
-  --gray-200: #dce0ea;
-  --gray-300: #c3c9d6;
-  --gray-400: #8a92a6;
-  --gray-500: #687085;
-  --gray-600: #4a5266;
-  --gray-700: #343a4c;
-  --gray-800: #1f2434;
-  --gray-900: #121521;
+  --gray-25: #fffdfb;
+  --gray-50: #fdf8f4;
+  --gray-100: #f7f0ea;
+  --gray-150: #efe6df;
+  --gray-200: #e6dbd2;
+  --gray-300: #cdbfb4;
+  --gray-400: #8f8178;
+  --gray-500: #6f625a;
+  --gray-600: #574a43;
+  --gray-700: #3d322c;
+  --gray-800: #29201b;
+  --gray-900: #1c1410;
 
-  /* Brand: indigo, with violet and pink for the gradient */
-  --brand-25: #f7f7ff;
-  --brand-50: #eef0ff;
-  --brand-100: #e0e3ff;
-  --brand-200: #c7cbff;
-  --brand-300: #a5abfc;
-  --brand-400: #7f84f5;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --brand-800: #3730a3;
-  --brand-900: #2b2685;
-  --violet-600: #7c3aed;
-  --pink-600: #db2777;
-  --amber-400: #fbbf24;
-  --teal-500: #14b8a6;
+  /*
+   * Brand: the four warm colours (red, orange, amber, gold) with lighter tints for surfaces and
+   * deeper shades for text. The four are light, so text on them is the warm ink (#2a1205,
+   * 5.8:1 on the red, more on the others), never white; text in the brand colour on white uses
+   * brand-700 or darker.
+   */
+  --brand-red: #ff5a5a;
+  --brand-orange: #ff8b5a;
+  --brand-amber: #ffa95a;
+  --brand-gold: #ffd45a;
+  --brand-25: #fffbf8;
+  --brand-50: #fff4ee;
+  --brand-100: #ffe7dc;
+  --brand-200: #ffd0bc;
+  --brand-300: #ffb199;
+  --brand-400: var(--brand-orange);
+  --brand-500: var(--brand-red);
+  --brand-600: #e2483f;
+  --brand-700: #c0362c;
+  --brand-800: #9a2a22;
+  --brand-900: #6e1e18;
+  --ink: #2a1205;
 
   /* Meaning */
   --color-bg: var(--gray-50);
   --color-surface: var(--gray-0);
   --color-surface-2: var(--gray-25);
-  --color-canvas: #eceef6;
+  --color-canvas: #f4ece5;
   --color-text: var(--gray-900);
   --color-muted: var(--gray-600);
   --color-subtle: var(--gray-500);
   --color-border: var(--gray-400);
   --color-border-soft: var(--gray-150);
   --color-border-strong: var(--gray-300);
-  --color-primary: var(--brand-600);
-  --color-primary-hover: var(--brand-700);
-  --color-primary-dark: var(--brand-800);
+  --color-primary: var(--brand-700);
+  --color-primary-hover: var(--brand-800);
+  --color-primary-dark: var(--brand-900);
   --color-primary-soft: var(--brand-50);
+  /* White on the deep primary (5.5:1) and on danger; the ink on the light brand colours. */
   --color-on-primary: #ffffff;
-  --color-focus: var(--brand-600);
+  --color-on-brand: var(--ink);
+  /* Deep maroon: 10:1 on white and 3.4:1 even next to the red, so focus is always visible. */
+  --color-focus: #7a1f12;
   --color-success: #12723a;
   --color-success-bg: #ebfaf1;
   --color-danger: #b42318;
@@ -79,8 +88,16 @@
   --color-warning: #a14a07;
   --color-warning-bg: #fff8eb;
   --color-disabled-bg: var(--gray-100);
-  --gradient-brand: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
-  --gradient-soft: linear-gradient(135deg, #eef0ff 0%, #f5edff 55%, #fdeef6 100%);
+  --gradient-brand: linear-gradient(
+    120deg,
+    var(--brand-red) 0%,
+    var(--brand-orange) 38%,
+    var(--brand-amber) 68%,
+    var(--brand-gold) 100%
+  );
+  /* For large gradient text (logo, headlines): deeper shades of the same colours. */
+  --gradient-text: linear-gradient(110deg, var(--brand-700) 0%, #d9481c 55%, #b86200 100%);
+  --gradient-soft: linear-gradient(135deg, #fff0ea 0%, #fff4e8 55%, #fff9e4 100%);
 
   /* Shape */
   --radius-sm: 0.5rem;
@@ -88,12 +105,12 @@
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
   --radius-pill: 999px;
-  --shadow-xs: 0 1px 2px rgb(18 21 33 / 6%);
-  --shadow-sm: 0 1px 3px rgb(18 21 33 / 8%), 0 1px 2px rgb(18 21 33 / 5%);
-  --shadow-md: 0 6px 16px -4px rgb(18 21 33 / 10%), 0 2px 6px -2px rgb(18 21 33 / 6%);
-  --shadow-lg: 0 20px 40px -12px rgb(18 21 33 / 18%), 0 6px 12px -6px rgb(18 21 33 / 8%);
-  --shadow-brand: 0 10px 24px -8px rgb(79 70 229 / 55%);
-  --ring: 0 0 0 4px rgb(79 70 229 / 18%);
+  --shadow-xs: 0 1px 2px rgb(42 18 5 / 6%);
+  --shadow-sm: 0 1px 3px rgb(42 18 5 / 8%), 0 1px 2px rgb(42 18 5 / 5%);
+  --shadow-md: 0 6px 16px -4px rgb(42 18 5 / 10%), 0 2px 6px -2px rgb(42 18 5 / 6%);
+  --shadow-lg: 0 20px 40px -12px rgb(42 18 5 / 18%), 0 6px 12px -6px rgb(42 18 5 / 8%);
+  --shadow-brand: 0 10px 24px -8px rgb(255 90 90 / 50%);
+  --ring: 0 0 0 4px rgb(255 90 90 / 22%);
 
   /* Space */
   --space-1: 0.25rem;

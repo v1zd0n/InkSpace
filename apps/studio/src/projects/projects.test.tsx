@@ -68,12 +68,12 @@ describe('project list', () => {
 });
 
 describe('projectHue', () => {
-  it('gives each project a hue of its own that never changes', () => {
+  it('gives each project a warm hue of its own that never changes', () => {
     expect(projectHue('demo-blog')).toBe(projectHue('demo-blog'));
     expect(projectHue('demo-blog')).not.toBe(projectHue('demo-bakery'));
     for (const id of ['', 'a', 'demo-blog', 'проект-с-дълго-име']) {
       expect(projectHue(id)).toBeGreaterThanOrEqual(0);
-      expect(projectHue(id)).toBeLessThan(360);
+      expect(projectHue(id)).toBeLessThanOrEqual(45);
     }
   });
 });
