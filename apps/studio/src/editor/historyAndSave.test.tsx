@@ -1,6 +1,6 @@
 import { findBlock } from '@ssb/schema';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { mockDb } from '../test/server';
@@ -48,7 +48,11 @@ async function openEditorWithTitleSelected() {
 describe('undo, redo and saving in the editor', () => {
   it('undoes a whole typed word with Ctrl+Z and redoes it with Ctrl+Shift+Z', async () => {
     const { user, text } = await openEditorWithTitleSelected();
+    // Typing counts as quick (100 ms between changes) however busy the test machine is.
+    let clock = Date.now();
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 100));
     await user.type(text, ' днес');
+    now.mockRestore();
     expect(titleText()).toBe('Блогът на Мария днес');
 
     fireEvent.keyDown(window, { code: 'KeyZ', key: 'z', ctrlKey: true });

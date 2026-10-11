@@ -9,7 +9,12 @@ export { demoAccount };
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 export async function expectNoAxeViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  // The site preview runs no scripts, so axe cannot look inside it; the blocks' own accessibility
+  // rules and the HTML validator check what is in it.
+  const results = await new AxeBuilder({ page })
+    .withTags(axeTags)
+    .exclude('iframe.site-preview__frame')
+    .analyze();
   // Only the parts that explain a failure, so the report stays readable.
   const violations = results.violations.map(({ id, help, nodes }) => ({
     id,
