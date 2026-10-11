@@ -181,3 +181,36 @@ test('a page made with the keyboard alone, from the palette to the editor', asyn
   await expect(tree.getByRole('treeitem', { name: /^Заглавие, ниво 1: / })).toBeVisible();
   await expect(tree.getByRole('treeitem', { name: /^Бутон/ })).toBeVisible();
 });
+
+test('unsure blocks are marked in the editor and checked with F8', async ({ page }) => {
+  // Drawing, building the page and an accessibility scan of the editor take a while.
+  test.setTimeout(60_000);
+  // An empty box of middle size: the recognizer reads it as a section, but is not sure.
+  await drawWithMouse(page, [
+    [200, 200],
+    [800, 200],
+    [800, 560],
+    [200, 560],
+    [200, 200],
+  ]);
+  await page.getByRole('button', { name: 'Превърни в страница' }).click();
+  await page.getByRole('button', { name: 'Построй страницата' }).click();
+
+  const blocks = page.getByRole('complementary', { name: 'Блокове' });
+  await expect(blocks.getByText('1 блок от скицата чака проверка.')).toBeVisible();
+  await expect(
+    page
+      .getByRole('tree', { name: 'Слоеве на страницата' })
+      .getByRole('treeitem', { name: /несигурно$/ }),
+  ).toBeVisible();
+
+  await page.keyboard.press('F8');
+  const review = page.getByRole('region', { name: 'Дали имахте предвид…?' });
+  await expect(review.getByRole('heading', { name: 'Дали имахте предвид…?' })).toBeFocused();
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press('Tab');
+  await expect(review.getByRole('button', { name: /^Да, това е „/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(blocks.getByText(/чака проверка/)).toBeHidden();
+});
