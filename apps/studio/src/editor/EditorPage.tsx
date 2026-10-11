@@ -5,6 +5,7 @@ import { useProjectData } from '../projects/loaders';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
+import { ConflictNotice } from './save/ConflictNotice';
 import { useAutosave } from './save/SaveStatus';
 import { useHistoryShortcuts } from './useHistory';
 import { useSelectionAnnouncements } from './useSelectionAnnouncements';
@@ -21,6 +22,7 @@ export function EditorPage() {
   return (
     <div className="editor">
       <EditorTopBar projectId={project.id} projectName={project.name} />
+      <ConflictNotice />
       <MoveProvider>
         <div className="editor__workspace">
           <BlocksPanel />

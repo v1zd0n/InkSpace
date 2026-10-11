@@ -121,6 +121,8 @@ interface EditorState extends EditorData {
    * operation does not fit the page.
    */
   apply(ops: readonly Operation[], label: string, options?: ApplyOptions): void;
+  /** Shows a site loaded from the API (after a conflict); unsaved site changes are dropped. */
+  loadSite(site: SiteData, version: number): void;
   /** Changes the site (design tokens) with site operations, one undo step like apply(). */
   applySite(ops: readonly SiteOperation[], label: string, options?: ApplyOptions): void;
   /** Undoes the last step and returns it, or null when there is nothing to undo. */
@@ -245,6 +247,17 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         lastGroup: null,
       };
     }),
+  loadSite: (site, version) =>
+    set((state) => ({
+      site,
+      siteVersion: version,
+      sitePending: [],
+      // Site steps in the history belong to the old version.
+      history: {
+        past: state.history.past.filter((step) => step.scope !== 'site'),
+        future: state.history.future.filter((step) => step.scope !== 'site'),
+      },
+    })),
   apply: (ops, label, { group } = {}) => {
     const state = get();
     if (!state.page || ops.length === 0) return;

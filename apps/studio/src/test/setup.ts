@@ -25,7 +25,7 @@ afterEach(async () => {
   useSessionStore.getState().reset();
   autosaver.stop();
   useEditorStore.getState().reset();
-  useSaveStatus.setState({ status: 'saved' });
+  useSaveStatus.setState({ status: 'saved', conflicts: [] });
   await i18n.changeLanguage('bg');
 });
 

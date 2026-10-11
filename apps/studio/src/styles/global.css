@@ -1217,6 +1217,42 @@ textarea.field__input {
   content: '⚠ ' / '';
 }
 
+/* Conflict with changes made elsewhere (A8 follow-up) */
+.conflict {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+  color: var(--color-text);
+  background: var(--color-danger-bg);
+  border-bottom: 2px solid var(--color-danger);
+}
+
+.conflict__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.conflict__title::before {
+  content: '⚠ ' / '';
+}
+
+.conflict__text,
+.conflict__problem {
+  margin: 0;
+  max-width: 60rem;
+}
+
+.conflict__problem {
+  font-weight: 600;
+}
+
+.conflict__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* Dialogs */
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));

@@ -1,7 +1,14 @@
-import type { Operation, SiteOperation } from '@ssb/schema';
+import { registry } from '@ssb/blocks';
+import { applyOps, applySiteOps, type Operation, type SiteOperation, validate } from '@ssb/schema';
 import { create } from 'zustand';
 
-import { saveOperations, saveSiteOperations, VersionConflictError } from '../../api/pages';
+import {
+  getPage,
+  getSite,
+  saveOperations,
+  saveSiteOperations,
+  VersionConflictError,
+} from '../../api/pages';
 import { useEditorStore } from '../editorStore';
 import { createOfflineQueue, type OfflineQueue } from './offlineQueue';
 
@@ -12,7 +19,15 @@ import { createOfflineQueue, type OfflineQueue } from './offlineQueue';
  */
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'offline' | 'conflict' | 'error';
 
-export const useSaveStatus = create<{ status: SaveStatus }>()(() => ({ status: 'saved' }));
+/** What changed elsewhere while the editor had unsaved changes: the page, the site, or both. */
+export type ConflictScope = 'page' | 'site';
+
+interface SaveState {
+  status: SaveStatus;
+  conflicts: readonly ConflictScope[];
+}
+
+export const useSaveStatus = create<SaveState>()(() => ({ status: 'saved', conflicts: [] }));
 
 export interface AutosaveOptions {
   /** Pause after the last change before saving (ms). */
@@ -21,6 +36,8 @@ export interface AutosaveOptions {
   readonly retryDelay?: number;
   readonly save?: typeof saveOperations;
   readonly saveSite?: typeof saveSiteOperations;
+  readonly fetchPage?: typeof getPage;
+  readonly fetchSite?: typeof getSite;
   readonly queue?: OfflineQueue;
   readonly isOnline?: () => boolean;
 }
@@ -36,19 +53,36 @@ export interface Autosaver {
    * saved: the tab was closed or the connection lost. Returns how many operations came back.
    */
   restore(projectId: string, pageId: string): Promise<number>;
+  /**
+   * After a conflict: "keep" loads the latest version from the server and applies the unsaved
+   * operations on top of it (when they still fit and the result is valid); "discard" loads the
+   * latest version and drops them. Returns false when "keep" was not possible; nothing changes
+   * then.
+   */
+  resolveConflict(choice: 'keep' | 'discard'): Promise<boolean>;
 }
 
 type State = ReturnType<typeof useEditorStore.getState>;
 
 /** What is saved: the open page's operations, or the site's (design tokens). */
 interface Channel {
-  /** Key of the changes: the page id, or "site". */
+  readonly scope: ConflictScope;
+  /** Key of the changes: the page id, or siteQueueKey. */
   key(state: State): string | null;
   pending(state: State): readonly (Operation | SiteOperation)[];
   version(state: State): number;
   send(projectId: string, key: string, version: number, ops: unknown[]): Promise<number>;
   markSaved(count: number, version: number): void;
   restore(ops: readonly (Operation | SiteOperation)[]): void;
+  /**
+   * Loads the latest version from the server; with `ops`, applies them on top first and throws
+   * when they do not fit.
+   */
+  reload(
+    projectId: string,
+    key: string,
+    ops: readonly (Operation | SiteOperation)[],
+  ): Promise<void>;
 }
 
 /** Key of the site's changes in the offline queue; no page id starts with "~". */
@@ -68,11 +102,18 @@ export function createAutosaver({
   retryDelay = 10_000,
   save = saveOperations,
   saveSite = saveSiteOperations,
+  fetchPage = getPage,
+  fetchSite = getSite,
   queue = createOfflineQueue(),
   isOnline = () => navigator.onLine,
 }: AutosaveOptions = {}): Autosaver {
   const store = useEditorStore;
   const setStatus = (status: SaveStatus) => useSaveStatus.setState({ status });
+  const addConflict = (scope: ConflictScope) =>
+    useSaveStatus.setState((state) => ({
+      status: 'conflict',
+      conflicts: state.conflicts.includes(scope) ? state.conflicts : [...state.conflicts, scope],
+    }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saving: Promise<void> = Promise.resolve();
   let mirroring: Promise<void> = Promise.resolve();
@@ -80,6 +121,7 @@ export function createAutosaver({
 
   const channels: readonly Channel[] = [
     {
+      scope: 'page',
       key: (state) => state.page?.id ?? null,
       pending: (state) => state.pending,
       version: (state) => state.pageVersion,
@@ -87,14 +129,42 @@ export function createAutosaver({
         save(projectId, pageId, version, ops as Operation[]),
       markSaved: (count, version) => store.getState().markSaved(count, version),
       restore: (ops) => store.getState().restorePending(ops as Operation[]),
+      async reload(projectId, pageId, ops) {
+        const latest = await fetchPage(projectId, pageId);
+        const pageOps = ops as Operation[];
+        if (pageOps.length) {
+          const next = applyOps(latest.page, pageOps).page;
+          if (!validate(next, registry).ok) throw new Error('The changes break the page');
+        }
+        const state = store.getState();
+        if (!state.site) return;
+        state.loadPage({
+          projectId,
+          site: state.site,
+          page: latest.page,
+          version: latest.version,
+          siteVersion: state.siteVersion,
+        });
+        if (pageOps.length) store.getState().restorePending(pageOps);
+      },
     },
     {
+      scope: 'site',
       key: (state) => (state.site ? siteQueueKey : null),
       pending: (state) => state.sitePending,
       version: (state) => state.siteVersion,
       send: (projectId, _key, version, ops) => saveSite(projectId, version, ops as SiteOperation[]),
       markSaved: (count, version) => store.getState().markSiteSaved(count, version),
       restore: (ops) => store.getState().restoreSitePending(ops as SiteOperation[]),
+      async reload(projectId, _key, ops) {
+        const latest = await fetchSite(projectId);
+        const siteOps = ops as SiteOperation[];
+        // Throws when the operations do not fit the latest tokens.
+        if (siteOps.length) applySiteOps(latest.tokens, siteOps);
+        const { version, ...site } = latest;
+        store.getState().loadSite(site, version);
+        if (siteOps.length) store.getState().restoreSitePending(siteOps);
+      },
     },
   ];
 
@@ -130,6 +200,8 @@ export function createAutosaver({
     const key = channel.key(state);
     const operations = [...channel.pending(state)];
     if (!projectId || !key || operations.length === 0) return 'idle';
+    // Nothing is sent on top of a conflict until people choose what to do.
+    if (useSaveStatus.getState().conflicts.includes(channel.scope)) return 'conflict';
     if (!isOnline()) {
       await keep();
       return 'offline';
@@ -146,7 +218,10 @@ export function createAutosaver({
       return channel.pending(store.getState()).length ? 'left' : 'saved';
     } catch (error) {
       await keep();
-      if (error instanceof VersionConflictError) return 'conflict';
+      if (error instanceof VersionConflictError) {
+        addConflict(channel.scope);
+        return 'conflict';
+      }
       return !isOnline() || error instanceof TypeError ? 'offline' : 'error';
     }
   };
@@ -176,7 +251,7 @@ export function createAutosaver({
   };
 
   const onChange = () => {
-    setStatus('unsaved');
+    if (useSaveStatus.getState().status !== 'conflict') setStatus('unsaved');
     void keep();
     later(delay);
   };
@@ -194,25 +269,47 @@ export function createAutosaver({
         await queue.clear(projectId, key);
         return 0;
       }
-      // Changed elsewhere since: the kept changes stay kept, and the editor says so.
-      setStatus('conflict');
+      // Changed elsewhere since: the kept changes stay kept, and people decide what to do.
+      addConflict(channel.scope);
       return 0;
     }
     try {
       // Operations name blocks by id, so they still fit the page they were made on.
       channel.restore(kept.operations);
     } catch {
-      setStatus('conflict');
+      addConflict(channel.scope);
       return 0;
     }
     return kept.operations.length;
+  };
+
+  const resolveChannel = async (channel: Channel, choice: 'keep' | 'discard') => {
+    const state = store.getState();
+    const { projectId } = state;
+    const key = channel.key(state);
+    if (!projectId || !key) return true;
+    const ops =
+      choice === 'discard'
+        ? []
+        : channel.pending(state).length
+          ? [...channel.pending(state)]
+          : ((await queue.read(projectId, key))?.operations ?? []);
+    try {
+      await channel.reload(projectId, key, ops);
+    } catch {
+      return false;
+    }
+    if (choice === 'discard') await queue.clear(projectId, key);
+    return true;
   };
 
   return {
     start() {
       if (stopListening) return;
       const unsubscribe = store.subscribe((state, previous) => {
-        if (state.page?.id !== previous.page?.id && !unsaved(state)) setStatus('saved');
+        if (state.page?.id !== previous.page?.id && !unsaved(state)) {
+          if (useSaveStatus.getState().status !== 'conflict') setStatus('saved');
+        }
         if (
           state.pending.length > previous.pending.length ||
           state.sitePending.length > previous.sitePending.length
@@ -254,6 +351,20 @@ export function createAutosaver({
         (page ? await restoreChannel(page, projectId, pageId) : 0) +
         (site ? await restoreChannel(site, projectId, siteQueueKey) : 0)
       );
+    },
+    async resolveConflict(choice) {
+      const scopes = useSaveStatus.getState().conflicts;
+      for (const channel of channels) {
+        if (!scopes.includes(channel.scope)) continue;
+        if (!(await resolveChannel(channel, choice))) return false;
+        useSaveStatus.setState((current) => ({
+          conflicts: current.conflicts.filter((scope) => scope !== channel.scope),
+        }));
+      }
+      setStatus(unsaved(store.getState()) ? 'unsaved' : 'saved');
+      await keep();
+      if (unsaved(store.getState())) await flush();
+      return true;
     },
   };
 }

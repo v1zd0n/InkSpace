@@ -1,4 +1,11 @@
-import { defaultTokens, findBlock, type Operation, type SiteOperation } from '@ssb/schema';
+import {
+  applyOp,
+  defaultTokens,
+  findBlock,
+  type Operation,
+  type Page,
+  type SiteOperation,
+} from '@ssb/schema';
 import { fixtures } from '@ssb/schema/fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,6 +51,12 @@ const save = vi.fn<(...args: [string, string, number, Operation[]]) => Promise<n
 const saveSite = vi.fn<(...args: [string, number, SiteOperation[]]) => Promise<number>>();
 const darker: SiteOperation = { type: 'updateTokens', patch: { colors: { primary: '#123456' } } };
 let saver: ReturnType<typeof createAutosaver>;
+let serverPage: { page: Page; version: number };
+const serverSite = {
+  settings: { name: 'Моят блог', language: 'bg' },
+  tokens: { ...defaultTokens, colors: { ...defaultTokens.colors, text: '#000000' } },
+  pages: [{ id: 'blog-home', slug: '', title: 'Блогът на Мария' }],
+};
 let memory: ReturnType<typeof memoryQueue>;
 
 beforeEach(() => {
@@ -54,9 +67,17 @@ beforeEach(() => {
   saveSite.mockReset();
   saveSite.mockImplementation(async (_project, base) => base + 1);
   memory = memoryQueue();
-  useSaveStatus.setState({ status: 'saved' });
+  useSaveStatus.setState({ status: 'saved', conflicts: [] });
   load();
-  saver = createAutosaver({ save, saveSite, queue: memory.queue, isOnline: () => online });
+  serverPage = { page: fixtures.blogHome, version: 1 };
+  saver = createAutosaver({
+    save,
+    saveSite,
+    fetchPage: async () => serverPage,
+    fetchSite: async () => ({ ...serverSite, version: 7 }),
+    queue: memory.queue,
+    isOnline: () => online,
+  });
   saver.start();
 });
 
@@ -220,5 +241,89 @@ describe('restoring kept changes', () => {
 
   it('restores nothing when nothing was kept', async () => {
     expect(await saver.restore('demo-blog', 'blog-home')).toBe(0);
+  });
+});
+
+describe('resolving a conflict', () => {
+  const title = (text: string): Operation => ({
+    type: 'updateProps',
+    id: 'hero-title',
+    patch: { text },
+  });
+
+  async function conflictOnPage() {
+    save.mockRejectedValueOnce(new VersionConflictError(2));
+    store().apply([title('Моето заглавие')], 'промяна');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(useSaveStatus.getState()).toMatchObject({ status: 'conflict', conflicts: ['page'] });
+  }
+
+  it('waits for a choice and sends nothing on top of the conflict', async () => {
+    await conflictOnPage();
+    store().apply([rename('Още')], 'преименуване');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the changes by applying them on the latest version and saving them', async () => {
+    await conflictOnPage();
+    // Someone else renamed the footer meanwhile: version 2 on the server.
+    serverPage = {
+      page: applyOp(fixtures.blogHome, rename('Друг')).page,
+      version: 2,
+    };
+    expect(await saver.resolveConflict('keep')).toBe(true);
+    const page = store().page!;
+    expect(findBlock(page, 'hero-title')?.block.props.text).toBe('Моето заглавие');
+    expect(findBlock(page, 'hero')?.block.meta?.name).toBe('Друг');
+    expect(save).toHaveBeenLastCalledWith('demo-blog', 'blog-home', 2, [title('Моето заглавие')]);
+    expect(useSaveStatus.getState()).toMatchObject({ status: 'saved', conflicts: [] });
+  });
+
+  it('says when the changes no longer fit, and changes nothing', async () => {
+    await conflictOnPage();
+    serverPage = {
+      page: applyOp(fixtures.blogHome, { type: 'remove', id: 'hero-title' }).page,
+      version: 2,
+    };
+    expect(await saver.resolveConflict('keep')).toBe(false);
+    expect(findBlock(store().page!, 'hero-title')?.block.props.text).toBe('Моето заглавие');
+    expect(useSaveStatus.getState().conflicts).toEqual(['page']);
+  });
+
+  it('drops the changes and shows the latest version when they are discarded', async () => {
+    await conflictOnPage();
+    serverPage = { page: applyOp(fixtures.blogHome, rename('Друг')).page, version: 2 };
+    expect(await saver.resolveConflict('discard')).toBe(true);
+    expect(findBlock(store().page!, 'hero-title')?.block.props.text).toBe('Блогът на Мария');
+    expect(store().pageVersion).toBe(2);
+    expect(store().pending).toEqual([]);
+    expect(memory.kept()).toBeUndefined();
+    expect(useSaveStatus.getState()).toMatchObject({ status: 'saved', conflicts: [] });
+  });
+
+  it('resolves a conflict of the theme the same way', async () => {
+    saveSite.mockRejectedValueOnce(new VersionConflictError(7));
+    store().applySite([darker], 'основен цвят');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(useSaveStatus.getState().conflicts).toEqual(['site']);
+
+    expect(await saver.resolveConflict('keep')).toBe(true);
+    expect(store().site?.tokens.colors).toMatchObject({ primary: '#123456', text: '#000000' });
+    expect(saveSite).toHaveBeenLastCalledWith('demo-blog', 7, [darker]);
+  });
+
+  it('offers the same choice for changes kept from a closed tab on an older version', async () => {
+    load(5);
+    await memory.queue.write('demo-blog', 'blog-home', {
+      baseVersion: 1,
+      operations: [title('Офлайн')],
+    });
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(0);
+    expect(useSaveStatus.getState().conflicts).toEqual(['page']);
+    serverPage = { page: fixtures.blogHome, version: 5 };
+    expect(await saver.resolveConflict('keep')).toBe(true);
+    expect(findBlock(store().page!, 'hero-title')?.block.props.text).toBe('Офлайн');
+    expect(save).toHaveBeenLastCalledWith('demo-blog', 'blog-home', 5, [title('Офлайн')]);
   });
 });

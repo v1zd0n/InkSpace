@@ -191,10 +191,15 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
     writeStorage(storage, storageKey, JSON.stringify(data));
   }
 
+  // Several tabs share the stored data, like clients of one server: every call reads it first.
+  function refresh() {
+    data = load(storage) ?? data;
+  }
+
   const ownProject = (userId: string, projectId: string) =>
     data.projects.find((project) => project.id === projectId && project.ownerId === userId);
 
-  return {
+  const db: MockDb = {
     reset() {
       data = seed();
       save();
@@ -355,4 +360,14 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       return { publishedAt: project.publishedAt, url: project.url };
     },
   };
+
+  return Object.fromEntries(
+    Object.entries(db).map(([name, method]) => [
+      name,
+      (...args: unknown[]) => {
+        if (name !== 'reset') refresh();
+        return (method as (...values: unknown[]) => unknown)(...args);
+      },
+    ]),
+  ) as unknown as MockDb;
 }
