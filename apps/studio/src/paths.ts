@@ -9,6 +9,7 @@ export const paths = {
   projects: '/projects',
   newSite: '/new',
   editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
+  sketch: (projectId: string) => generatePath('/p/:projectId/sketch', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
 } as const;
 

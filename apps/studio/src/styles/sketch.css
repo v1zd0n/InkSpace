@@ -1,0 +1,302 @@
+/* The drawing canvas (A10): toolbar, the board with the sheet, the shape palette. */
+
+.sketch-page .project-nav {
+  margin-bottom: var(--space-6);
+}
+
+.sketch-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.sketch-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Tools stay in reach while the page scrolls, under the sticky header. */
+.sketch-toolbar {
+  position: sticky;
+  top: calc(4.25rem + var(--space-2));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3);
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+}
+
+.sketch-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sketch-zoom__value {
+  min-width: 3.5rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sketch-tremor {
+  font-size: var(--text-sm);
+}
+
+.sketch-toolbar__clear {
+  margin-left: auto;
+}
+
+/* The board scrolls; the canvas lies over its visible part (see SketchBoard). */
+.sketch-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--gray-100);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: inset 0 2px 6px rgb(42 18 5 / 6%);
+}
+
+.sketch-board {
+  position: relative;
+  height: min(72vh, 52rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sketch-board:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.sketch-stage__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}
+
+/* The paper: white with a faint grid of dots that scales with the zoom. */
+.sketch-board__sheet {
+  position: relative;
+  margin: 0 auto;
+  background-color: #ffffff;
+  background-image: radial-gradient(circle at 1px 1px, var(--gray-200) 1.2px, transparent 0);
+  box-shadow: var(--shadow-sm);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sketch-board[data-tool='eraser'] .sketch-board__sheet {
+  cursor: cell;
+}
+
+.sketch-board[data-tool='hand'] .sketch-board__sheet {
+  cursor: grab;
+}
+
+.sketch-board[data-tool='select'] .sketch-board__sheet {
+  cursor: default;
+}
+
+/*
+ * Palette shapes are buttons over the drawing: invisible until focused or (with the move tool)
+ * hovered. While drawing they let the pointer through, but stay reachable with Tab.
+ */
+.sketch-shape {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: move;
+  transition:
+    border-color var(--duration) var(--ease-out),
+    background-color var(--duration) var(--ease-out);
+}
+
+.sketch-board[data-tool='pen'] .sketch-shape,
+.sketch-board[data-tool='eraser'] .sketch-shape,
+.sketch-board[data-tool='hand'] .sketch-shape {
+  pointer-events: none;
+}
+
+.sketch-board[data-tool='select'] .sketch-shape:hover {
+  background: rgb(255 139 90 / 8%);
+  border-color: var(--brand-300);
+}
+
+.sketch-shape:focus-visible {
+  background: rgb(255 139 90 / 10%);
+  border-color: var(--color-focus);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sketch-shape__handle {
+  position: absolute;
+  right: -0.75rem;
+  bottom: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-focus);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity var(--duration) var(--ease-out);
+}
+
+.sketch-board[data-tool='select'] .sketch-shape:hover .sketch-shape__handle,
+.sketch-board[data-tool='select'] .sketch-shape:focus-visible .sketch-shape__handle {
+  opacity: 1;
+}
+
+.sketch-summary {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+/* Shape palette */
+.sketch-palette {
+  position: sticky;
+  top: calc(4.25rem + var(--space-2));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.sketch-palette__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.sketch-palette__help,
+.sketch-palette__keys {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.sketch-palette__keys {
+  padding: var(--space-3);
+  background: var(--brand-25);
+  border: 1px dashed var(--brand-200);
+  border-radius: var(--radius);
+}
+
+.sketch-palette__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sketch-palette__shape {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--target-size);
+  padding: var(--space-3) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition:
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+.sketch-palette__shape:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.sketch-palette__shape:hover .sketch-symbol path {
+  animation: draw-stroke 700ms var(--ease-out) both;
+}
+
+.sketch-palette__shape:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sketch-palette__shape .sketch-symbol {
+  width: 4.5rem;
+  height: 3rem;
+  margin: 0;
+}
+
+.sketch-palette__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sketch-palette__name .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--brand-700);
+}
+
+@media (max-width: 64rem) {
+  .sketch-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .sketch-palette {
+    position: static;
+  }
+
+  .sketch-palette__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .sketch-toolbar {
+    position: static;
+  }
+
+  .sketch-toolbar .segmented__label {
+    padding-inline: var(--space-2);
+  }
+
+  .sketch-palette__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sketch-board {
+    height: 60vh;
+  }
+}

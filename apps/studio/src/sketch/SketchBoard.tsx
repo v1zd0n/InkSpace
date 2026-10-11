@@ -1,0 +1,348 @@
+import {
+  eraseAt,
+  moveShape,
+  type PlacedShape,
+  type PointerKind,
+  resizeShape,
+  type Sketch,
+  type SketchSummary,
+  type Stroke,
+  type StrokePoint,
+  viewScale,
+} from '@ssb/sketch';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useElementSize } from '../editor/preview/previewScale';
+import { drawSketch, toSketchPoint } from './drawSketch';
+import { shapeLabel } from './sketchTexts';
+
+export const sketchTools = ['pen', 'eraser', 'select', 'hand'] as const;
+export type SketchTool = (typeof sketchTools)[number];
+
+/** Arrow keys move a shape this far (sketch units); with Alt, one unit for fine work. */
+export const keyStep = 10;
+
+/** How the arrow keys change a shape: plain arrows move it, Shift + arrows resize it. */
+export function shapeKeyChange(
+  key: string,
+  { shiftKey, altKey }: { shiftKey: boolean; altKey: boolean },
+): { dx: number; dy: number; resize: boolean } | null {
+  const step = altKey ? 1 : keyStep;
+  const directions: Record<string, [number, number]> = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, -step],
+    ArrowDown: [0, step],
+  };
+  const direction = directions[key];
+  if (!direction) return null;
+  return { dx: direction[0], dy: direction[1], resize: shiftKey };
+}
+
+export function pointerKind(type: string): PointerKind {
+  return type === 'pen' || type === 'touch' ? type : 'mouse';
+}
+
+/** A point of a pointer event: sheet position, time since 1970, pressure (0.5 without a pen). */
+export function samplePoint(
+  event: Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerType' | 'pressure' | 'timeStamp'>,
+  content: { left: number; top: number },
+  scale: number,
+): StrokePoint {
+  const { x, y } = toSketchPoint(event.clientX, event.clientY, content, scale);
+  const pressure = event.pointerType === 'pen' ? Math.min(Math.max(event.pressure, 0), 1) : 0.5;
+  return [x, y, Math.round(performance.timeOrigin + event.timeStamp), pressure];
+}
+
+export function newSketchId(prefix: string): string {
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Screen pixels around the eraser that still erase. */
+const eraserRadius = 14;
+
+interface SketchBoardProps {
+  sketch: Sketch;
+  summary: SketchSummary;
+  tool: SketchTool;
+  tremor: boolean;
+  zoom: number;
+  descriptionId: string;
+  keysHelpId: string;
+  onChange(next: Sketch, group?: string): void;
+  onShapeKey(shape: PlacedShape, event: ReactKeyboardEvent<HTMLButtonElement>): void;
+  shapeRef(id: string, element: HTMLButtonElement | null): void;
+}
+
+/**
+ * The sheet: a scrolling board with the drawing on a canvas that covers only the visible part,
+ * and every palette shape as a real button over it, so shapes can be reached with Tab and moved
+ * with the arrow keys. Pen, eraser and hand work with mouse, touch and pen through Pointer
+ * Events; the select tool drags shapes (and resizes them by their corner).
+ */
+export function SketchBoard({
+  sketch,
+  summary,
+  tool,
+  tremor,
+  zoom,
+  descriptionId,
+  keysHelpId,
+  onChange,
+  onShapeKey,
+  shapeRef,
+}: SketchBoardProps) {
+  const { t } = useTranslation();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const visible = useElementSize(boardRef);
+  const scale = viewScale(visible.width, sketch.width, zoom);
+  const current = useRef<Stroke | null>(null);
+  const gesture = useRef<{
+    kind: 'pan' | 'move' | 'resize' | 'erase';
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+    shape?: PlacedShape;
+    group: string;
+  } | null>(null);
+  const frame = useRef(0);
+  const [scroll, setScroll] = useState({ left: 0, top: 0 });
+
+  // Latest values for the drawing callback, which runs outside React's render.
+  const latest = useRef({ sketch, tremor, scale, visible });
+  useLayoutEffect(() => {
+    latest.current = { sketch, tremor, scale, visible };
+  });
+
+  const draw = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const canvas = canvasRef.current;
+      const board = boardRef.current;
+      const sheet = sheetRef.current;
+      const context = canvas?.getContext('2d');
+      if (!canvas || !board || !sheet || !context) return;
+      const { sketch: drawn, tremor: steady, scale: shown, visible: size } = latest.current;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(size.width * pixelRatio);
+      const height = Math.round(size.height * pixelRatio);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      drawSketch(
+        context,
+        drawn,
+        current.current,
+        {
+          scale: shown,
+          // The sheet is centred when it is narrower than the board.
+          scrollLeft: board.scrollLeft - sheet.offsetLeft,
+          scrollTop: board.scrollTop - sheet.offsetTop,
+          pixelRatio,
+          tremor: steady,
+        },
+        size,
+      );
+    });
+  }, []);
+
+  useEffect(() => {
+    draw();
+  }, [draw, sketch, tremor, scale, visible, scroll]);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  // Zooming keeps the middle of the view in place (not the first measuring of the board).
+  const previousZoom = useRef({ zoom, scale });
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    const before = previousZoom.current;
+    previousZoom.current = { zoom, scale };
+    if (!board || before.zoom === zoom || before.scale <= 0) return;
+    const ratio = scale / before.scale;
+    const middleX = board.scrollLeft + board.clientWidth / 2;
+    const middleY = board.scrollTop + board.clientHeight / 2;
+    board.scrollLeft = middleX * ratio - board.clientWidth / 2;
+    board.scrollTop = middleY * ratio - board.clientHeight / 2;
+  }, [zoom, scale]);
+
+  const content = () => sheetRef.current!.getBoundingClientRect();
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const board = boardRef.current;
+    if (!board || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const group = newSketchId('g');
+    if (tool === 'hand') {
+      gesture.current = {
+        kind: 'pan',
+        startX: event.clientX,
+        startY: event.clientY,
+        scrollLeft: board.scrollLeft,
+        scrollTop: board.scrollTop,
+        group,
+      };
+    } else if (tool === 'eraser') {
+      gesture.current = { kind: 'erase', startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0, group };
+      const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
+      onChange(eraseAt(sketch, point, eraserRadius / scale), group);
+    } else if (tool === 'pen') {
+      current.current = {
+        id: newSketchId('s'),
+        pointer: pointerKind(event.pointerType),
+        points: [samplePoint(event.nativeEvent, content(), scale)],
+      };
+      draw();
+    }
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const board = boardRef.current;
+    if (!board) return;
+    if (current.current) {
+      const rect = content();
+      // Coalesced events carry every point the pointer passed, not only one per frame.
+      const events = event.nativeEvent.getCoalescedEvents?.() ?? [];
+      for (const sample of events.length ? events : [event.nativeEvent]) {
+        current.current.points.push(samplePoint(sample, rect, scale));
+      }
+      draw();
+      return;
+    }
+    const active = gesture.current;
+    if (active?.kind === 'pan') {
+      board.scrollLeft = active.scrollLeft - (event.clientX - active.startX);
+      board.scrollTop = active.scrollTop - (event.clientY - active.startY);
+    } else if (active?.kind === 'erase') {
+      const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
+      const next = eraseAt(latest.current.sketch, point, eraserRadius / scale);
+      if (next !== latest.current.sketch) onChange(next, active.group);
+    }
+  };
+
+  const finish = () => {
+    const stroke = current.current;
+    current.current = null;
+    gesture.current = null;
+    if (stroke)
+      onChange({ ...latest.current.sketch, strokes: [...latest.current.sketch.strokes, stroke] });
+    draw();
+  };
+
+  // Select tool: drag a shape, or its corner to resize it.
+  const onShapePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, shape: PlacedShape) => {
+    if (tool !== 'select' || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const corner = (event.target as HTMLElement).dataset.handle === 'resize';
+    gesture.current = {
+      kind: corner ? 'resize' : 'move',
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: 0,
+      scrollTop: 0,
+      shape,
+      group: newSketchId('g'),
+    };
+  };
+
+  const onShapePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const active = gesture.current;
+    if (!active?.shape || (active.kind !== 'move' && active.kind !== 'resize')) return;
+    const dx = (event.clientX - active.startX) / scale;
+    const dy = (event.clientY - active.startY) / scale;
+    const now = latest.current.sketch;
+    const moved =
+      active.kind === 'move'
+        ? moveShape(active.shape, dx, dy, now)
+        : resizeShape(active.shape, dx, dy, now);
+    onChange(
+      { ...now, shapes: now.shapes.map((item) => (item.id === moved.id ? moved : item)) },
+      active.group,
+    );
+  };
+
+  const regions = new Map(summary.shapes.map((shape) => [shape.id, shape]));
+  const ordered = summary.shapes
+    .map((item) => sketch.shapes.find((shape) => shape.id === item.id))
+    .filter((shape): shape is PlacedShape => Boolean(shape));
+
+  return (
+    <div className="sketch-stage">
+      <div
+        ref={boardRef}
+        role="group"
+        aria-label={t('sketch.canvasLabel')}
+        aria-describedby={descriptionId}
+        className="sketch-board"
+        data-tool={tool}
+        onScroll={(event) =>
+          setScroll({ left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop })
+        }
+      >
+        {/* Drawing with a pointer; the shapes and the palette are the keyboard way. */}
+        <div
+          ref={sheetRef}
+          className="sketch-board__sheet"
+          style={{
+            width: `${sketch.width * scale}px`,
+            height: `${sketch.height * scale}px`,
+            backgroundSize: `${40 * scale}px ${40 * scale}px`,
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={finish}
+          onPointerCancel={finish}
+        >
+          {ordered.map((shape) => {
+            const region = regions.get(shape.id);
+            return (
+              <button
+                key={shape.id}
+                ref={(element) => shapeRef(shape.id, element)}
+                type="button"
+                className="sketch-shape"
+                style={{
+                  left: `${shape.x * scale}px`,
+                  top: `${shape.y * scale}px`,
+                  width: `${shape.width * scale}px`,
+                  height: `${shape.height * scale}px`,
+                }}
+                aria-label={region ? shapeLabel(t, region) : undefined}
+                aria-describedby={keysHelpId}
+                onKeyDown={(event) => onShapeKey(shape, event)}
+                onPointerDown={(event) => onShapePointerDown(event, shape)}
+                onPointerMove={onShapePointerMove}
+                onPointerUp={finish}
+                onPointerCancel={finish}
+              >
+                <span className="sketch-shape__handle" data-handle="resize" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {/*
+       * The drawing itself, over the visible part of the board (so it stays small at any zoom);
+       * its text description is the summary under the board.
+       */}
+      <canvas
+        ref={canvasRef}
+        className="sketch-stage__canvas"
+        aria-hidden="true"
+        style={{ width: `${visible.width}px`, height: `${visible.height}px` }}
+      />
+    </div>
+  );
+}
