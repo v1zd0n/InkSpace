@@ -13,6 +13,15 @@ export function safeLocalStorage(): Storage | null {
   }
 }
 
+/** sessionStorage (kept while the tab is open), or null when the browser blocks it. */
+export function safeSessionStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function readStorage(storage: KeyValueStorage | null, key: string): string | null {
   try {
     return storage?.getItem(key) ?? null;

@@ -756,7 +756,160 @@
   },
   "wizard": {
     "title": "New site",
-    "intro": "Soon you will answer a few easy questions here and get a finished site."
+    "eyebrow": "A few easy questions",
+    "intro": "Answer a few easy questions and get a finished site.",
+    "progress": "Step {{step}} of {{total}}",
+    "progressReview": "Last check",
+    "back": "Back",
+    "next": "Next",
+    "cancel": "Go to my projects",
+    "create": "Create the site",
+    "creating": "Creating the site…",
+    "failed": "The site could not be created. Check the connection and try again.",
+    "fallbackAbout": "Here you will say a few sentences about the site. Change this text in the editor.",
+    "steps": {
+      "purpose": {
+        "question": "What is the site for?",
+        "hint": "Pick the closest one. Everything can change later.",
+        "short": "Kind of site"
+      },
+      "name": {
+        "question": "What is it called?",
+        "hint": "This will be the title of the site.",
+        "short": "Name"
+      },
+      "about": {
+        "question": "Tell us in a few sentences",
+        "hint": "What the site is about, or about you. You can leave it empty and write it later.",
+        "short": "Text"
+      },
+      "photo": {
+        "question": "Would you like a photo at the top?",
+        "hint": "No photo is fine too – you can add one later in the editor.",
+        "short": "Photo"
+      },
+      "palette": {
+        "question": "Which colours do you like?",
+        "hint": "All four themes are easy to read; “High contrast” is for people with low vision.",
+        "short": "Colours"
+      },
+      "sections": {
+        "question": "What should the site have?",
+        "hint": "Tick the parts you want. The top and the bottom of the page are always there.",
+        "short": "Parts"
+      },
+      "contact": {
+        "question": "Should it have a contact form?",
+        "hint": "Visitors write in the form and the messages come to your email. It is not shown on the site.",
+        "short": "Contact form"
+      },
+      "review": {
+        "question": "Is everything right?",
+        "hint": "Check the answers. You can change any of them.",
+        "short": "Check"
+      }
+    },
+    "purposes": {
+      "blog": {
+        "title": "Blog",
+        "text": "Articles and stories"
+      },
+      "portfolio": {
+        "title": "Portfolio",
+        "text": "Work and projects"
+      },
+      "business": {
+        "title": "Small business",
+        "text": "Services, opening hours, contact"
+      },
+      "organisation": {
+        "title": "Organisation",
+        "text": "Mission, activities, volunteers"
+      },
+      "event": {
+        "title": "Event",
+        "text": "Programme, place, sign-up"
+      },
+      "personal": {
+        "title": "Personal page",
+        "text": "Who you are and how to reach you"
+      }
+    },
+    "sections": {
+      "blog": {
+        "posts": "Articles",
+        "about": "About me"
+      },
+      "portfolio": {
+        "works": "Projects",
+        "skills": "Skills"
+      },
+      "business": {
+        "services": "Services",
+        "about": "About us",
+        "hours": "Opening hours and address"
+      },
+      "organisation": {
+        "mission": "Mission",
+        "activities": "Activities",
+        "join": "Get involved"
+      },
+      "event": {
+        "programme": "Programme",
+        "place": "Place and date"
+      }
+    },
+    "fields": {
+      "name": "Site name",
+      "nameHint": "For example “Sun Bakery” or your name.",
+      "about": "A few sentences",
+      "aboutHint": "For example: “We have baked bread every morning since 1998 in the centre of Plovdiv.”",
+      "photo": "Photo address (optional)",
+      "photoHint": "For example https://example.com/photo.jpg. Leave it empty for no photo.",
+      "photoAlt": "What does the photo show?",
+      "photoAltHint": "For people who cannot see it. Needed only with a photo.",
+      "contactYes": "Yes, I want a form",
+      "contactYesText": "Name, email and message",
+      "contactNo": "No form",
+      "contactNoText": "You can add one later",
+      "email": "Email the messages go to",
+      "emailHint": "It is not shown on the site."
+    },
+    "errors": {
+      "name": "Write a name for the site.",
+      "nameLong": "The name is too long – up to 80 characters.",
+      "aboutLong": "The text is too long – up to 1000 characters.",
+      "photoAlt": "Describe the photo in a few words.",
+      "email": "Write an email like name@example.com."
+    },
+    "review": {
+      "change": "Change: {{what}}",
+      "changeShort": "Change",
+      "later": "I will write it later",
+      "noPhoto": "No photo",
+      "noSections": "Only the top and the bottom",
+      "contactTo": "Yes, messages go to {{email}}",
+      "noContact": "No form"
+    },
+    "ready": {
+      "title": "Your site is ready",
+      "text": "“{{name}}” has been created. Look at it, change anything you like or publish it.",
+      "preview": "Preview",
+      "edit": "Edit",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "failed": "Publishing failed. Try again.",
+      "published": "The site is published at {{url}}.",
+      "publishedAt": "The site is published at",
+      "newTab": "(opens in a new tab)"
+    }
+  },
+  "preview": {
+    "title": "Preview of “{{name}}”",
+    "lead": "This is how visitors will see the site.",
+    "edit": "Go to the editor",
+    "frameTitle": "The site “{{name}}” as visitors see it",
+    "empty": "The site has no page yet."
   },
   "errors": {
     "notFound": {

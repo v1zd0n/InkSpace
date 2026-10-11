@@ -22,7 +22,9 @@ import { ProjectsPage } from './projects/ProjectsPage';
 import { SketchPage } from './sketch/SketchPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
+import { PreviewPage, previewLoader } from './preview/PreviewPage';
 import { WizardPage } from './wizard/WizardPage';
+import { WizardReadyPage } from './wizard/WizardReadyPage';
 
 /**
  * All studio routes:
@@ -33,6 +35,8 @@ import { WizardPage } from './wizard/WizardPage';
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
  *   /p/:projectId/edit             editor
  *   /p/:projectId/sketch           drawing canvas (A10)
+ *   /p/:projectId/preview          the site as visitors see it
+ *   /p/:projectId/ready            end of the wizard (A16): preview, edit, publish
  *   /p/:projectId/manage           management tab (A17 adds its sections as child routes)
  */
 export const routes: RouteObject[] = [
@@ -95,6 +99,8 @@ export const routes: RouteObject[] = [
                 Component: AppLayout,
                 children: [
                   { path: 'sketch', Component: SketchPage },
+                  { path: 'preview', Component: PreviewPage, loader: previewLoader },
+                  { path: 'ready', Component: WizardReadyPage },
                   {
                     path: 'manage',
                     Component: ManageLayout,

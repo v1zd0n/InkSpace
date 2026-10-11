@@ -12,6 +12,9 @@ export const paths = {
   templates: '/dev/templates',
   editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
   sketch: (projectId: string) => generatePath('/p/:projectId/sketch', { projectId }),
+  preview: (projectId: string) => generatePath('/p/:projectId/preview', { projectId }),
+  /** The end of the wizard for a project it just made. */
+  wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
 } as const;
 

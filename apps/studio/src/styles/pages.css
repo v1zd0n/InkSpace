@@ -201,10 +201,319 @@
 }
 
 .manage__section,
+/* The wizard (A16): one question per screen, big choices, Back always there. */
+.wizard {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
 .wizard__card {
-  padding: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-6), 4vw, var(--space-10));
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.wizard__card .page-heading {
+  margin: 0;
+}
+
+.wizard__progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.wizard__progress-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.wizard__progress-bar {
+  width: 100%;
+  height: 0.6rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--gray-150);
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.wizard__progress-bar::-webkit-progress-bar {
+  background: var(--gray-150);
+  border-radius: var(--radius-pill);
+}
+
+.wizard__progress-bar::-webkit-progress-value {
+  background: var(--gradient-brand);
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+.wizard__progress-bar::-moz-progress-bar {
+  background: var(--gradient-brand);
+  border-radius: var(--radius-pill);
+}
+
+.wizard__form {
+  display: grid;
+  gap: var(--space-5);
+  animation: enter-up var(--duration-slow) var(--ease-out) both;
+}
+
+.wizard__question {
+  margin: var(--space-2) 0 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.wizard__question:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.wizard__hint {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-muted);
+}
+
+.wizard .field__input {
+  min-height: 3.25rem;
+  font-size: var(--text-lg);
+}
+
+.wizard textarea.field__input {
+  min-height: 9rem;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-grid--two {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.choice-card {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.choice-card__input {
+  position: absolute;
+  inset: 0;
+  /* On top of the card (invisible), so a click or tap always lands on the input itself. */
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-card__body {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: 5rem;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out),
+    background-color var(--duration) var(--ease-out);
+}
+
+.choice-card:hover .choice-card__body {
+  border-color: var(--brand-300);
+  transform: translateY(-2px);
+}
+
+/* Chosen: thicker border, a tint and a check mark, not only a colour. */
+.choice-card__input:checked + .choice-card__body {
+  background: var(--brand-50);
+  border-color: var(--color-primary);
+  box-shadow:
+    inset 0 0 0 1px var(--color-primary),
+    var(--shadow-sm);
+}
+
+.choice-card__input:checked + .choice-card__body::after {
+  content: '✓' / '';
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-weight: 800;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+.choice-card__input:focus-visible + .choice-card__body {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.choice-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--space-1);
+  color: var(--ink);
+  background: var(--gradient-brand);
+  border-radius: var(--radius);
+}
+
+.choice-card__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.choice-card__text {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* The colours of a theme stand on their own, without the icon background. */
+.choice-card__icon:has(.palette-swatches) {
+  width: auto;
+  height: auto;
+  background: none;
+}
+
+.palette-swatches {
+  display: flex;
+  gap: 3px;
+  width: auto;
+  padding: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+}
+
+.palette-swatches span {
+  width: 1.1rem;
+  height: 1.6rem;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(42 18 5 / 15%);
+}
+
+.wizard__review {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.wizard__review-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.wizard__review-row + .wizard__review-row {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.wizard__review dt {
+  font-weight: 700;
+}
+
+.wizard__review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wizard__status,
+.wizard__error {
+  margin: 0;
+  font-weight: 600;
+}
+
+.wizard__error {
+  color: var(--color-danger);
+}
+
+.wizard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.wizard__card--ready {
+  justify-items: center;
+  text-align: center;
+}
+
+.wizard__ready-icon {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  color: var(--ink);
+  background: var(--gradient-brand);
+  border-radius: 50%;
+  box-shadow: var(--shadow-brand);
+  animation: pop-in var(--duration-slow) var(--ease-out) both;
+}
+
+.wizard__ready-icon .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.wizard__ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.wizard__published {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .wizard__review-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .wizard__review-row dd:first-of-type {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* The site preview */
+.site-preview__frame {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  background: #ffffff;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }

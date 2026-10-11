@@ -1,0 +1,206 @@
+import { findBlock } from '@ssb/schema';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { presets } from '../editor/theme/themes';
+import { loginAsDemo, renderApp } from '../test/renderApp';
+import { mockDb } from '../test/server';
+import { defaultAnswers } from './buildSite';
+import { createSite, siteApi } from './createSite';
+import { stepProblems } from './WizardPage';
+
+const question = (name: string) => screen.findByRole('heading', { level: 2, name });
+
+async function next(user: ReturnType<typeof renderApp>['user']) {
+  await user.click(screen.getByRole('button', { name: 'Напред' }));
+}
+
+describe('stepProblems', () => {
+  it('asks for a name, a photo description with a photo, and a real email for the form', () => {
+    const answers = defaultAnswers('blog');
+    expect(stepProblems('name', answers)).toEqual({ name: 'wizard.errors.name' });
+    expect(stepProblems('name', { ...answers, name: 'Мария' })).toEqual({});
+    expect(stepProblems('photo', { ...answers, photo: { src: '/a.jpg', alt: '' } })).toEqual({
+      photoAlt: 'wizard.errors.photoAlt',
+    });
+    expect(stepProblems('photo', { ...answers, photo: { src: '', alt: '' } })).toEqual({});
+    expect(stepProblems('contact', { ...answers, email: 'не' })).toEqual({
+      email: 'wizard.errors.email',
+    });
+    expect(stepProblems('contact', { ...answers, contact: false })).toEqual({});
+  });
+});
+
+describe('createSite', () => {
+  it('creates the project, fills its home page, sets the palette and the form address', async () => {
+    const calls: string[] = [];
+    const fake: typeof siteApi = {
+      createProject: vi.fn(async (name: string) => {
+        calls.push(`create ${name}`);
+        return { id: 'new', name, homePageId: 'home' } as Awaited<
+          ReturnType<typeof siteApi.createProject>
+        >;
+      }),
+      getSite: vi.fn(
+        async () =>
+          ({ version: 3, pages: [] }) as unknown as Awaited<ReturnType<typeof siteApi.getSite>>,
+      ),
+      getPage: vi.fn(
+        async () =>
+          ({
+            page: {
+              id: 'home',
+              root: { id: 'root', type: 'page', props: {}, style: {}, children: [] },
+            },
+            version: 7,
+          }) as unknown as Awaited<ReturnType<typeof siteApi.getPage>>,
+      ),
+      saveOperations: vi.fn(async (_p, _page, version, operations) => {
+        calls.push(`page v${version}: ${operations.length} ops`);
+        return version + 1;
+      }),
+      saveSiteOperations: vi.fn(async (_p, version) => {
+        calls.push(`site v${version}`);
+        return version + 1;
+      }),
+      saveFormSettings: vi.fn(async (_p, settings) => {
+        calls.push(`form ${settings.recipient}`);
+        return settings;
+      }),
+    };
+    const answers = { ...defaultAnswers('event'), name: ' Фестивал ', email: 'fest@primer.bg' };
+
+    expect(await createSite(answers, 'текст', fake)).toBe('new');
+    expect(calls[0]).toBe('create Фестивал');
+    expect(calls[1]).toMatch(/^page v7: \d+ ops$/);
+    expect(calls.slice(2)).toEqual(['site v3', 'form fest@primer.bg']);
+  });
+});
+
+describe('wizard', () => {
+  it('builds a site from a few answers, one question at a time', async () => {
+    loginAsDemo();
+    const { user, router } = renderApp('/new');
+    expect(await question('За какво е сайтът?')).toBeInTheDocument();
+    expect(screen.getByText('Стъпка 1 от 7')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Малък бизнес/ }));
+    await next(user);
+
+    expect(await question('Как се казва?')).toHaveFocus();
+    await next(user);
+    const name = screen.getByRole('textbox', { name: 'Име на сайта' });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription(/Напишете име на сайта\./);
+    await user.type(name, 'Пекарна „Слънце“');
+    await next(user);
+
+    await question('Разкажете с няколко изречения');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Няколко изречения' }),
+      'Печем хляб всяка сутрин.',
+    );
+    await next(user);
+    await question('Искате ли снимка най-горе?');
+    await next(user);
+    await question('Кои цветове ви харесват?');
+    await user.click(screen.getByRole('radio', { name: /^Спокойна/ }));
+    await next(user);
+
+    await question('Какво да има в сайта?');
+    await user.click(screen.getByRole('checkbox', { name: 'Работно време и адрес' }));
+    await next(user);
+
+    await question('Да има ли форма за контакт?');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Имейл, на който да идват съобщенията' }),
+      'hlyab',
+    );
+    await next(user);
+    expect(
+      screen.getByRole('textbox', { name: 'Имейл, на който да идват съобщенията' }),
+    ).toHaveFocus();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Имейл, на който да идват съобщенията' }),
+      '@primer.bg',
+    );
+    await next(user);
+
+    await question('Всичко наред ли е?');
+    expect(screen.getByText('Последна проверка')).toBeInTheDocument();
+    const review = screen.getByRole('form', { name: 'Всичко наред ли е?' });
+    expect(review).toHaveTextContent('Пекарна „Слънце“');
+    expect(review).toHaveTextContent('Услуги, За нас');
+    expect(review).toHaveTextContent('Да, съобщенията идват на hlyab@primer.bg');
+
+    // Going back keeps every answer.
+    await user.click(within(review).getByRole('button', { name: 'Промени: Име' }));
+    expect(await question('Как се казва?')).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Име на сайта' })).toHaveValue('Пекарна „Слънце“');
+    for (let i = 0; i < 6; i += 1) await next(user);
+    await question('Всичко наред ли е?');
+
+    await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Сайтът ви е готов' }),
+    ).toBeInTheDocument();
+    const projectId = router.state.location.pathname.split('/')[2]!;
+    expect(router.state.location.pathname).toBe(`/p/${projectId}/ready`);
+
+    const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
+    const site = mockDb.getSite(user0.id, projectId)!;
+    expect(site.tokens).toEqual(presets.calm);
+    const home = mockDb.getPage(user0.id, projectId, site.pages[0]!.id)!.page;
+    expect(home.root.children.map((block) => block.id)).toEqual([
+      'menu',
+      'hero',
+      'services',
+      'about',
+      'contact',
+      'footer',
+    ]);
+    expect(findBlock(home, 'hero-title')?.block.props.text).toBe('Пекарна „Слънце“');
+    expect(mockDb.getFormSettings(user0.id, projectId)).toEqual({ recipient: 'hlyab@primer.bg' });
+
+    await user.click(screen.getByRole('button', { name: 'Публикувай' }));
+    expect(await screen.findByText(/Сайтът е публикуван на адрес/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Преглед' })).toHaveAttribute(
+      'href',
+      `/p/${projectId}/preview`,
+    );
+    expect(screen.getByRole('link', { name: 'Редактирай' })).toHaveAttribute(
+      'href',
+      `/p/${projectId}/edit`,
+    );
+  }, 60_000);
+
+  it('keeps the answers when the page is opened again in the same tab', async () => {
+    loginAsDemo();
+    const first = renderApp('/new');
+    await question('За какво е сайтът?');
+    await first.user.click(screen.getByRole('radio', { name: /^Събитие/ }));
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem('ssb.wizard.answers')).toMatch(/"event"/),
+    );
+    cleanup();
+
+    renderApp('/new');
+    await question('За какво е сайтът?');
+    expect(screen.getByRole('radio', { name: /^Събитие/ })).toBeChecked();
+    window.sessionStorage.clear();
+  });
+});
+
+describe('site preview', () => {
+  it('shows the home page as visitors see it, in a frame without scripts', async () => {
+    loginAsDemo();
+    renderApp('/p/demo-blog/preview');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Преглед на „Моят блог“' }),
+    ).toBeInTheDocument();
+    const frame = await screen.findByTitle('Сайтът „Моят блог“ както го виждат посетителите');
+    expect(frame).toHaveAttribute('sandbox', 'allow-same-origin');
+    expect(frame.getAttribute('srcdoc')).toContain('Блогът на Мария');
+    expect(frame.getAttribute('srcdoc')).not.toContain('data-block-id');
+  });
+});
