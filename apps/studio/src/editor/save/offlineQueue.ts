@@ -1,12 +1,17 @@
-import { type Operation, operationSchema } from '@ssb/schema';
+import {
+  type Operation,
+  operationSchema,
+  type SiteOperation,
+  siteOperationSchema,
+} from '@ssb/schema';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { z } from 'zod';
 
-/** Operations of one page that the server does not have yet. */
+/** Operations of one page (or of the site) that the server does not have yet. */
 export interface QueuedChanges {
-  /** The page version the operations were made on. */
+  /** The version the operations were made on. */
   readonly baseVersion: number;
-  readonly operations: readonly Operation[];
+  readonly operations: readonly (Operation | SiteOperation)[];
 }
 
 /**
@@ -22,7 +27,7 @@ export interface OfflineQueue {
 
 const queuedSchema = z.object({
   baseVersion: z.number().int().min(0),
-  operations: z.array(operationSchema),
+  operations: z.array(z.union([operationSchema, siteOperationSchema])),
 });
 
 const keyOf = (projectId: string, pageId: string) => `${projectId}/${pageId}`;

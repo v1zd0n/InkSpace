@@ -103,6 +103,56 @@ describe('undo and redo', () => {
   });
 });
 
+describe('site steps (design tokens)', () => {
+  const primary = (hex: string) =>
+    store().applySite(
+      [{ type: 'updateTokens', patch: { colors: { primary: hex } } }],
+      'основен цвят',
+      {
+        group: 'tokens:colors.primary',
+      },
+    );
+
+  it('undoes and redoes token changes like page changes', () => {
+    primary('#123456');
+    expect(store().site?.tokens.colors.primary).toBe('#123456');
+    expect(store().undo()?.scope).toBe('site');
+    expect(store().site?.tokens.colors.primary).toBe('#1d4ed8');
+    store().redo();
+    expect(store().site?.tokens.colors.primary).toBe('#123456');
+    expect(store().sitePending).toHaveLength(3);
+    expect(store().pending).toHaveLength(0);
+  });
+
+  it('makes one step of a colour dragged in the picker', () => {
+    primary('#111111');
+    primary('#222222');
+    primary('#333333');
+    expect(store().history.past).toHaveLength(1);
+    store().undo();
+    expect(store().site?.tokens.colors.primary).toBe('#1d4ed8');
+  });
+
+  it('keeps page and site steps apart in one history, in the order they were made', () => {
+    primary('#123456');
+    typeInto('hero-title', 'Ново');
+    expect(store().history.past.map((step) => step.scope)).toEqual(['site', 'page']);
+    store().undo();
+    expect(textOf('hero-title')).toBe('Блогът на Мария');
+    expect(store().site?.tokens.colors.primary).toBe('#123456');
+  });
+
+  it('keeps unsaved site changes when another page of the project opens', () => {
+    primary('#123456');
+    load();
+    expect(store().site?.tokens.colors.primary).toBe('#123456');
+    expect(store().sitePending).toHaveLength(1);
+    store().markSiteSaved(1, 9);
+    expect(store().siteVersion).toBe(9);
+    expect(store().sitePending).toEqual([]);
+  });
+});
+
 describe('unsaved operations', () => {
   it('keeps every applied operation, also from undo and redo, until it is saved', () => {
     typeInto('hero-title', 'Ново');

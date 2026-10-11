@@ -1,10 +1,10 @@
-import { defaultTokens, findBlock, type Operation } from '@ssb/schema';
+import { defaultTokens, findBlock, type Operation, type SiteOperation } from '@ssb/schema';
 import { fixtures } from '@ssb/schema/fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VersionConflictError } from '../../api/pages';
 import { useEditorStore } from '../editorStore';
-import { createAutosaver, useSaveStatus } from './autosave';
+import { createAutosaver, siteQueueKey, useSaveStatus } from './autosave';
 import type { OfflineQueue, QueuedChanges } from './offlineQueue';
 
 const store = () => useEditorStore.getState();
@@ -18,7 +18,11 @@ function memoryQueue() {
     write: async (projectId, pageId, changes) => void kept.set(`${projectId}/${pageId}`, changes),
     clear: async (projectId, pageId) => void kept.delete(`${projectId}/${pageId}`),
   };
-  return { queue, kept: () => kept.get('demo-blog/blog-home') };
+  return {
+    queue,
+    kept: () => kept.get('demo-blog/blog-home'),
+    keptSite: () => kept.get(`demo-blog/${siteQueueKey}`),
+  };
 }
 
 function load(version = 1) {
@@ -31,11 +35,14 @@ function load(version = 1) {
     },
     page: fixtures.blogHome,
     version,
+    siteVersion: 4,
   });
 }
 
 let online = true;
 const save = vi.fn<(...args: [string, string, number, Operation[]]) => Promise<number>>();
+const saveSite = vi.fn<(...args: [string, number, SiteOperation[]]) => Promise<number>>();
+const darker: SiteOperation = { type: 'updateTokens', patch: { colors: { primary: '#123456' } } };
 let saver: ReturnType<typeof createAutosaver>;
 let memory: ReturnType<typeof memoryQueue>;
 
@@ -44,10 +51,12 @@ beforeEach(() => {
   online = true;
   save.mockReset();
   save.mockImplementation(async (_project, _page, base) => base + 1);
+  saveSite.mockReset();
+  saveSite.mockImplementation(async (_project, base) => base + 1);
   memory = memoryQueue();
   useSaveStatus.setState({ status: 'saved' });
   load();
-  saver = createAutosaver({ save, queue: memory.queue, isOnline: () => online });
+  saver = createAutosaver({ save, saveSite, queue: memory.queue, isOnline: () => online });
   saver.start();
 });
 
@@ -138,6 +147,39 @@ describe('autosave', () => {
     await saver.flush();
     expect(save).toHaveBeenCalledTimes(1);
     expect(status()).toBe('saved');
+  });
+});
+
+describe('autosave of site changes (design tokens)', () => {
+  it('saves token changes with the site version, apart from the page', async () => {
+    store().applySite([darker], 'основен цвят');
+    expect(memory.keptSite()?.operations).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(memory.keptSite()).toEqual({ baseVersion: 4, operations: [darker] });
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saveSite).toHaveBeenCalledWith('demo-blog', 4, [darker]);
+    expect(save).not.toHaveBeenCalled();
+    expect(store().siteVersion).toBe(5);
+    expect(store().sitePending).toEqual([]);
+    expect(memory.keptSite()).toBeUndefined();
+    expect(status()).toBe('saved');
+  });
+
+  it('saves page and site changes made together, each where it belongs', async () => {
+    store().apply([rename('А')], 'преименуване');
+    store().applySite([darker], 'основен цвят');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenCalledWith('demo-blog', 'blog-home', 1, [rename('А')]);
+    expect(saveSite).toHaveBeenCalledWith('demo-blog', 4, [darker]);
+    expect(status()).toBe('saved');
+  });
+
+  it('brings back kept site changes for the same site version', async () => {
+    await memory.queue.write('demo-blog', siteQueueKey, { baseVersion: 4, operations: [darker] });
+    expect(await saver.restore('demo-blog', 'blog-home')).toBe(1);
+    expect(store().site?.tokens.colors.primary).toBe('#123456');
+    expect(store().sitePending).toEqual([darker]);
   });
 });
 

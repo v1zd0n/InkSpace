@@ -17,7 +17,7 @@ const loaded = (projectId = 'demo-blog'): LoadedEditorPage => ({
   version: 3,
 });
 
-const entry = { ops: [], inverses: [], label: 'x' };
+const entry = { scope: 'page', ops: [], inverses: [], label: 'x' } as const;
 
 describe('editor store', () => {
   it('starts with no project, the desktop view and an empty history', () => {

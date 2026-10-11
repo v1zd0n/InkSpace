@@ -25,7 +25,9 @@ export async function editorLoader({ params, request }: LoaderFunctionArgs) {
     if (!pageId) throw data(null, { status: 404, statusText: 'The project has no pages' });
 
     const { page, version } = await getPage(projectId, pageId);
-    useEditorStore.getState().loadPage({ projectId, site, page, version });
+    useEditorStore
+      .getState()
+      .loadPage({ projectId, site, page, version, siteVersion: site.version });
     // Changes kept on this computer last time (tab closed, connection lost) come back.
     if (await autosaver.restore(projectId, pageId)) announce(i18n.t('editor.save.restored'));
     return null;
