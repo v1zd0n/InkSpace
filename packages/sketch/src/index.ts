@@ -1,9 +1,16 @@
-// The sketch format and the drawing canvas model (A10), stroke cleanup and grouping (A11).
+// The sketch format and the drawing canvas model (A10), stroke cleanup and grouping (A11),
+// shape recognition (A12).
 export * from './describe.js';
 export * from './geometry.js';
 export * from './history.js';
 export * from './palette.js';
 export * from './preprocess.js';
+export * from './recognize/accuracy.js';
+export * from './recognize/classify.js';
+export * from './recognize/dollarP.js';
+export * from './recognize/features.js';
+export * from './recognize/shortStraw.js';
+export * from './recognize/templates.js';
 export * from './render.js';
 export * from './schema.js';
 export * from './strokes.js';
