@@ -34,7 +34,9 @@ export default defineConfig({
   ],
   server: {
     // Transform the entry and the mock API before the first request, so a cold start is quick.
-    warmup: { clientFiles: ['./src/main.tsx', './src/mocks/browser.ts'] },
+    warmup: {
+      clientFiles: ['./src/main.tsx', './src/mocks/browser.ts', './src/sketch/SketchPage.tsx'],
+    },
   },
   test: {
     // Like a browser, happy-dom prints failed requests ("GET … 401 (Unauthorized)"); many tests

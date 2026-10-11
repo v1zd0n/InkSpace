@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { useEditorStore } from '../editor/editorStore';
 import { loginAsDemo, renderApp } from '../test/renderApp';
+import { useSketchImport } from './sketchImport';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 const summary = () => document.querySelector('.sketch-summary')?.textContent ?? '';
@@ -98,5 +100,52 @@ describe('drawing canvas by keyboard', () => {
       'aria-current',
       'page',
     );
+  });
+
+  it('turns the sketch into the page in the editor, and undo brings the old page back', async () => {
+    const { user, palette, router } = await openSketch();
+    await user.click(within(palette).getByRole('button', { name: 'Заглавие' }));
+    await user.click(within(palette).getByRole('button', { name: 'Снимка' }));
+    await user.click(within(palette).getByRole('button', { name: 'Бутон' }));
+
+    await user.click(screen.getByRole('button', { name: 'Превърни в страница' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Да се построи ли страницата от скицата?',
+    });
+    expect(dialog).toHaveAccessibleDescription(/Скицата става 3 блока/);
+    await user.click(within(dialog).getByRole('button', { name: 'Построй страницата' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
+    const tree = screen.getByRole('tree', { name: 'Слоеве на страницата' });
+    await waitFor(() =>
+      expect(
+        within(tree).getByRole('treeitem', { name: /^Заглавие, ниво 1: / }),
+      ).toBeInTheDocument(),
+    );
+    expect(within(tree).getByRole('treeitem', { name: /^Снимка/ })).toBeInTheDocument();
+    expect(
+      within(tree).queryByRole('treeitem', { name: 'Секция: Начало' }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(liveText()).toMatch(/^Страницата е построена от скицата: 3 блока/));
+    const heading = useEditorStore.getState().page!.root.children[0]!.children[0]!;
+    expect(heading.meta).toMatchObject({ source: 'sketch', confidence: 1 });
+
+    await user.click(screen.getByRole('button', { name: 'Отмени' }));
+    await waitFor(() =>
+      expect(within(tree).getByRole('treeitem', { name: 'Секция: Начало' })).toBeInTheDocument(),
+    );
+  });
+
+  it('forgets the built page when people say no', async () => {
+    const { user, palette } = await openSketch();
+    await user.click(within(palette).getByRole('button', { name: 'Текст' }));
+    await user.click(screen.getByRole('button', { name: 'Превърни в страница' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Отказ' }));
+    expect(useSketchImport.getState().pending).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Скица на „Моят блог“' }),
+    ).toBeInTheDocument();
   });
 });

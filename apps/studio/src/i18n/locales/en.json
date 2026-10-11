@@ -561,6 +561,20 @@
     "intro": "Draw the page with a mouse, a finger or a pen, or place ready-made shapes with the keyboard. The sketch is kept in this browser.",
     "canvasHeading": "Drawing sheet",
     "canvasLabel": "Drawing sheet",
+    "convert": {
+      "button": "Turn into a page",
+      "help": "The program recognizes the signs, arranges the blocks and opens the page in the editor.",
+      "nothing": "No blocks found in the sketch. See “How to draw” or add ready-made shapes.",
+      "confirmTitle": "Build the page from the sketch?",
+      "confirmText_one": "The sketch becomes {{count}} block and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
+      "confirmText_other": "The sketch becomes {{count}} blocks and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
+      "ignored_one": "{{count}} sign was not recognized; it is left out.",
+      "ignored_other": "{{count}} signs were not recognized; they are left out.",
+      "confirm": "Build the page",
+      "historyLabel": "page from the sketch",
+      "done_one": "The page was built from the sketch: {{count}} block. Undo brings the old one back.",
+      "done_other": "The page was built from the sketch: {{count}} blocks. Undo brings the old one back."
+    },
     "tools": {
       "label": "Tool",
       "pen": "Pencil",

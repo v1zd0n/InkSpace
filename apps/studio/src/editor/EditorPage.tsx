@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useProjectData } from '../projects/loaders';
+import { useSketchImportOnOpen } from '../sketch/sketchImport';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
@@ -18,6 +19,7 @@ export function EditorPage() {
   useSelectionAnnouncements();
   useHistoryShortcuts();
   useAutosave();
+  useSketchImportOnOpen(project.id);
 
   return (
     <div className="editor">

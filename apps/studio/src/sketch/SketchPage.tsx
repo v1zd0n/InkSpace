@@ -1,4 +1,5 @@
 import { announce } from '@ssb/a11y';
+import { registry } from '@ssb/blocks';
 import {
   commit,
   moveShape,
@@ -12,6 +13,7 @@ import {
   type Sketch,
   type SketchHistory,
   sketchSummary,
+  sketchToPage,
   startHistory,
   undo,
 } from '@ssb/sketch';
@@ -24,18 +26,23 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { historyShortcut } from '../editor/useHistory';
 import { ProjectNav } from '../layout/ProjectNav';
+import { paths } from '../paths';
 import { useProjectData } from '../projects/loaders';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { ShapePalette } from './ShapePalette';
 import { SketchLegend } from './SketchLegend';
+import { recognizerWithSamples } from './recordedSamples';
 import { newSketchId, shapeKeyChange, SketchBoard, type SketchTool } from './SketchBoard';
+import { useSketchImport } from './sketchImport';
 import { sketchStorage } from './sketchStorage';
 import { colourByGlyph } from './drawSketch';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
@@ -64,6 +71,9 @@ export function SketchPage() {
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
   const [confirmClear, setConfirmClear] = useState(false);
   const [showGroups, setShowGroups] = useState(false);
+  const [converted, setConverted] = useState<{ blocks: number; ignored: number } | null>(null);
+  const [notice, setNotice] = useState('');
+  const navigate = useNavigate();
   const shapeElements = useRef(new Map<string, HTMLButtonElement>());
   const paletteRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | 'palette' | null>(null);
@@ -146,6 +156,24 @@ export function SketchPage() {
     );
   }
 
+  /** Runs the whole pipeline on the sheet: what the page would be, without changing it yet. */
+  const convert = () => {
+    const result = sketchToPage(present, {
+      registry,
+      recognizer: recognizerWithSamples(),
+      tremor,
+    });
+    if (result.blocks.length === 0) {
+      const message = t('sketch.convert.nothing');
+      setNotice(message);
+      announce(message);
+      return;
+    }
+    setNotice('');
+    useSketchImport.getState().queue(project.id, result.blocks);
+    setConverted({ blocks: result.candidates.length, ignored: result.ignored.length });
+  };
+
   const addShape = (kind: ShapeKind) => {
     const shape = placeShape(present, kind, newSketchId('p'));
     focusNext.current = shape.id;
@@ -223,6 +251,18 @@ export function SketchPage() {
               else shapeElements.current.delete(id);
             }}
           />
+          <div className="sketch-convert">
+            <button
+              type="button"
+              className="button button--primary button--large"
+              disabled={present.strokes.length === 0 && present.shapes.length === 0}
+              onClick={convert}
+            >
+              <Wand2 className="icon" aria-hidden="true" />
+              {t('sketch.convert.button')}
+            </button>
+            <p className="sketch-convert__help">{notice || t('sketch.convert.help')}</p>
+          </div>
           <div className="sketch-status">
             <p id={descriptionId} className="sketch-summary">
               {describeSketch(t, summary)}
@@ -241,6 +281,26 @@ export function SketchPage() {
         </div>
       </div>
 
+      <ConfirmDialog
+        open={converted !== null}
+        title={t('sketch.convert.confirmTitle')}
+        description={[
+          t('sketch.convert.confirmText', { count: converted?.blocks ?? 0 }),
+          converted?.ignored ? t('sketch.convert.ignored', { count: converted.ignored }) : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        confirmLabel={t('sketch.convert.confirm')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => {
+          setConverted(null);
+          void navigate(paths.editor(project.id));
+        }}
+        onCancel={() => {
+          setConverted(null);
+          useSketchImport.getState().take(project.id);
+        }}
+      />
       <ConfirmDialog
         open={confirmClear}
         title={t('sketch.clear.title')}
