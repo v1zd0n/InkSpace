@@ -1,0 +1,125 @@
+import { announce } from '@ssb/a11y';
+import { Globe, Rocket, Undo2 } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { listPublications, type Publication, restorePublication } from '../../api/manage';
+import { publishProject } from '../../api/projects';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useProjectData } from '../../projects/loaders';
+import { Loaded, Panel, PanelPart, useDateTime } from '../parts';
+import { useApiData } from '../useApiData';
+
+/** Publishing: where the site goes, publish now, and every earlier publication to go back to. */
+export function PublishingPanel() {
+  const { t } = useTranslation();
+  const { project } = useProjectData();
+  const dateTime = useDateTime();
+  const publications = useApiData(`publications:${project.id}`, () => listPublications(project.id));
+  const [restoring, setRestoring] = useState<Publication | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const publish = async () => {
+    setBusy(true);
+    try {
+      const result = await publishProject(project.id);
+      announce(t('manage.publishing.published', { url: result.url }));
+      await publications.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async (publication: Publication) => {
+    setRestoring(null);
+    await restorePublication(project.id, publication.id);
+    announce(t('manage.publishing.restored', { date: dateTime(publication.publishedAt) }));
+    await publications.reload();
+  };
+
+  return (
+    <Panel title={t('manage.publishing.title')} intro={t('manage.publishing.intro')}>
+      <PanelPart title={t('manage.publishing.target')}>
+        <p className="manage-note">
+          <Globe className="icon" aria-hidden="true" />
+          {t('manage.publishing.targetText')}
+        </p>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy}
+          onClick={() => void publish()}
+        >
+          <Rocket className="icon" aria-hidden="true" />
+          {t('manage.publishing.publishNow')}
+        </button>
+      </PanelPart>
+
+      <PanelPart title={t('manage.publishing.history')}>
+        <Loaded data={publications}>
+          {(items) =>
+            items.length === 0 ? (
+              <p className="empty-state">{t('manage.publishing.none')}</p>
+            ) : (
+              <div className="manage-table-wrap">
+                <table className="manage-table">
+                  <caption className="visually-hidden">{t('manage.publishing.history')}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('manage.publishing.when')}</th>
+                      <th scope="col">{t('manage.publishing.state')}</th>
+                      <th scope="col">{t('manage.publishing.action')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={item.id}>
+                        <th scope="row">{dateTime(item.publishedAt)}</th>
+                        <td>
+                          {item.current ? (
+                            <span className="badge badge--success">
+                              {t('manage.publishing.online')}
+                            </span>
+                          ) : (
+                            t('manage.publishing.earlier')
+                          )}
+                        </td>
+                        <td>
+                          {!item.current && (
+                            <button
+                              type="button"
+                              className="button button--small"
+                              aria-label={t('manage.publishing.restoreLabel', {
+                                date: dateTime(item.publishedAt),
+                              })}
+                              onClick={() => setRestoring(item)}
+                            >
+                              <Undo2 className="icon" aria-hidden="true" />
+                              {t('manage.publishing.restore')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </Loaded>
+      </PanelPart>
+
+      <ConfirmDialog
+        open={restoring !== null}
+        title={t('manage.publishing.confirmTitle')}
+        description={t('manage.publishing.confirmText', {
+          date: restoring ? dateTime(restoring.publishedAt) : '',
+        })}
+        confirmLabel={t('manage.publishing.restore')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => restoring && void restore(restoring)}
+        onCancel={() => setRestoring(null)}
+      />
+    </Panel>
+  );
+}

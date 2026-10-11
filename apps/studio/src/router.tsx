@@ -10,7 +10,8 @@ import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
 import { RootLayout } from './layout/RootLayout';
 import { LoadingPage, NotFoundPage, ProjectErrorPage, RouteErrorPage } from './layout/StatusPages';
-import { ManageLayout, ManageOverviewPage } from './manage/ManagePages';
+import { registerBuiltInPanels } from './manage/builtInPanels';
+import { ManageLayout, manageRoutes } from './manage/ManagePages';
 import { paths } from './paths';
 import {
   projectIndexLoader,
@@ -37,8 +38,11 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  *   /p/:projectId/sketch           drawing canvas (A10)
  *   /p/:projectId/preview          the site as visitors see it
  *   /p/:projectId/ready            end of the wizard (A16): preview, edit, publish
- *   /p/:projectId/manage           management tab (A17 adds its sections as child routes)
+ *   /p/:projectId/manage/*         management tab (A17): one route per panel of the panel slot
  */
+// The Management tab's panels go into its slot before the routes are made from it.
+registerBuiltInPanels();
+
 export const routes: RouteObject[] = [
   {
     Component: RootLayout,
@@ -104,7 +108,7 @@ export const routes: RouteObject[] = [
                   {
                     path: 'manage',
                     Component: ManageLayout,
-                    children: [{ index: true, Component: ManageOverviewPage }],
+                    children: manageRoutes(),
                   },
                 ],
               },

@@ -65,7 +65,7 @@ describe('management', () => {
       await screen.findByRole('heading', { level: 1, name: 'Управление на „Моят блог“' }),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(document.title).toBe('Моят блог – управление · Sketch Site Builder'),
+      expect(document.title).toBe('Преглед – Моят блог – управление · Sketch Site Builder'),
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Преглед' })).toBeInTheDocument();
 

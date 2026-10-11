@@ -16,6 +16,8 @@ export const paths = {
   /** The end of the wizard for a project it just made. */
   wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
+  managePanel: (projectId: string, panel: string) =>
+    generatePath('/p/:projectId/manage/:panel', { projectId, panel }),
 } as const;
 
 /** The login page, set to come back to `url` after logging in. */
