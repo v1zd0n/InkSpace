@@ -588,6 +588,8 @@
       "confirm": "Clear"
     },
     "cleared": "The sheet is clear.",
+    "saved": "Saved in this browser.",
+    "saving": "Saving…",
     "palette": {
       "title": "Ready-made shapes",
       "help": "Rather not draw? Add a shape – it goes under what is drawn so far.",

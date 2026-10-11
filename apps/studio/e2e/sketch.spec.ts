@@ -60,6 +60,7 @@ test('lines drawn with the mouse are kept, undone, erased and still there after 
   ]);
   await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
 
+  await expect(page.getByText('Запазено в този браузър.')).toBeVisible();
   await page.reload();
   await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
   await expectNoAxeViolations(page);
