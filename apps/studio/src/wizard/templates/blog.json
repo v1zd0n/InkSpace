@@ -1,0 +1,277 @@
+{
+  "id": "blog",
+  "palette": "classic",
+  "sections": ["posts", "about"],
+  "blocks": [
+    {
+      "id": "menu",
+      "type": "navigation",
+      "props": {
+        "brand": "{{name}}",
+        "links": "Начало | #main\nСтатии | #statii\nЗа мен | #za-men\nКонтакти | #kontakti"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "hero",
+      "type": "section",
+      "props": {
+        "label": "Начало"
+      },
+      "style": {
+        "base": {
+          "textAlign": "center"
+        }
+      },
+      "children": [
+        {
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "photo",
+          "type": "image",
+          "props": {
+            "src": "",
+            "alt": "",
+            "decorative": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Прочетете статиите",
+            "href": "#statii",
+            "newTab": false,
+            "variant": "primary"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "type": "section",
+      "props": {
+        "label": "Статии",
+        "anchor": "statii"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "posts-title",
+          "type": "heading",
+          "props": {
+            "text": "Последни статии",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "posts-row",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            }
+          },
+          "children": [
+            {
+              "id": "posts-row-1",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "post-1-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Първа статия",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "post-1-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Кратко описание на статията. Сменете го с вашия текст."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "posts-row-2",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "post-2-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Втора статия",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "post-2-text",
+                  "type": "text",
+                  "props": {
+                    "text": "За какво пишете? Разкажете с две изречения."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "posts-row-3",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "post-3-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Трета статия",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "post-3-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Добавете още статии от редактора, когато сте готови."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "type": "section",
+      "props": {
+        "label": "За мен",
+        "anchor": "za-men"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "about-title",
+          "type": "heading",
+          "props": {
+            "text": "За мен",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "about-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "section",
+      "props": {
+        "label": "Контакти",
+        "anchor": "kontakti"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "contact-title",
+          "type": "heading",
+          "props": {
+            "text": "Пишете ми",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-text",
+          "type": "text",
+          "props": {
+            "text": "Ще отговоря възможно най-скоро."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-form",
+          "type": "contact-form",
+          "props": {
+            "submitLabel": "Изпрати"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "props": {
+        "text": "© {{year}} {{name}}"
+      },
+      "style": {},
+      "children": []
+    }
+  ]
+}
