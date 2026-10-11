@@ -56,6 +56,16 @@
       "invalidCredentials": "The email or password is not correct.",
       "emailTaken": "There is already an account with this email. Log in or use another email.",
       "unexpected": "Something went wrong. Please try again in a moment."
+    },
+    "story": {
+      "badge": "Accessible website builder",
+      "headline": "Draw your site. We build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard and get a real, accessible site you can edit and publish.",
+      "features": {
+        "draw": "Draw with a mouse, a finger or a pen",
+        "access": "Works with a keyboard and a screen reader",
+        "publish": "Publish in one click"
+      }
     }
   },
   "projects": {
@@ -69,7 +79,11 @@
     "edit": "Edit",
     "editLabel": "Edit “{{name}}”",
     "manage": "Manage",
-    "manageLabel": "Manage “{{name}}”"
+    "manageLabel": "Manage “{{name}}”",
+    "greeting": "Hello, {{name}}",
+    "lead": "Pick a site to continue, or start a new one.",
+    "newCardTitle": "New site",
+    "newCardText": "Start with a few questions or a sketch."
   },
   "project": {
     "navLabel": "Project",

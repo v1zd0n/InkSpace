@@ -133,3 +133,14 @@ describe('logout', () => {
     expect(mockDb.sessionUser()).toBeNull();
   });
 });
+
+describe('login and registration frame', () => {
+  it('puts the form before the story of the product, so it is reached first', async () => {
+    renderApp('/login');
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Вход' });
+    const story = screen.getByText('Нарисувайте сайта си. Ние ще го построим.');
+
+    expect(screen.getByText('Работи с клавиатура и екранен четец')).toBeInTheDocument();
+    expect(heading.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

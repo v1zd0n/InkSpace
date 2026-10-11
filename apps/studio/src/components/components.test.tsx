@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { Logo } from './Logo';
 import { PageHeading } from './PageHeading';
 import { mainContentId, SkipLink } from './SkipLink';
 import { TextField } from './TextField';
@@ -100,5 +101,22 @@ describe('LanguageSwitcher', () => {
     render(<LanguageSwitcher />);
     expect(screen.getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en');
     expect(screen.getByRole('option', { name: 'Български' })).toHaveAttribute('lang', 'bg');
+  });
+});
+
+describe('Logo', () => {
+  it('shows the name as text, with the mark hidden from screen readers', () => {
+    const { container } = render(<Logo />);
+    expect(container.querySelector('.logo')).toHaveTextContent('Sketch Site Builder');
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps the name for screen readers when only the mark is shown', () => {
+    render(
+      <a href="/">
+        <Logo showName={false} />
+      </a>,
+    );
+    expect(screen.getByRole('link', { name: 'Sketch Site Builder' })).toBeInTheDocument();
   });
 });

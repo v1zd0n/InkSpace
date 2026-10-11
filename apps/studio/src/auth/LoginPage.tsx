@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import type { loginAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
+import { AuthShell } from './AuthShell';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -18,36 +19,38 @@ export function LoginPage() {
   useDocumentTitle(t('auth.login.title'));
 
   return (
-    <div className="auth-card">
-      <PageHeading>{t('auth.login.title')}</PageHeading>
-      <p className="auth-card__intro">{t('auth.login.intro')}</p>
-      <FormAlert result={result} />
-      <Form method="post" noValidate ref={formRef} className="form">
-        <TextField
-          name="email"
-          type="email"
-          label={t('auth.fields.email')}
-          autoComplete="email"
-          required
-          defaultValue={result?.values.email}
-          error={fieldError('email')}
-        />
-        <TextField
-          name="password"
-          type="password"
-          label={t('auth.fields.password')}
-          autoComplete="current-password"
-          required
-          error={fieldError('password')}
-        />
-        <button type="submit" className="button button--primary">
-          {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
-        </button>
-      </Form>
-      <p className="auth-card__switch">
-        {t('auth.login.noAccount')}{' '}
-        <Link to={{ pathname: paths.register, search }}>{t('auth.login.registerLink')}</Link>
-      </p>
-    </div>
+    <AuthShell>
+      <div className="auth-card">
+        <PageHeading>{t('auth.login.title')}</PageHeading>
+        <p className="auth-card__intro">{t('auth.login.intro')}</p>
+        <FormAlert result={result} />
+        <Form method="post" noValidate ref={formRef} className="form">
+          <TextField
+            name="email"
+            type="email"
+            label={t('auth.fields.email')}
+            autoComplete="email"
+            required
+            defaultValue={result?.values.email}
+            error={fieldError('email')}
+          />
+          <TextField
+            name="password"
+            type="password"
+            label={t('auth.fields.password')}
+            autoComplete="current-password"
+            required
+            error={fieldError('password')}
+          />
+          <button type="submit" className="button button--primary">
+            {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
+          </button>
+        </Form>
+        <p className="auth-card__switch">
+          {t('auth.login.noAccount')}{' '}
+          <Link to={{ pathname: paths.register, search }}>{t('auth.login.registerLink')}</Link>
+        </p>
+      </div>
+    </AuthShell>
   );
 }

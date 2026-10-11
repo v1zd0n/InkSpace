@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
+import { initials } from './AppLayout';
 
 describe('layouts', () => {
   it('make the skip link the first stop of the Tab key', async () => {
@@ -73,5 +74,17 @@ describe('management', () => {
       'aria-current',
       'page',
     );
+  });
+});
+
+describe('initials', () => {
+  it('takes the first letters of the first and the last name', () => {
+    expect(initials('Демо потребител')).toBe('ДП');
+    expect(initials('  Мария  Иванова Петрова ')).toBe('МП');
+  });
+
+  it('takes one letter of a single name and nothing of an empty one', () => {
+    expect(initials('мария')).toBe('М');
+    expect(initials('   ')).toBe('');
   });
 });
