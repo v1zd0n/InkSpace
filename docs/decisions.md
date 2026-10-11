@@ -59,3 +59,7 @@ One line per decision: date - decision - why.
 - 2026-10-11 - Fonts under the SIL OFL 1.1 are allowed although the project is GPL v3 - fonts are assets, not linked code; the OFL explicitly allows bundling with any software, and the plan asks for open-licence fonts (docs/fonts.md).
 - 2026-10-11 - The preview gets fonts as data: URLs in a separate style element - the sandboxed frame cannot fetch them, and the page CSS sent on every change stays small.
 - 2026-10-11 - Ready-made themes are checked by a test for WCAG AA on every colour pair - a preset must never produce a site that is hard to read.
+- 2026-10-11 - Node 24 through pnpm's devEngines.runtime instead of a system upgrade - the project gets the right Node on any computer without touching other projects or running programs.
+- 2026-10-11 - A conflict stops saving until people choose: keep their changes on the new version (re-applied as operations, only if the page stays valid) or discard them - silent overwriting or silent merging would both lose someone's work without them knowing.
+- 2026-10-11 - New blocks go into the selected block, or right after it - adding where people are working needs no extra step; the move tools fix the rest.
+- 2026-10-11 - Dialogs wrap Tab inside themselves - native modal dialogs keep the page unreachable but would let focus leave for the browser's controls, and the project rule is that dialogs keep focus.

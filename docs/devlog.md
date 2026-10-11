@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-11
 
+- After Phase 1: Node 24 pinned for the project (pnpm downloads it), a licence check in CI, the ruleset for main as a file, a changelog of the API draft for B. "Add block" library, a notice for conflicts with changes from another tab (keep mine on the new version, or discard), focus kept inside dialogs, a touch-drag test and accessibility-tree snapshots, and a manual screen reader checklist.
+- Found while testing two tabs: the mock API kept its data per tab; it now reads the shared storage on every request, like one server.
 - A9 Theme editor: a "Site theme" tab with four ready-made themes (classic, high contrast, calm, nature), the five colours with the colour picker and their contrast, a readable list of every colour pair, six self-hosted web fonts with Cyrillic, spacing and corners. Tokens belong to the site, so the page format got a site operation (updateTokens) with its inverse, the API draft a site version and an endpoint for site operations, and the store and autosave a second channel for them.
 - Hard: the sandboxed preview may not load fonts from the studio (CORS), so the studio loads the files and sends them as data: URLs. Bonus: with lang="bg" Lora shows the Bulgarian letter forms.
 

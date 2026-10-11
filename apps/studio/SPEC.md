@@ -122,6 +122,12 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Before another page or project opens, the loader saves what is pending (or keeps it offline). Leaving the tab with unsaved changes makes the browser ask first.
 - The status in the top bar is in words: "Всичко е записано.", "Има незаписани промени.", "Записване…", "Няма връзка…", "Страницата е променена другаде…", "Записването не успя…". Screen readers hear the problems and the recovery, not every "saved".
 
+### Adding blocks and conflicts (after Phase 1)
+
+- "Добави блок" (`src/editor/library/BlockLibrary.tsx`) lists the blocks by kind, each a button with its name and description. A new block goes into the selected block when it may hold it, otherwise right after it (or after the nearest parent that accepts it), and without a selection at the end of the page before the footer. Sections start with a heading, columns with two columns of text. One insert operation, the new block is selected and the place is announced.
+- When saving meets a version conflict (another tab or person saved meanwhile), or kept offline changes belong to an older version, the editor shows "Страницата е променена другаде" (`src/editor/save/ConflictNotice.tsx`): "Запази моите промени върху новата версия" loads the latest version and re-applies the unsaved operations when they still fit and the page stays valid; "Отхвърли моите промени" (after a confirmation) continues from the latest version. Nothing is sent while the choice is open.
+- Dialogs keep Tab inside (`useFocusWrap`): after the last control focus goes back to the first.
+
 ### Theme editor (A9)
 
 - The settings panel has two tabs: "Блок" (the selected block) and "Тема на сайта" (`src/editor/theme/ThemePanel.tsx`).
@@ -171,6 +177,10 @@ A8 Undo, redo and autosave:
 
 - Property test (fast-check): random operations, some grouped like typing, undone all give back the starting page and redone all the edited page.
 - Playwright: going offline and back loses nothing; a tab closed offline gets its changes back from IndexedDB; a phone-only change is still there after a reload; Ctrl+Z and Ctrl+Shift+Z work in the browser.
+
+After Phase 1:
+
+- Playwright: two tabs change the same page and the second keeps its change on the new version; a block from the library is added by keyboard; a block moves with a finger (touch events); accessibility-tree snapshots of the top bar, the layers tree, the settings and the move dialog. The rest is in docs/a11y-manual-checks.md.
 
 A9 Theme editor:
 
