@@ -26,7 +26,10 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Моите проекти' })).toBeFocused();
 
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Нов сайт' }).last()).toBeFocused();
+  // The "Нов сайт" button of the page header (the menu has one too, and so does the last card).
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Нов сайт', exact: true }),
+  ).toBeFocused();
   await page.keyboard.press('Tab');
   const editLink = page.getByRole('link', { name: 'Редактирай „Моят блог“' });
   await expect(editLink).toBeFocused();

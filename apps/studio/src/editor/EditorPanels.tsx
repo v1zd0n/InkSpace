@@ -10,7 +10,7 @@ import { LayersTree } from './layers/LayersTree';
 import { BlockLibrary } from './library/BlockLibrary';
 import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
-import { previewScale, useElementWidth } from './preview/previewScale';
+import { previewScale, useElementSize } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 import { ThemePanel } from './theme/ThemePanel';
 
@@ -65,7 +65,8 @@ export function PreviewArea() {
   const areaRef = useRef<HTMLDivElement>(null);
   const width = deviceWidths[device];
   const height = deviceHeights[device];
-  const scale = previewScale(useElementWidth(areaRef), width);
+  const available = useElementSize(areaRef);
+  const scale = previewScale(available.width, width, available.height, height);
 
   return (
     <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">

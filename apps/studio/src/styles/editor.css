@@ -232,7 +232,9 @@
 
 /* The canvas: dotted paper under a framed device */
 .editor-preview {
-  padding: var(--space-6) var(--space-8) var(--space-10);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-8) var(--space-8);
   overflow: auto;
   background-color: var(--color-canvas);
   background-image: radial-gradient(circle at 1px 1px, rgb(18 21 33 / 13%) 1px, transparent 0);
@@ -253,17 +255,25 @@
   box-shadow: var(--shadow-xs);
 }
 
-/* The page is laid out at the device's size and shrunk to fit (see PreviewArea). */
+/*
+ * The page is laid out at the device's size and shrunk to fit this box in width and height (see
+ * PreviewArea), so the centre never scrolls. The padding holds the frames of phones and tablets.
+ */
 .editor-preview__frame {
   display: flex;
+  flex: 1 1 0;
   justify-content: center;
+  align-items: flex-start;
   width: 100%;
+  min-height: 0;
+  padding: 12px 0;
 }
 
 .editor-preview__viewport {
   position: relative;
   flex: none;
-  overflow: hidden;
+  /* clip, not hidden: scrollIntoView() must never scroll the device frame itself. */
+  overflow: clip;
   background: #ffffff;
   border-radius: var(--radius-lg);
   box-shadow:
@@ -288,11 +298,6 @@
   box-shadow:
     0 0 0 8px var(--gray-800),
     var(--shadow-lg);
-}
-
-.editor-preview__frame[data-device='phone'],
-.editor-preview__frame[data-device='tablet'] {
-  padding: 12px 0;
 }
 
 .editor-preview__scaler {
@@ -326,6 +331,12 @@
 @media (max-width: 60rem) {
   .editor {
     height: auto;
+  }
+
+  /* The page scrolls as a whole here, so the preview gets a height of its own. */
+  .editor-preview__frame {
+    flex: none;
+    height: min(80vh, 56rem);
   }
 
   .editor__workspace {
