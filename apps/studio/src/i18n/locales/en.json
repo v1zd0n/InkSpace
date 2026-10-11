@@ -94,7 +94,6 @@
       "addBlock": "Add block"
     },
     "layersEmpty": "The page has no blocks yet.",
-    "addBlockEmpty": "This is where you will pick new blocks for the page.",
     "preview": "Page preview",
     "previewEmpty": "This is where you will see the page exactly as it will look when published.",
     "previewFrameTitle": "Preview of the page “{{title}}”",
@@ -397,6 +396,29 @@
         "spacing": "changing the spacing",
         "radius": "changing the rounding"
       }
+    },
+    "library": {
+      "help": "The new block goes into the selected block or after it. Without a selection it goes to the end of the page.",
+      "categories": {
+        "content": "Content",
+        "layout": "Layout",
+        "structure": "Parts of the page"
+      },
+      "added": "Added: {{label}}. Position {{position}} of {{count}} in “{{parent}}”.",
+      "noPlace": "There is no place where “{{name}}” can go.",
+      "history": "adding “{{name}}”"
+    },
+    "conflict": {
+      "title": "The page was changed elsewhere",
+      "textPage": "While your changes were waiting to be saved, the page was saved from another tab or by another person. Your changes are kept here. Choose what happens to them.",
+      "textSite": "While your theme changes were waiting to be saved, the theme was saved from another tab or by another person. Your changes are kept here. Choose what happens to them.",
+      "keep": "Keep my changes on the new version",
+      "discard": "Discard my changes",
+      "confirmTitle": "Discard your changes?",
+      "confirmText": "The unsaved changes will be gone and you continue from the last saved version.",
+      "kept": "Your changes are on the new version and are being saved.",
+      "discarded": "Your changes are discarded. You see the last saved version.",
+      "cannotKeep": "Your changes do not fit the new version, for example because a block was deleted. You can discard them and continue from the new version."
     }
   },
   "manage": {

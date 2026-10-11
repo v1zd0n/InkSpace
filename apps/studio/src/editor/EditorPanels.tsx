@@ -7,6 +7,7 @@ import { Tabs } from '../components/Tabs';
 import { blockName } from './blockLabels';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
+import { BlockLibrary } from './library/BlockLibrary';
 import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
 import { previewScale, useElementWidth } from './preview/previewScale';
@@ -43,7 +44,7 @@ export function BlocksPanel() {
           {
             id: 'add-block',
             label: t('editor.tabs.addBlock'),
-            content: <p className="empty-state">{t('editor.addBlockEmpty')}</p>,
+            content: <BlockLibrary />,
           },
         ]}
       />

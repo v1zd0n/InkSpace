@@ -43,19 +43,24 @@ export function zoneText(
   return t(`editor.move.zones.${zone}`, { target: containerLabel(target, page, language, t) });
 }
 
-/** "Moved: … Position 2 of 4 in “…”." for a block that is now at `place`. */
+/**
+ * "Moved: … Position 2 of 4 in “…”." for a block that is now at `place`; with `verb` "added",
+ * the same sentence for a block that was just added.
+ */
 export function movedText(
   page: Page,
   blockId: string,
   place: Place,
   language: string,
   t: TFunction,
+  verb: 'moved' | 'added' = 'moved',
 ): string {
   const block = findBlock(page, blockId)?.block;
   const parent = findBlock(page, place.parentId)?.block;
   if (!block || !parent) return '';
-  return t('editor.move.moved', {
-    label: layerLabel(block, language, t),
+  return t(verb === 'added' ? 'editor.library.added' : 'editor.move.moved', {
+    // The sentence adds its own full stop after the label.
+    label: layerLabel(block, language, t).replace(/\.$/, ''),
     position: place.index + 1,
     count: parent.children.length,
     parent: containerLabel(parent, page, language, t),
