@@ -16,6 +16,7 @@ The library of blocks that pages are built from. Each block is declared with def
 - `generateCss(page, { tokens, registry })`: the whole stylesheet of a page.
 - `checkA11y(page, registry)`: accessibility issues of a page; `a11yMessage(issue, 'bg' | 'en')` explains one.
 - `newBlock(type, init)`: a block with its type's default props and style.
+- `fonts`: system fonts and six web fonts with Cyrillic (Noto Sans, PT Sans, Montserrat, Comfortaa, PT Serif, Lora; SIL OFL 1.1, self-hosted from Fontsource packages). `fontFiles(ids)` lists the files a theme needs and `fontFaceCss(ids, url)` writes their `@font-face` rules; the preview passes data: URLs, the build will pass file addresses.
 
 ## Depends on
 

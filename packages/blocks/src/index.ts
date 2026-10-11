@@ -53,7 +53,17 @@ export {
   type SketchSignature,
   type TypedBlock,
 } from './defineBlock.js';
-export { fontById, type FontInfo, fonts } from './fonts.js';
+export {
+  fontById,
+  fontFaceCss,
+  type FontFile,
+  fontFiles,
+  type FontInfo,
+  fonts,
+  type FontSubset,
+  fontSubsets,
+  type FontWeight,
+} from './fonts.js';
 export { escapeHtml, safeUrl } from './html.js';
 export { type BlockRegistry, createRegistry } from './registry.js';
 export {
