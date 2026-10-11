@@ -378,6 +378,9 @@ importers:
 
   packages/sketch:
     dependencies:
+      '@ssb/blocks':
+        specifier: workspace:*
+        version: link:../blocks
       perfect-freehand:
         specifier: ^1.2.3
         version: 1.2.3
