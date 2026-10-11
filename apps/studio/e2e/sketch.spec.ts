@@ -1,0 +1,117 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { expectNoAxeViolations, logIn } from './helpers';
+
+test.use({ viewport: { width: 1280, height: 1000 } });
+
+const summary = (page: Page) => page.locator('.sketch-summary');
+
+test.beforeEach(async ({ page }) => {
+  await logIn(page);
+  await page.goto('/p/demo-blog/sketch');
+  await expect(page.getByRole('heading', { level: 1, name: 'Скица на „Моят блог“' })).toBeVisible();
+  await expect(summary(page)).toHaveText('Листът е празен.');
+});
+
+/** Where a point of the sheet is on screen (the sheet scales to the board's width). */
+async function sheetPoint(page: Page, x: number, y: number) {
+  const box = await page.locator('.sketch-board__sheet').boundingBox();
+  if (!box) throw new Error('No sheet');
+  const scale = box.width / 1280;
+  return { x: box.x + x * scale, y: box.y + y * scale };
+}
+
+/** A mouse line through points given in sheet units. */
+async function drawWithMouse(page: Page, points: [number, number][]) {
+  const [first, ...rest] = points;
+  const start = await sheetPoint(page, ...first!);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (const point of rest) {
+    const next = await sheetPoint(page, ...point);
+    await page.mouse.move(next.x, next.y, { steps: 8 });
+  }
+  await page.mouse.up();
+}
+
+test('lines drawn with the mouse are kept, undone, erased and still there after a reload', async ({
+  page,
+}) => {
+  await drawWithMouse(page, [
+    [100, 100],
+    [700, 100],
+  ]);
+  await drawWithMouse(page, [
+    [100, 300],
+    [700, 300],
+    [700, 600],
+  ]);
+  await expect(summary(page)).toHaveText('На листа: 2 линии и 0 фигури.');
+
+  await page.getByRole('button', { name: 'Отмени' }).click();
+  await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
+  await page.getByRole('button', { name: 'Повтори' }).click();
+  await expect(summary(page)).toHaveText('На листа: 2 линии и 0 фигури.');
+
+  await page.getByRole('radio', { name: 'Гума' }).check();
+  await drawWithMouse(page, [
+    [400, 60],
+    [400, 140],
+  ]);
+  await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
+
+  await page.reload();
+  await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
+  await expectNoAxeViolations(page);
+});
+
+test.describe('with a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('a finger draws a line', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    const from = await sheetPoint(page, 200, 200);
+    const to = await sheetPoint(page, 800, 260);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let step = 1; step <= 10; step += 1) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          { x: from.x + ((to.x - from.x) * step) / 10, y: from.y + ((to.y - from.y) * step) / 10 },
+        ],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    await expect(summary(page)).toHaveText('На листа: 1 линия и 0 фигури.');
+  });
+});
+
+test('a whole sketch can be made with the keyboard alone', async ({ page }) => {
+  const palette = page.getByRole('region', { name: 'Готови фигури' });
+  await palette.getByRole('button', { name: 'Заглавие' }).focus();
+  await page.keyboard.press('Enter');
+  const heading = page.getByRole('button', { name: /^Заглавие, / });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'solid');
+
+  // Move it to the right and make it wider.
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(heading).toHaveAccessibleName(/, 610 на 40$/);
+
+  await palette.getByRole('button', { name: 'Снимка' }).focus();
+  await page.keyboard.press('Enter');
+  await palette.getByRole('button', { name: 'Бутон' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /^Бутон, / })).toBeFocused();
+
+  await expect(summary(page)).toHaveText(
+    /^На листа: 0 линии и 3 фигури\. Фигури: Заглавие горе .*; Снимка .*; Бутон долу .*\.$/,
+  );
+  // Tab goes through the shapes in reading order.
+  await heading.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Снимка, / })).toBeFocused();
+  await expectNoAxeViolations(page);
+});

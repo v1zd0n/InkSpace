@@ -14,6 +14,7 @@ const loggedInRoutes = [
   { path: '/projects', heading: 'Моите проекти' },
   { path: '/new', heading: 'Нов сайт' },
   { path: '/p/demo-blog/edit', heading: 'Моят блог' },
+  { path: '/p/demo-blog/sketch', heading: 'Скица на „Моят блог“' },
   { path: '/p/demo-blog/manage', heading: 'Управление на „Моят блог“' },
   { path: '/p/missing/edit', heading: 'Проектът не е намерен' },
 ];
