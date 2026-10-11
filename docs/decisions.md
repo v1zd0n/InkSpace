@@ -93,3 +93,8 @@ One line per decision: date - decision - why.
 - 2026-10-11 - Wizard templates are pages in the page format with {{placeholders}}, filled by a deterministic builder - no AI is needed for a first site, the same answers always give the same page, and the templates are checked like any page.
 - 2026-10-11 - The wizard keeps the answers in sessionStorage until the site is made - a reload or a slip of the Back button must not cost people their answers, and nothing is left behind once the tab is closed.
 - 2026-10-11 - The site preview is the published HTML in an iframe that runs no scripts - it shows exactly what visitors get, and nothing in it can act on the studio.
+- 2026-10-11 - The Management tab is a slot of panels that register themselves (id, name, icon, component, place, module) - feature modules (B9) add their panels without changes to the tab, and the menu and the routes can never disagree.
+- 2026-10-11 - Each Management panel has its own address instead of tabs in one page - people can bookmark and share "Форми", the browser's Back works, and every panel gets its own title and heading.
+- 2026-10-11 - The visits chart is a picture with a one-sentence description, and the same numbers are a table in a `<details>` - a chart alone says nothing to a screen reader, and a long table read out by default would be too much.
+- 2026-10-11 - Search texts are saved through their own endpoint with the page version until there is an operation for them - packages/schema has no operation for `page.seo`, and that package is not mine to change; B decides (docs/api/CHANGELOG.md).
+- 2026-10-11 - A new API key is shown once, in full, with a copy button - the server should keep only a hash of it, and people are told plainly to copy it now.

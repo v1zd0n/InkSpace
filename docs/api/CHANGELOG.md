@@ -3,7 +3,38 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
-## 0.4.0-draft (A16, wizard) - needs review by B
+## 0.5.0-draft (A17, Management tab) - needs review by B
+
+- Forms: `GET /projects/{projectId}/forms` (`FormList`: the recipient and every contact form of
+  the site with its page and number of messages) and
+  `GET /projects/{projectId}/forms/{formId}/submissions` (newest first).
+- Publishing: `GET /projects/{projectId}/publications` (newest first, `current` marks the one
+  online) and `POST …/publications/{publicationId}/restore` (puts an earlier one online again; the
+  history stays). `POST …/publish` now also adds a publication.
+- Search texts: `PUT /projects/{projectId}/pages/{pageId}/seo` with `{ baseVersion, seo }`
+  (checked with `seoSchema` of `@ssb/schema`), `200 { version }`, `409 version_conflict` like page
+  operations.
+- Domain: `GET`, `PUT` (`{ name }`) and `DELETE /projects/{projectId}/domain`, and
+  `POST …/domain/check`. `DomainState` has the site's own `address` and `custom`
+  (`{ name, status: pending | active, records: DnsRecord[] }`).
+- Visitors: `GET /projects/{projectId}/analytics?days=30` (1–365): visits per day, per page and
+  the total; no cookies, no IP addresses.
+- Team: `GET …/team` (members with roles owner / editor / viewer, open invitations),
+  `POST …/team/invitations`, `DELETE …/team/invitations/{invitationId}`,
+  `PATCH` and `DELETE …/team/members/{memberId}`.
+- Advanced: `GET` and `POST …/api-keys` (the answer to `POST` holds the whole key once),
+  `DELETE …/api-keys/{keyId}`; `GET` and `POST …/webhooks` (https address and events
+  `published`, `form-submitted`), `DELETE …/webhooks/{webhookId}`.
+- Feature modules: `GET …/modules` and `PATCH …/modules/{moduleId}` with `{ enabled }`.
+- Questions for B:
+  - Search texts are page data, and page data changes through operations. `@ssb/schema` has no
+    operation for `page.seo` yet, so this draft uses its own endpoint with the page version. Would
+    you rather add an `updateSeo` operation (with its inverse) and drop the endpoint? The studio
+    would then save it like any page change, with undo.
+  - Who may do what: should viewers see the form messages (they may contain personal data)?
+  - Domain checks: the mock answers `active` on the second check. Will the real check run in the
+    background (and send a webhook), or only when people press "Провери"?
+  - Analytics: is one number per day and per page enough for B13, or should we add referrers?
 
 - New endpoints `GET` and `PUT /projects/{projectId}/forms/settings` with `FormSettings`
   `{ recipient: string | null }`: the email address that receives the messages of the site's

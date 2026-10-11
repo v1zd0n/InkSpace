@@ -33,7 +33,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
 | `src/auth`       | Login and registration pages, form checks                                                               |
 | `src/projects`   | Project list and the project loaders                                                                    |
-| `src/manage`     | Management tab (A17 adds the panels)                                                                    |
+| `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
 | `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
 | `src/landing`    | The start page                                                                                          |
 | `src/wizard`     | Guided wizard (A16)                                                                                     |
@@ -56,7 +56,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/p/:projectId/preview`  | The site as visitors see it      | Logged in   |
 | `/p/:projectId/ready`    | End of the wizard (A16)          | Logged in   |
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
-| `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
+| `/p/:projectId/manage/*` | Management tab and its panels    | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
 Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
@@ -161,6 +161,20 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Management tab (A17)
+
+- `/p/:id/manage` has a menu of panels at the side (a `nav` "Части на управлението", the open one with `aria-current="page"`; on phones it wraps above the panel) and the open panel with its own `h2` and tab title ("Екип – Моят блог – управление"). Each panel has its own address: `/p/:id/manage/forms`, `…/publishing`, `…/seo`, `…/domain`, `…/visitors`, `…/team`, `…/modules`, `…/advanced`.
+- The panel slot (`src/manage/panels.ts`): every panel registers with an id, a translated name, an icon, a component, a place in the menu and, for a feature module (B9), the module's id. The menu and the routes are made from the slot, so a module adds its panel without touching the tab; a module panel shows only while its module is on (the "Модули" panel switches modules).
+- Overview: online or not (an icon and words, never colour alone), the address, when it was last published, "Редактирай", "Преглед", "Публикувай" and how many form messages there are.
+- Forms: the email that receives the messages (checked, saved with `PUT …/forms/settings`) and, for each contact form, its messages in a table with a caption, a search field with a live "Показани: 1 от 3." and "Изтегли като CSV" (UTF-8 with a byte order mark, so spreadsheet programs read Cyrillic).
+- Publishing: where the site goes (its own address; other targets later), "Публикувай сега" and the history as a table; an earlier version comes back after a confirmation dialog.
+- Search and sharing: title, description and sharing image of the home page with a counter under each field ("15 от 70 знака", "С 2 знака повече от 160"; saving waits until the texts fit), "keep out of search engines", and a preview of the search result. Saved with the page's version, so a change from another tab is not overwritten.
+- Domain: the site's own address, and three steps to an own domain (`<ol>` with `aria-current="step"`): write the domain, add the DNS records (a table with a copy button per value), check; then "Сайтът работи на …" and removing it after a confirmation.
+- Visitors: 7, 30 or 90 days; a bar chart (`role="img"` with a sentence: total, busiest day) and the same numbers as a table under "Покажи като таблица"; the most visited pages. Counted without cookies or IP addresses.
+- Team: people with their roles (a select for each one but the owner), removing after a confirmation, invitations by email with a role, cancelling an invitation.
+- Advanced: API keys (the whole key is shown once in an alert with a copy button, then only its last letters), webhooks (https address and events), connected services marked "Скоро".
+- Every change is announced (`announce()`); loading says "Зареждане…" and a failure says so in an alert. Data comes from `src/api/manage.ts`; the mock (`src/mocks/manage.ts`) answers with sample messages, a publication history, domain checks that succeed on the second try and visits drawn from the project id.
+
 ### Guided wizard (A16)
 
 - `/new`: one question per screen, "Стъпка 3 от 7" with a progress bar, "Назад" on every step (the first one leads back to the projects), no time limits. Questions: what the site is for (blog, portfolio, small business, organisation, event, personal page – big radio cards), its name, a few sentences, an optional photo (address and description; the description is required with a photo), one of the four accessible palettes of the theme editor, the template's optional sections (checkboxes), a contact form (yes/no and the email that receives the messages). A last screen shows every answer with "Промени".
@@ -242,6 +256,11 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A17 Management tab:
+
+- Every panel opens from the menu and has no axe violations (Playwright); the domain steps, the confirmation dialog and the menu work by keyboard only.
+- The panel slot shows a module's panel only while the module is on; filtering the messages, the CSV file, the character counters, the domain steps and the busiest day are unit-tested; every panel's main flow is tested against the mock API.
 
 ## Out of scope
 
