@@ -88,3 +88,5 @@ One line per decision: date - decision - why.
 - 2026-10-11 - "Превърни в страница" replaces the page's blocks in one undoable step instead of making a new page - the API has no page creation yet, and one Undo brings the old page back, which a confirmation says before anything changes.
 - 2026-10-11 - Column spans come from the columns' share of the drawn widths, adding up to 12 - people do not draw to the pixel, and three cards drawn side by side mean three equal columns.
 - 2026-10-11 - Palette shapes become blocks with full confidence - they were chosen on purpose, so "Did you mean…?" should never question them.
+- 2026-10-11 - Unsure means below 60 % confidence - in the tests, wrong guesses of the recognizer and the rules scored under 0.6 and right ones mostly above, so the review asks about the doubtful ones without asking about everything.
+- 2026-10-11 - "Did you mean…?" is a box in the settings panel, not a floating popover - it is in the same place every time, needs no extra focus management, and works the same with a mouse, a keyboard and a screen reader; F8 (the "next problem" key of code editors) jumps between unsure blocks.

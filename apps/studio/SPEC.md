@@ -159,6 +159,14 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### "Did you mean…?" (A15)
+
+- A block is unsure when it came from a sketch (`meta.source: 'sketch'`) with `meta.confidence` below 0.6 (`src/editor/review/uncertain.ts`). Palette shapes always have confidence 1.
+- Marked three ways, never by colour alone: in the layers tree an icon and the word "несигурно" (the item's name ends in ", несигурно"); in the preview a dashed outline with a label "? Снимка – проверете"; above the tree "N блока от скицата чакат проверка." with "Към следващия".
+- F8 goes to the next unsure block and Shift+F8 to the previous one (also the button, `aria-keyshortcuts="F8"`): the block is selected, announced ("Несигурен блок 2 от 3: Снимка.") and focus moves to its review box.
+- The review box in the settings panel says what the block was read as and how sure the program was, with "Да, това е „…“" (removes the doubt with `updateMeta`) and "Не, това е „…“" for each alternative that fits where the block is (its parent may hold it and it may hold the block's children). Changing the type removes the block and inserts a new one with the same id in the same place, keeping the props both types share (like a text) and the children: one undo step. Afterwards focus goes on to the next unsure block, or to the block in the tree.
+- Logging people's choices to grow the test set (optional in the plan) is left for later, with consent.
+
 ### Template recorder (A12)
 
 - `/dev/templates`, only in `pnpm dev` (the route is left out of production builds). A 600 × 400 pad: draw one symbol, pick what it is meant to be, and the page says what the recognizer makes of it ("Разпознато: Правоъгълник (87 %). Други възможности: …").
