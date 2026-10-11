@@ -41,7 +41,8 @@ async function openEditorWithTitleSelected() {
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
   act(() => useEditorStore.getState().selectBlock('hero-title'));
   const settings = screen.getByRole('complementary', { name: 'Настройки' });
-  return { user, text: within(settings).getByRole('textbox', { name: 'Текст' }) };
+  // On a busy machine the panel can take a moment to show the selected block's fields.
+  return { user, text: await within(settings).findByRole('textbox', { name: 'Текст' }) };
 }
 
 describe('undo, redo and saving in the editor', () => {
