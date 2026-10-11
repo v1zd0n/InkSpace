@@ -1,0 +1,57 @@
+import { readFile } from 'node:fs/promises';
+
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { useTestApp } from './test/helpers.js';
+
+const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
+
+/** Endpoints of the contract that a later task builds. */
+const notBuiltYet = ['post /projects/{projectId}/publish'];
+
+interface OpenApiDocument {
+  paths: Record<string, Partial<Record<(typeof methods)[number], unknown>>>;
+  components?: { schemas?: Record<string, unknown> };
+}
+
+function endpoints(document: OpenApiDocument, prefix = ''): string[] {
+  return Object.entries(document.paths).flatMap(([path, operations]) =>
+    methods
+      .filter((method) => operations[method])
+      .map((method) => `${method} ${path.slice(prefix.length)}`),
+  );
+}
+
+describe('OpenAPI', () => {
+  const context = useTestApp();
+
+  async function generated(): Promise<OpenApiDocument> {
+    const response = await context.app.inject({ method: 'GET', url: '/api/openapi.json' });
+    expect(response.statusCode).toBe(200);
+    return response.json();
+  }
+
+  it('is generated from the Zod schemas, with named schemas', async () => {
+    const document = await generated();
+    expect(document).toMatchObject({ openapi: expect.stringMatching(/^3\./) });
+    expect(Object.keys(document.components?.schemas ?? {})).toEqual(
+      expect.arrayContaining(['User', 'Project', 'Error', 'VersionConflict', 'PageVersionList']),
+    );
+  });
+
+  it('covers every endpoint of the contract in docs/api/openapi.yaml', async () => {
+    const contractFile = new URL('../../../docs/api/openapi.yaml', import.meta.url);
+    const contract = parse(await readFile(contractFile, 'utf8')) as OpenApiDocument;
+    const ours = endpoints(await generated(), '/api');
+    const expected = endpoints(contract).filter((endpoint) => !notBuiltYet.includes(endpoint));
+    expect(ours).toEqual(expect.arrayContaining(expected));
+    expect(expected).toContain('get /projects/{projectId}/pages/{pageId}/versions');
+  });
+
+  it('shows the documentation page', async () => {
+    const response = await context.app.inject({ method: 'GET', url: '/api/docs/' });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toMatch(/text\/html/);
+  });
+});
