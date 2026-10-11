@@ -321,10 +321,13 @@ export function manageMethods(
         };
       });
       const total = list.reduce((sum, day) => sum + day.visits, 0);
+      const home = Math.round(total * 0.58);
+      const contact = Math.round(total * 0.24);
+      // The parts add up to the total, as a reader of the table would expect.
       const pages = [
-        { path: '/', visits: Math.round(total * 0.58) },
-        { path: '/#kontakti', visits: Math.round(total * 0.24) },
-        { path: '/#za-nas', visits: Math.round(total * 0.18) },
+        { path: '/', visits: home },
+        { path: '/#kontakti', visits: contact },
+        { path: '/#za-nas', visits: total - home - contact },
       ];
       return { total, days: list, pages };
     },

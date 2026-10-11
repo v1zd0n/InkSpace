@@ -109,6 +109,7 @@ describe('management API against the mock', () => {
     const visits = await getAnalytics('demo-blog', 7);
     expect(visits.days).toHaveLength(7);
     expect(visits.total).toBe(visits.days.reduce((sum, day) => sum + day.visits, 0));
+    expect(visits.pages.reduce((sum, page) => sum + page.visits, 0)).toBe(visits.total);
     expect(await getAnalytics('demo-bakery')).toEqual({ total: 0, days: [], pages: [] });
   });
 
