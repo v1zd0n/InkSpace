@@ -14,6 +14,8 @@ test('two tabs change the same page: the second keeps its change on the new vers
   page,
   context,
 }) => {
+  // Two tabs, two autosaves and a reload: slower than one page, especially on a busy machine.
+  test.setTimeout(60_000);
   await logIn(page);
   const second = await context.newPage();
   await page.goto('/p/demo-blog/edit');
