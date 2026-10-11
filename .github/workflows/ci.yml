@@ -32,6 +32,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm turbo lint typecheck test build
+      - run: pnpm test:scripts
+      - run: pnpm check:licences
 
   gitleaks:
     name: Secret scan

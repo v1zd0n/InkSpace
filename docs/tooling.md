@@ -3,6 +3,7 @@
 ## Runtime and packages
 
 - Node.js 24 LTS. `.nvmrc` = `24`. `package.json` engines: `"node": ">=24 <25"`.
+- `devEngines.runtime` in the root `package.json` pins Node 24 for the project: `pnpm install` downloads it (`onFail: download`) and every `pnpm` script and `pnpm exec` runs on it, even when the computer has another Node installed. Nothing on the system changes.
 - pnpm through Corepack. Root `package.json` has `"packageManager": "pnpm@<version>"` (use the version `pnpm -v` prints).
 - pnpm workspaces: `apps/*`, `packages/*`, `services/*`.
 
@@ -44,6 +45,10 @@
 - `.github/dependabot.yml`: weekly, ecosystems npm and github-actions, group minor+patch updates.
 - `.github/pull_request_template.md`: What changed / How tested / Accessibility checked / Screenshots.
 - `.github/CODEOWNERS`: from docs/layout.md owners.
+- Also in CI: `pnpm test:scripts` (tests of the root scripts) and `pnpm check:licences` (production dependencies must have an allowed licence; `scripts/check-licences.mjs`).
+- Protecting `main` (step 0.5): the ruleset is in `.github/rulesets/protect-main.json` (pull request with 1 approval, the CI and secret-scan checks, no force pushes, no deletion). Someone with admin rights on the repository applies it once:
+  `gh auth login`, then `gh api repos/v1zd0n/sketch-site-builder/rulesets --method POST --input .github/rulesets/protect-main.json`.
+  On GitHub Free, rulesets only work on public repositories; while the repository is private it needs GitHub Pro or a Team plan (or the same settings by hand under Settings → Rules).
 
 ## Editor
 
@@ -55,6 +60,6 @@
 - Every page change goes through operations from packages/schema. Never mutate pages directly.
 - Every UI element works by keyboard and screen reader (WCAG 2.2 AA).
 - Every new function gets a test. Run tests before saying a task is done.
-- Licence GPL v3: only add MIT / BSD / Apache-2.0 / ISC / GPL-compatible dependencies.
+- Licence GPL v3: only add MIT / BSD / Apache-2.0 / ISC / GPL-compatible dependencies. Fonts are assets and may use the SIL OFL 1.1 (docs/fonts.md). `pnpm check:licences` checks it, also in CI.
 - UI text in Bulgarian (via translation keys); code and comments in English.
 - Small commits. Never edit packages/schema unless the task says so.

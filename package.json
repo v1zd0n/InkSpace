@@ -7,6 +7,13 @@
   "engines": {
     "node": ">=24 <25"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.19.1",
+      "onFail": "download"
+    }
+  },
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
@@ -15,7 +22,9 @@
     "typecheck": "turbo typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "test:scripts": "vitest run --dir scripts",
+    "check:licences": "node scripts/check-licences.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
