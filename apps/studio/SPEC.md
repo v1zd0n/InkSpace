@@ -155,6 +155,7 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - Keyboard and screen readers: the shape palette adds a perfect shape under what is drawn so far and moves focus to it. Every palette shape on the sheet is a real button over the drawing, in reading order, named with what it is, where it is and its size ("Снимка, горе вляво, 560 на 360"). Arrow keys move it (10 units, 1 with Alt), Shift + arrows resize it, Delete removes it (focus goes to the next shape); every change is announced. A series of key presses on one shape is one undo step.
 - The board is a group named "Лист за рисуване" and described by the text summary under it ("На листа: 3 линии и 2 фигури. Фигури: Заглавие горе вляво; …"); the canvas itself is hidden from screen readers.
 - The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded, and saved right after every change ("Запазено в този браузър."). "Превърни в страница" comes with A14.
+- "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
 ### Template recorder (A12)

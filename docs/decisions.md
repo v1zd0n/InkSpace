@@ -82,3 +82,6 @@ One line per decision: date - decision - why.
 - 2026-10-11 - Three more blocks: navigation, video and contact form - the sketch language has symbols for a menu and a video, and the wizard (A16) offers a contact form; without the blocks those symbols would have nothing to become.
 - 2026-10-11 - Videos play from youtube-nocookie.com or Vimeo with dnt=1, and the editor shows a placeholder instead of a player - visitors are not tracked until they press play, and the studio never loads other sites' players while people edit.
 - 2026-10-11 - Menu links are one text field, one link per line as "text | address" - the properties panel already handles text areas, and a list editor can come later without changing the stored props.
+- 2026-10-11 - The meaning rules are the blocks' own sketch signatures, scored by shape, marks inside, proportions, size and place - a new block teaches the recognizer its symbol by itself, and the legend is generated from the same data, so it can never disagree with the rules.
+- 2026-10-11 - A box counts as "an image" or "text" only when every mark inside it is an X or a zigzag; a box with mixed content is a section - people draw cards and sections as boxes with several things in them.
+- 2026-10-11 - A short line counts as a title line - a mouse line has no thickness to measure, and titles are drawn shorter than dividers.

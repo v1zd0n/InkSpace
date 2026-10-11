@@ -22,7 +22,8 @@ Turns hand-drawn strokes into page structure. It holds the sketch format the dra
   - Features (`features.ts`): closedness, circle fit (variation of the distance from the middle after squaring the box), proportions, straight pieces, corner angles, straightness and direction of each stroke; `geometryScores()` turns them into a score per kind with rules such as "closed, 4 pieces, angles near 90°".
   - Combined score per kind: 55 % of its $P score (relative to the best kind) + 45 % of its geometry score. Confidence = the winner's score × (0.6 + 0.4 × how clearly it beats the runner-up, full at a lead of 0.25).
   - `defaultTemplates()`: shapes drawn by the program in the proportions people use; `samplesToTemplates()` adds recorded drawings; `measureAccuracy()` counts right answers per kind and the mistakes.
-- Later: block candidates (A13), and insert operations from `@ssb/schema` for a new page (A14).
+- Meaning (A13, `src/meaning`): `interpret(marks, registry, sheet)` gives `{ candidates, ignored }`. A candidate is `{ id, type, box, confidence, alternatives, marks }` in reading order. The rules are the `sketch` signatures of the block definitions in `@ssb/blocks`: shape, the marks inside (`contains`, only when every mark inside is of that kind), proportions (`wide` ≥ 2:1, `tall` ≥ 1:1.5, `square`), size (`small` ≤ 30 % × 20 % of the sheet width, `large` ≥ 60 % wide or 20 % of its area), place (`top`/`bottom`: within 15 % of the drawn height) and `fullWidth` (≥ 75 % of the sheet); each misfit halves the score (0.4 for place), and the score is multiplied by the recognizer's confidence. Below 0.15 a mark is ignored. A short flat line is a `thick-line`, a flat line right under a zigzag an `underline` (one heading with it). `paletteMarks()` turns palette shapes into marks with full confidence. Relations: `isInside` (90 % of the area), `overlaps`, `isAbove`, `isLeftOf`, `sharesSpan`, `isAligned`, `isSameSize`, `gapBetween`.
+- Later: insert operations from `@ssb/schema` for a new page (A14).
 
 ## Depends on
 
@@ -42,7 +43,8 @@ Turns hand-drawn strokes into page structure. It holds the sketch format the dra
 - A10: drawing works with mouse, touch and pen; a full sketch can be made with the keyboard only through the shape palette; every function above has unit tests.
 - A11: the synthetic tests pass (a box of four sides and an X are one glyph each, an X added later is its own glyph, shapes far apart stay apart, taps are dropped, shaky lines get steadier); the studio's "Оцвети групите" view shows each glyph in its own colour.
 - A12: every kind is recognized when drawn cleanly and with a shaky hand (three seeds each); a box of four sides is a rectangle; baseline accuracy on 160 random synthetic drawings (random sizes and proportions, up to 5 units of shake) is 95 % (test threshold 90 %). Real drawings are measured with the studio's template recorder.
-- A13–A14: see the plan; each adds its own section here.
+- A13: a table-driven test builds marks for every signature of every block and checks the block wins; a box with a picture and text is a section, handwriting with a line under it is one heading, and every palette shape becomes the block of its legend symbol. The studio's legend lists the same signatures.
+- A14: see the plan.
 
 ## Out of scope
 
