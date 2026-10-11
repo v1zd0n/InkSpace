@@ -1107,6 +1107,116 @@ textarea.field__input {
   content: '⚠ ' / '';
 }
 
+/* Theme editor (A9) */
+.theme {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.theme__presets {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The current theme: a thicker border and a check mark, not only a colour. */
+.theme-preset {
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  text-align: start;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.theme-preset[aria-pressed='true'] {
+  border: 2px solid var(--color-primary);
+}
+
+.theme-preset__swatches {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.theme-preset__swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.theme-preset__name {
+  font-weight: 700;
+}
+
+.theme-preset[aria-pressed='true'] .theme-preset__name::after {
+  content: ' ✓' / '';
+}
+
+.theme-preset__description {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.theme-colour {
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.theme-colour[open] {
+  padding-bottom: var(--space-3);
+}
+
+.theme-colour > .colour-picker {
+  padding-inline: var(--space-3);
+}
+
+.theme-colour__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: var(--space-1) var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-colour__swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.theme__pairs {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme__pair[data-level='pass']::before {
+  content: '✓ ' / '';
+}
+
+.theme__pair[data-level='large'],
+.theme__pair[data-level='fail'] {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.theme__pair[data-level='large']::before,
+.theme__pair[data-level='fail']::before {
+  content: '⚠ ' / '';
+}
+
 /* Dialogs */
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));

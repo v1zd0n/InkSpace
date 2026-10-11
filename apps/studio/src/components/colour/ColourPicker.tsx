@@ -62,7 +62,7 @@ function eyeDropperApi(): EyeDropperConstructor | undefined {
 }
 
 /** A ratio rounded down to two decimals, so 4.497 never shows as a passing 4.5. */
-function formatRatio(ratio: number, language: string): string {
+export function formatRatio(ratio: number, language: string): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(
     Math.floor(ratio * 100) / 100,
   );

@@ -312,6 +312,91 @@
       "error": "Saving failed. I will try again in a moment.",
       "backOnline": "The connection is back. Everything is saved.",
       "restored": "Unsaved changes from last time are back."
+    },
+    "settingsTabs": {
+      "block": "Block",
+      "theme": "Site theme"
+    },
+    "theme": {
+      "presets": "Ready-made themes",
+      "presetsHelp": "A theme changes the colours, fonts and spacing of the whole site.",
+      "presetNames": {
+        "classic": "Classic",
+        "highContrast": "High contrast",
+        "calm": "Calm",
+        "nature": "Nature"
+      },
+      "presetDescriptions": {
+        "classic": "Clear colours and the fonts of the device.",
+        "highContrast": "Yellow and white on black, more space. For people with low vision.",
+        "calm": "Soft colours and more space, without sharp contrasts.",
+        "nature": "Green and brown, with warmer fonts."
+      },
+      "applied": "The theme “{{name}}” is applied.",
+      "colours": "Colours",
+      "colourNames": {
+        "primary": "Primary colour",
+        "secondary": "Secondary colour",
+        "background": "Background",
+        "text": "Text",
+        "accent": "Accent"
+      },
+      "colourHelp": {
+        "primary": "Buttons, links and everything that should stand out.",
+        "secondary": "Secondary buttons and details.",
+        "background": "The background of every page.",
+        "text": "The colour of normal text.",
+        "accent": "Small highlights, such as labels."
+      },
+      "colourSummary": "{{name}}: {{hex}}",
+      "contrast": "Readability of the colours",
+      "contrastHelp": "Each pair needs at least 4.5:1 to be easy to read (WCAG AA).",
+      "pairs": {
+        "text": "Text on the background",
+        "primary": "Primary colour on the background",
+        "secondary": "Secondary colour on the background",
+        "accent": "Accent on the background",
+        "button": "Text of the primary buttons"
+      },
+      "pairLine": "{{pair}}: {{result}}",
+      "pairResult": {
+        "pass": "{{ratio}}:1, easy to read.",
+        "large": "{{ratio}}:1, only good for large text.",
+        "fail": "{{ratio}}:1, hard to read. Change one of the colours."
+      },
+      "fonts": "Fonts",
+      "fontsHelp": "Every font has Cyrillic letters and loads from the site itself, without outside services.",
+      "fontFor": {
+        "heading": "Font for headings",
+        "body": "Font for text"
+      },
+      "fontGroups": {
+        "system": "Fonts of the device",
+        "web": "Fonts with a free licence"
+      },
+      "layout": "Spacing and corners",
+      "spacing": "Spacing",
+      "spacingOptions": {
+        "compact": "Compact",
+        "normal": "Normal",
+        "roomy": "Roomy",
+        "veryRoomy": "Very roomy"
+      },
+      "radius": "Rounded corners",
+      "radiusOptions": {
+        "none": "No rounding",
+        "soft": "Slight",
+        "normal": "Normal",
+        "round": "Strong"
+      },
+      "custom": "Own ({{value}})",
+      "history": {
+        "preset": "theme “{{name}}”",
+        "colour": "changing colour “{{name}}”",
+        "font": "changing “{{name}}”",
+        "spacing": "changing the spacing",
+        "radius": "changing the rounding"
+      }
     }
   },
   "manage": {

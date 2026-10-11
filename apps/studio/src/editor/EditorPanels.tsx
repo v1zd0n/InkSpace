@@ -11,6 +11,7 @@ import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
 import { previewScale, useElementWidth } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
+import { ThemePanel } from './theme/ThemePanel';
 
 /** Left panel: the layers tree (A3) and the block library. */
 export function BlocksPanel() {
@@ -105,7 +106,7 @@ export function PreviewArea() {
   );
 }
 
-/** Right panel: settings of the selected block, generated from its definition (A4). */
+/** Right panel: settings of the selected block (A4) and the theme of the whole site (A9). */
 export function SettingsPanel() {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -118,17 +119,27 @@ export function SettingsPanel() {
       <h2 id={headingId} className="editor-panel__title">
         {t('editor.settings')}
       </h2>
-      {selected ? (
-        <>
-          <p className="properties__selected">
-            {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
-          </p>
-          {/* A fresh panel per block, so nothing typed for one block shows on another. */}
-          <PropertiesPanel key={selected.id} block={selected} />
-        </>
-      ) : (
-        <p className="empty-state">{t('editor.settingsEmpty')}</p>
-      )}
+      <Tabs
+        labelledBy={headingId}
+        tabs={[
+          {
+            id: 'block',
+            label: t('editor.settingsTabs.block'),
+            content: selected ? (
+              <>
+                <p className="properties__selected">
+                  {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
+                </p>
+                {/* A fresh panel per block, so nothing typed for one block shows on another. */}
+                <PropertiesPanel key={selected.id} block={selected} />
+              </>
+            ) : (
+              <p className="empty-state">{t('editor.settingsEmpty')}</p>
+            ),
+          },
+          { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
+        ]}
+      />
     </aside>
   );
 }
