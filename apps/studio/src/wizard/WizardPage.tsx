@@ -10,8 +10,10 @@ export function WizardPage() {
 
   return (
     <div className="wizard">
-      <PageHeading>{t('wizard.title')}</PageHeading>
-      <p>{t('wizard.intro')}</p>
+      <div className="wizard__card enter">
+        <PageHeading>{t('wizard.title')}</PageHeading>
+        <p>{t('wizard.intro')}</p>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
+import { ArrowLeft, Rocket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { Logo } from '../components/Logo';
 import { PageHeading } from '../components/PageHeading';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
@@ -20,9 +22,16 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
     <header className="editor-topbar">
       <div className="editor-topbar__start">
         <Link to={paths.projects} className="editor-topbar__back">
-          {t('common.backToProjects')}
+          <ArrowLeft className="icon" aria-hidden="true" />
+          <span className="visually-hidden">{t('common.backToProjects')}</span>
         </Link>
-        <PageHeading className="editor-topbar__title">{projectName}</PageHeading>
+        <Logo showName={false} />
+        <div className="editor-topbar__titles">
+          <span className="editor-topbar__eyebrow" aria-hidden="true">
+            {t('app.name')}
+          </span>
+          <PageHeading className="editor-topbar__title">{projectName}</PageHeading>
+        </div>
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
@@ -31,6 +40,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
         <DeviceSwitch />
         {/* Publishing arrives together with the compiler and hosting (B5, B7). */}
         <button type="button" className="button button--primary" disabled>
+          <Rocket className="icon" aria-hidden="true" />
           {t('editor.publish')}
         </button>
       </div>

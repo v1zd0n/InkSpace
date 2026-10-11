@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { useSessionStore } from '../session/sessionStore';
 import { loginAsDemo, renderApp } from '../test/renderApp';
+import { projectHue } from './ProjectsPage';
 
 describe('project list', () => {
   it('lists the projects with their state and links to edit and manage each one', async () => {
@@ -63,5 +64,31 @@ describe('project list', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(useSessionStore.getState().status).toBe('anonymous');
+  });
+});
+
+describe('projectHue', () => {
+  it('gives each project a hue of its own that never changes', () => {
+    expect(projectHue('demo-blog')).toBe(projectHue('demo-blog'));
+    expect(projectHue('demo-blog')).not.toBe(projectHue('demo-bakery'));
+    for (const id of ['', 'a', 'demo-blog', 'проект-с-дълго-име']) {
+      expect(projectHue(id)).toBeGreaterThanOrEqual(0);
+      expect(projectHue(id)).toBeLessThan(360);
+    }
+  });
+});
+
+describe('project list cards', () => {
+  it('greet the user and end with a card that starts a new site', async () => {
+    loginAsDemo();
+    renderApp('/projects');
+    await screen.findByRole('heading', { level: 1, name: 'Моите проекти' });
+
+    const main = screen.getByRole('main');
+    expect(within(main).getByText('Здравейте, Демо потребител')).toBeInTheDocument();
+    const newCard = within(main).getByRole('link', {
+      name: 'Нов сайт Започнете с няколко въпроса или със скица.',
+    });
+    expect(newCard).toHaveAttribute('href', '/new');
   });
 });

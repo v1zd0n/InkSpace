@@ -9,17 +9,26 @@ import { PublicLayout } from './PublicLayout';
 
 type Message = 'errors.notFound' | 'errors.projectNotFound' | 'errors.generic';
 
+const codes: Record<Message, string> = {
+  'errors.notFound': '404',
+  'errors.projectNotFound': '404',
+  'errors.generic': '500',
+};
+
 function MessageContent({ message }: { message: Message }) {
   const { t } = useTranslation();
   useDocumentTitle(t(`${message}.title`));
 
   return (
     <div className="status-page">
+      <p className="status-page__code" aria-hidden="true">
+        {codes[message]}
+      </p>
       <PageHeading>{t(`${message}.title`)}</PageHeading>
       <p>{t(`${message}.text`)}</p>
-      <p>
-        <Link to={paths.home}>{t('common.backToProjects')}</Link>
-      </p>
+      <Link to={paths.home} className="button button--primary">
+        {t('common.backToProjects')}
+      </Link>
     </div>
   );
 }
@@ -34,7 +43,10 @@ export function LoadingPage() {
 
   return (
     <main id={mainContentId} className="loading-page">
-      <p role="status">{t('common.loading')}</p>
+      <div>
+        <div className="loading-page__spinner" aria-hidden="true" />
+        <p role="status">{t('common.loading')}</p>
+      </div>
     </main>
   );
 }

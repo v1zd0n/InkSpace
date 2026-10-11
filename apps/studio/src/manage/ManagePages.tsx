@@ -30,7 +30,7 @@ export function ManageOverviewPage() {
   useDocumentTitle(t('manage.documentTitle', { name: project.name }));
 
   return (
-    <section aria-labelledby={headingId} className="manage__section">
+    <section aria-labelledby={headingId} className="manage__section enter">
       <h2 id={headingId}>{t('manage.overview')}</h2>
       <p>{t('manage.overviewIntro')}</p>
     </section>
