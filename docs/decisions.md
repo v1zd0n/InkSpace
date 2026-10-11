@@ -63,3 +63,9 @@ One line per decision: date - decision - why.
 - 2026-10-11 - A conflict stops saving until people choose: keep their changes on the new version (re-applied as operations, only if the page stays valid) or discard them - silent overwriting or silent merging would both lose someone's work without them knowing.
 - 2026-10-11 - New blocks go into the selected block, or right after it - adding where people are working needs no extra step; the move tools fix the rest.
 - 2026-10-11 - Dialogs wrap Tab inside themselves - native modal dialogs keep the page unreachable but would let focus leave for the browser's controls, and the project rule is that dialogs keep focus.
+- 2026-10-11 - The studio's look is its own design system in plain CSS (tokens, base, components, layouts, pages, editor files in src/styles) with no UI kit - full control over contrast, focus and motion, and nothing to license or override.
+- 2026-10-11 - Inter for the interface and Manrope for headings, with Manrope's Bulgarian letter forms turned off ('locl' 0) - the headings match the Inter text around them and stay as easy to read as the common forms.
+- 2026-10-11 - lucide-react (ISC) for the studio's icons, always next to a word or with a hidden name - icons help people find things faster, but never carry meaning alone.
+- 2026-10-11 - Every animation is decoration and stops under prefers-reduced-motion - movement must never be needed to understand the page, and some people get sick from it.
+- 2026-10-11 - The login form comes before the product story in the page; wide screens draw the story on the left - phones and screen readers reach the form at once, and nothing in the story is focusable, so the Tab order does not change.
+- 2026-10-11 - The dev server answers /media/* with drawn placeholder pictures until media storage exists (B4) - the sample pages look real in the preview, and the sandboxed preview frame cannot use the mock service worker.

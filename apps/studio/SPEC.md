@@ -24,21 +24,22 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 ## Structure
 
-| Folder / file    | Contents                                                              |
-| ---------------- | --------------------------------------------------------------------- |
-| `src/router.tsx` | All routes, their loaders, actions and middleware                     |
-| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)         |
-| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                   |
-| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects        |
-| `src/editor`     | Editor frame and the editor store (project, page, selection, history) |
-| `src/auth`       | Login and registration pages, form checks                             |
-| `src/projects`   | Project list and the project loaders                                  |
-| `src/manage`     | Management tab (A17 adds the panels)                                  |
-| `src/wizard`     | Guided wizard (A16)                                                   |
-| `src/layout`     | Page layouts, project navigation, "not found" and error pages         |
-| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field   |
-| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)     |
-| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows        |
+| Folder / file    | Contents                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/router.tsx` | All routes, their loaders, actions and middleware                                                       |
+| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)                                           |
+| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                                                     |
+| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects                                          |
+| `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
+| `src/auth`       | Login and registration pages, form checks                                                               |
+| `src/projects`   | Project list and the project loaders                                                                    |
+| `src/manage`     | Management tab (A17 adds the panels)                                                                    |
+| `src/wizard`     | Guided wizard (A16)                                                                                     |
+| `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
+| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field, logo                               |
+| `src/styles`     | The design system: tokens, base, components, layouts, pages, editor (`index.css` imports them in order) |
+| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)                                       |
+| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows                                          |
 
 ## Routes
 
@@ -136,6 +137,15 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 - Fonts: system fonts and six web fonts with Cyrillic (docs/fonts.md); spacing (four steps of the spacing unit) and corner radius (four sets), with "own" shown for values from elsewhere.
 - Every change is one `updateTokens` site operation (`@ssb/schema`) through `applySite()`: one undo step (a dragged colour too), autosaved to `POST /projects/{id}/site/operations` with the site version, and shown in the preview at once (the tokens become CSS custom properties).
 - The preview may not fetch fonts from the studio (sandboxed frame), so the studio loads the font files of the theme and sends `@font-face` rules with data: URLs in a `fonts` bridge message.
+
+### Design system (after Phase 1)
+
+- `src/styles/tokens.css` holds every colour, font, size, radius, shadow and motion value as a custom property; the other files only use tokens. The contrast of each text and UI colour is written next to it (AA or better on white and on the page background).
+- Inter Variable for the interface, Manrope Variable for headings (self-hosted, OFL, docs/fonts.md); Manrope's Bulgarian letter forms are off (`font-feature-settings: 'locl' 0`) wherever it is used.
+- Icons come from lucide-react, always `aria-hidden` and next to a visible or hidden word. Where a word is hidden on narrow screens (device switch, undo and redo in the editor top bar, the user's name in the header), it stays in the page as the accessible name.
+- Animations (`.enter`, `.enter-stagger`, pop-in, the sketch on the login page, the pulsing save dot) only decorate; `prefers-reduced-motion: reduce` turns all of them and every transition off.
+- Login and registration use `AuthShell`: the form first in the page, the product story next to it on wide screens and after it on phones.
+- In `pnpm dev` the dev server answers `/media/*` with drawn placeholder pictures (`src/mocks/media.ts`) until media storage exists.
 
 ## Done when
 
