@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusWrap } from '../../components/useFocusWrap';
 import { useEditorStore } from '../editorStore';
 import { layerLabel } from '../layers/layerRows';
 import { currentPlace, type PlaceGroup, validPlaces } from './moves';
@@ -56,6 +57,7 @@ export function MoveToDialog({ open, blockId, onClose }: MoveToDialogProps) {
   const titleId = useId();
   const whereId = useId();
   const positionId = useId();
+  useFocusWrap(dialogRef, open);
   const [containerId, setContainerId] = useState<string | null>(null);
   const [index, setIndex] = useState<number | null>(null);
   const [wasOpen, setWasOpen] = useState(open);

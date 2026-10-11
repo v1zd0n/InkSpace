@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 
+import { useFocusWrap } from './useFocusWrap';
+
 interface ConfirmDialogProps {
   open: boolean;
   title: string;
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
+  useFocusWrap(dialogRef, open);
 
   useEffect(() => {
     const dialog = dialogRef.current;
