@@ -207,6 +207,7 @@
   "project": {
     "navLabel": "Project",
     "editor": "Editor",
+    "sketch": "Sketch",
     "manage": "Manage"
   },
   "editor": {
@@ -552,6 +553,80 @@
       "kept": "Your changes are on the new version and are being saved.",
       "discarded": "Your changes are discarded. You see the last saved version.",
       "cannotKeep": "Your changes do not fit the new version, for example because a block was deleted. You can discard them and continue from the new version."
+    }
+  },
+  "sketch": {
+    "title": "Sketch of “{{name}}”",
+    "documentTitle": "Sketch – {{name}}",
+    "intro": "Draw the page with a mouse, a finger or a pen, or place ready-made shapes with the keyboard. The sketch is kept in this browser.",
+    "canvasHeading": "Drawing sheet",
+    "canvasLabel": "Drawing sheet",
+    "tools": {
+      "label": "Tool",
+      "pen": "Pencil",
+      "eraser": "Eraser",
+      "select": "Move",
+      "hand": "Hand"
+    },
+    "history": "Undo and redo",
+    "undone": "Undone.",
+    "redone": "Redone.",
+    "nothingToUndo": "Nothing to undo.",
+    "nothingToRedo": "Nothing to redo.",
+    "zoom": {
+      "label": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "value": "{{percent}} %",
+      "fit": "Whole sheet"
+    },
+    "tremor": "Steadier lines for shaky hands",
+    "clear": {
+      "button": "Clear the sheet",
+      "title": "Clear the sheet?",
+      "text": "All lines and shapes will go. You can bring them back with Undo.",
+      "confirm": "Clear"
+    },
+    "cleared": "The sheet is clear.",
+    "palette": {
+      "title": "Ready-made shapes",
+      "help": "Rather not draw? Add a shape – it goes under what is drawn so far.",
+      "keys": "On a shape: the arrow keys move it, Shift + arrows resize it, Alt makes the steps smaller, Delete removes it."
+    },
+    "shapes": {
+      "box": "Box",
+      "image": "Picture",
+      "heading": "Heading",
+      "text": "Text",
+      "button": "Button",
+      "circle": "Circle",
+      "video": "Video",
+      "menu": "Menu"
+    },
+    "region": {
+      "top-left": "top left",
+      "top-centre": "top centre",
+      "top-right": "top right",
+      "middle-left": "middle left",
+      "middle-centre": "in the middle",
+      "middle-right": "middle right",
+      "bottom-left": "bottom left",
+      "bottom-centre": "bottom centre",
+      "bottom-right": "bottom right"
+    },
+    "shapeLabel": "{{name}}, {{region}}, {{width}} by {{height}}",
+    "placement": "{{name}}: {{x}}, {{y}}; {{width}} by {{height}}.",
+    "added": "Shape added: {{name}}.",
+    "removed": "Shape removed: {{name}}.",
+    "summary": {
+      "empty": "The sheet is empty.",
+      "strokes_one": "{{count}} line",
+      "strokes_other": "{{count}} lines",
+      "shapes_one": "{{count}} shape",
+      "shapes_other": "{{count}} shapes",
+      "counts": "On the sheet: {{strokes}} and {{shapes}}.",
+      "item": "{{name}} {{region}}",
+      "withShapes": "{{counts}} Shapes: {{list}}."
     }
   },
   "manage": {

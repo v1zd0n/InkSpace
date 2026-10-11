@@ -19,6 +19,7 @@ import {
   projectsLoader,
 } from './projects/loaders';
 import { ProjectsPage } from './projects/ProjectsPage';
+import { SketchPage } from './sketch/SketchPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { WizardPage } from './wizard/WizardPage';
 
@@ -29,6 +30,7 @@ import { WizardPage } from './wizard/WizardPage';
  *   /projects                      project list
  *   /new                           guided wizard (A16)
  *   /p/:projectId/edit             editor
+ *   /p/:projectId/sketch           drawing canvas (A10)
  *   /p/:projectId/manage           management tab (A17 adds its sections as child routes)
  */
 export const routes: RouteObject[] = [
@@ -86,6 +88,7 @@ export const routes: RouteObject[] = [
               {
                 Component: AppLayout,
                 children: [
+                  { path: 'sketch', Component: SketchPage },
                   {
                     path: 'manage',
                     Component: ManageLayout,

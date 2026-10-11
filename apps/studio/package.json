@@ -26,6 +26,7 @@
     "@ssb/a11y": "workspace:*",
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
+    "@ssb/sketch": "workspace:*",
     "i18next": "^26.4.2",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.51.0",
