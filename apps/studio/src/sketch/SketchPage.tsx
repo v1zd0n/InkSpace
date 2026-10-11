@@ -77,21 +77,14 @@ export function SketchPage() {
     };
   }, [project.id]);
 
-  // Saved shortly after each change, and right away when leaving the page.
+  // Saved right after every change (IndexedDB keeps the writes in order), so closing the tab
+  // a moment later loses nothing.
   const present = history?.present;
-  const latest = useRef<Sketch | undefined>(undefined);
+  const [savedSketch, setSavedSketch] = useState<Sketch | null>(null);
   useEffect(() => {
     if (!present) return;
-    latest.current = present;
-    const timer = setTimeout(() => void sketchStorage.save(project.id, present), 300);
-    return () => clearTimeout(timer);
+    void sketchStorage.save(project.id, present).then(() => setSavedSketch(present));
   }, [present, project.id]);
-  useEffect(
-    () => () => {
-      if (latest.current) void sketchStorage.save(project.id, latest.current);
-    },
-    [project.id],
-  );
 
   const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
 
@@ -217,9 +210,14 @@ export function SketchPage() {
               else shapeElements.current.delete(id);
             }}
           />
-          <p id={descriptionId} className="sketch-summary">
-            {describeSketch(t, summary)}
-          </p>
+          <div className="sketch-status">
+            <p id={descriptionId} className="sketch-summary">
+              {describeSketch(t, summary)}
+            </p>
+            <p className="sketch-saved" data-saved={savedSketch === present}>
+              {t(savedSketch === present ? 'sketch.saved' : 'sketch.saving')}
+            </p>
+          </div>
         </section>
         <div ref={paletteRef}>
           <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />

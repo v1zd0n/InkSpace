@@ -165,6 +165,25 @@
   opacity: 1;
 }
 
+.sketch-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.sketch-saved {
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.sketch-saved[data-saved='true'] {
+  color: var(--color-success);
+}
+
 .sketch-summary {
   margin: 0;
   padding: var(--space-3) var(--space-4);
