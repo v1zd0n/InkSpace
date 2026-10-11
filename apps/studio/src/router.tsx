@@ -20,6 +20,7 @@ import {
 } from './projects/loaders';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { SketchPage } from './sketch/SketchPage';
+import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { WizardPage } from './wizard/WizardPage';
 
@@ -29,6 +30,7 @@ import { WizardPage } from './wizard/WizardPage';
  *   /login, /register              guests only
  *   /projects                      project list
  *   /new                           guided wizard (A16)
+ *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
  *   /p/:projectId/edit             editor
  *   /p/:projectId/sketch           drawing canvas (A10)
  *   /p/:projectId/manage           management tab (A17 adds its sections as child routes)
@@ -70,6 +72,10 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
               { path: 'new', Component: WizardPage },
+              // A tool for building the recognizer, never in the production build.
+              ...(import.meta.env.DEV
+                ? [{ path: 'dev/templates', Component: TemplateRecorderPage }]
+                : []),
             ],
           },
           {

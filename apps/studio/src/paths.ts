@@ -8,6 +8,8 @@ export const paths = {
   logout: '/logout',
   projects: '/projects',
   newSite: '/new',
+  /** Development only (A12). */
+  templates: '/dev/templates',
   editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
   sketch: (projectId: string) => generatePath('/p/:projectId/sketch', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),

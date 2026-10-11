@@ -636,6 +636,36 @@
       "withShapes": "{{counts}} Shapes: {{list}}."
     }
   },
+  "templates": {
+    "title": "Recording templates",
+    "devOnly": "Development only",
+    "intro": "Draw a symbol, see how the program recognizes it and keep it. The recorded drawings show how accurate the recognition is and become extra templates in this browser.",
+    "drawTitle": "Draw a symbol",
+    "kind": "What are you drawing?",
+    "kinds": {
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "line": "Line",
+      "triangle": "Triangle",
+      "x": "X",
+      "zigzag": "Zigzag",
+      "check": "Check mark",
+      "hamburger": "Three lines"
+    },
+    "empty": "Draw the symbol in the box.",
+    "result": "Recognized: {{name}} ({{percent}} %). Other options: {{alternatives}}.",
+    "save": "Keep as “{{name}}”",
+    "clear": "Clear",
+    "savedTitle_one": "Recorded drawing ({{count}})",
+    "savedTitle_other": "Recorded drawings ({{count}})",
+    "noSamples": "No drawings recorded yet.",
+    "accuracy": "The program's templates recognize {{right}} of {{total}} correctly ({{percent}} %).",
+    "mistakes": "Mistakes: {{list}}.",
+    "mistake": "{{drawn}} taken for {{found}} ({{count}})",
+    "sample": "{{number}}. {{name}}, lines: {{strokes}}",
+    "remove": "Remove drawing {{number}}",
+    "download": "Download as JSON"
+  },
   "manage": {
     "documentTitle": "{{name}} – manage",
     "title": "Manage “{{name}}”",
