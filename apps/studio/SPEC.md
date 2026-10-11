@@ -53,6 +53,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/new`                   | Guided wizard (A16)              | Logged in   |
 | `/p/:projectId/edit`     | Editor                           | Logged in   |
 | `/p/:projectId/sketch`   | Drawing canvas (A10)             | Logged in   |
+| `/p/:projectId/preview`  | The site as visitors see it      | Logged in   |
+| `/p/:projectId/ready`    | End of the wizard (A16)          | Logged in   |
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
 | `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
@@ -158,6 +160,14 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" opens the editor, which replaces the page's blocks with them in one undoable step (`replaceOperations`) and announces it. Palette shapes always become blocks with confidence 1.
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Guided wizard (A16)
+
+- `/new`: one question per screen, "Стъпка 3 от 7" with a progress bar, "Назад" on every step (the first one leads back to the projects), no time limits. Questions: what the site is for (blog, portfolio, small business, organisation, event, personal page – big radio cards), its name, a few sentences, an optional photo (address and description; the description is required with a photo), one of the four accessible palettes of the theme editor, the template's optional sections (checkboxes), a contact form (yes/no and the email that receives the messages). A last screen shows every answer with "Промени".
+- Each new step puts focus on its question; a problem is shown under its field, tied to it with `aria-describedby`, and focus goes to the field. Answers stay in `sessionStorage` until the site is made, so a reload loses nothing.
+- Five templates in `src/wizard/templates/*.json` (blog, portfolio – also for a personal page, small business, organisation, event): pages in the page format with `{{name}}`, `{{about}}` and `{{year}}`, checked with `blockSchema` when loaded. `buildBlocks()` makes the same page for the same answers: the sections left out disappear with their menu links, the texts are filled in, the photo goes to the top with its description (or the photo block goes), and every block is marked `source: 'wizard'`.
+- `createSite()` creates the project, puts the blocks on its home page with operations (`replaceOperations`), sets the palette with an `updateTokens` site operation and saves the form recipient (`PUT /projects/{id}/forms/settings`), then opens `/p/:id/ready`: "Сайтът ви е готов" with "Преглед", "Редактирай" and "Публикувай" (which shows the address).
+- `/p/:id/preview` renders the home page with `renderDocument` in publish mode (the same HTML visitors get) in an iframe that runs no scripts, with the theme's fonts inlined.
 
 ### "Did you mean…?" (A15)
 
