@@ -76,3 +76,6 @@ One line per decision: date - decision - why.
 - 2026-10-11 - Palette shapes are real buttons laid over the canvas - they get focus, names and arrow keys like any control, in the same place sighted people see them; the canvas itself only draws.
 - 2026-10-11 - The canvas covers only the visible part of the scrolling board - a canvas as big as the zoomed sheet would need hundreds of megabytes at 400 %.
 - 2026-10-11 - Sketches are kept in the browser (IndexedDB) until there is an API for them - drawing must not wait for B's services, and the page that A14 builds from it is saved like any page.
+- 2026-10-11 - Shape recognition combines $P with geometric rules (ShortStraw corners, closedness, circle fit, proportions), 55 % / 45 % - $P handles any stroke order and number of strokes, the rules catch what point clouds confuse (a rounded box and a circle) and every decision can be explained in words at the defence.
+- 2026-10-11 - The recognizer's starting templates are drawn by the program from the synthetic shapes, and people's own drawings are added through a dev-only recorder - it works before anyone has recorded anything, and the recorded drawings both measure and improve it.
+- 2026-10-11 - Recognition runs in the browser, not on a server - it is fast enough (a few ms per glyph), works offline and sends nobody's drawing anywhere.

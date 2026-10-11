@@ -53,6 +53,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/new`                   | Guided wizard (A16)              | Logged in   |
 | `/p/:projectId/edit`     | Editor                           | Logged in   |
 | `/p/:projectId/sketch`   | Drawing canvas (A10)             | Logged in   |
+| `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
 | `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
@@ -155,6 +156,12 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - The board is a group named "Лист за рисуване" and described by the text summary under it ("На листа: 3 линии и 2 фигури. Фигури: Заглавие горе вляво; …"); the canvas itself is hidden from screen readers.
 - The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded, and saved right after every change ("Запазено в този браузър."). "Превърни в страница" comes with A14.
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Template recorder (A12)
+
+- `/dev/templates`, only in `pnpm dev` (the route is left out of production builds). A 600 × 400 pad: draw one symbol, pick what it is meant to be, and the page says what the recognizer makes of it ("Разпознато: Правоъгълник (87 %). Други възможности: …").
+- "Запази като „…“" keeps the cleaned strokes as a sample in localStorage (`ssb.sketch.samples`); the list shows how many the program's own templates recognize correctly and which mistakes they make (the baseline accuracy of the plan), and the samples can be removed or downloaded as JSON for the test set.
+- `recognizerWithSamples()` gives the recognizer with the program's templates plus these samples, for converting sketches in this browser (A14).
 
 ### Design system (after Phase 1)
 

@@ -16,7 +16,13 @@ Turns hand-drawn strokes into page structure. It holds the sketch format the dra
 - Canvas model (A10): `strokeOutline()` (perfect-freehand outline, smoother with tremor tolerance) and `outlineToPath()` (SVG path data for `Path2D`); `eraseAt()`; `placeShape()`, `moveShape()`, `resizeShape()`, `fitBox()`, `shapeParts()` (how each palette shape is drawn); `startHistory()`, `commit()`, `undo()`, `redo()`; zoom steps (`nextZoom()`, `viewScale()`); `sketchSummary()` (what is on the sheet and where, for the text description).
 - Stroke cleanup and grouping (A11, `preprocess.ts`): `resample()` puts points at equal distances (4 units) so fast and slow drawing compare; `cleanStroke()` also smooths with a moving average (radius 2 points, 5 with tremor tolerance); `removeNoise()` drops strokes shorter than 8 units (14 with tremor); `groupStrokes()` makes glyphs: a stroke joins an earlier glyph when it starts at most 500 ms after one of its strokes ends and comes within 30 units of it; `preprocess()` does all of it.
 - Synthetic shapes (`synthetic.ts`): rectangles (one stroke or four sides), lines, X, zigzags, circles, triangles, checks and menus drawn by a seeded "hand" with noise and timing, for tests and the recognizer's starting templates.
-- Later: primitives with confidence and alternatives (A12), block candidates (A13), and insert operations from `@ssb/schema` for a new page (A14).
+- Shape recognition (A12, `src/recognize`): `createRecognizer(templates)` returns `recognize(glyph)` and `recognizeStrokes(strokes)`, each giving a `Primitive`: `{ kind, box, confidence, alternatives, strokeIds }` with `kind` one of `rectangle`, `circle`, `line`, `triangle`, `x`, `zigzag`, `check`, `hamburger`, a confidence from 0 to 1 and the next two kinds with their scores.
+  - `$P` (`dollarP.ts`): the glyph is resampled to 32 points over all its strokes, scaled so its larger side is 1 and centred; greedy point matching against every template, from every √n-th start point in both directions, gives the cloud distance; the score is 1 / distance (1 up to distance 1).
+  - ShortStraw (`shortStraw.ts`): corners where the straw (distance between the points 3 steps before and after) is below 95 % of the median, plus the paper's two clean-up passes.
+  - Features (`features.ts`): closedness, circle fit (variation of the distance from the middle after squaring the box), proportions, straight pieces, corner angles, straightness and direction of each stroke; `geometryScores()` turns them into a score per kind with rules such as "closed, 4 pieces, angles near 90°".
+  - Combined score per kind: 55 % of its $P score (relative to the best kind) + 45 % of its geometry score. Confidence = the winner's score × (0.6 + 0.4 × how clearly it beats the runner-up, full at a lead of 0.25).
+  - `defaultTemplates()`: shapes drawn by the program in the proportions people use; `samplesToTemplates()` adds recorded drawings; `measureAccuracy()` counts right answers per kind and the mistakes.
+- Later: block candidates (A13), and insert operations from `@ssb/schema` for a new page (A14).
 
 ## Depends on
 
@@ -35,7 +41,8 @@ Turns hand-drawn strokes into page structure. It holds the sketch format the dra
 
 - A10: drawing works with mouse, touch and pen; a full sketch can be made with the keyboard only through the shape palette; every function above has unit tests.
 - A11: the synthetic tests pass (a box of four sides and an X are one glyph each, an X added later is its own glyph, shapes far apart stay apart, taps are dropped, shaky lines get steadier); the studio's "Оцвети групите" view shows each glyph in its own colour.
-- A12–A14: see the plan; each adds its own section here.
+- A12: every kind is recognized when drawn cleanly and with a shaky hand (three seeds each); a box of four sides is a rectangle; baseline accuracy on 160 random synthetic drawings (random sizes and proportions, up to 5 units of shake) is 95 % (test threshold 90 %). Real drawings are measured with the studio's template recorder.
+- A13–A14: see the plan; each adds its own section here.
 
 ## Out of scope
 
