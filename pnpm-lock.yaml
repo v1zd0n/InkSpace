@@ -381,6 +381,9 @@ importers:
       '@ssb/blocks':
         specifier: workspace:*
         version: link:../blocks
+      '@ssb/schema':
+        specifier: workspace:*
+        version: link:../schema
       perfect-freehand:
         specifier: ^1.2.3
         version: 1.2.3

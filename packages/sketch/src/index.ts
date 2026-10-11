@@ -1,8 +1,12 @@
 // The sketch format and the drawing canvas model (A10), stroke cleanup and grouping (A11),
-// shape recognition (A12), meaning rules (A13).
+// shape recognition (A12), meaning rules (A13), layout inference (A14).
 export * from './describe.js';
 export * from './geometry.js';
 export * from './history.js';
+export * from './layout/build.js';
+export * from './layout/grid.js';
+export * from './layout/pipeline.js';
+export * from './layout/xyCut.js';
 export * from './meaning/engine.js';
 export * from './meaning/relations.js';
 export * from './palette.js';

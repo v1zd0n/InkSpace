@@ -145,8 +145,14 @@ export function signatureScore(
   if (signature.shape !== shape) return 0;
   let factor = 1;
   if (signature.contains) {
+    // Any kind of line counts as a line inside a box (a footer's line is often short).
+    const family = (value: SketchShape) =>
+      value === 'thick-line' || value === 'underline' ? 'line' : value;
     const { childShapes } = context;
-    if (childShapes.length === 0 || childShapes.some((child) => child !== signature.contains)) {
+    if (
+      childShapes.length === 0 ||
+      childShapes.some((child) => family(child) !== family(signature.contains!))
+    ) {
       return 0;
     }
   }

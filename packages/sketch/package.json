@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ssb/blocks": "workspace:*",
+    "@ssb/schema": "workspace:*",
     "perfect-freehand": "^1.2.3",
     "zod": "^4.6.5"
   },
