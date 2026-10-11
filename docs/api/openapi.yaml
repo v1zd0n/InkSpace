@@ -1,0 +1,545 @@
+openapi: 3.1.0
+info:
+  title: Sketch Site Builder API
+  version: 0.3.0-draft
+  description: |
+    Draft contract between the studio (apps/studio) and the API (services/api).
+
+    It covers the endpoints the studio calls first: the session (register, log in, log out,
+    current user), projects (list, create, open), loading a page, saving page operations,
+    saving site operations (design tokens) and publishing. Student B owns the API and extends this file; the studio generates its typed
+    client from it with `pnpm --filter @ssb/studio api:generate` and mocks it with MSW until
+    the real API exists.
+
+    Conventions:
+    - JSON everywhere; dates are ISO 8601 strings in UTC.
+    - The session is an HTTP-only cookie set by the API; the studio never sees a token.
+    - Errors use the `Error` schema. `code` is machine-readable and the studio turns it
+      into a translated message; `message` is for developers and logs only.
+    - Pages, design tokens and operations use the format of packages/schema. Their exact
+      JSON Schema is generated there (`pnpm --filter @ssb/schema build`); here they are
+      plain objects, and both sides validate them with @ssb/schema.
+    - A page has a `version` that grows with every saved batch of operations. Saving with
+      an old `baseVersion` is refused, so two editors never overwrite each other silently.
+  license:
+    name: GPL-3.0-only
+    identifier: GPL-3.0-only
+servers:
+  - url: /api
+tags:
+  - name: auth
+    description: Accounts and the session.
+  - name: projects
+    description: Sites a user builds. One project is one website.
+  - name: pages
+    description: Pages of a project and the operations that change them.
+  - name: publishing
+    description: Putting a site online.
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created; the session cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          description: An account with this email already exists (`code` = `email_taken`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Start a session with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in; the session cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Wrong email or password (`code` = `invalid_credentials`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the current session
+      responses:
+        '204':
+          description: Logged out; the session cookie is cleared. Also returned when there was no session.
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getCurrentUser
+      summary: The user of the current session
+      responses:
+        '200':
+          description: The logged-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects:
+    get:
+      tags: [projects]
+      operationId: listProjects
+      summary: Projects of the current user, most recently updated first
+      responses:
+        '200':
+          description: The user's projects.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Create a project with an empty home page and the default design tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: The new project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: getProject
+      summary: One project of the current user
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/site:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: getSite
+      summary: Settings, design tokens and the list of pages of a project
+      responses:
+        '200':
+          description: What the editor needs besides the page itself.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/site/operations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [projects]
+      operationId: saveSiteOperations
+      summary: Apply a batch of site operations, e.g. design token changes (all or nothing)
+      description: |
+        The API applies the operations in order with `applySiteOp` from @ssb/schema. If one
+        operation fails, nothing is saved. The site has its own version, separate from pages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSiteOperationsRequest'
+      responses:
+        '200':
+          description: Saved; the site now has the returned version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOperationsResult'
+        '400':
+          description: An operation is invalid (`code` = `invalid_operations`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The site changed since `baseVersion` (`code` = `version_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
+  /projects/{projectId}/pages/{pageId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PageId'
+    get:
+      tags: [pages]
+      operationId: getPage
+      summary: Load a page with its current version
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/pages/{pageId}/operations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PageId'
+    post:
+      tags: [pages]
+      operationId: saveOperations
+      summary: Apply a batch of operations to a page (all or nothing)
+      description: |
+        The API applies the operations in order with `applyOp` from @ssb/schema and checks
+        the result with `validate()`. If one operation fails, nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOperationsRequest'
+      responses:
+        '200':
+          description: Saved; the page now has the returned version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOperationsResult'
+        '400':
+          description: An operation is invalid or does not fit the page (`code` = `invalid_operations`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The page changed since `baseVersion` (`code` = `version_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
+  /projects/{projectId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [publishing]
+      operationId: publishProject
+      summary: Build the site and put it online at its address
+      responses:
+        '200':
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+security:
+  - sessionCookie: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: ssb_session
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    PageId:
+      name: pageId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    ValidationFailed:
+      description: The request body is invalid (`code` = `validation_failed`, details in `fields`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: There is no valid session (`code` = `unauthorized`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: The resource does not exist or belongs to someone else (`code` = `not_found`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          description: Display name shown in the studio.
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 200
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+    Project:
+      type: object
+      required: [id, name, createdAt, updatedAt, publishedAt, homePageId, url]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          description: When the site was last published; null if it was never published.
+          type: [string, 'null']
+          format: date-time
+        homePageId:
+          type: string
+          description: Id of the page the editor opens first.
+        url:
+          description: Public address of the published site; null if it was never published.
+          type: [string, 'null']
+    ProjectList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    PageSummary:
+      type: object
+      required: [id, slug, title]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+    Site:
+      type: object
+      required: [settings, tokens, pages, version]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          description: Grows with every saved batch of site operations.
+        settings:
+          type: object
+          description: '`SiteSettings` from @ssb/schema: `name` and `language`.'
+          required: [name, language]
+          properties:
+            name:
+              type: string
+            language:
+              type: string
+        tokens:
+          type: object
+          description: '`DesignTokens` from @ssb/schema.'
+          additionalProperties: true
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageSummary'
+    PageDocument:
+      type: object
+      required: [page, version]
+      properties:
+        page:
+          type: object
+          description: A `Page` from @ssb/schema.
+          additionalProperties: true
+        version:
+          type: integer
+          minimum: 0
+    SaveOperationsRequest:
+      type: object
+      required: [baseVersion, operations]
+      properties:
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: The page version the operations were made on.
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            description: An `Operation` from @ssb/schema.
+            additionalProperties: true
+    SaveSiteOperationsRequest:
+      type: object
+      required: [baseVersion, operations]
+      properties:
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: The site version the operations were made on.
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            description: A `SiteOperation` from @ssb/schema.
+            additionalProperties: true
+    SaveOperationsResult:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+    VersionConflict:
+      type: object
+      required: [code, message, currentVersion]
+      properties:
+        code:
+          type: string
+          const: version_conflict
+        message:
+          type: string
+        currentVersion:
+          type: integer
+          minimum: 0
+    PublishResult:
+      type: object
+      required: [publishedAt, url]
+      properties:
+        publishedAt:
+          type: string
+          format: date-time
+        url:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code, for example `invalid_credentials`.
+        message:
+          type: string
+          description: English description for developers and logs. Never shown to users.
+        fields:
+          type: object
+          description: For `validation_failed`, an error code per invalid field (for example `email` -> `invalid_email`).
+          additionalProperties:
+            type: string

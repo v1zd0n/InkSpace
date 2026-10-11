@@ -1,0 +1,616 @@
+{
+  "app": {
+    "name": "Sketch Site Builder",
+    "documentTitle": "{{page}} · Sketch Site Builder"
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…",
+    "backToProjects": "Back to my projects",
+    "cancel": "Cancel"
+  },
+  "language": {
+    "label": "Language",
+    "bg": "Български",
+    "en": "English"
+  },
+  "nav": {
+    "label": "Main menu",
+    "projects": "My projects",
+    "newSite": "New site",
+    "signedInAs": "Signed in as {{name}}",
+    "logout": "Log out",
+    "login": "Log in",
+    "register": "Create an account"
+  },
+  "landing": {
+    "title": "Home",
+    "actions": {
+      "register": "Create an account",
+      "login": "Log in",
+      "projects": "Go to my projects"
+    },
+    "hero": {
+      "badge": "Accessible website builder",
+      "title": "Draw your site.",
+      "titleAccent": "We build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard – or just answer a few questions. Sketch Site Builder turns your idea into a real, fast and accessible site that you edit and publish yourself.",
+      "points": {
+        "noCode": "No coding",
+        "minutes": "A site in minutes",
+        "access": "Meets WCAG 2.2 AA"
+      }
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From sketch to site in three steps",
+      "lead": "You do not need to know what HTML is. You only need an idea.",
+      "steps": {
+        "draw": {
+          "title": "Draw",
+          "text": "Draw the page as you would on paper: a box with an X is a picture, a zigzag is text, a small box is a button."
+        },
+        "recognize": {
+          "title": "We recognize it",
+          "text": "The program recognizes every shape, arranges the blocks in rows and columns and picks colours and spacing that go together."
+        },
+        "publish": {
+          "title": "Edit and publish",
+          "text": "Change the texts, pictures and colours in the editor and publish in one click. The site looks good on phones too."
+        }
+      }
+    },
+    "ways": {
+      "eyebrow": "Three ways to start",
+      "title": "Pick what suits you",
+      "lead": "Every way leads to the same editor, so you can mix them.",
+      "sketch": {
+        "title": "Sketch",
+        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
+      },
+      "wizard": {
+        "title": "A few questions",
+        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
+      },
+      "assistant": {
+        "title": "Assistant",
+        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
+      }
+    },
+    "legend": {
+      "eyebrow": "The language of sketches",
+      "title": "Draw a symbol – get a block",
+      "lead": "A few simple signs are enough for a whole page.",
+      "items": {
+        "image": {
+          "name": "Picture",
+          "how": "A box with an X"
+        },
+        "text": {
+          "name": "Text",
+          "how": "Zigzag lines"
+        },
+        "heading": {
+          "name": "Heading",
+          "how": "A short thick line"
+        },
+        "button": {
+          "name": "Button",
+          "how": "A small wide box"
+        },
+        "video": {
+          "name": "Video",
+          "how": "A box with a triangle"
+        },
+        "menu": {
+          "name": "Menu",
+          "how": "Three short lines"
+        }
+      }
+    },
+    "access": {
+      "eyebrow": "Accessibility first",
+      "title": "Made for everyone",
+      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaky hands. The same goes for the sites they make.",
+      "items": {
+        "keyboard": "Everything works with the keyboard alone",
+        "screenReader": "Screen readers say what is happening",
+        "tremor": "Smoother lines for shaky hands",
+        "shapes": "Ready-made shapes for people who cannot draw",
+        "contrast": "High-contrast themes and readable fonts",
+        "sites": "Published sites meet WCAG 2.2 AA"
+      }
+    },
+    "who": {
+      "title": "Who it is for",
+      "items": {
+        "teachers": "Teachers and students",
+        "business": "Small businesses and crafts",
+        "organisations": "Community centres and organisations",
+        "events": "Events and initiatives",
+        "everyone": "Anyone who wants a site without coding"
+      }
+    },
+    "cta": {
+      "title": "Ready for your first site?",
+      "text": "Create an account and draw your home page right now."
+    },
+    "footer": {
+      "licence": "Open source under the GPL v3 licence.",
+      "copyright": "© 2026 Sketch Site Builder"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "intro": "Log in to keep working on your sites.",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account yet?",
+      "registerLink": "Create an account"
+    },
+    "register": {
+      "title": "Create an account",
+      "intro": "The account is free. You only need a name, an email and a password.",
+      "submit": "Create account",
+      "submitting": "Creating…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Log in"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "newPasswordHint": "At least 8 characters."
+    },
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name must be 100 characters or fewer.",
+      "emailRequired": "Enter an email.",
+      "emailInvalid": "Enter an email like name@example.com.",
+      "emailTooLong": "The email must be 254 characters or fewer.",
+      "passwordRequired": "Enter a password.",
+      "passwordTooShort": "The password must be at least 8 characters.",
+      "passwordTooLong": "The password must be 200 characters or fewer.",
+      "invalidCredentials": "The email or password is not correct.",
+      "emailTaken": "There is already an account with this email. Log in or use another email.",
+      "unexpected": "Something went wrong. Please try again in a moment."
+    },
+    "story": {
+      "badge": "Accessible website builder",
+      "headline": "Draw your site. We build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard and get a real, accessible site you can edit and publish.",
+      "features": {
+        "draw": "Draw with a mouse, a finger or a pen",
+        "access": "Works with a keyboard and a screen reader",
+        "publish": "Publish in one click"
+      }
+    }
+  },
+  "projects": {
+    "title": "My projects",
+    "newSite": "New site",
+    "empty": "You have no sites yet.",
+    "createFirst": "Create your first site",
+    "updatedAt": "Last changed: {{date}}",
+    "published": "Published",
+    "notPublished": "Not published yet",
+    "edit": "Edit",
+    "editLabel": "Edit “{{name}}”",
+    "manage": "Manage",
+    "manageLabel": "Manage “{{name}}”",
+    "greeting": "Hello, {{name}}",
+    "lead": "Pick a site to continue, or start a new one.",
+    "newCardTitle": "New site",
+    "newCardText": "Start with a few questions or a sketch."
+  },
+  "project": {
+    "navLabel": "Project",
+    "editor": "Editor",
+    "manage": "Manage"
+  },
+  "editor": {
+    "documentTitle": "{{name}} – editor",
+    "historyLabel": "Change history",
+    "undo": "Undo",
+    "redo": "Redo",
+    "publish": "Publish",
+    "device": {
+      "label": "View",
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone"
+    },
+    "blocksPanel": "Blocks",
+    "tabs": {
+      "layers": "Layers",
+      "addBlock": "Add block"
+    },
+    "layersEmpty": "The page has no blocks yet.",
+    "preview": "Page preview",
+    "previewEmpty": "This is where you will see the page exactly as it will look when published.",
+    "previewFrameTitle": "Preview of the page “{{title}}”",
+    "settings": "Settings",
+    "settingsEmpty": "Select a block to see its settings.",
+    "selectedBlock": "Selected block: {{name}}",
+    "layers": {
+      "label": "Page layers",
+      "help": "Up and Down arrows: move around. Right and Left arrows: open and close. Enter: select. Delete: delete. F2: rename. Alt and arrows: move the block (up, down, out, in).",
+      "level": "level {{level}}",
+      "named": "“{{name}}”",
+      "renameLabel": "New block name",
+      "deleteTitle": "Delete this block?",
+      "deleteText": "“{{label}}” will be deleted with everything inside it.",
+      "deleteConfirm": "Delete"
+    },
+    "announce": {
+      "selected": "Selected: {{label}}",
+      "deleted": "Deleted: {{label}}",
+      "renamed": "Renamed to “{{name}}”",
+      "nameRemoved": "The name was removed"
+    },
+    "history": {
+      "delete": "deleting “{{label}}”",
+      "rename": "renaming “{{label}}”",
+      "change": "changing “{{field}}” of “{{block}}”",
+      "changeStyle": "changing “{{field}}” of “{{block}}” ({{device}})",
+      "move": "moving “{{label}}”",
+      "undone": "Undid: {{label}}",
+      "redone": "Redid: {{label}}",
+      "nothingToUndo": "There is nothing to undo.",
+      "nothingToRedo": "There is nothing to redo."
+    },
+    "properties": {
+      "content": "Content",
+      "style": "Style",
+      "advanced": "Advanced",
+      "noContent": "This block has no content settings.",
+      "noStyle": "This block has no style settings.",
+      "unknownType": "This kind of block is unknown, so its settings cannot be shown.",
+      "styleScope": {
+        "desktop": "Changes apply to every view unless tablet or phone sets something else.",
+        "tablet": "Changes apply to tablets and phones unless phone sets something else.",
+        "phone": "Changes apply to phones only."
+      },
+      "default": "Default",
+      "slider": "{{label}}, slider",
+      "layerName": "Name in the layers",
+      "layerNameHelp": "Helps you find the block. Visitors of the site do not see it.",
+      "unsupported": "This setting cannot be changed here yet.",
+      "notApplied": "The page has not changed.",
+      "tokens": {
+        "colour": {
+          "primary": "Primary",
+          "secondary": "Secondary",
+          "background": "Background",
+          "text": "Text",
+          "accent": "Accent"
+        },
+        "font": {
+          "heading": "The heading font",
+          "body": "The body text font"
+        },
+        "space": "Step {{step}} ({{size}})",
+        "radius": {
+          "sm": "Small ({{px}} px)",
+          "md": "Medium ({{px}} px)",
+          "lg": "Large ({{px}} px)"
+        }
+      },
+      "styles": {
+        "color": {
+          "label": "Text colour"
+        },
+        "backgroundColor": {
+          "label": "Background colour"
+        },
+        "fontFamily": {
+          "label": "Font"
+        },
+        "fontSize": {
+          "label": "Text size",
+          "options": {
+            "sm": "Small",
+            "md": "Normal",
+            "lg": "Large",
+            "xl": "Larger",
+            "2xl": "Very large",
+            "3xl": "Largest"
+          }
+        },
+        "fontWeight": {
+          "label": "Letter weight",
+          "options": {
+            "normal": "Normal",
+            "bold": "Bold"
+          }
+        },
+        "textAlign": {
+          "label": "Alignment",
+          "options": {
+            "left": "Left",
+            "center": "Centre",
+            "right": "Right"
+          }
+        },
+        "padding": {
+          "label": "Inner spacing",
+          "help": "The empty space between the edge of the block and its content."
+        },
+        "paddingBlock": {
+          "label": "Space above and below"
+        },
+        "paddingInline": {
+          "label": "Space left and right"
+        },
+        "gap": {
+          "label": "Space between the columns"
+        },
+        "borderRadius": {
+          "label": "Rounded corners"
+        },
+        "maxWidth": {
+          "label": "Maximum width",
+          "options": {
+            "narrow": "Narrow",
+            "medium": "Medium",
+            "wide": "Wide",
+            "full": "Full width"
+          }
+        },
+        "span": {
+          "label": "Width in columns",
+          "help": "From 1 to 12. At 12 the column fills the whole row."
+        },
+        "hidden": {
+          "label": "Hide in this view",
+          "help": "A hidden block does not show in this view and smaller ones, unless they show it again."
+        }
+      },
+      "errors": {
+        "required": "This field cannot be empty.",
+        "tooShort_one": "At least {{count}} character is needed.",
+        "tooShort_other": "At least {{count}} characters are needed.",
+        "tooLong_one": "At most {{count}} character is allowed.",
+        "tooLong_other": "At most {{count}} characters are allowed.",
+        "tooSmall": "The smallest allowed value is {{min}}.",
+        "tooBig": "The largest allowed value is {{max}}.",
+        "number": "Enter a number.",
+        "wholeNumber": "Enter a whole number.",
+        "option": "Choose a value from the list.",
+        "format": "The value is not in the right form. See the help for this field.",
+        "colour": "Enter a colour like #1d4ed8: a # and 6 characters from 0 to 9 and a to f.",
+        "unsafeUrl": "This address cannot be used. Start with https://, mailto: or tel:, or give a page (/about) or a section (#contact).",
+        "notAllowed": "This value is not allowed here.",
+        "invalid": "This value cannot be used."
+      },
+      "inheritedFrom": "Inherited from the {{device}} view.",
+      "inheritedOption": "As in the {{device}} view: {{value}}",
+      "reset": "Back to inherited",
+      "resetDone": "“{{field}}” is inherited again."
+    },
+    "move": {
+      "controls": "Move the selected block",
+      "up": "Move up",
+      "down": "Move down",
+      "to": "Move to…",
+      "page": "The page",
+      "nth": "{{position}} of {{count}}",
+      "moved": "Moved: {{label}}. Position {{position}} of {{count}} in “{{parent}}”.",
+      "problems": {
+        "samePlace": "The block is already there.",
+        "insideItself": "A block cannot go inside itself.",
+        "notAllowed": "“{{type}}” cannot go in “{{parent}}”. It can only go in: {{places}}.",
+        "cannotMove": "The block cannot go here."
+      },
+      "noStep": {
+        "up": "The block is already at the top.",
+        "down": "The block is already at the bottom.",
+        "out": "The block cannot go further out.",
+        "in": "There is no block above it to go into."
+      },
+      "zones": {
+        "before": "Before “{{target}}”",
+        "after": "After “{{target}}”",
+        "inside": "At the end of “{{target}}”"
+      },
+      "drag": {
+        "handle": "Move",
+        "start": "Picked up: {{label}}. Drop it over another block.",
+        "over": "{{place}}.",
+        "overInvalid": "Not here. {{reason}}",
+        "invalidDrop": "Dropped where it cannot go. Nothing changed.",
+        "cancel": "Moving cancelled. Nothing changed.",
+        "instructions": "Blocks move with a mouse or a finger. With a keyboard: Alt and the arrow keys in the layers tree, or the “Move to…” button."
+      },
+      "dialog": {
+        "title": "Move “{{label}}”",
+        "where": "Where",
+        "position": "Position",
+        "start": "At the start",
+        "after": "After “{{label}}”",
+        "confirm": "Move",
+        "none": "There is no other place this block can go."
+      },
+      "selectFirst": "First select a block in the layers."
+    },
+    "previewSize": "{{device}} view: {{width}} px wide, shown at {{percent}} %.",
+    "save": {
+      "saved": "Everything is saved.",
+      "unsaved": "There are unsaved changes.",
+      "saving": "Saving…",
+      "offline": "No connection. Changes are kept on this computer and saved when the connection is back.",
+      "conflict": "The page was changed elsewhere. Reload it to see the latest version; unsaved changes stay kept here.",
+      "error": "Saving failed. I will try again in a moment.",
+      "backOnline": "The connection is back. Everything is saved.",
+      "restored": "Unsaved changes from last time are back."
+    },
+    "settingsTabs": {
+      "block": "Block",
+      "theme": "Site theme"
+    },
+    "theme": {
+      "presets": "Ready-made themes",
+      "presetsHelp": "A theme changes the colours, fonts and spacing of the whole site.",
+      "presetNames": {
+        "classic": "Classic",
+        "highContrast": "High contrast",
+        "calm": "Calm",
+        "nature": "Nature"
+      },
+      "presetDescriptions": {
+        "classic": "Clear colours and the fonts of the device.",
+        "highContrast": "Yellow and white on black, more space. For people with low vision.",
+        "calm": "Soft colours and more space, without sharp contrasts.",
+        "nature": "Green and brown, with warmer fonts."
+      },
+      "applied": "The theme “{{name}}” is applied.",
+      "colours": "Colours",
+      "colourNames": {
+        "primary": "Primary colour",
+        "secondary": "Secondary colour",
+        "background": "Background",
+        "text": "Text",
+        "accent": "Accent"
+      },
+      "colourHelp": {
+        "primary": "Buttons, links and everything that should stand out.",
+        "secondary": "Secondary buttons and details.",
+        "background": "The background of every page.",
+        "text": "The colour of normal text.",
+        "accent": "Small highlights, such as labels."
+      },
+      "colourSummary": "{{name}}: {{hex}}",
+      "contrast": "Readability of the colours",
+      "contrastHelp": "Each pair needs at least 4.5:1 to be easy to read (WCAG AA).",
+      "pairs": {
+        "text": "Text on the background",
+        "primary": "Primary colour on the background",
+        "secondary": "Secondary colour on the background",
+        "accent": "Accent on the background",
+        "button": "Text of the primary buttons"
+      },
+      "pairLine": "{{pair}}: {{result}}",
+      "pairResult": {
+        "pass": "{{ratio}}:1, easy to read.",
+        "large": "{{ratio}}:1, only good for large text.",
+        "fail": "{{ratio}}:1, hard to read. Change one of the colours."
+      },
+      "fonts": "Fonts",
+      "fontsHelp": "Every font has Cyrillic letters and loads from the site itself, without outside services.",
+      "fontFor": {
+        "heading": "Font for headings",
+        "body": "Font for text"
+      },
+      "fontGroups": {
+        "system": "Fonts of the device",
+        "web": "Fonts with a free licence"
+      },
+      "layout": "Spacing and corners",
+      "spacing": "Spacing",
+      "spacingOptions": {
+        "compact": "Compact",
+        "normal": "Normal",
+        "roomy": "Roomy",
+        "veryRoomy": "Very roomy"
+      },
+      "radius": "Rounded corners",
+      "radiusOptions": {
+        "none": "No rounding",
+        "soft": "Slight",
+        "normal": "Normal",
+        "round": "Strong"
+      },
+      "custom": "Own ({{value}})",
+      "history": {
+        "preset": "theme “{{name}}”",
+        "colour": "changing colour “{{name}}”",
+        "font": "changing “{{name}}”",
+        "spacing": "changing the spacing",
+        "radius": "changing the rounding"
+      }
+    },
+    "library": {
+      "help": "The new block goes into the selected block or after it. Without a selection it goes to the end of the page.",
+      "categories": {
+        "content": "Content",
+        "layout": "Layout",
+        "structure": "Parts of the page"
+      },
+      "added": "Added: {{label}}. Position {{position}} of {{count}} in “{{parent}}”.",
+      "noPlace": "There is no place where “{{name}}” can go.",
+      "history": "adding “{{name}}”"
+    },
+    "conflict": {
+      "title": "The page was changed elsewhere",
+      "textPage": "While your changes were waiting to be saved, the page was saved from another tab or by another person. Your changes are kept here. Choose what happens to them.",
+      "textSite": "While your theme changes were waiting to be saved, the theme was saved from another tab or by another person. Your changes are kept here. Choose what happens to them.",
+      "keep": "Keep my changes on the new version",
+      "discard": "Discard my changes",
+      "confirmTitle": "Discard your changes?",
+      "confirmText": "The unsaved changes will be gone and you continue from the last saved version.",
+      "kept": "Your changes are on the new version and are being saved.",
+      "discarded": "Your changes are discarded. You see the last saved version.",
+      "cannotKeep": "Your changes do not fit the new version, for example because a block was deleted. You can discard them and continue from the new version."
+    }
+  },
+  "manage": {
+    "documentTitle": "{{name}} – manage",
+    "title": "Manage “{{name}}”",
+    "overview": "Overview",
+    "overviewIntro": "This is where you will see whether the site is online and manage its forms, publishing, address and team."
+  },
+  "wizard": {
+    "title": "New site",
+    "intro": "Soon you will answer a few easy questions here and get a finished site."
+  },
+  "errors": {
+    "notFound": {
+      "title": "Page not found",
+      "text": "The address may be wrong, or the page no longer exists."
+    },
+    "projectNotFound": {
+      "title": "Project not found",
+      "text": "It may have been deleted, or it belongs to someone else."
+    },
+    "generic": {
+      "title": "Something went wrong",
+      "text": "Try reloading the page. If the problem stays, try again later."
+    }
+  },
+  "colour": {
+    "default": "Default",
+    "theme": "Theme colours",
+    "recent": "Recently used",
+    "custom": "Own colour",
+    "area": "Saturation and brightness",
+    "areaValue": "Colour {{hex}}",
+    "hue": "Hue",
+    "hueValue": "{{degrees}} degrees",
+    "hex": "Colour code",
+    "hexHelp": "For example #1d4ed8.",
+    "rgb": "RGB",
+    "red": "Red (0–255)",
+    "green": "Green (0–255)",
+    "blue": "Blue (0–255)",
+    "hsl": "HSL",
+    "hueDegrees": "Hue (0–360)",
+    "saturation": "Saturation (0–100 %)",
+    "lightness": "Lightness (0–100 %)",
+    "eyedropper": "Pick a colour from the screen",
+    "errors": {
+      "hex": "Enter a code like #1d4ed8. The last valid colour stays.",
+      "range": "Enter a whole number from {{min}} to {{max}}. The last valid colour stays."
+    },
+    "contrast": {
+      "againstBackground": "Contrast with the background:",
+      "againstText": "Contrast with the text:",
+      "pass": "{{ratio}}:1 – readable for any text (AA).",
+      "large": "{{ratio}}:1 – large text only. Normal text needs at least 4.5:1.",
+      "fail": "{{ratio}}:1 – too low. Normal text needs at least 4.5:1, large text 3:1.",
+      "fix": "Fix the contrast",
+      "fixed": "Contrast fixed: {{ratio}}:1.",
+      "nowFailing": "Warning: the contrast is only {{ratio}}:1."
+    }
+  }
+}

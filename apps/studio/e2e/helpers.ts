@@ -1,0 +1,29 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+
+import { demoAccount } from '../src/mocks/db';
+
+export { demoAccount };
+
+/** WCAG 2.0–2.2 level A and AA rules, plus axe best practices (landmarks, headings, skip link). */
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+export async function expectNoAxeViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  // Only the parts that explain a failure, so the report stays readable.
+  const violations = results.violations.map(({ id, help, nodes }) => ({
+    id,
+    help,
+    targets: nodes.map((node) => node.target.join(' ')),
+  }));
+  expect(violations).toEqual([]);
+}
+
+/** Logs in with the demo account of the mock API and waits for the project list. */
+export async function logIn(page: Page): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('Имейл').fill(demoAccount.email);
+  await page.getByLabel('Парола').fill(demoAccount.password);
+  await page.getByRole('button', { name: 'Влез' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Моите проекти' })).toBeVisible();
+}

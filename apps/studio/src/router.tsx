@@ -1,0 +1,110 @@
+import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
+
+import { loginAction, logoutAction, registerAction } from './auth/actions';
+import { LoginPage } from './auth/LoginPage';
+import { RegisterPage } from './auth/RegisterPage';
+import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
+import { EditorPage } from './editor/EditorPage';
+import { LandingPage } from './landing/LandingPage';
+import { AppLayout } from './layout/AppLayout';
+import { PublicLayout } from './layout/PublicLayout';
+import { RootLayout } from './layout/RootLayout';
+import { LoadingPage, NotFoundPage, ProjectErrorPage, RouteErrorPage } from './layout/StatusPages';
+import { ManageLayout, ManageOverviewPage } from './manage/ManagePages';
+import { paths } from './paths';
+import {
+  projectIndexLoader,
+  projectLoader,
+  projectRouteId,
+  projectsLoader,
+} from './projects/loaders';
+import { ProjectsPage } from './projects/ProjectsPage';
+import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
+import { WizardPage } from './wizard/WizardPage';
+
+/**
+ * All studio routes:
+ *   /                              start page: the idea, and the way in (everyone)
+ *   /login, /register              guests only
+ *   /projects                      project list
+ *   /new                           guided wizard (A16)
+ *   /p/:projectId/edit             editor
+ *   /p/:projectId/manage           management tab (A17 adds its sections as child routes)
+ */
+export const routes: RouteObject[] = [
+  {
+    Component: RootLayout,
+    ErrorBoundary: RouteErrorPage,
+    HydrateFallback: LoadingPage,
+    children: [
+      {
+        Component: PublicLayout,
+        children: [
+          {
+            index: true,
+            Component: LandingPage,
+            // Knows who is logged in, so the page offers the projects instead of the login.
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+        ],
+      },
+      {
+        middleware: [guestOnlyMiddleware],
+        Component: PublicLayout,
+        children: [
+          { path: 'login', Component: LoginPage, action: loginAction },
+          { path: 'register', Component: RegisterPage, action: registerAction },
+        ],
+      },
+      { path: 'logout', action: logoutAction, loader: () => redirect(paths.home) },
+      {
+        middleware: [requireUserMiddleware],
+        children: [
+          {
+            Component: AppLayout,
+            children: [
+              { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
+              { path: 'new', Component: WizardPage },
+            ],
+          },
+          {
+            id: projectRouteId,
+            path: 'p/:projectId',
+            loader: projectLoader,
+            ErrorBoundary: ProjectErrorPage,
+            children: [
+              { index: true, loader: projectIndexLoader },
+              {
+                path: 'edit',
+                Component: EditorPage,
+                loader: editorLoader,
+                shouldRevalidate: editorShouldRevalidate,
+              },
+              {
+                Component: AppLayout,
+                children: [
+                  {
+                    path: 'manage',
+                    Component: ManageLayout,
+                    children: [{ index: true, Component: ManageOverviewPage }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        Component: PublicLayout,
+        children: [{ path: '*', Component: NotFoundPage }],
+      },
+    ],
+  },
+];
+
+export function createAppRouter() {
+  return createBrowserRouter(routes);
+}

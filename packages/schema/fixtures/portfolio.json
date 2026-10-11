@@ -1,0 +1,203 @@
+{
+  "id": "portfolio",
+  "slug": "portfolio",
+  "title": "Портфолио",
+  "seo": {
+    "description": "Снимки на хора и места из България от фотографа Иван Георгиев."
+  },
+  "root": {
+    "id": "root",
+    "type": "page",
+    "props": {},
+    "style": {},
+    "children": [
+      {
+        "id": "intro",
+        "type": "section",
+        "props": {},
+        "style": {},
+        "children": [
+          {
+            "id": "intro-title",
+            "type": "heading",
+            "props": {
+              "text": "Иван Георгиев — фотограф",
+              "level": 1
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "intro-text",
+            "type": "text",
+            "props": {
+              "text": "Снимам хора и места из България. Работя за списания, семейства и малки фирми."
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "works",
+        "type": "section",
+        "props": {
+          "label": "Избрани снимки"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "works-title",
+            "type": "heading",
+            "props": {
+              "text": "Избрани снимки",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "works-row",
+            "type": "columns",
+            "props": {},
+            "style": {},
+            "children": [
+              {
+                "id": "work-rodopi",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  },
+                  "tablet": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "work-rodopi-img",
+                    "type": "image",
+                    "props": {
+                      "src": "/media/rodopi.jpg",
+                      "alt": "Мъгла над Родопите призори",
+                      "decorative": false,
+                      "caption": "Родопите, октомври"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "work-more",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  },
+                  "tablet": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "work-more-img",
+                    "type": "image",
+                    "props": {
+                      "src": "/media/more.jpg",
+                      "alt": "Рибарски лодки на брега край Созопол",
+                      "decorative": false,
+                      "caption": "Созопол, юли"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "work-pazar",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 4
+                  },
+                  "tablet": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "work-pazar-img",
+                    "type": "image",
+                    "props": {
+                      "src": "/media/pazar.jpg",
+                      "alt": "Продавачка на чушки на пазара",
+                      "decorative": false,
+                      "caption": "Женския пазар, София"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "type": "section",
+        "props": {
+          "label": "Поръчки",
+          "anchor": "porachki"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "contact-title",
+            "type": "heading",
+            "props": {
+              "text": "Поръчки",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "contact-text",
+            "type": "text",
+            "props": {
+              "text": "Пишете ми с няколко думи за идеята си и ще ви отговоря до два дни."
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "contact-mail",
+            "type": "button",
+            "props": {
+              "label": "Пишете на Иван",
+              "href": "mailto:ivan@primer.bg",
+              "newTab": false,
+              "variant": "primary"
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "props": {
+          "text": "© 2026 Иван Георгиев"
+        },
+        "style": {},
+        "children": []
+      }
+    ]
+  }
+}

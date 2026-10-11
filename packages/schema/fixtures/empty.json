@@ -1,0 +1,13 @@
+{
+  "id": "empty",
+  "slug": "",
+  "title": "Празна страница",
+  "seo": {},
+  "root": {
+    "id": "root",
+    "type": "page",
+    "props": {},
+    "style": {},
+    "children": []
+  }
+}

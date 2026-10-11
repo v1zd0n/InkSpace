@@ -1,3 +1,76 @@
-export function blocksPackageName(): string {
-  return '@ssb/blocks';
+import { type Block, type BlockInit, createBlock } from '@ssb/schema';
+
+import { blockDefinitions } from './registry.gen.js';
+import { createRegistry } from './registry.js';
+
+/** Every block in src/blocks/, found automatically (see scripts/generate-registry.mjs). */
+export const registry = createRegistry(blockDefinitions);
+
+/**
+ * A new block of a registered type with the definition's default props and style.
+ * Throws for unknown types.
+ */
+export function newBlock(
+  type: string,
+  init: Omit<BlockInit, 'props'> & { props?: Record<string, unknown> } = {},
+): Block {
+  const definition = registry.get(type);
+  if (!definition) throw new Error(`Unknown block type "${type}"`);
+  return createBlock(type, {
+    ...init,
+    props: { ...definition.defaults, ...init.props },
+    // A copy, so two new blocks never share one style object.
+    style:
+      init.style ?? (JSON.parse(JSON.stringify(definition.defaultStyle ?? {})) as Block['style']),
+  });
 }
+
+export { a11yMessage, a11yMessages, type A11yRuleId, checkA11y, parseProps } from './a11y.js';
+export {
+  baseCss,
+  blockClass,
+  type CssOptions,
+  generateCss,
+  maxWidthValues,
+  styleDeclarations,
+  textSizes,
+  tokenCss,
+  typeClass,
+} from './css.js';
+export {
+  type A11yContext,
+  type A11yIssue,
+  type A11yRule,
+  type A11ySeverity,
+  type AnyBlockDefinition,
+  type BlockCategory,
+  type BlockDefinition,
+  type BlockLabels,
+  defineBlock,
+  type PropLabel,
+  type RenderContext,
+  type SketchShape,
+  type SketchSignature,
+  type TypedBlock,
+} from './defineBlock.js';
+export {
+  fontById,
+  fontFaceCss,
+  type FontFile,
+  fontFiles,
+  type FontInfo,
+  fonts,
+  type FontSubset,
+  fontSubsets,
+  type FontWeight,
+} from './fonts.js';
+export { escapeHtml, safeUrl } from './html.js';
+export { type BlockRegistry, createRegistry } from './registry.js';
+export {
+  type DocumentOptions,
+  renderBlock,
+  renderDocument,
+  renderPage,
+  type RenderOptions,
+} from './render.js';
+export { type SiteStrings, siteStrings, stringsFor } from './strings.js';

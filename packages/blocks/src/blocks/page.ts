@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+import { defineBlock } from '../defineBlock.js';
+
+/**
+ * The root of every page (not one of the blocks people add). Everything except footers goes into
+ * <main>; footers come after it, so screen readers find the main content and the footer as
+ * separate landmarks. A skip link to <main> comes first.
+ */
+export default defineBlock({
+  type: 'page',
+  category: 'structure',
+  props: z.object({}),
+  defaults: {},
+  allowedChildren: ['section', 'columns', 'spacer', 'footer'],
+  styles: [],
+  render: (block, ctx) => {
+    const content = block.children.filter((child) => child.type !== 'footer');
+    const footers = block.children.filter((child) => child.type === 'footer');
+    return (
+      `<a class="skip-link" href="#main">${ctx.esc(ctx.strings.skipToContent)}</a>` +
+      `<main id="main" tabindex="-1" class="${ctx.cls(block)}"${ctx.attrs(block)}>` +
+      `${content.map((child) => ctx.render(child)).join('')}</main>` +
+      footers.map((child) => ctx.render(child)).join('')
+    );
+  },
+  css: ':where(.t-page) { display: block; }\n:where(.t-page:focus) { outline: none; }',
+  a11y: [
+    {
+      id: 'page-one-h1',
+      check: (_block, { headingLevels }) => {
+        const count = headingLevels.filter((level) => level === 1).length;
+        return count === 1 ? null : { severity: 'warning', params: { count } };
+      },
+    },
+  ],
+  sketch: [],
+  docs: {
+    purpose: 'The root of a page. Holds sections, rows of columns, spacers and the footer.',
+    whenToUse: 'Created with every page; never added by hand.',
+    example: {},
+  },
+  labels: {
+    bg: { name: 'Страница', description: 'Цялата страница.', props: {} },
+    en: { name: 'Page', description: 'The whole page.', props: {} },
+  },
+});

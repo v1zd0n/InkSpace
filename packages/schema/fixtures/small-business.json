@@ -1,0 +1,290 @@
+{
+  "id": "small-business",
+  "slug": "",
+  "title": "Пекарна „Слънце“",
+  "seo": {
+    "title": "Пекарна „Слънце“ – хляб с квас в Казанлък",
+    "description": "Хляб с квас, козунак и курабии, печени всяка сутрин в Казанлък."
+  },
+  "root": {
+    "id": "root",
+    "type": "page",
+    "props": {},
+    "style": {},
+    "children": [
+      {
+        "id": "hero",
+        "type": "section",
+        "props": {},
+        "style": {
+          "base": {
+            "backgroundColor": "token:background"
+          }
+        },
+        "children": [
+          {
+            "id": "hero-title",
+            "type": "heading",
+            "props": {
+              "text": "Пекарна „Слънце“",
+              "level": 1
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-text",
+            "type": "text",
+            "props": {
+              "text": "Хляб с квас, печен всяка сутрин в Казанлък от 1998 г."
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-menu",
+            "type": "button",
+            "props": {
+              "label": "Вижте какво печем днес",
+              "href": "#menu",
+              "newTab": false,
+              "variant": "primary"
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hero-photo",
+            "type": "image",
+            "props": {
+              "src": "/media/pekarna.jpg",
+              "alt": "Пресни хлябове на дървен рафт",
+              "decorative": false
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "menu",
+        "type": "section",
+        "props": {
+          "label": "Какво печем",
+          "anchor": "menu"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "menu-title",
+            "type": "heading",
+            "props": {
+              "text": "Какво печем",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "menu-row",
+            "type": "columns",
+            "props": {},
+            "style": {},
+            "children": [
+              {
+                "id": "menu-bread",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "menu-bread-title",
+                    "type": "heading",
+                    "props": {
+                      "text": "Хляб",
+                      "level": 3
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "menu-bread-text",
+                    "type": "text",
+                    "props": {
+                      "text": "Ръжен с квас\nПълнозърнест\nСелски с картоф"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "menu-sweet",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "menu-sweet-title",
+                    "type": "heading",
+                    "props": {
+                      "text": "Сладко",
+                      "level": 3
+                    },
+                    "style": {},
+                    "children": []
+                  },
+                  {
+                    "id": "menu-sweet-text",
+                    "type": "text",
+                    "props": {
+                      "text": "Козунак с орехи\nКурабии\nБаница с тиква (през есента)"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hours",
+        "type": "section",
+        "props": {
+          "label": "Работно време"
+        },
+        "style": {},
+        "children": [
+          {
+            "id": "hours-title",
+            "type": "heading",
+            "props": {
+              "text": "Работно време",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "hours-text",
+            "type": "text",
+            "props": {
+              "text": "Понеделник – петък: 7:00 – 19:00\nСъбота: 8:00 – 14:00\nНеделя: почивен ден"
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "type": "section",
+        "props": {
+          "label": "Контакти",
+          "anchor": "kontakt"
+        },
+        "style": {
+          "base": {
+            "backgroundColor": "#fdf6e3"
+          }
+        },
+        "children": [
+          {
+            "id": "contact-title",
+            "type": "heading",
+            "props": {
+              "text": "Контакти",
+              "level": 2
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "contact-text",
+            "type": "text",
+            "props": {
+              "text": "ул. „Искра“ 12, Казанлък\nТелефон: 0431 6 23 45"
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "contact-row",
+            "type": "columns",
+            "props": {},
+            "style": {},
+            "children": [
+              {
+                "id": "contact-call",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "contact-phone",
+                    "type": "button",
+                    "props": {
+                      "label": "Обадете се: 0431 6 23 45",
+                      "href": "tel:+35943162345",
+                      "newTab": false,
+                      "variant": "primary"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "contact-write",
+                "type": "column",
+                "props": {},
+                "style": {
+                  "base": {
+                    "span": 6
+                  }
+                },
+                "children": [
+                  {
+                    "id": "contact-mail",
+                    "type": "button",
+                    "props": {
+                      "label": "Пишете ни",
+                      "href": "mailto:pekarna@primer.bg",
+                      "newTab": false,
+                      "variant": "secondary"
+                    },
+                    "style": {},
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "props": {
+          "text": "© 2026 Пекарна „Слънце“ ЕООД"
+        },
+        "style": {},
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+import { findBlock } from '@ssb/schema';
+import { type CSSProperties, useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { mainContentId } from '../components/SkipLink';
+import { Tabs } from '../components/Tabs';
+import { blockName } from './blockLabels';
+import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
+import { LayersTree } from './layers/LayersTree';
+import { BlockLibrary } from './library/BlockLibrary';
+import { MoveControls } from './move/MoveControls';
+import { PreviewFrame } from './preview/PreviewFrame';
+import { previewScale, useElementSize } from './preview/previewScale';
+import { PropertiesPanel } from './properties/PropertiesPanel';
+import { ThemePanel } from './theme/ThemePanel';
+
+/** Left panel: the layers tree (A3) and the block library. */
+export function BlocksPanel() {
+  const { t } = useTranslation();
+  const headingId = useId();
+  const hasBlocks = useEditorStore((state) => (state.page?.root.children.length ?? 0) > 0);
+
+  return (
+    <aside aria-labelledby={headingId} className="editor-panel editor-panel--blocks">
+      <h2 id={headingId} className="editor-panel__title">
+        {t('editor.blocksPanel')}
+      </h2>
+      <Tabs
+        labelledBy={headingId}
+        tabs={[
+          {
+            id: 'layers',
+            label: t('editor.tabs.layers'),
+            content: hasBlocks ? (
+              <>
+                <MoveControls />
+                <LayersTree />
+                <p className="editor-panel__help">{t('editor.layers.help')}</p>
+              </>
+            ) : (
+              <p className="empty-state">{t('editor.layersEmpty')}</p>
+            ),
+          },
+          {
+            id: 'add-block',
+            label: t('editor.tabs.addBlock'),
+            content: <BlockLibrary />,
+          },
+        ]}
+      />
+    </aside>
+  );
+}
+
+/**
+ * Centre: the live preview of the page. The page is laid out at the chosen device's real size
+ * (so the site's media queries match the device) and shrunk to fit the space when needed.
+ */
+export function PreviewArea() {
+  const { t } = useTranslation();
+  const device = useEditorStore((state) => state.device);
+  const page = useEditorStore((state) => state.page);
+  const site = useEditorStore((state) => state.site);
+  const headingId = useId();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const width = deviceWidths[device];
+  const height = deviceHeights[device];
+  const available = useElementSize(areaRef);
+  const scale = previewScale(available.width, width, available.height, height);
+
+  return (
+    <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
+      <h2 id={headingId} className="visually-hidden">
+        {t('editor.preview')}
+      </h2>
+      <p className="editor-preview__size">
+        {t('editor.previewSize', {
+          device: t(`editor.device.${device}`),
+          width,
+          percent: Math.round(scale * 100),
+        })}
+      </p>
+      <div ref={areaRef} className="editor-preview__frame" data-device={device}>
+        <div
+          className="editor-preview__viewport"
+          style={{ width: `${width * scale}px`, height: `${height * scale}px` }}
+        >
+          <div
+            className="editor-preview__scaler"
+            style={
+              {
+                width: `${width}px`,
+                height: `${height}px`,
+                transform: scale < 1 ? `scale(${scale})` : undefined,
+                '--preview-scale': scale,
+              } as CSSProperties
+            }
+          >
+            {page && site ? (
+              <PreviewFrame page={page} site={site} />
+            ) : (
+              <p className="empty-state">{t('editor.previewEmpty')}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** Right panel: settings of the selected block (A4) and the theme of the whole site (A9). */
+export function SettingsPanel() {
+  const { t, i18n } = useTranslation();
+  const headingId = useId();
+  const page = useEditorStore((state) => state.page);
+  const selectedId = useEditorStore((state) => state.selectedBlockId);
+  const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
+
+  return (
+    <aside aria-labelledby={headingId} className="editor-panel editor-panel--settings">
+      <h2 id={headingId} className="editor-panel__title">
+        {t('editor.settings')}
+      </h2>
+      <Tabs
+        labelledBy={headingId}
+        tabs={[
+          {
+            id: 'block',
+            label: t('editor.settingsTabs.block'),
+            content: selected ? (
+              <>
+                <p className="properties__selected">
+                  {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
+                </p>
+                {/* A fresh panel per block, so nothing typed for one block shows on another. */}
+                <PropertiesPanel key={selected.id} block={selected} />
+              </>
+            ) : (
+              <p className="empty-state">{t('editor.settingsEmpty')}</p>
+            ),
+          },
+          { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
+        ]}
+      />
+    </aside>
+  );
+}

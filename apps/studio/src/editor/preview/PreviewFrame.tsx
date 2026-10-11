@@ -1,0 +1,119 @@
+import { findBlock, type Page } from '@ssb/schema';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { SiteData } from '../../api/pages';
+import { blockName } from '../blockLabels';
+import { useEditorStore } from '../editorStore';
+import {
+  type BlockBox,
+  type OverlayTarget,
+  parsePreviewMessage,
+  type StudioMessage,
+  studioSource,
+} from './bridge';
+import { PreviewDropLayer } from './PreviewDropLayer';
+import { previewDocument, renderPayload } from './previewDocument';
+import { previewFontCss } from './previewFonts';
+
+type Outgoing = StudioMessage extends infer M
+  ? M extends unknown
+    ? Omit<M, 'source'>
+    : never
+  : never;
+
+function overlayTarget(page: Page, id: string | null, language: string): OverlayTarget | null {
+  const block = id ? findBlock(page, id)?.block : undefined;
+  return block ? { id: block.id, label: blockName(block, language) } : null;
+}
+
+/**
+ * The live preview: the page rendered by @ssb/blocks inside a sandboxed iframe. The first
+ * document comes once per page; every change after that is sent as a message, so the frame
+ * never reloads and keeps its scroll position.
+ */
+export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
+  const { t, i18n } = useTranslation();
+  const selectedId = useEditorStore((state) => state.selectedBlockId);
+  const hoveredId = useEditorStore((state) => state.hoveredBlockId);
+  const selectBlock = useEditorStore((state) => state.selectBlock);
+  const hoverBlock = useEditorStore((state) => state.hoverBlock);
+
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const lastSelected = useRef<string | null>(null);
+  const [frame, setFrame] = useState<{ pageId: string; html: string } | null>(null);
+  const [readyPageId, setReadyPageId] = useState<string | null>(null);
+  const [boxes, setBoxes] = useState<readonly BlockBox[]>([]);
+
+  // A new document only when another page is opened (derived state, set during render).
+  if (frame?.pageId !== page.id) {
+    setFrame({ pageId: page.id, html: previewDocument(page, site) });
+  }
+  const framePageId = frame?.pageId ?? null;
+  const ready = readyPageId !== null && readyPageId === page.id;
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      // The frame is sandboxed (its origin is "null"), so check where the message comes from.
+      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
+      const message = parsePreviewMessage(event.data);
+      if (message?.type === 'ready') setReadyPageId(framePageId);
+      else if (message?.type === 'hover') hoverBlock(message.blockId);
+      else if (message?.type === 'select') selectBlock(message.blockId);
+      else if (message?.type === 'layout') setBoxes(message.blocks);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [framePageId, hoverBlock, selectBlock]);
+
+  const post = useCallback(
+    (message: Outgoing) =>
+      frameRef.current?.contentWindow?.postMessage({ source: studioSource, ...message }, '*'),
+    [],
+  );
+
+  // Every change re-renders the whole page in the frame: simple, and fast enough so far.
+  useEffect(() => {
+    if (ready) post({ type: 'render', ...renderPayload(page, site) });
+  }, [ready, page, site, post]);
+
+  // Web fonts load in the studio and go to the frame as data: URLs (it may not fetch them).
+  const { heading, body } = site.tokens.fonts;
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    void previewFontCss([heading, body]).then((css) => {
+      if (current) post({ type: 'fonts', css });
+    });
+    return () => {
+      current = false;
+    };
+  }, [ready, heading, body, post]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const reveal = selectedId !== lastSelected.current;
+    lastSelected.current = selectedId;
+    post({
+      type: 'highlight',
+      selected: overlayTarget(page, selectedId, i18n.language),
+      hovered: overlayTarget(page, hoveredId, i18n.language),
+      reveal,
+    });
+  }, [ready, page, selectedId, hoveredId, i18n.language, post]);
+
+  return (
+    <div className="editor-preview__stage">
+      <iframe
+        ref={frameRef}
+        key={framePageId}
+        title={t('editor.previewFrameTitle', { title: page.title })}
+        srcDoc={frame?.html}
+        // Scripts run (the bridge), but the page gets its own origin: no access to the studio.
+        sandbox="allow-scripts"
+        className="editor-preview__iframe"
+      />
+      <PreviewDropLayer boxes={ready ? boxes : []} />
+    </div>
+  );
+}

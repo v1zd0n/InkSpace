@@ -147,3 +147,11 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Block registry, generated from packages/blocks/src/blocks/
+packages/blocks/src/registry.gen.ts

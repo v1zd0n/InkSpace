@@ -1,0 +1,211 @@
+import { operationSchema, siteOperationSchema } from '@ssb/schema';
+import { delay as wait, http, HttpResponse } from 'msw';
+import { z } from 'zod';
+
+import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
+import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
+import type { MockDb } from './db';
+
+const saveRequestSchema = z.object({
+  baseVersion: z.number().int().min(0),
+  operations: z.array(operationSchema).min(1).max(500),
+});
+
+const saveSiteRequestSchema = z.object({
+  baseVersion: z.number().int().min(0),
+  operations: z.array(siteOperationSchema).min(1).max(500),
+});
+
+function errorResponse(status: number, code: string, fields?: Record<string, string>) {
+  const body: ApiErrorBody = {
+    code,
+    message: `Mock API error: ${code}`,
+    ...(fields && { fields }),
+  };
+  return HttpResponse.json(body, { status });
+}
+
+/** Reads a JSON object body; anything else counts as an empty body. */
+async function readObject(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const body: unknown = await request.json();
+    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+export interface MockApiOptions {
+  /** Response time: 'real' (100–400 ms, like a real server) in development, 0 in tests. */
+  latency?: 'real' | number;
+}
+
+/** MSW handlers that behave like the API described in docs/api/openapi.yaml. */
+export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions = {}) {
+  const delay = () => (latency === 0 ? Promise.resolve() : wait(latency));
+
+  return [
+    http.post(apiUrl('/auth/register'), async ({ request }) => {
+      await delay();
+      const body = await readObject(request);
+      const account = {
+        name: text(body.name),
+        email: text(body.email),
+        password: text(body.password),
+      };
+
+      const fields = validateRegistration(account);
+      if (hasErrors(fields)) return errorResponse(400, 'validation_failed', fields);
+      if (db.findUserByEmail(account.email)) return errorResponse(409, 'email_taken');
+
+      const user = db.createUser(account);
+      db.startSession(user.id);
+      return HttpResponse.json<User>(user, { status: 201 });
+    }),
+
+    http.post(apiUrl('/auth/login'), async ({ request }) => {
+      await delay();
+      const body = await readObject(request);
+      const credentials = { email: text(body.email), password: text(body.password) };
+
+      const fields = validateLogin(credentials);
+      if (hasErrors(fields)) return errorResponse(400, 'validation_failed', fields);
+
+      const user = db.checkCredentials(credentials.email, credentials.password);
+      if (!user) return errorResponse(401, 'invalid_credentials');
+
+      db.startSession(user.id);
+      return HttpResponse.json<User>(user);
+    }),
+
+    http.post(apiUrl('/auth/logout'), async () => {
+      await delay();
+      db.endSession();
+      return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.get(apiUrl('/auth/me'), async () => {
+      await delay();
+      const user = db.sessionUser();
+      return user ? HttpResponse.json<User>(user) : errorResponse(401, 'unauthorized');
+    }),
+
+    http.get(apiUrl('/projects'), async () => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      return HttpResponse.json<ProjectList>({ items: db.listProjects(user.id) });
+    }),
+
+    http.post(apiUrl('/projects'), async ({ request }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const name = text((await readObject(request)).name).trim();
+      if (!name) return errorResponse(400, 'validation_failed', { name: 'required' });
+      if (name.length > 100) return errorResponse(400, 'validation_failed', { name: 'too_long' });
+      return HttpResponse.json(db.createProject(user.id, name), { status: 201 });
+    }),
+
+    http.get<{ projectId: string }>(apiUrl('/projects/:projectId'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const project = db.findProject(user.id, params.projectId);
+      return project ? HttpResponse.json(project) : errorResponse(404, 'not_found');
+    }),
+
+    http.get<{ projectId: string }>(apiUrl('/projects/:projectId/site'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const site = db.getSite(user.id, params.projectId);
+      return site ? HttpResponse.json(site) : errorResponse(404, 'not_found');
+    }),
+
+    http.get<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const stored = db.getPage(user.id, params.projectId, params.pageId);
+        return stored ? HttpResponse.json(stored) : errorResponse(404, 'not_found');
+      },
+    ),
+
+    http.post<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId/operations'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+
+        const body = saveRequestSchema.safeParse(await readObject(request));
+        if (!body.success) return errorResponse(400, 'invalid_operations');
+
+        const { baseVersion, operations } = body.data;
+        const result = db.saveOperations(
+          user.id,
+          params.projectId,
+          params.pageId,
+          baseVersion,
+          operations,
+        );
+        if (result.ok) return HttpResponse.json({ version: result.version });
+        if (result.reason === 'not_found') return errorResponse(404, 'not_found');
+        if (result.reason === 'version_conflict') {
+          return HttpResponse.json(
+            {
+              code: 'version_conflict',
+              message: 'The page changed since baseVersion',
+              currentVersion: result.currentVersion,
+            },
+            { status: 409 },
+          );
+        }
+        return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/site/operations'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+
+        const body = saveSiteRequestSchema.safeParse(await readObject(request));
+        if (!body.success) return errorResponse(400, 'invalid_operations');
+
+        const { baseVersion, operations } = body.data;
+        const result = db.saveSiteOperations(user.id, params.projectId, baseVersion, operations);
+        if (result.ok) return HttpResponse.json({ version: result.version });
+        if (result.reason === 'not_found') return errorResponse(404, 'not_found');
+        if (result.reason === 'version_conflict') {
+          return HttpResponse.json(
+            {
+              code: 'version_conflict',
+              message: 'The site changed since baseVersion',
+              currentVersion: result.currentVersion,
+            },
+            { status: 409 },
+          );
+        }
+        return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.post<{ projectId: string }>(apiUrl('/projects/:projectId/publish'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const published = db.publish(user.id, params.projectId);
+      return published ? HttpResponse.json(published) : errorResponse(404, 'not_found');
+    }),
+  ];
+}

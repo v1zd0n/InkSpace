@@ -4,3 +4,70 @@ One line per decision: date - decision - why.
 
 - 2026-10-09 - Private repo until the regional round, then public - protect the idea during the competition.
 - 2026-10-09 - Node 24 LTS - Node 22 reaches end of life in April 2027, before the national round.
+- 2026-10-10 - Studio routing with React Router 8 in data mode (loaders, actions, middleware) - login checks and data loading sit next to the routes, no extra data library.
+- 2026-10-10 - Typed API client generated from OpenAPI (openapi-typescript + openapi-fetch); first draft in docs/api/openapi.yaml until B reviews it and moves it into services/api - one contract for both sides.
+- 2026-10-10 - MSW 3 mock API shared by `pnpm dev` and the tests - the studio can be built and tested before services/api exists.
+- 2026-10-10 - Zustand for the session and the open project - small, and usable outside React (route loaders and actions).
+- 2026-10-10 - happy-dom instead of jsdom for studio unit tests - with jsdom the suite timed out on Windows; happy-dom runs it about 3x faster.
+- 2026-10-10 - @axe-core/playwright (MPL-2.0) as a dev dependency - MPL-2.0 is GPL-compatible and the package never ships in the app.
+- 2026-10-10 - eslint-plugin-i18next blocks literal UI text in the studio - the "text only through translation keys" rule is checked on every commit.
+- 2026-10-10 - RustFS instead of MinIO for local file storage - MinIO no longer publishes Docker images; RustFS is S3-compatible, Apache-2.0 and uses the same ports.
+- 2026-10-10 - PostgreSQL 18 with pgvector 0.8 (pgvector/pgvector image) - one database for data and for the assistant's embeddings.
+- 2026-10-10 - Zod 4 for the page format; JSON Schema from Zod's own toJSONSchema - zod-to-json-schema only supports Zod 3.
+- 2026-10-10 - A sixth operation, updateMeta, next to the five page operations - renaming a layer (A3) and confirming a recognized block (A15) must be undoable too, without touching what visitors see.
+- 2026-10-10 - Breakpoints desktop first: tablet ≤ 1024 px, mobile ≤ 600 px (previews 1280 / 768 / 390 px) - plain max-width media queries give the base → tablet → mobile inheritance for free.
+- 2026-10-10 - Style values only from a fixed list (tokens, fixed scales, #rrggbb) - a page can never inject CSS into the published site.
+- 2026-10-10 - Block registry generated from src/blocks/ by a script on install and before build, typecheck and test; the generated file is not committed - no shared list file, so adding a block never conflicts.
+- 2026-10-10 - Classes t-<type> and b-<id>; type CSS inside :where() - styles set on one block always win over the type's defaults.
+- 2026-10-10 - Column spans do not carry over to phones: columns stack unless a phone span is set - the one exception to base → tablet → mobile, because half-width columns are unreadable at 390 px.
+- 2026-10-10 - allowedChildren may name a category (@content) - a new content block is allowed in sections, columns and footers without editing them.
+- 2026-10-10 - html-validate (MIT) in the block tests - "renders valid HTML" is checked by a real HTML5 validator, not by eye.
+- 2026-10-10 - Fixture pages live in packages/schema/fixtures and are exported as @ssb/schema/fixtures - tests, mocks and the studio share the same five pages.
+- 2026-10-10 - In the OpenAPI contract, pages, tokens and operations are plain objects; both sides check them with @ssb/schema - one source of truth for the page format.
+- 2026-10-10 - Every page has a version; saving operations needs the version they were made on (409 on mismatch) - two tabs or two people never overwrite each other silently.
+- 2026-10-10 - Live preview in an iframe with srcdoc and sandbox="allow-scripts" (no allow-same-origin) - the site's CSS stays apart from the studio's, and the page cannot touch the studio's session.
+- 2026-10-10 - Preview updates as postMessage (new body + CSS) instead of a new srcdoc - the frame never reloads, so the scroll position stays while editing.
+- 2026-10-10 - The editor route does not revalidate after unrelated actions - reloading the page from the API would throw away changes that are not saved yet.
+- 2026-10-10 - The layers tree uses role="tree"/"treeitem"/"group" on div elements - jsx-a11y strict refuses interactive roles on ul/li, and the project does not switch its rules off.
+- 2026-10-10 - Selection is announced from one place (a store subscription in the editor) - selecting in the tree or in the preview always says the same sentence.
+- 2026-10-10 - Confirmations use the native modal <dialog> - focus is kept inside and Escape works without extra code.
+- 2026-10-10 - The properties panel is generated from the Zod schemas, with `.meta({ control })` and `.meta({ group })` hints and a registry for custom controls - a new block needs no panel code, and the rare special case still has a way out.
+- 2026-10-10 - Block definitions list the style properties they offer (`styles`) - a spacer should not offer a font size; the panel only shows settings that change something.
+- 2026-10-10 - Invalid values are never applied: they stay in the field with an error and the page keeps the last valid value - the preview and the saved page are always valid, and nobody loses what they typed.
+- 2026-10-10 - Booleans are native checkboxes with role="switch" - screen readers say on and off, and Space works without extra code.
+- 2026-10-10 - A style value equal to the inherited one is not stored - pages stay small, and a later change to the desktop value still reaches the other views.
+- 2026-10-10 - react-colorful 5.8 (MIT) for the picker area - small, no dependencies, its sliders work with the arrow keys; everything else in the picker is native inputs.
+- 2026-10-10 - Colour choices are one group of native radio buttons (default, theme, recent, own) - arrow keys and screen readers work without custom keyboard code.
+- 2026-10-10 - Contrast ratios are rounded down before they are shown - 4.497:1 must never look like a passing 4.5:1.
+- 2026-10-10 - A text colour is checked against the nearest background up the block tree, a background against the nearest text colour - that is what visitors actually see.
+- 2026-10-10 - Recent colours are kept per browser in localStorage - they are a convenience, so the studio works the same without them.
+- 2026-10-10 - @dnd-kit/core 6.3 (MIT) for dragging, with only the mouse and touch sensors - its keyboard sensor's attributes would turn tree items into buttons; Alt + arrows and "Move to…" are the keyboard way.
+- 2026-10-10 - Drop place from the pointer: top and bottom quarter = before and after, middle = inside (only when the block can hold the dragged one) - one rule for the tree and the preview.
+- 2026-10-10 - The preview reports block positions to the studio, and the studio puts drop boxes over the frame - the frame is sandboxed, so the studio cannot look inside it.
+- 2026-10-10 - Buttons that cannot act use aria-disabled instead of disabled - focus stays on them after the last possible move, and pressing them says why.
+- 2026-10-10 - Element defaults in the base CSS are in :where() - they must never beat block type styles (primary buttons had invisible text).
+- 2026-10-10 - The preview is laid out at the device's real size and scaled with a CSS transform - media queries inside the frame see the real width; a narrower frame would show the wrong layout.
+- 2026-10-10 - In tablet and phone views, selects and colour fields show the view's own value and name the inherited one in their empty choice - choosing "default" in a narrower view then means "inherit", and nothing jumps back.
+- 2026-10-10 - "Reset to inherited" only in tablet and phone views - in the desktop view the empty choice already goes back to the block's default.
+- 2026-10-10 - Undo steps grow while the same field changes within 1.5 s - undo takes back a word or a whole drag, not one letter or one pixel.
+- 2026-10-10 - Ctrl+Z is the editor's undo also inside the settings fields - one undo for everything, so people never wonder which history a key press belongs to.
+- 2026-10-10 - Undo and redo are sent to the server as the operations they apply - the server only ever sees operations, so saving needs no special case.
+- 2026-10-10 - Unsaved operations are mirrored to IndexedDB at once (idb-keyval, Apache-2.0), not only when offline - a crash or a closed tab cannot lose more than what was never applied.
+- 2026-10-10 - Kept changes are re-applied only on the version they were made on - one version later means they reached the server; older means the page changed elsewhere, and they stay kept until a merge view exists.
+- 2026-10-11 - Design tokens change through a site operation (updateTokens) with its own version and endpoint - tokens belong to the whole site, not to a page, and like page changes they must be undoable, checked and saved as operations.
+- 2026-10-11 - Web fonts are self-hosted from Fontsource packages, not loaded from Google Fonts - no visitor data goes to a third party (GDPR), and published sites work without outside services.
+- 2026-10-11 - Fonts under the SIL OFL 1.1 are allowed although the project is GPL v3 - fonts are assets, not linked code; the OFL explicitly allows bundling with any software, and the plan asks for open-licence fonts (docs/fonts.md).
+- 2026-10-11 - The preview gets fonts as data: URLs in a separate style element - the sandboxed frame cannot fetch them, and the page CSS sent on every change stays small.
+- 2026-10-11 - Ready-made themes are checked by a test for WCAG AA on every colour pair - a preset must never produce a site that is hard to read.
+- 2026-10-11 - Node 24 through pnpm's devEngines.runtime instead of a system upgrade - the project gets the right Node on any computer without touching other projects or running programs.
+- 2026-10-11 - A conflict stops saving until people choose: keep their changes on the new version (re-applied as operations, only if the page stays valid) or discard them - silent overwriting or silent merging would both lose someone's work without them knowing.
+- 2026-10-11 - New blocks go into the selected block, or right after it - adding where people are working needs no extra step; the move tools fix the rest.
+- 2026-10-11 - Dialogs wrap Tab inside themselves - native modal dialogs keep the page unreachable but would let focus leave for the browser's controls, and the project rule is that dialogs keep focus.
+- 2026-10-11 - The studio's look is its own design system in plain CSS (tokens, base, components, layouts, pages, editor files in src/styles) with no UI kit - full control over contrast, focus and motion, and nothing to license or override.
+- 2026-10-11 - Inter for the interface and Manrope for headings, with Manrope's Bulgarian letter forms turned off ('locl' 0) - the headings match the Inter text around them and stay as easy to read as the common forms.
+- 2026-10-11 - lucide-react (ISC) for the studio's icons, always next to a word or with a hidden name - icons help people find things faster, but never carry meaning alone.
+- 2026-10-11 - Every animation is decoration and stops under prefers-reduced-motion - movement must never be needed to understand the page, and some people get sick from it.
+- 2026-10-11 - The login form comes before the product story in the page; wide screens draw the story on the left - phones and screen readers reach the form at once, and nothing in the story is focusable, so the Tab order does not change.
+- 2026-10-11 - The dev server answers /media/* with drawn placeholder pictures until media storage exists (B4) - the sample pages look real in the preview, and the sandboxed preview frame cannot use the mock service worker.
+- 2026-10-11 - A warm palette (red #FF5A5A, orange #FF8B5A, amber #FFA95A, gold #FFD45A) with a dark warm ink for text on it - the chosen look of the project; the four colours are light, so white text on them would fail WCAG AA, while the ink reaches 5.8:1 or more.
+- 2026-10-11 - A public start page at / that explains the idea, with the way to register and log in; logging out returns there - people (and the jury) first need to understand what the platform does before they are asked for an account.

@@ -6,24 +6,210 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 ## Inputs
 
-What it receives, with types.
+- The API described in `docs/api/openapi.yaml`, through the typed client in `src/api`. The client is generated with `pnpm --filter @ssb/studio api:generate`.
+- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). Demo account: `demo@primer.bg` / `demo-parola`; its three projects use the fixture pages of `@ssb/schema/fixtures`. The mock applies and validates operations like the real API.
+- Pages, tokens and site settings from the API are checked with `@ssb/schema` before use (`src/api/pages.ts`).
+- What people do: mouse, keyboard, touch and pen (voice later).
 
 ## Outputs
 
-What it returns or produces.
+- The studio UI, in Bulgarian (default) and English.
+- Page changes as operations from `@ssb/schema`, sent to the API (from task A2 on).
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
+- `@ssb/a11y` (`announce()`, `describePage()`), from A3.
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md).
+
+## Structure
+
+| Folder / file    | Contents                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/router.tsx` | All routes, their loaders, actions and middleware                                                       |
+| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)                                           |
+| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                                                     |
+| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects                                          |
+| `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
+| `src/auth`       | Login and registration pages, form checks                                                               |
+| `src/projects`   | Project list and the project loaders                                                                    |
+| `src/manage`     | Management tab (A17 adds the panels)                                                                    |
+| `src/wizard`     | Guided wizard (A16)                                                                                     |
+| `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
+| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field, logo                               |
+| `src/styles`     | The design system: tokens, base, components, layouts, pages, editor (`index.css` imports them in order) |
+| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)                                       |
+| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows                                          |
+
+## Routes
+
+| Path                     | Page                             | Who         |
+| ------------------------ | -------------------------------- | ----------- |
+| `/`                      | Start page: the idea, the way in | Everyone    |
+| `/login`, `/register`    | Log in, create an account        | Guests only |
+| `/projects`              | Project list                     | Logged in   |
+| `/new`                   | Guided wizard (A16)              | Logged in   |
+| `/p/:projectId/edit`     | Editor                           | Logged in   |
+| `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
+| Anything else            | "Page not found"                 | Everyone    |
+
+Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
+
+The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works in three steps, the three ways to start (sketch, questions, assistant), the symbols of the sketch language, accessibility and who it is for. Its buttons lead to registration and login, or to the projects for people who are logged in. Every public page has "Вход" and "Създайте профил" in the header.
 
 ## Rules
 
-Constraints and edge cases.
+- Every page change goes through operations from `@ssb/schema`. The editor store only loads pages; it never edits them.
+- No literal UI text. Every text comes from `src/i18n/locales`; `bg.json` is the source and `en.json` has the same keys and placeholders (a test checks this). ESLint (`i18next/no-literal-string`) blocks literal text in JSX and in `aria-label`, `alt`, `title`, `placeholder` and `label`.
+- Every page has one `h1` (`PageHeading`), one `main#main-content`, the skip link as the first Tab stop and its own tab title (`useDocumentTitle`). After each navigation focus moves to the new `h1`.
+- Forms: visible labels; hints and errors linked with `aria-describedby`; after a failed submit focus goes to the first invalid field; problems with the whole form use `role="alert"`.
+- Controls are at least 44 px high, focus shows a 3 px ring, text contrast is at least 4.5:1 and UI borders at least 3:1. Nothing is shown by colour alone.
+- Every new function gets a test. Whole-app tests render the real routes against the mock API (`src/test/renderApp.tsx`).
+
+### Live preview (A2)
+
+- The editor route loads the site (settings, tokens, pages) and the page (`?page=` or the home page) into the editor store. It does not reload after unrelated actions, so unsaved changes are never replaced.
+- The preview is an `<iframe srcdoc>` with `sandbox="allow-scripts"`: the site's CSS never mixes with the studio's, and the page cannot reach the studio (its origin is opaque).
+- The first document is `renderDocument` from `@ssb/blocks` in editor mode (blocks get `data-block-id`) plus the bridge script (`src/editor/preview/bridge.ts`). Without those two, it is exactly the published page (a test checks it).
+- After that every change is sent as a message with the new body and CSS, so the frame never reloads and keeps its scroll position.
+- Bridge messages: from the preview `ready`, `hover`, `select`; from the studio `render` and `highlight` (outlines with the block's name). Messages are only accepted from the other window.
+- Links in the preview select their block instead of navigating and are taken out of the Tab order: keyboard and screen reader users edit through the layers tree and the settings panel.
+
+### Layers tree (A3)
+
+- `src/editor/layers/LayersTree.tsx` follows the WAI-ARIA tree view pattern with `role="tree"`, `treeitem` and `group` on `div` elements (jsx-a11y strict does not allow these roles on lists). One item is in the Tab order: the last focused one, or the selected one.
+- Keys: Up/Down move, Right opens or goes to the first child, Left closes or goes to the parent, Home/End, Enter selects, Delete deletes after a confirmation dialog, F2 renames (Enter keeps, Escape cancels, an empty name removes the name).
+- Each item reads as one sentence: type, heading level, the name people gave it and a short summary, e.g. "Заглавие, ниво 1: Моята история".
+- Selection and hover are shared with the preview. A block selected in the preview opens its parents in the tree. Every new selection is announced with `announce()` from `@ssb/a11y`.
+- Deleting and renaming are operations (`remove`, `updateMeta`) applied through `useEditorStore().apply(ops, label)`, one undo step each.
+- `ConfirmDialog` uses a native modal `<dialog role="alertdialog">`: focus starts on Cancel, Escape cancels, focus goes back when it closes.
+
+### Properties panel (A4)
+
+- `src/editor/properties/` builds the settings of the selected block from its definition. No block has panel code of its own.
+- Schema to control (`controls.ts`): string → text field (a text area when it may be longer than 200 characters), enum → select, number with both limits → number field and slider, boolean → switch (a checkbox with `role="switch"`), object → fieldset, token references → a select of the theme's tokens, colours → a theme colour or a colour code (A5 replaces it with the colour picker).
+- Hints in the schema: `.meta({ control })` asks for `textarea`, `url`, `image`, `colour` or a custom control; `.meta({ group: 'advanced' })` moves a prop to "Advanced".
+- Labels, help and option names come from the block's `labels` (by the `.describe()` key) in the studio language; the style labels come from `editor.properties.styles` in the translations.
+- Groups: Content (props), Style (the block's `styles`, for the view chosen in the top bar: desktop → base, tablet → tablet, phone → mobile) and Advanced (the layer name and props marked advanced).
+- Every valid change is one operation (updateProps, updateStyle or updateMeta), checked with `checkOp` and applied with `apply(ops, label)`. Clearing an optional field removes the value (`null` in the patch). A style value equal to the inherited one is not stored.
+- Invalid values stay in the field and are not applied. The error under the field is linked with `aria-describedby`, the field gets `aria-invalid` and the error is announced once. Zod issue codes become translated messages (`fieldValues.ts`).
+- Escape hatch: `registerPropertyControl(name, Component)` (`customControls.ts`); a prop asks for it with `.meta({ control: name })`. If no control has that name, the generic one is used.
+
+### Colour picker (A5)
+
+- `src/components/colour/ColourPicker.tsx` is used by every colour field (and later by the theme editor). It is a fieldset of native radio buttons, so arrow keys move between the choices: "Default" (for optional values), the theme colours, the recent colours, then "Own colour".
+- "Own colour" opens the react-colorful picker area and hue slider (both keyboard operable, named in the studio language) and hex, RGB and HSL fields that stay in sync. A wrong code shows an error next to the field and the last valid colour stays. Where the browser has the EyeDropper API (Chrome, Edge) a button picks a colour from the screen; elsewhere the button is not shown.
+- Recent colours: the last 8 own colours, kept in localStorage (`ssb.recentColours`); a colour is remembered when focus leaves the own colour, at the end of a drag and after the eyedropper or "fix".
+- Contrast: text colours are checked against the background they sit on (the block's own or the nearest ancestor's, otherwise the theme background), backgrounds against the text on them (`src/editor/properties/colourContext.ts`). The result is a sentence ("4,47:1 – само за голям текст…") with a check or warning sign, never only a colour. Ratios are rounded down, so a failing pair never shows as 4,5:1.
+- "Fix the contrast" applies `fixContrast` from `@ssb/a11y` (closest lightness that passes AA, same hue) and announces the new ratio. A change that makes a passing pair fail is announced once.
+
+### Moving blocks (A6)
+
+- `src/editor/move/moves.ts` has the rules, without React: where a drop lands (`zoneAt`, `placeFor`: the top and bottom quarter of a block mean before and after, the middle means inside when the block can hold the dragged one), whether a block may go there (`moveProblem`: allowedChildren from the registry, never inside itself, not where it already is), keyboard steps (`stepPlace`) and every allowed place (`validPlaces`).
+- Every move is one `move` operation through `useMoveBlock()`, so it is one undo step, and says where the block went ("Преместено: … Позиция 2 от 4 в „Секция: Начало“.").
+- Dragging (`MoveProvider`, dnd-kit): mouse and touch (a short hold, so a finger can still scroll) in the layers tree and over the preview. The preview is another document, so the bridge reports where the blocks are (`layout` message) and the studio lays drop boxes over the frame while dragging; the selected block gets a "Премести" handle there. The drop place shows as a line (before, after), a box (inside) or a dashed red box (not allowed); the drag preview says it in words, e.g. "Тук не може. „Колона“ не може да е в „Секция“. Може да е само в: Колони." Dropping there changes nothing.
+- dnd-kit's screen reader announcements and instructions are translated. Its keyboard sensor is not used: its attributes would break the tree pattern, and keyboard users have the alternatives below.
+- Without dragging (WCAG 2.5.7): Alt + Up/Down moves the focused tree item among its siblings, Alt + Left moves it out after its parent, Alt + Right into the end of the block above; the buttons "Премести нагоре", "Премести надолу" and "Премести в…" act on the selected block. A button that cannot act stays focusable (`aria-disabled`) and says why. "Премести в…" is a modal dialog with two selects: the containers that accept the block, then the position in it.
+
+### Responsive views (A7)
+
+- The device switch in the top bar picks desktop (1280 × 800 px), tablet (768 × 1024 px) or phone (390 × 844 px). The page is laid out at exactly that size inside the frame, so the site's media queries (`@ssb/schema` breakpoints, the CSS generator of `@ssb/blocks`) see the real device width, and the frame is shrunk to fit the centre when needed. A line above it says the view, the width and the scale.
+- Style fields edit the current view: desktop → `base`, tablet → `tablet`, phone → `mobile`. Values are inherited base → tablet → mobile (column spans do not reach phones).
+- In tablet and phone views a field with no value of its own says "Наследено от изглед „Компютър“." (linked with `aria-describedby`); the empty choice of a select or colour field names the inherited value ("Като в изглед „Компютър“: Голям"). A field with its own value gets "Върни наследеното", which removes it (`null` in an `updateStyle` patch), announces it and keeps focus on the field.
+
+### Undo, redo and autosave (A8)
+
+- History: every `apply(ops, label)` is one undo step of operations and their inverses. Changes with the same `group` within 1.5 s grow the last step instead: the letters typed into one field, the steps of one slider or colour drag (the properties panel groups by block and field). Undo applies the inverses, redo the operations again; a new change clears the redo list.
+- Ctrl+Z / Cmd+Z undoes, Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y redoes, anywhere in the editor except in an open dialog and the rename field (the physical key counts, so the Bulgarian layout works). The toolbar buttons do the same, carry `aria-keyshortcuts`, stay focusable when there is nothing to do and say so. Each undo and redo is announced: "Отменено: промяна на „Текст“ в „Заглавие“".
+- Every operation that changes the page, undo and redo included, goes into `pending` in the store. The autosaver (`src/editor/save/autosave.ts`) sends them 2 seconds after the last change with the version they were made on, one batch at a time; changes made during a save go in the next batch.
+- Unsaved operations are mirrored to IndexedDB at once (`offlineQueue.ts`). Without a connection (`navigator.onLine`, or a request that fails) nothing is sent; the status says so and the batch goes when the `online` event comes or after 10 s. When the editor opens a page and finds kept changes for the same version, it re-applies and saves them and announces it; kept changes one version behind already reached the server and are dropped; older ones stay kept and the status says the page changed elsewhere.
+- Before another page or project opens, the loader saves what is pending (or keeps it offline). Leaving the tab with unsaved changes makes the browser ask first.
+- The status in the top bar is in words: "Всичко е записано.", "Има незаписани промени.", "Записване…", "Няма връзка…", "Страницата е променена другаде…", "Записването не успя…". Screen readers hear the problems and the recovery, not every "saved".
+
+### Adding blocks and conflicts (after Phase 1)
+
+- "Добави блок" (`src/editor/library/BlockLibrary.tsx`) lists the blocks by kind, each a button with its name and description. A new block goes into the selected block when it may hold it, otherwise right after it (or after the nearest parent that accepts it), and without a selection at the end of the page before the footer. Sections start with a heading, columns with two columns of text. One insert operation, the new block is selected and the place is announced.
+- When saving meets a version conflict (another tab or person saved meanwhile), or kept offline changes belong to an older version, the editor shows "Страницата е променена другаде" (`src/editor/save/ConflictNotice.tsx`): "Запази моите промени върху новата версия" loads the latest version and re-applies the unsaved operations when they still fit and the page stays valid; "Отхвърли моите промени" (after a confirmation) continues from the latest version. Nothing is sent while the choice is open.
+- Dialogs keep Tab inside (`useFocusWrap`): after the last control focus goes back to the first.
+
+### Theme editor (A9)
+
+- The settings panel has two tabs: "Блок" (the selected block) and "Тема на сайта" (`src/editor/theme/ThemePanel.tsx`).
+- Ready-made themes (`themes.ts`): classic (the default tokens), high contrast (yellow and white on black, AAA everywhere), calm (soft colours, more space) and nature. One click applies all tokens as one step; the current theme is a pressed button.
+- The five colours open the colour picker of A5 in a disclosure each, checked against the background (the background against the text). "Четимост на цветовете" lists every pair people read (text, primary, secondary and accent on the background, and the text of primary buttons) with its ratio in words.
+- Fonts: system fonts and six web fonts with Cyrillic (docs/fonts.md); spacing (four steps of the spacing unit) and corner radius (four sets), with "own" shown for values from elsewhere.
+- Every change is one `updateTokens` site operation (`@ssb/schema`) through `applySite()`: one undo step (a dragged colour too), autosaved to `POST /projects/{id}/site/operations` with the site version, and shown in the preview at once (the tokens become CSS custom properties).
+- The preview may not fetch fonts from the studio (sandboxed frame), so the studio loads the font files of the theme and sends `@font-face` rules with data: URLs in a `fonts` bridge message.
+
+### Design system (after Phase 1)
+
+- `src/styles/tokens.css` holds every colour, font, size, radius, shadow and motion value as a custom property; the other files only use tokens. The contrast of each text and UI colour is written next to it (AA or better on white and on the page background).
+- The palette is warm: red `#FF5A5A`, orange `#FF8B5A`, amber `#FFA95A` and gold `#FFD45A` (the brand gradient), warm greys, and the ink `#2A1205`. The four brand colours are light, so text on them is always the ink (at least 5.8:1); brand-coloured text on white uses `--brand-700` (`#C0362C`, 5.5:1) or darker, and focus rings the maroon `#7A1F12`.
+- Inter Variable for the interface, Manrope Variable for headings (self-hosted, OFL, docs/fonts.md); Manrope's Bulgarian letter forms are off (`font-feature-settings: 'locl' 0`) wherever it is used.
+- Icons come from lucide-react, always `aria-hidden` and next to a visible or hidden word. Where a word is hidden on narrow screens (device switch, undo and redo in the editor top bar, the user's name in the header), it stays in the page as the accessible name.
+- Animations (`.enter`, `.enter-stagger`, pop-in, the sketch on the login page, the demo of the start page, sections that slide in while scrolling, the pulsing save dot) only decorate; `prefers-reduced-motion: reduce` turns all of them and every transition off. Scroll animations move sections but never fade them, so text is always readable.
+- Login and registration use `AuthShell`: the form first in the page, the product story next to it on wide screens and after it on phones.
+- In `pnpm dev` the dev server answers `/media/*` with drawn placeholder pictures (`src/mocks/media.ts`) until media storage exists.
 
 ## Done when
 
-Testable acceptance criteria.
+A1 Studio shell:
+
+- You can register and log in (mocked), see the project list and open the editor frame.
+- An axe scan of every route shows no violations: `pnpm --filter @ssb/studio e2e`.
+- The editor frame has a top bar (project name, undo/redo, device switch, Publish), a left panel (layers / add block), the page preview in the centre and a settings panel on the right.
+
+A2 Live preview:
+
+- Changing the page in the store updates the preview at once; clicking a block selects it; the preview equals the published HTML apart from the editor markers.
+
+A3 Layers tree:
+
+- The whole page can be explored, selected, renamed and deleted without a mouse (keyboard tests with Testing Library and Playwright). Manual check with NVDA or VoiceOver still to do.
+
+A4 Properties panel:
+
+- All blocks are editable with no block-specific panel code: a test maps every prop of every block to a control.
+- Every control has a label (checked for every block) and works by keyboard (Playwright edits a heading by keyboard and runs axe with the panel open).
+
+A5 Colour picker:
+
+- Contrast and "fix it" are unit-tested with known colour pairs in `@ssb/a11y`.
+- The picker works without a mouse: radio buttons, the picker sliders and all code fields by keyboard (Testing Library and Playwright, with axe on the open picker).
+
+A6 Moving blocks:
+
+- Every move works by mouse (tree and preview, Playwright), by keyboard (Alt + arrows, buttons, "Move to…") and by touch (dnd-kit touch sensor; manual check on a phone or tablet still to do).
+- Unit tests cover invalid targets: a column outside columns, a footer in a section, a heading in a heading, a block inside itself, the page itself, places that do not exist.
+
+A7 Responsive views:
+
+- The blog fixture is laid out at 1280, 768 and 390 px with no sideways scrolling, columns side by side on wide screens and stacked on phones (Playwright, with axe).
+- A style set in the phone view changes phones only and can be reset to the inherited value. That per-view changes survive a reload is checked with autosave (A8).
+
+A8 Undo, redo and autosave:
+
+- Property test (fast-check): random operations, some grouped like typing, undone all give back the starting page and redone all the edited page.
+- Playwright: going offline and back loses nothing; a tab closed offline gets its changes back from IndexedDB; a phone-only change is still there after a reload; Ctrl+Z and Ctrl+Shift+Z work in the browser.
+
+After Phase 1:
+
+- Playwright: two tabs change the same page and the second keeps its change on the new version; a block from the library is added by keyboard; a block moves with a finger (touch events); accessibility-tree snapshots of the top bar, the layers tree, the settings and the move dialog. The rest is in docs/a11y-manual-checks.md.
+
+A9 Theme editor:
+
+- Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
+- A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
 
 ## Out of scope
 
-What this package does NOT do.
+- Storing data and sessions: `services/api`.
+- Turning pages into a published site: `services/build` and `services/deploy`.
+- The page format and the blocks: `packages/schema` and `packages/blocks`.
+
+## Commands
+
+- `pnpm --filter @ssb/studio dev`: studio with the mock API on http://localhost:5173
+- `pnpm --filter @ssb/studio test`: unit and whole-app tests (Vitest, happy-dom)
+- `pnpm --filter @ssb/studio e2e`: Playwright + axe in Chromium (once before: `pnpm --filter @ssb/studio exec playwright install chromium`)
+- `pnpm --filter @ssb/studio api:generate`: regenerate `src/api/openapi.gen.ts` after changing `docs/api/openapi.yaml`

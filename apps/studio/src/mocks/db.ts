@@ -1,0 +1,373 @@
+import { registry } from '@ssb/blocks';
+import {
+  applyOps,
+  applySiteOps,
+  createPage,
+  defaultTokens,
+  type DesignTokens,
+  type Operation,
+  OperationError,
+  type Page,
+  type SiteOperation,
+  type SiteSettings,
+  validate,
+} from '@ssb/schema';
+import { fixtures } from '@ssb/schema/fixtures';
+
+import type { PageSummary, Project, PublishResult, User } from '../api/client';
+import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
+
+/**
+ * In-memory stand-in for services/api, used by the MSW handlers in development and tests
+ * until the real API exists. Development only: the real API stores password hashes.
+ */
+interface StoredUser extends User {
+  password: string;
+}
+
+interface StoredPage {
+  page: Page;
+  version: number;
+}
+
+interface StoredProject extends Project {
+  ownerId: string;
+  settings: SiteSettings;
+  tokens: DesignTokens;
+  /** Grows with every saved batch of site operations (design tokens). */
+  siteVersion: number;
+  pages: StoredPage[];
+}
+
+/** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
+const formatVersion = 3;
+
+interface MockData {
+  formatVersion: number;
+  users: StoredUser[];
+  projects: StoredProject[];
+  sessionUserId: string | null;
+}
+
+/** Ready-made account for trying the studio with `pnpm dev`. */
+export const demoAccount = {
+  name: 'Демо потребител',
+  email: 'demo@primer.bg',
+  password: 'demo-parola',
+} as const;
+
+const storageKey = 'ssb.mock-api';
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+function demoProject(
+  id: string,
+  name: string,
+  page: Page,
+  dates: Pick<Project, 'createdAt' | 'updatedAt' | 'publishedAt'>,
+): StoredProject {
+  return {
+    id,
+    ownerId: 'user-demo',
+    name,
+    ...dates,
+    homePageId: page.id,
+    url: dates.publishedAt ? `https://${id}.example` : null,
+    settings: { name, language: 'bg' },
+    tokens: copy(defaultTokens),
+    siteVersion: 1,
+    pages: [{ page: copy(page), version: 1 }],
+  };
+}
+
+// Dates are around midday UTC, so they show the same day in every time zone.
+function seed(): MockData {
+  return {
+    formatVersion,
+    users: [{ id: 'user-demo', ...demoAccount }],
+    projects: [
+      demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
+        createdAt: '2026-09-01T12:00:00.000Z',
+        updatedAt: '2026-10-08T12:30:00.000Z',
+        publishedAt: '2026-10-08T12:35:00.000Z',
+      }),
+      demoProject('demo-bakery', 'Пекарна „Слънце“', fixtures.smallBusiness, {
+        createdAt: '2026-09-15T12:00:00.000Z',
+        updatedAt: '2026-10-05T12:00:00.000Z',
+        publishedAt: null,
+      }),
+      demoProject('demo-portfolio', 'Портфолио на Иван', fixtures.portfolio, {
+        createdAt: '2026-10-01T12:00:00.000Z',
+        updatedAt: '2026-10-02T12:00:00.000Z',
+        publishedAt: null,
+      }),
+    ],
+    sessionUserId: null,
+  };
+}
+
+function isMockData(value: unknown): value is MockData {
+  if (typeof value !== 'object' || value === null) return false;
+  const data = value as Partial<MockData>;
+  return (
+    data.formatVersion === formatVersion &&
+    Array.isArray(data.users) &&
+    Array.isArray(data.projects) &&
+    'sessionUserId' in data
+  );
+}
+
+function load(storage: KeyValueStorage | null): MockData | null {
+  const saved = readStorage(storage, storageKey);
+  if (!saved) return null;
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return isMockData(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function publicUser({ id, email, name }: StoredUser): User {
+  return { id, email, name };
+}
+
+function publicProject(project: StoredProject): Project {
+  const { id, name, createdAt, updatedAt, publishedAt, homePageId, url } = project;
+  return { id, name, createdAt, updatedAt, publishedAt, homePageId, url };
+}
+
+function sameEmail(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+export interface SiteData {
+  settings: SiteSettings;
+  tokens: DesignTokens;
+  version: number;
+  pages: PageSummary[];
+}
+
+export type SaveResult =
+  | { ok: true; version: number }
+  | { ok: false; reason: 'not_found' }
+  | { ok: false; reason: 'version_conflict'; currentVersion: number }
+  | { ok: false; reason: 'invalid_operations'; message: string };
+
+export interface MockDb {
+  reset(): void;
+  findUserByEmail(email: string): User | undefined;
+  checkCredentials(email: string, password: string): User | undefined;
+  createUser(account: { name: string; email: string; password: string }): User;
+  sessionUser(): User | null;
+  startSession(userId: string): void;
+  endSession(): void;
+  listProjects(userId: string): Project[];
+  findProject(userId: string, projectId: string): Project | undefined;
+  createProject(userId: string, name: string): Project;
+  getSite(userId: string, projectId: string): SiteData | undefined;
+  getPage(userId: string, projectId: string, pageId: string): StoredPage | undefined;
+  saveOperations(
+    userId: string,
+    projectId: string,
+    pageId: string,
+    baseVersion: number,
+    operations: Operation[],
+  ): SaveResult;
+  saveSiteOperations(
+    userId: string,
+    projectId: string,
+    baseVersion: number,
+    operations: SiteOperation[],
+  ): SaveResult;
+  publish(userId: string, projectId: string): PublishResult | undefined;
+}
+
+/** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
+export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
+  let data = load(storage) ?? seed();
+
+  function save() {
+    writeStorage(storage, storageKey, JSON.stringify(data));
+  }
+
+  // Several tabs share the stored data, like clients of one server: every call reads it first.
+  function refresh() {
+    data = load(storage) ?? data;
+  }
+
+  const ownProject = (userId: string, projectId: string) =>
+    data.projects.find((project) => project.id === projectId && project.ownerId === userId);
+
+  const db: MockDb = {
+    reset() {
+      data = seed();
+      save();
+    },
+
+    findUserByEmail(email) {
+      const user = data.users.find((candidate) => sameEmail(candidate.email, email));
+      return user && publicUser(user);
+    },
+
+    checkCredentials(email, password) {
+      const user = data.users.find((candidate) => sameEmail(candidate.email, email));
+      return user && user.password === password ? publicUser(user) : undefined;
+    },
+
+    createUser({ name, email, password }) {
+      const user: StoredUser = {
+        id: crypto.randomUUID(),
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      };
+      data.users.push(user);
+      save();
+      return publicUser(user);
+    },
+
+    sessionUser() {
+      const user = data.users.find((candidate) => candidate.id === data.sessionUserId);
+      return user ? publicUser(user) : null;
+    },
+
+    startSession(userId) {
+      data.sessionUserId = userId;
+      save();
+    },
+
+    endSession() {
+      data.sessionUserId = null;
+      save();
+    },
+
+    listProjects(userId) {
+      return data.projects
+        .filter((project) => project.ownerId === userId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map(publicProject);
+    },
+
+    findProject(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      return project && publicProject(project);
+    },
+
+    createProject(userId, name) {
+      const now = new Date().toISOString();
+      const home = createPage({ id: crypto.randomUUID(), title: 'Начало' });
+      const project: StoredProject = {
+        id: crypto.randomUUID(),
+        ownerId: userId,
+        name: name.trim(),
+        createdAt: now,
+        updatedAt: now,
+        publishedAt: null,
+        homePageId: home.id,
+        url: null,
+        settings: { name: name.trim(), language: 'bg' },
+        tokens: copy(defaultTokens),
+        siteVersion: 0,
+        pages: [{ page: home, version: 0 }],
+      };
+      data.projects.push(project);
+      save();
+      return publicProject(project);
+    },
+
+    getSite(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      return {
+        settings: project.settings,
+        tokens: project.tokens,
+        version: project.siteVersion,
+        pages: project.pages.map(({ page }) => ({
+          id: page.id,
+          slug: page.slug,
+          title: page.title,
+        })),
+      };
+    },
+
+    getPage(userId, projectId, pageId) {
+      return ownProject(userId, projectId)?.pages.find((stored) => stored.page.id === pageId);
+    },
+
+    saveOperations(userId, projectId, pageId, baseVersion, operations) {
+      const project = ownProject(userId, projectId);
+      const stored = project?.pages.find((candidate) => candidate.page.id === pageId);
+      if (!project || !stored) return { ok: false, reason: 'not_found' };
+      if (baseVersion !== stored.version) {
+        return { ok: false, reason: 'version_conflict', currentVersion: stored.version };
+      }
+
+      // Like the real API: apply all operations or none, then check the result.
+      let next: Page;
+      try {
+        next = applyOps(stored.page, operations).page;
+      } catch (error) {
+        if (error instanceof OperationError) {
+          return { ok: false, reason: 'invalid_operations', message: error.message };
+        }
+        throw error;
+      }
+      const checked = validate(next, registry);
+      if (!checked.ok) {
+        return {
+          ok: false,
+          reason: 'invalid_operations',
+          message: checked.issues[0]?.message ?? '',
+        };
+      }
+
+      stored.page = next;
+      stored.version += 1;
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true, version: stored.version };
+    },
+
+    saveSiteOperations(userId, projectId, baseVersion, operations) {
+      const project = ownProject(userId, projectId);
+      if (!project) return { ok: false, reason: 'not_found' };
+      if (baseVersion !== project.siteVersion) {
+        return { ok: false, reason: 'version_conflict', currentVersion: project.siteVersion };
+      }
+      // Like the real API: apply all operations or none.
+      try {
+        project.tokens = applySiteOps(project.tokens, operations).tokens;
+      } catch (error) {
+        return {
+          ok: false,
+          reason: 'invalid_operations',
+          message: error instanceof Error ? error.message : '',
+        };
+      }
+      project.siteVersion += 1;
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true, version: project.siteVersion };
+    },
+
+    publish(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      project.publishedAt = new Date().toISOString();
+      project.url = `https://${project.id}.example`;
+      save();
+      return { publishedAt: project.publishedAt, url: project.url };
+    },
+  };
+
+  return Object.fromEntries(
+    Object.entries(db).map(([name, method]) => [
+      name,
+      (...args: unknown[]) => {
+        if (name !== 'reset') refresh();
+        return (method as (...values: unknown[]) => unknown)(...args);
+      },
+    ]),
+  ) as unknown as MockDb;
+}
