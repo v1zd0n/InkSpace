@@ -116,3 +116,68 @@ test('a whole sketch can be made with the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Снимка, / })).toBeFocused();
   await expectNoAxeViolations(page);
 });
+
+test('a drawn picture and text become blocks of the page in the editor', async ({ page }) => {
+  // A box with an X in it, then a zigzag next to it.
+  await drawWithMouse(page, [
+    [100, 150],
+    [600, 150],
+    [600, 450],
+    [100, 450],
+    [100, 150],
+  ]);
+  await page.waitForTimeout(700);
+  await drawWithMouse(page, [
+    [130, 180],
+    [570, 420],
+  ]);
+  await drawWithMouse(page, [
+    [570, 180],
+    [130, 420],
+  ]);
+  await page.waitForTimeout(700);
+  await drawWithMouse(page, [
+    [700, 200],
+    [740, 170],
+    [780, 200],
+    [820, 170],
+    [860, 200],
+    [900, 170],
+    [940, 200],
+    [980, 170],
+    [1020, 200],
+  ]);
+
+  await page.getByRole('button', { name: 'Превърни в страница' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Да се построи ли страницата от скицата?' });
+  await expect(dialog).toBeVisible();
+  await expectNoAxeViolations(page);
+  await dialog.getByRole('button', { name: 'Построй страницата' }).click();
+
+  await expect(page).toHaveURL(/\/p\/demo-blog\/edit$/);
+  const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
+  await expect(tree.getByRole('treeitem', { name: /^Снимка/ })).toBeVisible();
+  await expect(tree.getByRole('treeitem', { name: /^Текст/ })).toBeVisible();
+  await expect(tree.getByRole('treeitem', { name: 'Колони' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Отмени' }).click();
+  await expect(tree.getByRole('treeitem', { name: 'Секция: Начало' })).toBeVisible();
+});
+
+test('a page made with the keyboard alone, from the palette to the editor', async ({ page }) => {
+  const palette = page.getByRole('region', { name: 'Готови фигури' });
+  for (const name of ['Заглавие', 'Текст', 'Бутон']) {
+    await palette.getByRole('button', { name }).focus();
+    await page.keyboard.press('Enter');
+  }
+  await page.getByRole('button', { name: 'Превърни в страница' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Отказ' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Построй страницата' })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
+  await expect(tree.getByRole('treeitem', { name: /^Заглавие, ниво 1: / })).toBeVisible();
+  await expect(tree.getByRole('treeitem', { name: /^Бутон/ })).toBeVisible();
+});
