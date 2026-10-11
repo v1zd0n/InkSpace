@@ -16,6 +16,7 @@ import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
 import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
+import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 
 /**
  * In-memory stand-in for services/api, used by the MSW handlers in development and tests
@@ -39,6 +40,8 @@ interface StoredProject extends Project {
   pages: StoredPage[];
   /** Where form messages go (missing in data saved before forms existed). */
   forms?: { recipient: string | null };
+  /** The Management tab's data (A17); filled in on first use. */
+  manage?: ManageData;
 }
 
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
@@ -82,17 +85,35 @@ function demoProject(
   };
 }
 
+/** The demo blog has been published three times and has a second person on its team. */
+function demoBlogManagement(): ManageData {
+  const url = 'https://demo-blog.example';
+  return {
+    ...emptyManageData(),
+    publications: [
+      { id: 'pub-3', publishedAt: '2026-10-08T12:35:00.000Z', url },
+      { id: 'pub-2', publishedAt: '2026-09-20T12:10:00.000Z', url },
+      { id: 'pub-1', publishedAt: '2026-09-02T12:00:00.000Z', url },
+    ],
+    currentPublication: 'pub-3',
+    members: [{ id: 'user-ivan', name: 'Иван Петров', email: 'ivan@primer.bg', role: 'editor' }],
+  };
+}
+
 // Dates are around midday UTC, so they show the same day in every time zone.
 function seed(): MockData {
   return {
     formatVersion,
     users: [{ id: 'user-demo', ...demoAccount }],
     projects: [
-      demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
-        createdAt: '2026-09-01T12:00:00.000Z',
-        updatedAt: '2026-10-08T12:30:00.000Z',
-        publishedAt: '2026-10-08T12:35:00.000Z',
-      }),
+      {
+        ...demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
+          createdAt: '2026-09-01T12:00:00.000Z',
+          updatedAt: '2026-10-08T12:30:00.000Z',
+          publishedAt: '2026-10-08T12:35:00.000Z',
+        }),
+        manage: demoBlogManagement(),
+      },
       demoProject('demo-bakery', 'Пекарна „Слънце“', fixtures.smallBusiness, {
         createdAt: '2026-09-15T12:00:00.000Z',
         updatedAt: '2026-10-05T12:00:00.000Z',
@@ -156,7 +177,7 @@ export type SaveResult =
   | { ok: false; reason: 'version_conflict'; currentVersion: number }
   | { ok: false; reason: 'invalid_operations'; message: string };
 
-export interface MockDb {
+export interface MockDb extends ManageDb {
   reset(): void;
   findUserByEmail(email: string): User | undefined;
   checkCredentials(email: string, password: string): User | undefined;
@@ -207,7 +228,14 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
   const ownProject = (userId: string, projectId: string) =>
     data.projects.find((project) => project.id === projectId && project.ownerId === userId);
 
+  const manage = manageMethods(
+    ownProject,
+    (userId) => data.users.find((user) => user.id === userId),
+    () => save(),
+  );
+
   const db: MockDb = {
+    ...manage,
     reset() {
       data = seed();
       save();
@@ -365,7 +393,9 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       project.publishedAt = new Date().toISOString();
       project.url = `https://${project.id}.example`;
       save();
-      return { publishedAt: project.publishedAt, url: project.url };
+      const result = { publishedAt: project.publishedAt, url: project.url };
+      manage.recordPublication(userId, projectId, result);
+      return result;
     },
 
     getFormSettings(userId, projectId) {

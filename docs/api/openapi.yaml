@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.4.0-draft
+  version: 0.5.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -340,6 +340,522 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/forms:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [forms]
+      operationId: listForms
+      summary: The site's forms with how many messages each has
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/forms/{formId}/submissions:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: formId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    get:
+      tags: [forms]
+      operationId: listSubmissions
+      summary: Messages sent through one form, newest first
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/publications:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [publishing]
+      operationId: listPublications
+      summary: Earlier publications, newest first
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/publications/{publicationId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: publicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    post:
+      tags: [publishing]
+      operationId: restorePublication
+      summary: Put an earlier publication online again
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/pages/{pageId}/seo:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: pageId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    put:
+      tags: [pages]
+      operationId: savePageSeo
+      summary: Change the search and sharing texts of a page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeoUpdate'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedVersion'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          description: The page changed since baseVersion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/domain:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [domain]
+      operationId: getDomain
+      summary: The address of the site and its own domain, if any
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [domain]
+      operationId: setDomain
+      summary: Start using an own domain; answers with the DNS records to add
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainState'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [domain]
+      operationId: removeDomain
+      summary: Stop using the own domain
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/domain/check:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [domain]
+      operationId: checkDomain
+      summary: Check whether the DNS records are in place
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/analytics:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [analytics]
+      operationId: getAnalytics
+      summary: Visits per day and per page, without cookies or personal data
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analytics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/team:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [team]
+      operationId: getTeam
+      summary: People who work on the site, and open invitations
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/team/invitations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [team]
+      operationId: invite
+      summary: Invite someone by email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationRequest'
+      responses:
+        '201':
+          description: Invited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/team/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    delete:
+      tags: [team]
+      operationId: cancelInvitation
+      summary: Cancel an invitation
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/team/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: memberId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    patch:
+      tags: [team]
+      operationId: changeRole
+      summary: Change a person's role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChange'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [team]
+      operationId: removeMember
+      summary: Remove someone from the team
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/api-keys:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [advanced]
+      operationId: listApiKeys
+      summary: API keys of the site (only their last characters)
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [advanced]
+      operationId: createApiKey
+      summary: A new API key; the whole key is shown only now
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewApiKey'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/api-keys/{keyId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: keyId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    delete:
+      tags: [advanced]
+      operationId: deleteApiKey
+      summary: Delete an API key
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/webhooks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [advanced]
+      operationId: listWebhooks
+      summary: Addresses told about events of the site
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [advanced]
+      operationId: createWebhook
+      summary: Add a webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookRequest'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookList'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/webhooks/{webhookId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    delete:
+      tags: [advanced]
+      operationId: deleteWebhook
+      summary: Delete a webhook
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/modules:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [modules]
+      operationId: listModules
+      summary: Feature modules the site can use, and which are on
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModuleList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/modules/{moduleId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: moduleId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    patch:
+      tags: [modules]
+      operationId: setModule
+      summary: Turn a feature module on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleChange'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModuleList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 security:
   - sessionCookie: []
 components:
@@ -569,6 +1085,334 @@ components:
           type: [string, 'null']
           format: email
           maxLength: 254
+    FormSummary:
+      type: object
+      required: [id, pageId, pageTitle, submissions]
+      properties:
+        id:
+          description: Id of the contact-form block.
+          type: string
+        pageId:
+          type: string
+        pageTitle:
+          type: string
+        submissions:
+          type: integer
+          minimum: 0
+    FormList:
+      type: object
+      required: [recipient, items]
+      properties:
+        recipient:
+          type: [string, 'null']
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormSummary'
+    Submission:
+      type: object
+      required: [id, formId, receivedAt, name, email, message]
+      properties:
+        id:
+          type: string
+        formId:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        email:
+          type: string
+        message:
+          type: string
+    SubmissionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Submission'
+    Publication:
+      type: object
+      required: [id, publishedAt, url, current]
+      properties:
+        id:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        url:
+          type: string
+        current:
+          description: The publication that is online now.
+          type: boolean
+    PublicationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Publication'
+    SeoUpdate:
+      type: object
+      required: [baseVersion, seo]
+      properties:
+        baseVersion:
+          type: integer
+          minimum: 0
+        seo:
+          description: The page's `seo` object, checked with seoSchema of @ssb/schema.
+          type: object
+          additionalProperties: true
+    SavedVersion:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+    DnsRecord:
+      type: object
+      required: [type, name, value]
+      properties:
+        type:
+          type: string
+          enum: [A, CNAME, TXT]
+        name:
+          type: string
+        value:
+          type: string
+    CustomDomain:
+      type: object
+      required: [name, status, records]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [pending, active]
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/DnsRecord'
+    DomainState:
+      type: object
+      required: [address, custom]
+      properties:
+        address:
+          description: The site's own subdomain address.
+          type: string
+        custom:
+          oneOf:
+            - $ref: '#/components/schemas/CustomDomain'
+            - type: 'null'
+    DomainRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 253
+    DayVisits:
+      type: object
+      required: [date, visits]
+      properties:
+        date:
+          type: string
+          format: date
+        visits:
+          type: integer
+          minimum: 0
+    PageVisits:
+      type: object
+      required: [path, visits]
+      properties:
+        path:
+          type: string
+        visits:
+          type: integer
+          minimum: 0
+    Analytics:
+      type: object
+      required: [total, days, pages]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayVisits'
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageVisits'
+    Role:
+      type: string
+      enum: [owner, editor, viewer]
+    TeamMember:
+      type: object
+      required: [id, name, email, role, you]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        you:
+          type: boolean
+    Invitation:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    Team:
+      type: object
+      required: [members, invitations]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+    InvitationRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [editor, viewer]
+    RoleChange:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [editor, viewer]
+    ApiKey:
+      type: object
+      required: [id, name, createdAt, lastUsedAt, preview]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: [string, 'null']
+          format: date-time
+        preview:
+          description: The last characters of the key, e.g. "…a1b2".
+          type: string
+    ApiKeyList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiKey'
+    ApiKeyRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    NewApiKey:
+      type: object
+      required: [key, items]
+      properties:
+        key:
+          description: The whole key. The API never shows it again.
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiKey'
+    Webhook:
+      type: object
+      required: [id, url, events, createdAt]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+            enum: [published, form-submitted]
+        createdAt:
+          type: string
+          format: date-time
+    WebhookList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Webhook'
+    WebhookRequest:
+      type: object
+      required: [url, events]
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+        events:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [published, form-submitted]
+    FeatureModule:
+      type: object
+      required: [id, name, description, enabled]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+    ModuleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureModule'
+    ModuleChange:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     PublishResult:
       type: object
       required: [publishedAt, url]

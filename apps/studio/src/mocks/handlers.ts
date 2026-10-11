@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
 import type { MockDb } from './db';
+import { manageHandlers } from './manageHandlers';
 
 const saveRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
@@ -53,6 +54,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
   const delay = () => (latency === 0 ? Promise.resolve() : wait(latency));
 
   return [
+    ...manageHandlers(db, delay),
     http.post(apiUrl('/auth/register'), async ({ request }) => {
       await delay();
       const body = await readObject(request);

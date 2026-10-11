@@ -2,7 +2,7 @@ import createClient from 'openapi-fetch';
 
 import type { components, paths } from './openapi.gen';
 
-type Schemas = components['schemas'];
+export type Schemas = components['schemas'];
 export type User = Schemas['User'];
 export type Project = Schemas['Project'];
 export type ProjectList = Schemas['ProjectList'];
