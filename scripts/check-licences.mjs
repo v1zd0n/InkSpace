@@ -28,7 +28,10 @@ export const allowedLicences = new Set([
 ]);
 
 /** Licences allowed only for packages whose name starts with the prefix. */
-export const assetLicences = [{ licence: 'OFL-1.1', prefix: '@fontsource/' }];
+export const assetLicences = [
+  { licence: 'OFL-1.1', prefix: '@fontsource/' },
+  { licence: 'OFL-1.1', prefix: '@fontsource-variable/' },
+];
 
 /** "(MIT OR Apache-2.0)" → ["MIT", "Apache-2.0"]: one allowed choice is enough. */
 function choices(licence) {

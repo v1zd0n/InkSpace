@@ -1,4 +1,6 @@
-import './styles/global.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
+import './styles/index.css';
 
 import { prepareAnnouncer } from '@ssb/a11y';
 import { StrictMode } from 'react';

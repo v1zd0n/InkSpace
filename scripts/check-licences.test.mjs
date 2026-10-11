@@ -22,6 +22,7 @@ describe('licenceProblems', () => {
 
   it('accepts the font licence for font packages only', () => {
     expect(licenceProblems({ 'OFL-1.1': [pkg('@fontsource/lora')] })).toEqual([]);
+    expect(licenceProblems({ 'OFL-1.1': [pkg('@fontsource-variable/inter')] })).toEqual([]);
     expect(licenceProblems({ 'OFL-1.1': [pkg('some-library')] })).toEqual([
       { name: 'some-library', versions: ['1.0.0'], licence: 'OFL-1.1' },
     ]);

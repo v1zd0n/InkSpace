@@ -15,6 +15,8 @@
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource/comfortaa": "^5.3.0",
     "@fontsource/lora": "^5.3.0",
     "@fontsource/montserrat": "^5.3.0",
@@ -26,6 +28,7 @@
     "@ssb/schema": "workspace:*",
     "i18next": "^26.4.2",
     "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.51.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.0",
     "react-colorful": "^5.8.1",

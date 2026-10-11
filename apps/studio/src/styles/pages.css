@@ -1,0 +1,210 @@
+/* Pages outside the editor: projects, management, wizard. */
+
+/* Project list */
+.project-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out);
+}
+
+.project-card:hover,
+.project-card:focus-within {
+  border-color: var(--brand-200);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px);
+}
+
+/* A small drawing of a site in the project's own colour (decoration only). */
+.project-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 9.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(18rem 9rem at 85% 0%, hsl(var(--hue) 90% 70% / 45%), transparent 70%),
+    linear-gradient(160deg, hsl(var(--hue) 70% 96%), hsl(calc(var(--hue) + 40) 70% 92%));
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.project-thumb__page {
+  width: 72%;
+  height: 7.5rem;
+  margin-top: 2rem;
+  padding: 0.6rem 0.7rem;
+  background: #ffffff;
+  border-radius: 0.6rem 0.6rem 0 0;
+  box-shadow: 0 -6px 24px -10px hsl(var(--hue) 50% 30% / 45%);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.project-card:hover .project-thumb__page {
+  transform: translateY(-6px);
+}
+
+.project-thumb__bar {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.55rem;
+}
+
+.project-thumb__bar span {
+  width: 0.35rem;
+  height: 0.35rem;
+  background: var(--gray-200);
+  border-radius: 50%;
+}
+
+.project-thumb__title {
+  width: 55%;
+  height: 0.55rem;
+  margin-bottom: 0.4rem;
+  background: hsl(var(--hue) 65% 45%);
+  border-radius: 0.3rem;
+}
+
+.project-thumb__line {
+  height: 0.3rem;
+  margin-bottom: 0.3rem;
+  background: var(--gray-150);
+  border-radius: 0.3rem;
+}
+
+.project-thumb__line:nth-of-type(4) {
+  width: 80%;
+}
+
+.project-thumb__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.project-thumb__row span {
+  height: 1.6rem;
+  background: hsl(var(--hue) 70% 94%);
+  border-radius: 0.3rem;
+}
+
+.project-card__body {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.project-card__name {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.project-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.project-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+/* The "new site" card: a dashed invitation at the end of the list. */
+.project-card--new {
+  display: grid;
+  place-items: center;
+  min-height: 18rem;
+  padding: var(--space-8);
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-text);
+  background: var(--gradient-soft);
+  border: 2px dashed var(--brand-300);
+  box-shadow: none;
+}
+
+.project-card--new:hover {
+  color: var(--color-text);
+}
+
+.project-card__plus {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto var(--space-3);
+  color: var(--color-on-primary);
+  background: var(--gradient-brand);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-brand);
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.project-card--new:hover .project-card__plus {
+  transform: rotate(90deg) scale(1.05);
+}
+
+.project-card__new-title {
+  display: block;
+  font-family: var(--font-display);
+  font-feature-settings: 'locl' 0;
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.project-card__new-text {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.empty-projects {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--brand-300);
+  border-radius: var(--radius-xl);
+}
+
+/* Management and wizard frames (their panels come in A16 and A17). */
+.manage .project-nav {
+  margin-bottom: var(--space-8);
+}
+
+.manage__section,
+.wizard__card {
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
