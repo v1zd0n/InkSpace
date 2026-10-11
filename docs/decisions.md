@@ -85,3 +85,6 @@ One line per decision: date - decision - why.
 - 2026-10-11 - The meaning rules are the blocks' own sketch signatures, scored by shape, marks inside, proportions, size and place - a new block teaches the recognizer its symbol by itself, and the legend is generated from the same data, so it can never disagree with the rules.
 - 2026-10-11 - A box counts as "an image" or "text" only when every mark inside it is an X or a zigzag; a box with mixed content is a section - people draw cards and sections as boxes with several things in them.
 - 2026-10-11 - A short line counts as a title line - a mouse line has no thickness to measure, and titles are drawn shorter than dividers.
+- 2026-10-11 - "Превърни в страница" replaces the page's blocks in one undoable step instead of making a new page - the API has no page creation yet, and one Undo brings the old page back, which a confirmation says before anything changes.
+- 2026-10-11 - Column spans come from the columns' share of the drawn widths, adding up to 12 - people do not draw to the pixel, and three cards drawn side by side mean three equal columns.
+- 2026-10-11 - Palette shapes become blocks with full confidence - they were chosen on purpose, so "Did you mean…?" should never question them.
