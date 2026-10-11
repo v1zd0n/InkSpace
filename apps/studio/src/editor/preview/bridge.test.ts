@@ -106,6 +106,23 @@ describe('previewBridge (inside the preview frame)', () => {
     expect(parsePreviewMessage(layouts[0])).not.toBeNull();
   });
 
+  it('keeps the theme fonts in their own style element, which a render never replaces', () => {
+    const { send } = setup();
+    send({ source: 'ssb-studio', type: 'fonts', css: "@font-face { font-family: 'Lora'; }" });
+    send({
+      source: 'ssb-studio',
+      type: 'render',
+      html: '<main></main>',
+      css: 'main { color: red; }',
+    });
+    send({ source: 'ssb-studio', type: 'fonts', css: "@font-face { font-family: 'PT Serif'; }" });
+
+    const fonts = document.querySelectorAll('#ssb-fonts');
+    expect(fonts).toHaveLength(1);
+    expect(fonts[0]?.textContent).toBe("@font-face { font-family: 'PT Serif'; }");
+    expect(document.head.querySelector('style')?.textContent).toBe('main { color: red; }');
+  });
+
   it('ignores messages that do not come from the studio window', () => {
     const { send } = setup();
     const before = document.body.innerHTML;

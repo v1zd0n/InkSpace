@@ -45,6 +45,8 @@ export interface OverlayTarget {
 /** From the studio to the preview. */
 export type StudioMessage =
   | { source: typeof studioSource; type: 'render'; html: string; css: string }
+  /** @font-face rules of the theme's web fonts (data: URLs), kept apart from the page CSS. */
+  | { source: typeof studioSource; type: 'fonts'; css: string }
   | {
       source: typeof studioSource;
       type: 'highlight';
@@ -94,6 +96,7 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
  * - Pointer over a block → "hover"; click on a block → "select". Links do not navigate.
  * - "render" replaces the page body and CSS without reloading, so the scroll position stays.
  * - "highlight" draws the selection and hover outlines with the block's name.
+ * - "fonts" puts the theme's web fonts into their own <style>, which "render" never replaces.
  * - "layout" tells the studio where every block is (after each render, scroll and resize), so
  *   blocks can be dragged and dropped over the preview.
  * - Links and buttons get tabindex="-1": the preview is for looking; keyboard users edit
@@ -229,6 +232,16 @@ export function previewBridge(
       doc.body.innerHTML = message.html;
       quiet();
       redraw();
+    } else if (message.type === 'fonts') {
+      let fonts = doc.getElementById('ssb-fonts');
+      if (!fonts) {
+        fonts = doc.createElement('style');
+        fonts.id = 'ssb-fonts';
+        doc.head.append(fonts);
+      }
+      fonts.textContent = message.css;
+      // Text gets wider or narrower when the fonts arrive.
+      void doc.fonts?.ready.then(redraw);
     } else if (message.type === 'highlight') {
       selected = message.selected;
       hovered = message.hovered;

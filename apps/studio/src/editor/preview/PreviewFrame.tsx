@@ -14,6 +14,7 @@ import {
 } from './bridge';
 import { PreviewDropLayer } from './PreviewDropLayer';
 import { previewDocument, renderPayload } from './previewDocument';
+import { previewFontCss } from './previewFonts';
 
 type Outgoing = StudioMessage extends infer M
   ? M extends unknown
@@ -75,6 +76,19 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
   useEffect(() => {
     if (ready) post({ type: 'render', ...renderPayload(page, site) });
   }, [ready, page, site, post]);
+
+  // Web fonts load in the studio and go to the frame as data: URLs (it may not fetch them).
+  const { heading, body } = site.tokens.fonts;
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    void previewFontCss([heading, body]).then((css) => {
+      if (current) post({ type: 'fonts', css });
+    });
+    return () => {
+      current = false;
+    };
+  }, [ready, heading, body, post]);
 
   useEffect(() => {
     if (!ready) return;
