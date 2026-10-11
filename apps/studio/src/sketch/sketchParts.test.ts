@@ -5,7 +5,15 @@ import { createStore, set } from 'idb-keyval';
 import { describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../i18n';
-import { type DrawTarget, drawSketch, inkColour, toSketchPoint } from './drawSketch';
+import {
+  colourByGlyph,
+  type DrawTarget,
+  droppedColour,
+  drawSketch,
+  groupColours,
+  inkColour,
+  toSketchPoint,
+} from './drawSketch';
 import { newSketchId, pointerKind, samplePoint, shapeKeyChange } from './SketchBoard';
 import { focusAfterRemove } from './SketchPage';
 import { createSketchStorage } from './sketchStorage';
@@ -79,6 +87,42 @@ describe('drawSketch', () => {
       path,
     );
     expect(path).toHaveBeenCalledTimes(1);
+  });
+
+  it('colours each group in the debug view and draws dropped strokes faintly', () => {
+    const fills: string[] = [];
+    const { target } = recorder();
+    const watched = new Proxy(target, {
+      get(object, key: string) {
+        if (key === 'fill') return () => fills.push(String(object.fillStyle));
+        return object[key as keyof DrawTarget];
+      },
+      set(object, key: string, value) {
+        (object as unknown as Record<string, unknown>)[key] = value;
+        return true;
+      },
+    });
+    const second = { ...stroke, id: 's2' };
+    const dropped = { ...stroke, id: 'tap' };
+    const colours = colourByGlyph([{ strokes: [stroke] }, { strokes: [second] }]);
+
+    drawSketch(
+      watched,
+      { ...emptySketch(), strokes: [stroke, second, dropped] },
+      null,
+      {
+        scale: 1,
+        scrollLeft: 0,
+        scrollTop: 0,
+        pixelRatio: 1,
+        tremor: false,
+        strokeColours: colours,
+      },
+      { width: 10, height: 10 },
+      (data) => ({ data }) as unknown as Path2D,
+    );
+
+    expect(fills).toEqual([groupColours[0], groupColours[1], droppedColour]);
   });
 
   it('turns a screen point into a sheet point', () => {

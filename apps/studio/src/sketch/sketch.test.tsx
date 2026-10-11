@@ -77,6 +77,14 @@ describe('drawing canvas by keyboard', () => {
     expect(screen.getByRole('button', { name: 'Изчисти листа' })).toBeDisabled();
   });
 
+  it('says how many groups the lines make when the groups are coloured', async () => {
+    const { user } = await openSketch();
+    await user.click(screen.getByRole('switch', { name: 'Оцвети групите' }));
+    await waitFor(() =>
+      expect(summary()).toBe('Листът е празен. Линиите образуват 0 групи (всяка в свой цвят).'),
+    );
+  });
+
   it('remembers the tremor setting and offers the sketch as a project tab', async () => {
     const { user } = await openSketch();
     const tremor = screen.getByRole('switch', { name: 'Изглаждане при треперене на ръката' });

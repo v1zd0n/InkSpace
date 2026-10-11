@@ -76,6 +76,8 @@ interface SketchBoardProps {
   tool: SketchTool;
   tremor: boolean;
   zoom: number;
+  /** Debug view of the stroke groups (A11), or none. */
+  strokeColours?: ReadonlyMap<string, string> | undefined;
   descriptionId: string;
   keysHelpId: string;
   onChange(next: Sketch, group?: string): void;
@@ -95,6 +97,7 @@ export function SketchBoard({
   tool,
   tremor,
   zoom,
+  strokeColours,
   descriptionId,
   keysHelpId,
   onChange,
@@ -121,9 +124,9 @@ export function SketchBoard({
   const [scroll, setScroll] = useState({ left: 0, top: 0 });
 
   // Latest values for the drawing callback, which runs outside React's render.
-  const latest = useRef({ sketch, tremor, scale, visible });
+  const latest = useRef({ sketch, tremor, scale, visible, strokeColours });
   useLayoutEffect(() => {
-    latest.current = { sketch, tremor, scale, visible };
+    latest.current = { sketch, tremor, scale, visible, strokeColours };
   });
 
   const draw = useCallback(() => {
@@ -134,7 +137,13 @@ export function SketchBoard({
       const sheet = sheetRef.current;
       const context = canvas?.getContext('2d');
       if (!canvas || !board || !sheet || !context) return;
-      const { sketch: drawn, tremor: steady, scale: shown, visible: size } = latest.current;
+      const {
+        sketch: drawn,
+        tremor: steady,
+        scale: shown,
+        visible: size,
+        strokeColours: colours,
+      } = latest.current;
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(size.width * pixelRatio);
       const height = Math.round(size.height * pixelRatio);
@@ -151,6 +160,7 @@ export function SketchBoard({
           scrollTop: board.scrollTop - sheet.offsetTop,
           pixelRatio,
           tremor: steady,
+          ...(colours && { strokeColours: colours }),
         },
         size,
       );
@@ -159,7 +169,7 @@ export function SketchBoard({
 
   useEffect(() => {
     draw();
-  }, [draw, sketch, tremor, scale, visible, scroll]);
+  }, [draw, sketch, tremor, scale, visible, scroll, strokeColours]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   // Zooming keeps the middle of the view in place (not the first measuring of the board).

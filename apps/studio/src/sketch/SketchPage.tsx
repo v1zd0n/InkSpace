@@ -4,6 +4,7 @@ import {
   moveShape,
   type PlacedShape,
   placeShape,
+  preprocess,
   redo,
   resizeShape,
   replaceShape,
@@ -35,6 +36,7 @@ import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { ShapePalette } from './ShapePalette';
 import { newSketchId, shapeKeyChange, SketchBoard, type SketchTool } from './SketchBoard';
 import { sketchStorage } from './sketchStorage';
+import { colourByGlyph } from './drawSketch';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
 
@@ -60,6 +62,7 @@ export function SketchPage() {
   const [zoom, setZoom] = useState(1);
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showGroups, setShowGroups] = useState(false);
   const shapeElements = useRef(new Map<string, HTMLButtonElement>());
   const paletteRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | 'palette' | null>(null);
@@ -87,6 +90,12 @@ export function SketchPage() {
   }, [present, project.id]);
 
   const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
+  // Debug view (A11): how the cleanup groups the strokes into symbols.
+  const glyphs = useMemo(
+    () => (present && showGroups ? preprocess(present, { tremor }) : null),
+    [present, showGroups, tremor],
+  );
+  const strokeColours = useMemo(() => (glyphs ? colourByGlyph(glyphs) : undefined), [glyphs]);
 
   // Focus moves to a new shape, or onwards after a removed one, once it is on the page.
   useEffect(() => {
@@ -194,6 +203,8 @@ export function SketchPage() {
             onTremor={setTremorAndRemember}
             canClear={present.strokes.length > 0 || present.shapes.length > 0}
             onClear={() => setConfirmClear(true)}
+            showGroups={showGroups}
+            onShowGroups={setShowGroups}
           />
           <SketchBoard
             sketch={present}
@@ -201,6 +212,7 @@ export function SketchPage() {
             tool={tool}
             tremor={tremor}
             zoom={zoom}
+            strokeColours={strokeColours}
             descriptionId={descriptionId}
             keysHelpId={keysHelpId}
             onChange={change}
@@ -213,6 +225,7 @@ export function SketchPage() {
           <div className="sketch-status">
             <p id={descriptionId} className="sketch-summary">
               {describeSketch(t, summary)}
+              {glyphs && ` ${t('sketch.groups.summary', { count: glyphs.length })}`}
             </p>
             <p className="sketch-saved" data-saved={savedSketch === present}>
               {t(savedSketch === present ? 'sketch.saved' : 'sketch.saving')}

@@ -31,6 +31,8 @@ interface SketchToolbarProps {
   onTremor(on: boolean): void;
   canClear: boolean;
   onClear(): void;
+  showGroups: boolean;
+  onShowGroups(on: boolean): void;
 }
 
 /**
@@ -41,6 +43,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
   const { t } = useTranslation();
   const groupName = useId();
   const tremorId = useId();
+  const groupsId = useId();
 
   return (
     <div className="sketch-toolbar">
@@ -134,6 +137,20 @@ export function SketchToolbar(props: SketchToolbarProps) {
         />
         <label htmlFor={tremorId} className="field__label">
           {t('sketch.tremor')}
+        </label>
+      </div>
+
+      <div className="field__switch sketch-tremor">
+        <input
+          id={groupsId}
+          type="checkbox"
+          role="switch"
+          className="field__switch-input"
+          checked={props.showGroups}
+          onChange={(event) => props.onShowGroups(event.target.checked)}
+        />
+        <label htmlFor={groupsId} className="field__label">
+          {t('sketch.groups.toggle')}
         </label>
       </div>
 

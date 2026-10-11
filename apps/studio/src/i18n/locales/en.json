@@ -581,6 +581,11 @@
       "fit": "Whole sheet"
     },
     "tremor": "Steadier lines for shaky hands",
+    "groups": {
+      "toggle": "Colour the groups",
+      "summary_one": "The lines make {{count}} group (each in its own colour).",
+      "summary_other": "The lines make {{count}} groups (each in its own colour)."
+    },
     "clear": {
       "button": "Clear the sheet",
       "title": "Clear the sheet?",

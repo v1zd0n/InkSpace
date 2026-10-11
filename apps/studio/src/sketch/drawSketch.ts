@@ -21,6 +21,39 @@ export interface SketchView {
   pixelRatio: number;
   /** Tremor tolerance: steadier lines (see strokeOutline). */
   tremor: boolean;
+  /**
+   * Debug view of the grouping (A11): a colour for each stroke id. Strokes missing from the map
+   * were dropped as noise and are drawn faintly.
+   */
+  strokeColours?: ReadonlyMap<string, string>;
+}
+
+/**
+ * Colours of the groups in the debug view: different hues, each at least 3:1 on the white sheet
+ * (WCAG 1.4.11). The grouping is also said in words in the summary.
+ */
+export const groupColours = [
+  '#c0362c',
+  '#1d6fb8',
+  '#2e7d32',
+  '#8e24aa',
+  '#b25a00',
+  '#00838f',
+  '#6d4c41',
+];
+/** Strokes the cleanup dropped as noise. */
+export const droppedColour = '#cdbfb4';
+
+/** The debug colours: one per glyph, in the order the glyphs were drawn. */
+export function colourByGlyph(
+  glyphs: readonly { strokes: readonly { id: string }[] }[],
+): Map<string, string> {
+  const colours = new Map<string, string>();
+  glyphs.forEach((glyph, index) => {
+    for (const stroke of glyph.strokes)
+      colours.set(stroke.id, groupColours[index % groupColours.length]!);
+  });
+  return colours;
 }
 
 /** The parts of the canvas API the drawing needs, so tests can pass a recorder. */
@@ -101,10 +134,14 @@ export function drawSketch(
     -scrollTop * pixelRatio,
   );
 
-  target.fillStyle = inkColour;
   for (const stroke of current ? [...sketch.strokes, current] : sketch.strokes) {
     const data = outlineToPath(strokeOutline(stroke, { tremor: view.tremor }));
-    if (data) target.fill(path(data));
+    if (!data) continue;
+    target.fillStyle =
+      view.strokeColours && stroke !== current
+        ? (view.strokeColours.get(stroke.id) ?? droppedColour)
+        : inkColour;
+    target.fill(path(data));
   }
 
   target.strokeStyle = inkColour;
