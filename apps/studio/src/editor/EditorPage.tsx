@@ -6,6 +6,7 @@ import { useSketchImportOnOpen } from '../sketch/sketchImport';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
+import { useReviewShortcut } from './review/Review';
 import { ConflictNotice } from './save/ConflictNotice';
 import { useAutosave } from './save/SaveStatus';
 import { useHistoryShortcuts } from './useHistory';
@@ -18,6 +19,7 @@ export function EditorPage() {
   useDocumentTitle(t('editor.documentTitle', { name: project.name }));
   useSelectionAnnouncements();
   useHistoryShortcuts();
+  useReviewShortcut();
   useAutosave();
   useSketchImportOnOpen(project.id);
 

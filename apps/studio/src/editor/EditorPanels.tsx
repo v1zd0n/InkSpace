@@ -12,6 +12,7 @@ import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
 import { previewScale, useElementSize } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
+import { ReviewBox, UncertainNotice } from './review/Review';
 import { ThemePanel } from './theme/ThemePanel';
 
 /** Left panel: the layers tree (A3) and the block library. */
@@ -33,6 +34,7 @@ export function BlocksPanel() {
             label: t('editor.tabs.layers'),
             content: hasBlocks ? (
               <>
+                <UncertainNotice />
                 <MoveControls />
                 <LayersTree />
                 <p className="editor-panel__help">{t('editor.layers.help')}</p>
@@ -132,6 +134,7 @@ export function SettingsPanel() {
                 <p className="properties__selected">
                   {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
                 </p>
+                <ReviewBox key={`review-${selected.id}`} block={selected} />
                 {/* A fresh panel per block, so nothing typed for one block shows on another. */}
                 <PropertiesPanel key={selected.id} block={selected} />
               </>

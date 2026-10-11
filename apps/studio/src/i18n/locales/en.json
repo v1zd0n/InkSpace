@@ -553,6 +553,23 @@
       "kept": "Your changes are on the new version and are being saved.",
       "discarded": "Your changes are discarded. You see the last saved version.",
       "cannotKeep": "Your changes do not fit the new version, for example because a block was deleted. You can discard them and continue from the new version."
+    },
+    "review": {
+      "badge": "unsure",
+      "previewLabel": "? {{name}} – check it",
+      "waiting_one": "{{count}} block from the sketch is waiting for a check.",
+      "waiting_other": "{{count}} blocks from the sketch are waiting for a check.",
+      "next": "Go to the next one",
+      "none": "No unsure blocks.",
+      "jumped": "Unsure block {{position}} of {{count}}: {{name}}.",
+      "title": "Did you mean…?",
+      "text": "The program read this block as “{{name}}”, but it is only {{percent}} % sure.",
+      "confirm": "Yes, it is “{{name}}”",
+      "instead": "No, it is “{{name}}”",
+      "confirmed": "Confirmed: “{{name}}”.",
+      "replaced": "“{{name}}” was changed to “{{other}}”.",
+      "historyConfirm": "confirming “{{name}}”",
+      "historyReplace": "changing “{{name}}” to “{{other}}”"
     }
   },
   "sketch": {

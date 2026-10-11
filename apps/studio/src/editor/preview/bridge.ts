@@ -52,6 +52,8 @@ export type StudioMessage =
       type: 'highlight';
       selected: OverlayTarget | null;
       hovered: OverlayTarget | null;
+      /** Blocks the recognizer was unsure about, outlined until people check them (A15). */
+      uncertain?: OverlayTarget[];
       /** Scroll the selected block into view (when it was selected outside the preview). */
       reveal: boolean;
     };
@@ -110,6 +112,9 @@ export function previewBridge(
   const accent = '#1d4ed8';
   let selected: OverlayTarget | null = null;
   let hovered: OverlayTarget | null = null;
+  let uncertain: OverlayTarget[] = [];
+  // Amber with white text (4.8:1), dashed, with a label in words: never colour alone.
+  const unsure = '#a8530a';
   let lastHover: string | null = null;
   let layoutPending = false;
 
@@ -192,9 +197,47 @@ export function previewBridge(
     }
   };
 
+  const drawUncertain = () => {
+    for (const old of doc.querySelectorAll('.ssb-overlay-uncertain')) old.remove();
+    for (const target of uncertain) {
+      const element = find(target.id);
+      if (!element || target.id === selected?.id) continue;
+      const rect = element.getBoundingClientRect();
+      const box = doc.createElement('div');
+      box.className = 'ssb-overlay-uncertain';
+      box.setAttribute('aria-hidden', 'true');
+      Object.assign(box.style, {
+        position: 'absolute',
+        zIndex: '2147483646',
+        pointerEvents: 'none',
+        boxSizing: 'border-box',
+        border: `2px dashed ${unsure}`,
+        top: `${rect.top + win.scrollY}px`,
+        left: `${rect.left + win.scrollX}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+      });
+      const label = doc.createElement('span');
+      label.textContent = target.label;
+      Object.assign(label.style, {
+        position: 'absolute',
+        right: '-2px',
+        top: '-2px',
+        padding: '2px 6px',
+        font: '600 12px/1.4 system-ui, sans-serif',
+        color: '#ffffff',
+        background: unsure,
+        whiteSpace: 'nowrap',
+      });
+      box.append(label);
+      doc.body.append(box);
+    }
+  };
+
   const draw = () => {
     place('hovered', hovered && hovered.id !== selected?.id ? hovered : null);
     place('selected', selected);
+    drawUncertain();
   };
 
   // At most one layout message per frame, however many scroll events come.
@@ -245,6 +288,7 @@ export function previewBridge(
     } else if (message.type === 'highlight') {
       selected = message.selected;
       hovered = message.hovered;
+      uncertain = Array.isArray(message.uncertain) ? message.uncertain : [];
       draw();
       if (message.reveal && selected) find(selected.id)?.scrollIntoView({ block: 'nearest' });
     }

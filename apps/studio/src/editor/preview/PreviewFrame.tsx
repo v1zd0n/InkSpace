@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { SiteData } from '../../api/pages';
 import { blockName } from '../blockLabels';
+import { uncertainIds } from '../review/uncertain';
 import { useEditorStore } from '../editorStore';
 import {
   type BlockBox,
@@ -98,9 +99,15 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
       type: 'highlight',
       selected: overlayTarget(page, selectedId, i18n.language),
       hovered: overlayTarget(page, hoveredId, i18n.language),
+      uncertain: uncertainIds(page).map((id) => ({
+        id,
+        label: t('editor.review.previewLabel', {
+          name: overlayTarget(page, id, i18n.language)?.label ?? '',
+        }),
+      })),
       reveal,
     });
-  }, [ready, page, selectedId, hoveredId, i18n.language, post]);
+  }, [ready, page, selectedId, hoveredId, i18n.language, post, t]);
 
   return (
     <div className="editor-preview__stage">
