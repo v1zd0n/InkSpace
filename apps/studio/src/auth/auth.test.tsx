@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { demoAccount } from '../mocks/db';
@@ -12,8 +12,8 @@ async function fillLogin(user: ReturnType<typeof renderApp>['user'], password: s
 }
 
 describe('login', () => {
-  it('sends anonymous visitors from / to the login page', async () => {
-    const { router } = renderApp('/');
+  it('sends anonymous visitors of a page that needs login to the login page', async () => {
+    const { router } = renderApp('/projects');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
@@ -114,7 +114,11 @@ describe('registration', () => {
   it('keeps the page to come back to when switching between login and registration', async () => {
     renderApp('/login?redirectTo=%2Fnew');
 
-    expect(await screen.findByRole('link', { name: 'Създайте профил' })).toHaveAttribute(
+    await screen.findByRole('heading', { level: 1, name: 'Вход' });
+
+    // The link under the form (the header has a plain one too).
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('link', { name: 'Създайте профил' })).toHaveAttribute(
       'href',
       '/register?redirectTo=%2Fnew',
     );
@@ -122,14 +126,19 @@ describe('registration', () => {
 });
 
 describe('logout', () => {
-  it('ends the session and opens the login page', async () => {
+  it('ends the session and opens the start page', async () => {
     loginAsDemo();
     const { router, user } = renderApp('/projects');
 
     await user.click(await screen.findByRole('button', { name: 'Изход' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/login');
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Нарисувайте сайта си. Ние ще го построим.',
+      }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
     expect(mockDb.sessionUser()).toBeNull();
   });
 });

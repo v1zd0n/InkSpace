@@ -88,5 +88,6 @@ export async function logoutAction(): Promise<never> {
   await logout();
   useSessionStore.getState().setUser(null);
   useEditorStore.getState().closeProject();
-  throw redirect(paths.login);
+  // Back to the start page, which offers to log in again.
+  throw redirect(paths.home);
 }

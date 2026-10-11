@@ -5,6 +5,7 @@ import { LoginPage } from './auth/LoginPage';
 import { RegisterPage } from './auth/RegisterPage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
+import { LandingPage } from './landing/LandingPage';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
 import { RootLayout } from './layout/RootLayout';
@@ -23,6 +24,7 @@ import { WizardPage } from './wizard/WizardPage';
 
 /**
  * All studio routes:
+ *   /                              start page: the idea, and the way in (everyone)
  *   /login, /register              guests only
  *   /projects                      project list
  *   /new                           guided wizard (A16)
@@ -36,8 +38,18 @@ export const routes: RouteObject[] = [
     HydrateFallback: LoadingPage,
     children: [
       {
-        index: true,
-        loader: async () => redirect((await ensureSession()) ? paths.projects : paths.login),
+        Component: PublicLayout,
+        children: [
+          {
+            index: true,
+            Component: LandingPage,
+            // Knows who is logged in, so the page offers the projects instead of the login.
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+        ],
       },
       {
         middleware: [guestOnlyMiddleware],

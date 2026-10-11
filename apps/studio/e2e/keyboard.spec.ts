@@ -39,6 +39,24 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeFocused();
 });
 
+test('go from the start page to registration with the keyboard only', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Нарисувайте сайта си. Ние ще го построим.' }),
+  ).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const start = page.getByRole('main').getByRole('link', { name: 'Създайте профил' }).first();
+  await expect(start).toBeFocused();
+  await expect(start).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Създаване на профил' })).toBeFocused();
+});
+
 test('switch the preview device with the arrow keys', async ({ page }) => {
   await logIn(page);
   await page.goto('/p/demo-blog/edit');

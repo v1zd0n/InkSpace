@@ -4,6 +4,7 @@ import { expectNoAxeViolations, logIn } from './helpers';
 
 /** Every route of the studio and the h1 it should show. */
 const publicRoutes = [
+  { path: '/', heading: 'Нарисувайте сайта си. Ние ще го построим.' },
   { path: '/login', heading: 'Вход' },
   { path: '/register', heading: 'Създаване на профил' },
   { path: '/no-such-page', heading: 'Страницата не е намерена' },

@@ -19,7 +19,126 @@
     "projects": "My projects",
     "newSite": "New site",
     "signedInAs": "Signed in as {{name}}",
-    "logout": "Log out"
+    "logout": "Log out",
+    "login": "Log in",
+    "register": "Create an account"
+  },
+  "landing": {
+    "title": "Home",
+    "actions": {
+      "register": "Create an account",
+      "login": "Log in",
+      "projects": "Go to my projects"
+    },
+    "hero": {
+      "badge": "Accessible website builder",
+      "title": "Draw your site.",
+      "titleAccent": "We build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard – or just answer a few questions. Sketch Site Builder turns your idea into a real, fast and accessible site that you edit and publish yourself.",
+      "points": {
+        "noCode": "No coding",
+        "minutes": "A site in minutes",
+        "access": "Meets WCAG 2.2 AA"
+      }
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From sketch to site in three steps",
+      "lead": "You do not need to know what HTML is. You only need an idea.",
+      "steps": {
+        "draw": {
+          "title": "Draw",
+          "text": "Draw the page as you would on paper: a box with an X is a picture, a zigzag is text, a small box is a button."
+        },
+        "recognize": {
+          "title": "We recognize it",
+          "text": "The program recognizes every shape, arranges the blocks in rows and columns and picks colours and spacing that go together."
+        },
+        "publish": {
+          "title": "Edit and publish",
+          "text": "Change the texts, pictures and colours in the editor and publish in one click. The site looks good on phones too."
+        }
+      }
+    },
+    "ways": {
+      "eyebrow": "Three ways to start",
+      "title": "Pick what suits you",
+      "lead": "Every way leads to the same editor, so you can mix them.",
+      "sketch": {
+        "title": "Sketch",
+        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
+      },
+      "wizard": {
+        "title": "A few questions",
+        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
+      },
+      "assistant": {
+        "title": "Assistant",
+        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
+      }
+    },
+    "legend": {
+      "eyebrow": "The language of sketches",
+      "title": "Draw a symbol – get a block",
+      "lead": "A few simple signs are enough for a whole page.",
+      "items": {
+        "image": {
+          "name": "Picture",
+          "how": "A box with an X"
+        },
+        "text": {
+          "name": "Text",
+          "how": "Zigzag lines"
+        },
+        "heading": {
+          "name": "Heading",
+          "how": "A short thick line"
+        },
+        "button": {
+          "name": "Button",
+          "how": "A small wide box"
+        },
+        "video": {
+          "name": "Video",
+          "how": "A box with a triangle"
+        },
+        "menu": {
+          "name": "Menu",
+          "how": "Three short lines"
+        }
+      }
+    },
+    "access": {
+      "eyebrow": "Accessibility first",
+      "title": "Made for everyone",
+      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaky hands. The same goes for the sites they make.",
+      "items": {
+        "keyboard": "Everything works with the keyboard alone",
+        "screenReader": "Screen readers say what is happening",
+        "tremor": "Smoother lines for shaky hands",
+        "shapes": "Ready-made shapes for people who cannot draw",
+        "contrast": "High-contrast themes and readable fonts",
+        "sites": "Published sites meet WCAG 2.2 AA"
+      }
+    },
+    "who": {
+      "title": "Who it is for",
+      "items": {
+        "teachers": "Teachers and students",
+        "business": "Small businesses and crafts",
+        "organisations": "Community centres and organisations",
+        "events": "Events and initiatives",
+        "everyone": "Anyone who wants a site without coding"
+      }
+    },
+    "cta": {
+      "title": "Ready for your first site?",
+      "text": "Create an account and draw your home page right now."
+    },
+    "footer": {
+      "licence": "Open source under the GPL v3 licence.",
+      "copyright": "© 2026 Sketch Site Builder"
+    }
   },
   "auth": {
     "login": {
