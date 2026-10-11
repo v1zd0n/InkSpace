@@ -43,16 +43,19 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 ## Routes
 
-| Path                     | Page                            | Who         |
-| ------------------------ | ------------------------------- | ----------- |
-| `/login`, `/register`    | Log in, create an account       | Guests only |
-| `/projects`              | Project list                    | Logged in   |
-| `/new`                   | Guided wizard (A16)             | Logged in   |
-| `/p/:projectId/edit`     | Editor                          | Logged in   |
-| `/p/:projectId/manage/*` | Management tab (A17 adds parts) | Logged in   |
-| Anything else            | "Page not found"                | Everyone    |
+| Path                     | Page                             | Who         |
+| ------------------------ | -------------------------------- | ----------- |
+| `/`                      | Start page: the idea, the way in | Everyone    |
+| `/login`, `/register`    | Log in, create an account        | Guests only |
+| `/projects`              | Project list                     | Logged in   |
+| `/new`                   | Guided wizard (A16)              | Logged in   |
+| `/p/:projectId/edit`     | Editor                           | Logged in   |
+| `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
+| Anything else            | "Page not found"                 | Everyone    |
 
-Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio.
+Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
+
+The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works in three steps, the three ways to start (sketch, questions, assistant), the symbols of the sketch language, accessibility and who it is for. Its buttons lead to registration and login, or to the projects for people who are logged in. Every public page has "Вход" and "Създайте профил" in the header.
 
 ## Rules
 
@@ -141,9 +144,10 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 ### Design system (after Phase 1)
 
 - `src/styles/tokens.css` holds every colour, font, size, radius, shadow and motion value as a custom property; the other files only use tokens. The contrast of each text and UI colour is written next to it (AA or better on white and on the page background).
+- The palette is warm: red `#FF5A5A`, orange `#FF8B5A`, amber `#FFA95A` and gold `#FFD45A` (the brand gradient), warm greys, and the ink `#2A1205`. The four brand colours are light, so text on them is always the ink (at least 5.8:1); brand-coloured text on white uses `--brand-700` (`#C0362C`, 5.5:1) or darker, and focus rings the maroon `#7A1F12`.
 - Inter Variable for the interface, Manrope Variable for headings (self-hosted, OFL, docs/fonts.md); Manrope's Bulgarian letter forms are off (`font-feature-settings: 'locl' 0`) wherever it is used.
 - Icons come from lucide-react, always `aria-hidden` and next to a visible or hidden word. Where a word is hidden on narrow screens (device switch, undo and redo in the editor top bar, the user's name in the header), it stays in the page as the accessible name.
-- Animations (`.enter`, `.enter-stagger`, pop-in, the sketch on the login page, the pulsing save dot) only decorate; `prefers-reduced-motion: reduce` turns all of them and every transition off.
+- Animations (`.enter`, `.enter-stagger`, pop-in, the sketch on the login page, the demo of the start page, sections that slide in while scrolling, the pulsing save dot) only decorate; `prefers-reduced-motion: reduce` turns all of them and every transition off. Scroll animations move sections but never fade them, so text is always readable.
 - Login and registration use `AuthShell`: the form first in the page, the product story next to it on wide screens and after it on phones.
 - In `pnpm dev` the dev server answers `/media/*` with drawn placeholder pictures (`src/mocks/media.ts`) until media storage exists.
 
