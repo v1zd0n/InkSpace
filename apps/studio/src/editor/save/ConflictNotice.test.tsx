@@ -44,7 +44,9 @@ describe('ConflictNotice', () => {
     await user.click(
       screen.getByRole('button', { name: 'Запази моите промени върху новата версия' }),
     );
-    expect(await screen.findByText(/не пасват на новата версия/)).toBeInTheDocument();
+    // The same words also go to the live region, so look inside the notice only.
+    const notice = screen.getByRole('region', { name: 'Страницата е променена другаде' });
+    expect(await within(notice).findByText(/не пасват на новата версия/)).toBeInTheDocument();
     await waitFor(() => expect(liveText('assertive')).toMatch(/не пасват на новата версия/));
   });
 

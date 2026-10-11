@@ -9,8 +9,9 @@ import { i18n } from '../i18n';
 import { useSessionStore } from '../session/sessionStore';
 import { mockDb, server } from './server';
 
-// findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer.
-configure({ asyncUtilTimeout: 5000 });
+// findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer,
+// and much longer when typecheck and lint run at the same time (as in CI).
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeAll(() => {
   // A request without a mock handler fails the test instead of reaching the network.
