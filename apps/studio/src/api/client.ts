@@ -10,6 +10,7 @@ export type LoginRequest = Schemas['LoginRequest'];
 export type RegisterRequest = Schemas['RegisterRequest'];
 export type PageSummary = Schemas['PageSummary'];
 export type PublishResult = Schemas['PublishResult'];
+export type FormSettings = Schemas['FormSettings'];
 export type VersionConflictBody = Schemas['VersionConflict'];
 export type ApiErrorBody = Schemas['Error'];
 

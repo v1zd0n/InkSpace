@@ -11,6 +11,10 @@ const saveRequestSchema = z.object({
   operations: z.array(operationSchema).min(1).max(500),
 });
 
+const formSettingsSchema = z.object({
+  recipient: z.union([z.email().max(254), z.null()]),
+});
+
 const saveSiteRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
   operations: z.array(siteOperationSchema).min(1).max(500),
@@ -197,6 +201,32 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
           );
         }
         return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.get<{ projectId: string }>(
+      apiUrl('/projects/:projectId/forms/settings'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const settings = db.getFormSettings(user.id, params.projectId);
+        return settings ? HttpResponse.json(settings) : errorResponse(404, 'not_found');
+      },
+    ),
+
+    http.put<{ projectId: string }>(
+      apiUrl('/projects/:projectId/forms/settings'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const body = await readObject(request);
+        const parsed = formSettingsSchema.safeParse(body);
+        if (!parsed.success)
+          return errorResponse(400, 'validation_failed', { recipient: 'invalid' });
+        const settings = db.saveFormSettings(user.id, params.projectId, parsed.data.recipient);
+        return settings ? HttpResponse.json(settings) : errorResponse(404, 'not_found');
       },
     ),
 

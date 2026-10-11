@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.3.0-draft
+  version: 0.4.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -299,6 +299,47 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/forms/settings:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [forms]
+      operationId: getFormSettings
+      summary: Where the messages of the site's forms go
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [forms]
+      operationId: saveFormSettings
+      summary: Change where the messages of the site's forms go
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormSettings'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormSettings'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 security:
   - sessionCookie: []
 components:
@@ -519,6 +560,15 @@ components:
         currentVersion:
           type: integer
           minimum: 0
+    FormSettings:
+      type: object
+      required: [recipient]
+      properties:
+        recipient:
+          description: Email address that receives the messages; null while none is set.
+          type: [string, 'null']
+          format: email
+          maxLength: 254
     PublishResult:
       type: object
       required: [publishedAt, url]

@@ -37,6 +37,8 @@ interface StoredProject extends Project {
   /** Grows with every saved batch of site operations (design tokens). */
   siteVersion: number;
   pages: StoredPage[];
+  /** Where form messages go (missing in data saved before forms existed). */
+  forms?: { recipient: string | null };
 }
 
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
@@ -181,6 +183,12 @@ export interface MockDb {
     operations: SiteOperation[],
   ): SaveResult;
   publish(userId: string, projectId: string): PublishResult | undefined;
+  getFormSettings(userId: string, projectId: string): { recipient: string | null } | undefined;
+  saveFormSettings(
+    userId: string,
+    projectId: string,
+    recipient: string | null,
+  ): { recipient: string | null } | undefined;
 }
 
 /** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
@@ -358,6 +366,19 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       project.url = `https://${project.id}.example`;
       save();
       return { publishedAt: project.publishedAt, url: project.url };
+    },
+
+    getFormSettings(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      return project && { recipient: project.forms?.recipient ?? null };
+    },
+
+    saveFormSettings(userId, projectId, recipient) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      project.forms = { ...project.forms, recipient };
+      save();
+      return { recipient };
     },
   };
 

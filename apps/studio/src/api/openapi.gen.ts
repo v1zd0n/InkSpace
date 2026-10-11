@@ -214,6 +214,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/forms/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /** Where the messages of the site's forms go */
+    get: operations['getFormSettings'];
+    /** Change where the messages of the site's forms go */
+    put: operations['saveFormSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -307,6 +327,13 @@ export interface components {
       code: 'version_conflict';
       message: string;
       currentVersion: number;
+    };
+    FormSettings: {
+      /**
+       * Format: email
+       * @description Email address that receives the messages; null while none is set.
+       */
+      recipient: string | null;
     };
     PublishResult: {
       /** Format: date-time */
@@ -703,6 +730,59 @@ export interface operations {
           'application/json': components['schemas']['PublishResult'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getFormSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormSettings'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  saveFormSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FormSettings'];
+      };
+    };
+    responses: {
+      /** @description Saved. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormSettings'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
     };

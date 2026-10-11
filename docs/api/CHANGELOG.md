@@ -3,6 +3,16 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
+## 0.4.0-draft (A16, wizard) - needs review by B
+
+- New endpoints `GET` and `PUT /projects/{projectId}/forms/settings` with `FormSettings`
+  `{ recipient: string | null }`: the email address that receives the messages of the site's
+  contact forms. The wizard sets it when people choose a contact form; the Management tab (A17)
+  changes it. `400 validation_failed` when `recipient` is not an email address.
+- Questions for B:
+  - Should the forms service (B11) confirm the address (an email with a link) before sending
+    messages to it? The studio can show "waiting for confirmation" if the API says so.
+
 ## 0.3.0-draft (A9, theme editor) - needs review by B
 
 - `Site` has a new required field `version` (integer, from 0). It grows with every saved batch of

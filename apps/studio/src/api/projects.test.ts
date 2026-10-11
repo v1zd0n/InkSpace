@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { demoAccount } from '../mocks/db';
 import { mockDb } from '../test/server';
 import { login, register } from './auth';
-import { getProject, listProjects } from './projects';
+import { getFormSettings, getProject, listProjects, saveFormSettings } from './projects';
 
 describe('projects API against the mock', () => {
   it('needs a session', async () => {
@@ -38,5 +38,20 @@ describe('projects API against the mock', () => {
     await expect(getProject('demo-blog')).rejects.toMatchObject({ status: 404 });
     await expect(getProject('missing')).rejects.toMatchObject({ status: 404, code: 'not_found' });
     expect(mockDb.sessionUser()?.email).toBe('ivan@primer.bg');
+  });
+
+  it('keeps where the form messages of a project go', async () => {
+    await login({ email: demoAccount.email, password: demoAccount.password });
+
+    await expect(getFormSettings('demo-blog')).resolves.toEqual({ recipient: null });
+    await expect(saveFormSettings('demo-blog', { recipient: 'maria@primer.bg' })).resolves.toEqual({
+      recipient: 'maria@primer.bg',
+    });
+    await expect(getFormSettings('demo-blog')).resolves.toEqual({ recipient: 'maria@primer.bg' });
+    await expect(saveFormSettings('demo-blog', { recipient: 'не е имейл' })).rejects.toMatchObject({
+      status: 400,
+      code: 'validation_failed',
+    });
+    await expect(getFormSettings('missing')).rejects.toMatchObject({ status: 404 });
   });
 });
