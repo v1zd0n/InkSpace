@@ -193,10 +193,108 @@
   border-radius: var(--radius-lg);
 }
 
-/* Shape palette */
-.sketch-palette {
+/* The side column: the legend over the shape palette, staying in view while scrolling. */
+.sketch-side {
   position: sticky;
   top: calc(4.25rem + var(--space-2));
+  display: grid;
+  gap: var(--space-4);
+  /* With the legend open it may be taller than the screen: it scrolls on its own. */
+  max-height: calc(100vh - 4.25rem - var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* "How to draw": a disclosure with every symbol the meaning rules know. */
+.sketch-legend {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.sketch-legend__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: var(--space-3) var(--space-5);
+  font-weight: 700;
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+}
+
+.sketch-legend__summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sketch-legend__intro {
+  margin: 0;
+  padding: 0 var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.sketch-legend__list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 24rem;
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  overflow: auto;
+  list-style: none;
+}
+
+.sketch-legend__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sketch-legend__symbol {
+  flex: none;
+  width: 4rem;
+  height: 2.75rem;
+  background-color: var(--brand-25);
+  background-image: radial-gradient(circle at 1px 1px, var(--gray-200) 1px, transparent 0);
+  background-size: 8px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.sketch-legend__symbol path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch-legend__symbol .sketch-legend__thick {
+  stroke-width: 6;
+}
+
+.sketch-legend__symbol .sketch-legend__page {
+  stroke: var(--gray-300);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.sketch-legend__words {
+  display: grid;
+  font-size: var(--text-sm);
+}
+
+.sketch-legend__drawing {
+  font-weight: 600;
+}
+
+.sketch-legend__block {
+  color: var(--brand-800);
+}
+
+/* Shape palette */
+.sketch-palette {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-5);
@@ -293,7 +391,7 @@
     grid-template-columns: 1fr;
   }
 
-  .sketch-palette {
+  .sketch-side {
     position: static;
   }
 

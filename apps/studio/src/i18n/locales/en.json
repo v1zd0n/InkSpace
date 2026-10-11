@@ -600,6 +600,57 @@
       "help": "Rather not draw? Add a shape – it goes under what is drawn so far.",
       "keys": "On a shape: the arrow keys move it, Shift + arrows resize it, Alt makes the steps smaller, Delete removes it."
     },
+    "legend": {
+      "title": "How to draw",
+      "intro": "The program recognizes these signs as blocks. Draw them as you would on paper.",
+      "becomes": "becomes “{{name}}”",
+      "shapes": {
+        "rectangle": "rectangle",
+        "circle": "circle",
+        "line": "line",
+        "thick-line": "short thick line",
+        "underline": "line under handwriting",
+        "x": "X",
+        "zigzag": "zigzag",
+        "triangle": "triangle",
+        "checkmark": "check mark",
+        "hamburger": "three short lines"
+      },
+      "adjectives": {
+        "small_m": "small",
+        "small_f": "small",
+        "small_pl": "small",
+        "large_m": "large",
+        "large_f": "large",
+        "large_pl": "large",
+        "wide_m": "wide",
+        "wide_f": "wide",
+        "wide_pl": "wide",
+        "tall_m": "tall",
+        "tall_f": "tall",
+        "tall_pl": "tall",
+        "square_m": "square",
+        "square_f": "square",
+        "square_pl": "square"
+      },
+      "fullWidth": "across the whole width",
+      "position": {
+        "top": "at the top of the page",
+        "bottom": "at the bottom of the page"
+      },
+      "contains": {
+        "rectangle": "with smaller rectangles inside",
+        "circle": "with a circle inside",
+        "line": "with a line inside",
+        "thick-line": "with a line inside",
+        "underline": "with a line inside",
+        "x": "with an X inside",
+        "zigzag": "with a zigzag inside",
+        "triangle": "with a triangle inside",
+        "checkmark": "with a check mark inside",
+        "hamburger": "with three lines inside"
+      }
+    },
     "shapes": {
       "box": "Box",
       "image": "Picture",

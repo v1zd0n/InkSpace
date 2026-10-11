@@ -34,6 +34,7 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { useProjectData } from '../projects/loaders';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { ShapePalette } from './ShapePalette';
+import { SketchLegend } from './SketchLegend';
 import { newSketchId, shapeKeyChange, SketchBoard, type SketchTool } from './SketchBoard';
 import { sketchStorage } from './sketchStorage';
 import { colourByGlyph } from './drawSketch';
@@ -232,8 +233,11 @@ export function SketchPage() {
             </p>
           </div>
         </section>
-        <div ref={paletteRef}>
-          <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
+        <div className="sketch-side">
+          <SketchLegend />
+          <div ref={paletteRef}>
+            <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
+          </div>
         </div>
       </div>
 
