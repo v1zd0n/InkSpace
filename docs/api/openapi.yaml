@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.5.0-draft
+  version: 0.6.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -35,6 +35,8 @@ tags:
     description: Pages of a project and the operations that change them.
   - name: publishing
     description: Putting a site online.
+  - name: assistant
+    description: The AI assistant that proposes page changes (B14).
 paths:
   /auth/register:
     post:
@@ -856,6 +858,46 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/assistant/chat:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assistant]
+      operationId: assistantChat
+      summary: Ask the assistant for a change of the open page; the answer streams
+      description: |
+        The request is what the AI SDK's `DefaultChatTransport` sends (`id`, `messages`,
+        `trigger`, `messageId`) plus the open page and the studio's language. The answer is
+        the AI SDK UI message stream (server-sent events, header
+        `x-vercel-ai-ui-message-stream: v1`): text parts, and at most one `data-proposal`
+        part whose `data` is an `AssistantProposal`. The assistant never changes the page
+        itself; people accept or discard the proposal in the studio, which then saves the
+        operations like any other change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: The answer, streamed.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: The assistant is not available right now (`assistant_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 security:
   - sessionCookie: []
 components:
@@ -1407,6 +1449,53 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FeatureModule'
+    AssistantChatRequest:
+      type: object
+      required: [messages, pageId]
+      properties:
+        id:
+          description: The conversation's id, made by the studio.
+          type: string
+        messages:
+          description: The whole conversation as AI SDK `UIMessage`s, oldest first.
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: true
+        pageId:
+          description: The page open in the editor; proposals change only this page.
+          type: string
+          minLength: 1
+        pageVersion:
+          description: The page version the studio shows, for the proposal's `baseVersion`.
+          type: integer
+          minimum: 0
+        language:
+          description: The language to answer in.
+          type: string
+          enum: [bg, en]
+          default: bg
+    AssistantProposal:
+      description: The `data` of a `data-proposal` part of the answer.
+      type: object
+      required: [id, pageId, baseVersion, operations]
+      properties:
+        id:
+          type: string
+        pageId:
+          type: string
+        baseVersion:
+          type: integer
+          minimum: 0
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            description: An `Operation` from @ssb/schema.
+            additionalProperties: true
     ModuleChange:
       type: object
       required: [enabled]

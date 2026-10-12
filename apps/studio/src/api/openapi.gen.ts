@@ -589,6 +589,34 @@ export interface paths {
     patch: operations['setModule'];
     trace?: never;
   };
+  '/projects/{projectId}/assistant/chat': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the assistant for a change of the open page; the answer streams
+     * @description The request is what the AI SDK's `DefaultChatTransport` sends (`id`, `messages`,
+     *     `trigger`, `messageId`) plus the open page and the studio's language. The answer is
+     *     the AI SDK UI message stream (server-sent events, header
+     *     `x-vercel-ai-ui-message-stream: v1`): text parts, and at most one `data-proposal`
+     *     part whose `data` is an `AssistantProposal`. The assistant never changes the page
+     *     itself; people accept or discard the proposal in the studio, which then saves the
+     *     operations like any other change.
+     */
+    post: operations['assistantChat'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -839,6 +867,33 @@ export interface components {
     };
     ModuleList: {
       items: components['schemas']['FeatureModule'][];
+    };
+    AssistantChatRequest: {
+      /** @description The conversation's id, made by the studio. */
+      id?: string;
+      /** @description The whole conversation as AI SDK `UIMessage`s, oldest first. */
+      messages: {
+        [key: string]: unknown;
+      }[];
+      /** @description The page open in the editor; proposals change only this page. */
+      pageId: string;
+      /** @description The page version the studio shows, for the proposal's `baseVersion`. */
+      pageVersion?: number;
+      /**
+       * @description The language to answer in.
+       * @default bg
+       * @enum {string}
+       */
+      language: 'bg' | 'en';
+    };
+    /** @description The `data` of a `data-proposal` part of the answer. */
+    AssistantProposal: {
+      id: string;
+      pageId: string;
+      baseVersion: number;
+      operations: {
+        [key: string]: unknown;
+      }[];
     };
     ModuleChange: {
       enabled: boolean;
@@ -1899,6 +1954,44 @@ export interface operations {
       };
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
+    };
+  };
+  assistantChat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantChatRequest'];
+      };
+    };
+    responses: {
+      /** @description The answer, streamed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The assistant is not available right now (`assistant_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
 }

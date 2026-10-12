@@ -3,7 +3,27 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
-## 0.5.0-draft (A17, Management tab) - needs review by B
+## 0.6.0-draft (A18, assistant) - needs review by B
+
+- New endpoint `POST /projects/{projectId}/assistant/chat` for the agent (B14). The request is
+  what the AI SDK's `useChat` sends (`id`, `messages`, `trigger`, `messageId`) plus `pageId`,
+  `pageVersion` and `language` (`AssistantChatRequest`). The answer is the AI SDK UI message
+  stream (server-sent events): text parts, then at most one `data-proposal` part with an
+  `AssistantProposal` `{ id, pageId, baseVersion, operations }`, where `operations` are page
+  operations from `@ssb/schema`. The agent does not change the page; the studio shows the
+  proposal, and when people accept it, saves the operations through the normal page operations
+  endpoint (one undo step). `503 assistant_unavailable` when the model is down.
+- On the server, `streamText(...).toUIMessageStreamResponse()` or `createUIMessageStream` with
+  `writer.write({ type: 'data-proposal', data })` gives exactly this format; the studio's mock
+  (`apps/studio/src/mocks/assistant.ts`) builds its answers the same way.
+- Questions for B:
+  - The studio validates every proposal with `operationSchema` and the blocks' rules before it
+    shows it. Should the agent also run `checkOp` before sending, and retry the model when a
+    proposal does not fit?
+  - Should the agent see the whole page in each request (the studio sends only `pageId` now), or
+    load it itself with the user's session?
+  - Site changes (colours, fonts): a second part `data-site-proposal` with `SiteOperation`s
+    later?
 
 - Forms: `GET /projects/{projectId}/forms` (`FormList`: the recipient and every contact form of
   the site with its page and number of messages) and
