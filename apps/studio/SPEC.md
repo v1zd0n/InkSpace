@@ -161,6 +161,16 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Assistant (A18)
+
+- A third tab "Асистент" in the settings panel. People write a request (Enter sends, Shift+Enter is a new line) or press one of four suggestions ("Направи текста по-голям", "Добави форма за контакт", "Добави снимка под заглавието", "Добави раздел „За мен“").
+- The chat uses the AI SDK's `useChat` with `DefaultChatTransport` against `POST /projects/{id}/assistant/chat` (API draft 0.6.0), sending the open page's id and version and the studio's language. Answers stream in word by word.
+- The finished messages are a `role="log"`; an answer still streaming is shown next to it but hidden from screen readers, so they hear each answer once, whole, instead of every word. "Асистентът пише…" is a status while it works, with "Спри".
+- A proposal (`data-proposal` part: page operations and the page version) is checked with `operationSchema` and the blocks' rules (`checkOp`) and shown three ways: in the preview the page shows the proposal with each added or changed block outlined in green and labelled "Предложено: …" (solid line, words, not colour alone), a note above the preview says so, and in the message a list in plain words ("Ще добави „Снимка“ под „Заглавие, ниво 1: Блогът на Мария“.").
+- "Приеми" applies the operations through the editor store as one undo step and moves focus to "Отмени", which undoes just that step while it is the last one (Ctrl+Z works too). "Откажи" drops it; the page never changed. A proposal that no longer fits the page (e.g. its block was deleted meanwhile) says so and cannot be applied.
+- Offline (browser events) and failures (any error answer) are said in an alert; failures offer "Опитай отново". Sending is off while offline; the editor itself never depends on the assistant.
+- The mock (`src/mocks/assistant.ts`) stands in for B's agent: a few requests in Bulgarian and English found by keywords, answered with the same stream format and real operations.
+
 ### Management tab (A17)
 
 - `/p/:id/manage` has a menu of panels at the side (a `nav` "Части на управлението", the open one with `aria-current="page"`; on phones it wraps above the panel) and the open panel with its own `h2` and tab title ("Екип – Моят блог – управление"). Each panel has its own address: `/p/:id/manage/forms`, `…/publishing`, `…/seo`, `…/domain`, `…/visitors`, `…/team`, `…/modules`, `…/advanced`.
@@ -256,6 +266,11 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A18 Assistant:
+
+- By keyboard only: open the tab, write a request, see the proposal in the preview and in words, accept it, undo it (Playwright, with axe on the open proposal and the offline state).
+- The words for every kind of operation, the checks of a proposal, the mock's answers, accepting, discarding, a proposal that no longer fits, failure with retry and offline are unit-tested.
 
 A17 Management tab:
 

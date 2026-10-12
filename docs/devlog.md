@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-12
+
+- A18 Assistant chat panel: a third tab in the settings panel with the AI SDK's useChat, answers streaming in, four suggestions for beginners, and proposals as page operations that show in the preview (green outlines with words) and as a list in plain words, with Accept as one undo step, Undo right after it, and Discard. Offline and failures are said plainly, and the editor keeps working without the assistant. The API draft 0.6.0 has the endpoint and the stream format for B's agent; the mock answers a few requests in Bulgarian and English the same way.
+- Hard: a live log that grows word by word makes a screen reader read the answer in pieces, so the answer joins the log only when it is complete. And a scroll box inside the panel hid the Accept button and could not be reached by keyboard; now the whole panel scrolls and the latest message is brought into view.
+
 ## 2026-10-11
 
 - A17 Management tab: a side menu of panels made from a panel slot that feature modules can use too, and nine panels with their own addresses: overview, forms (messages with search and CSV), publishing (history and bringing an earlier version back), search and sharing (with character counters and a result preview), domain (three steps with DNS records to copy), visitors (a chart with a description and the same numbers as a table), team (roles and invitations), modules and advanced (API keys shown once, webhooks). The API draft 0.5.0 has every endpoint, the mock answers all of them, and B has four questions to answer.
