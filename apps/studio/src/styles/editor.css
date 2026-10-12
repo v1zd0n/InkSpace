@@ -1099,3 +1099,228 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* The assistant (A18): the conversation, suggestions, the request field and proposals. */
+.editor-preview__proposal {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto var(--space-3);
+  padding: 0.35rem 0.9rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-success);
+  text-align: center;
+  background: var(--color-success-bg);
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-pill);
+}
+
+.assistant {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.assistant__intro {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.assistant__intro .icon {
+  flex: none;
+  color: var(--brand-700);
+}
+
+.assistant__conversation {
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.assistant__empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.assistant__log ol,
+ol.assistant__log {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant__log--streaming {
+  margin-top: var(--space-3);
+}
+
+.assistant-message {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 92%;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.assistant-message--user {
+  justify-self: end;
+  background: var(--color-primary-soft);
+  border-color: transparent;
+}
+
+.assistant-message__who {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.assistant-message__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.assistant-proposal {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.assistant-proposal[data-shown='true'] {
+  border-color: var(--color-success);
+}
+
+.assistant-proposal__title {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.assistant-proposal__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+.assistant-proposal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.assistant-proposal__state {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.assistant__status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--brand-700);
+}
+
+.assistant__status:empty {
+  min-height: 0;
+}
+
+.assistant__problem {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius);
+}
+
+.assistant__problem p {
+  margin: 0;
+}
+
+.assistant__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-height: var(--target-size);
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--brand-800);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--brand-300);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  border-color: var(--brand-700);
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chip:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  background: var(--color-disabled-bg);
+  border-color: var(--color-border);
+}
+
+.assistant__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.assistant__form .field__hint,
+.assistant__form .field__error {
+  margin: 0;
+}
+
+.assistant__input {
+  resize: vertical;
+}
+
+.assistant__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

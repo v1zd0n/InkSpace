@@ -33,7 +33,16 @@ function overlayTarget(page: Page, id: string | null, language: string): Overlay
  * document comes once per page; every change after that is sent as a message, so the frame
  * never reloads and keeps its scroll position.
  */
-export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
+export function PreviewFrame({
+  page,
+  site,
+  proposed,
+}: {
+  page: Page;
+  site: SiteData;
+  /** Blocks an assistant's proposal adds or changes; `page` then shows the proposal (A18). */
+  proposed?: readonly string[];
+}) {
   const { t, i18n } = useTranslation();
   const selectedId = useEditorStore((state) => state.selectedBlockId);
   const hoveredId = useEditorStore((state) => state.hoveredBlockId);
@@ -105,9 +114,15 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
           name: overlayTarget(page, id, i18n.language)?.label ?? '',
         }),
       })),
+      proposed: (proposed ?? []).map((id) => ({
+        id,
+        label: t('editor.assistant.previewLabel', {
+          name: overlayTarget(page, id, i18n.language)?.label ?? '',
+        }),
+      })),
       reveal,
     });
-  }, [ready, page, selectedId, hoveredId, i18n.language, post, t]);
+  }, [ready, page, selectedId, hoveredId, proposed, i18n.language, post, t]);
 
   return (
     <div className="editor-preview__stage">
@@ -120,7 +135,8 @@ export function PreviewFrame({ page, site }: { page: Page; site: SiteData }) {
         sandbox="allow-scripts"
         className="editor-preview__iframe"
       />
-      <PreviewDropLayer boxes={ready ? boxes : []} />
+      {/* No dragging while a proposal is shown: the blocks in view are not the page's yet. */}
+      <PreviewDropLayer boxes={ready && !proposed?.length ? boxes : []} />
     </div>
   );
 }

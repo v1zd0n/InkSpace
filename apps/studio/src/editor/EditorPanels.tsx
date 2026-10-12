@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
+import { AssistantPanel } from './assistant/AssistantPanel';
+import { useShownProposal } from './assistant/useShownProposal';
 import { blockName } from './blockLabels';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
@@ -69,6 +71,7 @@ export function PreviewArea() {
   const height = deviceHeights[device];
   const available = useElementSize(areaRef);
   const scale = previewScale(available.width, width, available.height, height);
+  const proposal = useShownProposal(page);
 
   return (
     <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
@@ -82,6 +85,7 @@ export function PreviewArea() {
           percent: Math.round(scale * 100),
         })}
       </p>
+      {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div
           className="editor-preview__viewport"
@@ -99,7 +103,11 @@ export function PreviewArea() {
             }
           >
             {page && site ? (
-              <PreviewFrame page={page} site={site} />
+              <PreviewFrame
+                page={proposal?.page ?? page}
+                site={site}
+                proposed={proposal?.changed}
+              />
             ) : (
               <p className="empty-state">{t('editor.previewEmpty')}</p>
             )}
@@ -110,7 +118,10 @@ export function PreviewArea() {
   );
 }
 
-/** Right panel: settings of the selected block (A4) and the theme of the whole site (A9). */
+/**
+ * Right panel: settings of the selected block (A4), the theme of the whole site (A9) and the
+ * assistant (A18).
+ */
 export function SettingsPanel() {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -143,6 +154,11 @@ export function SettingsPanel() {
             ),
           },
           { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
+          {
+            id: 'assistant',
+            label: t('editor.settingsTabs.assistant'),
+            content: <AssistantPanel />,
+          },
         ]}
       />
     </aside>

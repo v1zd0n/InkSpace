@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { useEditorStore } from '../editor/editorStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
@@ -26,6 +27,7 @@ afterEach(async () => {
   useSessionStore.getState().reset();
   autosaver.stop();
   useEditorStore.getState().reset();
+  useAssistantStore.getState().reset();
   useSaveStatus.setState({ status: 'saved', conflicts: [] });
   await i18n.changeLanguage('bg');
 });
