@@ -448,7 +448,8 @@
     },
     "settingsTabs": {
       "block": "Block",
-      "theme": "Site theme"
+      "theme": "Site theme",
+      "assistant": "Assistant"
     },
     "theme": {
       "presets": "Ready-made themes",
@@ -570,6 +571,65 @@
       "replaced": "“{{name}}” was changed to “{{other}}”.",
       "historyConfirm": "confirming “{{name}}”",
       "historyReplace": "changing “{{name}}” to “{{other}}”"
+    },
+    "assistant": {
+      "tab": "Assistant",
+      "name": "Assistant",
+      "you": "You",
+      "intro": "Say in words what the assistant should change. You will see the changes in the preview before you accept them.",
+      "empty": "No conversation yet. Write a request or choose one of the suggestions.",
+      "log": "Conversation with the assistant",
+      "thinking": "The assistant is writing…",
+      "offline": "No internet connection. The assistant will be back when the connection is; the editor works without it.",
+      "error": "The assistant did not answer. The editor works without it – you can try again.",
+      "retry": "Try again",
+      "suggestionsLabel": "Suggested requests",
+      "suggestions": {
+        "biggerText": "Make the text bigger",
+        "contactForm": "Add a contact form",
+        "image": "Add a photo under the heading",
+        "about": "Add an “About me” section"
+      },
+      "inputLabel": "Your request",
+      "inputHint": "Enter sends, Shift+Enter starts a new line.",
+      "emptyRequest": "Write what the assistant should change.",
+      "send": "Send",
+      "stop": "Stop",
+      "proposalTitle_one": "Proposed change",
+      "proposalTitle_other": "Proposed changes ({{count}})",
+      "accept": "Accept",
+      "discard": "Discard",
+      "undo": "Undo",
+      "showInPreview": "Show in the preview",
+      "shownAgain": "The preview shows the proposal.",
+      "accepted_one": "The change is applied. You can take it back with Undo or Ctrl+Z.",
+      "accepted_other": "The changes are applied. You can take them back with Undo or Ctrl+Z.",
+      "acceptedState": "Applied.",
+      "discarded": "The proposal is discarded. The page is as it was.",
+      "discardedState": "Discarded.",
+      "undoneState": "Undone.",
+      "stale": "The page changed and this proposal no longer fits. Ask the assistant again.",
+      "stepLabel": "the assistant’s changes",
+      "previewNote": "The preview shows the assistant’s proposal. Accept or discard it in the Assistant panel.",
+      "previewLabel": "Proposed: {{name}}",
+      "quoted": "“{{name}}”",
+      "place": {
+        "after": "under {{name}}",
+        "pageStart": "at the start of the page",
+        "startOf": "at the start of {{name}}"
+      },
+      "ops": {
+        "insert": "Will add “{{type}}” {{place}}.",
+        "remove": "Will remove {{name}}.",
+        "move": "Will move {{name}} {{place}}.",
+        "updateProps": "Will change the {{fields}} of {{name}}.",
+        "updateStyle": {
+          "base": "Will change the look of {{name}}.",
+          "tablet": "Will change the look of {{name}} on tablets.",
+          "mobile": "Will change the look of {{name}} on phones."
+        },
+        "updateMeta": "Will change the editor notes of {{name}}."
+      }
     }
   },
   "sketch": {
