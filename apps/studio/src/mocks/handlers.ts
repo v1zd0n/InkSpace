@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
+import { assistantHandlers } from './assistant';
 import type { MockDb } from './db';
 import { manageHandlers } from './manageHandlers';
 
@@ -52,9 +53,12 @@ export interface MockApiOptions {
 /** MSW handlers that behave like the API described in docs/api/openapi.yaml. */
 export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions = {}) {
   const delay = () => (latency === 0 ? Promise.resolve() : wait(latency));
+  // The assistant's answer comes word by word, like a real model's.
+  const pace = () => (latency === 0 ? Promise.resolve() : wait(40));
 
   return [
     ...manageHandlers(db, delay),
+    ...assistantHandlers(db, pace),
     http.post(apiUrl('/auth/register'), async ({ request }) => {
       await delay();
       const body = await readObject(request);
