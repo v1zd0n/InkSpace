@@ -1,5 +1,8 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
+// The font of the "easier to read" mode (A19); its files load only when the mode is on.
+import '@fontsource/andika/400.css';
+import '@fontsource/andika/700.css';
 import './styles/index.css';
 
 import { prepareAnnouncer } from '@ssb/a11y';
@@ -7,6 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 
+import { followSystemPreferences, useDisplayStore } from './display/displayStore';
 import { restoreLanguage } from './i18n';
 import { createAppRouter } from './router';
 
@@ -17,6 +21,9 @@ async function start() {
     await startMockApi();
   }
   await restoreLanguage();
+  // Accessibility settings before the first paint, so the page never flashes the other look.
+  useDisplayStore.getState().restore();
+  followSystemPreferences();
   // Live regions must exist before the first announcement, or screen readers miss it.
   prepareAnnouncer();
 

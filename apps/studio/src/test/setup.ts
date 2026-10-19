@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { useEditorStore } from '../editor/editorStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
@@ -23,6 +24,7 @@ afterEach(async () => {
   cleanup();
   server.resetHandlers();
   mockDb.reset();
+  useDisplayStore.getState().reset();
   window.localStorage.clear();
   useSessionStore.getState().reset();
   autosaver.stop();
