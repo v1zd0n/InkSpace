@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "newSite": "Make a new site",
+    "logout": "Sign out"
+  },
+  "editor": {
+    "publish": "Put the site online",
+    "device": {
+      "label": "See the site as on a"
+    },
+    "blocksPanel": "Parts of the page",
+    "tabs": {
+      "layers": "What is on the page",
+      "addBlock": "Add a new part"
+    },
+    "layersEmpty": "The page is empty. Add the first part with “Add a new part”.",
+    "settings": "Change what you chose",
+    "settingsEmpty": "Choose a part of the page. You can change it here.",
+    "layers": {
+      "label": "Parts of the page",
+      "help": "Up and down arrows: go to another part. Right arrow: show what is inside. Left arrow: hide it. Enter: choose. Delete: delete."
+    },
+    "properties": {
+      "content": "What it says",
+      "style": "How it looks",
+      "advanced": "More settings",
+      "styleScope": {
+        "desktop": "This change is for computers, tablets and phones, unless you chose something else for tablets and phones.",
+        "tablet": "This change is for tablets and phones, unless you chose something else for phones.",
+        "phone": "This change is for phones only."
+      },
+      "default": "Usual",
+      "layerName": "A name to know it by",
+      "layerNameHelp": "Only you see it. Visitors of the site do not.",
+      "inheritedFrom": "Taken from the “{{device}}” view.",
+      "inheritedOption": "As for “{{device}}”: {{value}}",
+      "reset": "Remove the change for this view",
+      "resetDone": "“{{field}}” is again as in the bigger view.",
+      "styles": {
+        "padding": {
+          "label": "Empty space inside",
+          "help": "How much empty space there is between the edge of the part and what is in it."
+        },
+        "paddingBlock": {
+          "label": "Empty space above and below"
+        },
+        "paddingInline": {
+          "label": "Empty space left and right"
+        },
+        "gap": {
+          "label": "Empty space between the columns"
+        },
+        "borderRadius": {
+          "label": "How round the corners are"
+        },
+        "maxWidth": {
+          "label": "How wide at most"
+        },
+        "span": {
+          "label": "How wide the column is",
+          "help": "A row has 12 equal parts. 12 is the whole row, 6 is half, 4 is a third."
+        },
+        "hidden": {
+          "label": "Do not show in this view",
+          "help": "This part will not show on this kind of device and on smaller ones."
+        }
+      },
+      "errors": {
+        "format": "This is not written the right way. See the hint under the field.",
+        "colour": "Write a colour like this: # and 6 signs, for example #1d4ed8."
+      }
+    },
+    "move": {
+      "controls": "Moving the chosen part",
+      "to": "Move somewhere else…",
+      "dialog": {
+        "where": "Into which part",
+        "position": "At which place"
+      },
+      "noStep": {
+        "out": "The part is already outermost.",
+        "in": "There is no part above this one to go into."
+      }
+    },
+    "previewSize": "You see the site as on a “{{device}}” ({{width}} dots wide), shrunk to {{percent}} %.",
+    "save": {
+      "offline": "No internet. The changes are kept on this device and save by themselves when the internet is back.",
+      "conflict": "Someone else changed the page. Reload to see the new version. Your unsaved changes stay here.",
+      "error": "Could not save. I will try again soon."
+    },
+    "settingsTabs": {
+      "block": "The chosen part",
+      "theme": "Colours and letters"
+    },
+    "theme": {
+      "presets": "Ready-made looks",
+      "presetsHelp": "One button changes the colours, letters and spacing of the whole site.",
+      "colourNames": {
+        "accent": "Colour for small things"
+      },
+      "colourHelp": {
+        "accent": "Small things, like labels."
+      },
+      "contrast": "Are the colours easy to read",
+      "contrastHelp": "The bigger the number, the easier it is to read. It needs at least 4.5.",
+      "pairResult": {
+        "pass": "{{ratio}}:1 – easy to read.",
+        "large": "{{ratio}}:1 – only for big letters.",
+        "fail": "{{ratio}}:1 – hard to read. Change one of the colours."
+      },
+      "fontGroups": {
+        "system": "Letters every device has",
+        "web": "More kinds of letters"
+      }
+    },
+    "library": {
+      "help": "The new part goes into the chosen one or after it. If nothing is chosen, it goes to the bottom of the page.",
+      "categories": {
+        "layout": "Arranging",
+        "structure": "Big parts of the page"
+      }
+    },
+    "conflict": {
+      "title": "Someone else changed the page"
+    },
+    "review": {
+      "title": "Is this what you meant?",
+      "text": "The program thinks this is “{{name}}”, but it is not sure ({{percent}} %)."
+    },
+    "assistant": {
+      "intro": "Write in words what you want to change. You will see the change before you accept it."
+    }
+  },
+  "sketch": {
+    "convert": {
+      "help": "The program recognizes the drawings and makes a page from them."
+    },
+    "tools": {
+      "select": "Move shapes",
+      "hand": "Move the sheet"
+    },
+    "groups": {
+      "toggle": "Show which lines go together"
+    }
+  },
+  "manage": {
+    "menu": "What you can manage",
+    "seo": {
+      "title": "How the site shows in Google",
+      "intro": "What people see about the home page when they find it in Google or share it on Facebook.",
+      "noindex": "Hide the page from Google and other search engines"
+    },
+    "domain": {
+      "title": "Address of the site",
+      "intro": "The address people open the site at. You can also use your own, like maria-blog.bg.",
+      "steps": {
+        "2": "Add the records where you bought the address"
+      },
+      "recordsText": "Log in where you bought {{name}} and add these records (they are called DNS records). Then press Check.",
+      "notYet": "The records are not visible yet. Sometimes it takes up to 2 days. Check again later."
+    },
+    "modules": {
+      "title": "Add-ons",
+      "intro": "More things the site can do. Turn on only the ones you need."
+    },
+    "advanced": {
+      "title": "For developers",
+      "intro": "These settings are for developers. If you do not know them, just skip them.",
+      "keys": "Keys for other programs (API)",
+      "keysHelp": "A key lets another program read and change the site. Keep it like a password.",
+      "hooks": "Messages to other programs (webhooks)",
+      "hooksHelp": "Addresses we send a message to as soon as something happens on the site."
+    },
+    "visitors": {
+      "intro": "How many people looked at the site. We do not track who they are."
+    }
+  }
+}

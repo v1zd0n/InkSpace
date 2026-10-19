@@ -9,6 +9,8 @@ import {
 } from '../utils/storage';
 import bg from './locales/bg.json';
 import en from './locales/en.json';
+import bgPlain from './locales/plain/bg.json';
+import enPlain from './locales/plain/en.json';
 
 export const languages = ['bg', 'en'] as const;
 export type Language = (typeof languages)[number];
@@ -22,6 +24,12 @@ export const resources = {
   bg: { translation: bg },
   en: { translation: en },
 } as const;
+
+/**
+ * Plain language (A19): simpler words for some of the usual keys (jargon, long help). A key that
+ * has no plain text keeps the usual one, so the plain texts never need to be complete.
+ */
+export const plainTexts = { bg: bgPlain, en: enPlain } as const;
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (languages as readonly string[]).includes(value);
@@ -41,7 +49,8 @@ i18n.on('languageChanged', (language) => {
 });
 
 void i18n.use(initReactI18next).init({
-  resources,
+  // A copy: plain language writes into the store, and the originals must stay to switch back.
+  resources: structuredClone(resources),
   lng: defaultLanguage,
   fallbackLng: defaultLanguage,
   supportedLngs: languages,
@@ -64,4 +73,27 @@ export async function restoreLanguage(
   storage: KeyValueStorage | null = safeLocalStorage(),
 ): Promise<void> {
   await i18n.changeLanguage(readSavedLanguage(storage));
+}
+
+let plainLanguage = false;
+
+/** Whether the studio speaks plain language now. */
+export function isPlainLanguage(): boolean {
+  return plainLanguage;
+}
+
+/**
+ * Turns plain language on or off; every text on screen changes at once. The plain texts are laid
+ * over the usual ones in the same namespace (and the usual ones put back to switch off), so every
+ * `t()` and every translation cache simply sees new texts.
+ */
+export function setPlainLanguage(on: boolean): void {
+  if (plainLanguage === on) return;
+  plainLanguage = on;
+  for (const language of languages) {
+    i18n.addResourceBundle(language, 'translation', resources[language].translation, true, true);
+    if (on) i18n.addResourceBundle(language, 'translation', plainTexts[language], true, true);
+  }
+  // Components take new texts when the language changes; the same signal updates them now.
+  void i18n.changeLanguage(i18n.language);
 }
