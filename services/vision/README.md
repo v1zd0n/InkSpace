@@ -35,6 +35,11 @@ answers with a sample drawing.
 - The signs of the studio's legend ("Как се рисува"): a box with a cross is an image, a zigzag is
   text, three short lines are a menu.
 
+## Accuracy
+
+`scripts/photo_test_set.py` makes the 20 synthetic photos of the accuracy report, and
+`scripts/photos_to_test_set.py` turns photos by people into pages to label (docs/accuracy/README.md).
+
 ## Updating a package
 
 Pick a version published at least two weeks ago, change it in `pyproject.toml`, then in a clean

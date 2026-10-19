@@ -35,7 +35,8 @@ def decode_image(data: bytes) -> np.ndarray | None:
     return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
 
 
-def read_photo(image: np.ndarray) -> PhotoReading:
+def read_photo(image: np.ndarray, step: float | None = 4.0) -> PhotoReading:
+    """Reads a photo; `step`: how far apart the points of the strokes are (see `to_sketch`)."""
     height, width = image.shape[:2]
     scale = min(1.0, MAX_SIDE / max(height, width))
     if scale < 1:
@@ -43,7 +44,7 @@ def read_photo(image: np.ndarray) -> PhotoReading:
     corners = find_sheet(image)
     marks = find_marks(extract_ink(flatten_sheet(image, corners)))
     return PhotoReading(
-        sketch=to_sketch(marks),
+        sketch=to_sketch(marks, step=step),
         sheet_found=corners is not None,
         corners=None if corners is None else np.round(corners / scale, 1).tolist(),
         marks=len(marks),

@@ -35,3 +35,13 @@ def test_the_sketch_keeps_each_mark_together_in_time_and_the_marks_apart():
     assert start(strokes[1]) - end(strokes[0]) <= 500
     assert start(strokes[2]) - end(strokes[1]) >= MARK_GAP_MS
     assert all(point[3] == 0.5 for stroke in strokes for point in stroke["points"])
+
+
+def test_without_a_step_only_the_corners_are_kept_and_times_follow_the_length():
+    mark = Mark([[(0.0, 0.0), (40.0, 0.0), (40.0, 40.0)]])
+    dense = to_sketch([mark])["strokes"][0]["points"]
+    sparse = to_sketch([mark], step=None)["strokes"][0]["points"]
+    assert [point[:2] for point in sparse] == [[0.0, 0.0], [40.0, 0.0], [40.0, 40.0]]
+    assert len(dense) == 21
+    # The same speed: the corner and the end are reached at the same time either way.
+    assert sparse[1][2] == dense[10][2] and sparse[2][2] == dense[20][2]

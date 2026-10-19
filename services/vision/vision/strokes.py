@@ -40,24 +40,34 @@ def densify(points: list[Point], step: float = 4.0) -> list[Point]:
     return result
 
 
-def to_sketch(marks: list[Mark], started_at: int = STARTED_AT) -> dict[str, Any]:
+def to_sketch(
+    marks: list[Mark], started_at: int = STARTED_AT, step: float | None = 4.0
+) -> dict[str, Any]:
     """A `Sketch` (packages/sketch/src/types.ts): pen strokes with times that keep each mark's
-    strokes together and the marks apart, in reading order."""
+    strokes together and the marks apart, in reading order.
+
+    Points are `step` units apart, like a pointer's; without a step only the corners of each line
+    are kept (the pipeline puts points 4 units apart itself), for small test set files. Times
+    follow the length of the line either way: `POINT_MS` for every 4 units.
+    """
     strokes = []
     clock = started_at
     for mark_number, mark in enumerate(reading_order(marks), start=1):
         for stroke_number, line in enumerate(mark.strokes, start=1):
-            points = densify(line)
+            points = densify(line, step) if step else list(line)
+            travelled = [0.0]
+            for before, point in zip(points, points[1:]):
+                travelled.append(travelled[-1] + math.dist(before, point))
             strokes.append(
                 {
                     "id": f"photo-{mark_number}-{stroke_number}",
                     "pointer": "pen",
                     "points": [
-                        [round(x, 1), round(y, 1), clock + POINT_MS * index, 0.5]
-                        for index, (x, y) in enumerate(points)
+                        [round(x, 1), round(y, 1), clock + round(POINT_MS * distance / 4.0), 0.5]
+                        for (x, y), distance in zip(points, travelled)
                     ],
                 }
             )
-            clock += POINT_MS * len(points) + STROKE_GAP_MS
+            clock += round(POINT_MS * travelled[-1] / 4.0) + STROKE_GAP_MS
         clock += MARK_GAP_MS
     return {"width": SKETCH_WIDTH, "height": SKETCH_HEIGHT, "strokes": strokes, "shapes": []}

@@ -36,32 +36,41 @@ Python 3.12+ with FastAPI and OpenCV; no AI.
 
 ## How it reads a photo
 
-1. **The sheet** (`sheet.py`): Otsu's threshold on a blurred, smaller copy finds the bright
-   paper; a closing fills the drawing's lines; the largest bright area's convex hull, made into
-   four corners (Douglas–Peucker, else the smallest rectangle around it), is the sheet. Corners
-   all on the photo's edges mean the photo shows only the sheet. A perspective transform makes
-   it flat, one pixel per sketch unit; proportions within 8 % of A4 or Letter (either way up)
-   are taken as exactly that paper.
+1. **The sheet** (`sheet.py`): on a blurred, smaller copy, bright areas are found at Otsu's
+   threshold and at thresholds from 45 below to 20 above it (where light falls off across the
+   sheet, its far side can be nearly as dark as the table). A closing fills the drawing's lines;
+   the largest bright area's convex hull, made into four corners (Douglas–Peucker, else the
+   smallest rectangle around it), is a candidate when it fills at least 90 % of them. The
+   candidate whose weakest side is the clearest edge wins: along each side, the median of how
+   much brighter it is 6 px inside than 6 px outside (a sheet cut short has a side inside the
+   paper, paper leaking into the table a side on the table); below 1.04, or with all corners on
+   the photo's edges, the photo shows only the sheet. A perspective transform makes it flat, one
+   pixel per sketch unit; proportions within 8 % of A4 or Letter (either way up) are taken as
+   exactly that paper.
 2. **The ink** (`ink.py`): the paper's own brightness (a closing that removes thin dark marks,
    then a blur) divides the picture, which evens out shadows; an adaptive threshold (35 px,
    C = 10) marks what is darker than the paper around it, never what stays above 200 after the
    division; an opening drops specks, a closing joins small gaps; the sheet's border and pieces
    under 40 pixels are dropped.
 3. **Lines** (`thinning.py`, `trace.py`): Zhang–Suen thinning makes every line one pixel wide.
-   Junctions are where three or more lines cross a ring a few pixels around a pixel (this also
-   works where thinning leaves a crossing two pixels thick); the skeleton is followed from
+   Junctions are where three or more lines cross a ring half a line width around a pixel (this
+   also works where thinning leaves a crossing two pixels thick); the skeleton is followed from
    junctions and free ends, always onwards. Short branches from thinning are cut (shorter than
    2 line widths, or 4 at a junction of three), junctions a short piece apart become one, and at
-   every junction the pieces that go on most straight (turning by at most 35°) are joined, so
-   the two lines of an X cross instead of turning.
+   every junction the pieces that go on most straight – turning by at most 35°, measured 5 line
+   widths along them, so a shaky line keeps its direction – are joined, so the two lines of an
+   X cross instead of turning. Ends that nothing else meets and that are at most 2.5 line widths
+   apart are one line broken by thinning, and are joined again.
 4. **Marks** (`marks.py`): a piece of ink that encloses an area (a hole of at least 3 line
    widths across, and filled at least twice its ink) is a closed shape: one closed stroke along
    the middle of its line (the outer edge, half a line width in); the ink inside it, without a
    band along the outline, gives the marks drawn inside (the X of an image, even where it
    touches the corners). Any other piece is one mark of open strokes from its skeleton, without
    short fragments that only run alongside another stroke. Short level lines of similar length
-   stacked at most 30 units apart (≡, a menu) are one mark.
-5. **Strokes** (`strokes.py`): marks in reading order, points every 4 units, times as above.
+   (at most 15 % longer than the distance between their ends, so a shaky line still counts and a
+   zigzag does not) stacked at most 30 units apart (≡, a menu) are one mark.
+5. **Strokes** (`strokes.py`): marks in reading order, points every 4 units (or only the corners
+   of each line, for test set files), times as above.
 
 ## Depends on
 
@@ -90,7 +99,17 @@ Python 3.12+ with FastAPI and OpenCV; no AI.
   and problems.
 - The image builds and answers `/health` and `/photo` in CI.
 - Photos of 20 paper sketches give sensible pages; the numbers are in docs/accuracy (photos are
-  reported apart from drawings on the screen).
+  reported apart from drawings on the screen). With 20 photos made by the program (the synthetic
+  pages on paper, `scripts/photo_test_set.py`): 96.7 % of the blocks right and 93.6 % tree
+  similarity, against 97.3 % and 95.5 % for the same drawings on the screen.
+
+## Scripts
+
+- `scripts/photo_test_set.py pages.json out.json [--photos dir]`: the synthetic pages (from
+  `pnpm --filter @ssb/sketch export-pages`) drawn on paper, photographed and read back, as a test
+  set file of photos (`capture: "photo"`, `copyOf` the drawing on the screen).
+- `scripts/photos_to_test_set.py --author p07 --out file.json photos…`: photos by a person as
+  pages to label at the studio's /lab/label.
 
 ## Out of scope
 
