@@ -35,6 +35,33 @@ jobs:
       - run: pnpm test:scripts
       - run: pnpm check:licences
 
+  e2e:
+    name: Browser tests with axe
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # Chromium and the system libraries it needs on the runner.
+      - run: pnpm --filter @ssb/studio exec playwright install --with-deps chromium
+      # Every screen with axe, the keyboard-only flows, reflow at 320 px, the display modes.
+      - run: pnpm --filter @ssb/studio e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: apps/studio/test-results
+          retention-days: 7
+
   gitleaks:
     name: Secret scan
     runs-on: ubuntu-latest
