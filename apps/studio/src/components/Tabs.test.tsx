@@ -74,3 +74,36 @@ describe('Tabs', () => {
     expect(screen.getByText('Съвети')).toBeVisible();
   });
 });
+
+describe('Tabs opened from outside', () => {
+  it('shows the tab it is given and reports the tab people choose', async () => {
+    const user = userEvent.setup();
+    const chosen: string[] = [];
+    const tabs = [
+      { id: 'block', label: 'Блок', content: <p>Настройки</p> },
+      { id: 'assistant', label: 'Асистент', content: <p>Разговор</p> },
+    ] as const;
+    const { rerender } = render(
+      <>
+        <h2 id="settings">Настройки</h2>
+        <Tabs
+          labelledBy="settings"
+          tabs={tabs}
+          activeId="assistant"
+          onActiveChange={(id) => chosen.push(id)}
+        />
+      </>,
+    );
+    expect(screen.getByRole('tab', { name: 'Асистент' })).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(screen.getByRole('tab', { name: 'Блок' }));
+    expect(chosen).toEqual(['block']);
+    rerender(
+      <>
+        <h2 id="settings">Настройки</h2>
+        <Tabs labelledBy="settings" tabs={tabs} activeId="block" onActiveChange={() => undefined} />
+      </>,
+    );
+    expect(screen.getByRole('tabpanel', { name: 'Блок' })).toHaveTextContent('Настройки');
+  });
+});
