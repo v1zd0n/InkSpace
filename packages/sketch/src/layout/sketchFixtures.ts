@@ -16,12 +16,24 @@ import { emptySketch, type Sketch, type Stroke } from '../types.js';
 
 const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
 
-function draw(symbols: readonly Point[][][]): Stroke[] {
+/** How the synthetic hand draws a fixture: how much it shakes, its seed and where it starts. */
+export interface FixtureHand {
+  noise?: number;
+  seed?: number;
+  /** Moves the whole drawing, like someone starting a little elsewhere on the sheet. */
+  shift?: { x: number; y: number };
+}
+
+function draw(
+  symbols: readonly Point[][][],
+  { noise = 2, seed = 0, shift = { x: 0, y: 0 } }: FixtureHand = {},
+): Stroke[] {
   return symbols.flatMap((paths, index) =>
     // A minute apart: even a long stroke drawn slowly ends before the next symbol starts.
-    handDrawn(paths, { noise: 2, seed: index + 1, start: 1_000_000 + index * 60_000 }).map(
-      (stroke, part) => ({ ...stroke, id: `s${index}-${part}` }),
-    ),
+    handDrawn(
+      paths.map((path) => path.map((point) => ({ x: point.x + shift.x, y: point.y + shift.y }))),
+      { noise, seed: seed + index + 1, start: 1_000_000 + index * 60_000 },
+    ).map((stroke, part) => ({ ...stroke, id: `s${index}-${part}` })),
   );
 }
 
@@ -31,23 +43,26 @@ const image = (x: number, y: number, width: number, height: number) => [
 ];
 
 /** A blog home page: menu and title, a picture with text and a button, three cards, a footer. */
-export function blogSketch(): Sketch {
+export function blogSketch(hand?: FixtureHand): Sketch {
   return {
     ...emptySketch(),
-    strokes: draw([
-      hamburgerPaths(box(1120, 40, 60, 40)),
-      linePaths({ x: 60, y: 60 }, { x: 460, y: 60 }),
-      ...image(60, 140, 560, 360),
-      zigzagPaths(box(680, 170, 520, 30)),
-      rectanglePaths(box(680, 300, 220, 64)),
-      ...[60, 460, 860].flatMap((x) => [
-        rectanglePaths(box(x, 600, 360, 420)),
-        ...image(x + 30, 630, 300, 200),
-        zigzagPaths(box(x + 30, 880, 300, 30)),
-      ]),
-      rectanglePaths(box(40, 1500, 1200, 140)),
-      linePaths({ x: 100, y: 1570 }, { x: 600, y: 1570 }),
-    ]),
+    strokes: draw(
+      [
+        hamburgerPaths(box(1120, 40, 60, 40)),
+        linePaths({ x: 60, y: 60 }, { x: 460, y: 60 }),
+        ...image(60, 140, 560, 360),
+        zigzagPaths(box(680, 170, 520, 30)),
+        rectanglePaths(box(680, 300, 220, 64)),
+        ...[60, 460, 860].flatMap((x) => [
+          rectanglePaths(box(x, 600, 360, 420)),
+          ...image(x + 30, 630, 300, 200),
+          zigzagPaths(box(x + 30, 880, 300, 30)),
+        ]),
+        rectanglePaths(box(40, 1500, 1200, 140)),
+        linePaths({ x: 100, y: 1570 }, { x: 600, y: 1570 }),
+      ],
+      hand,
+    ),
   };
 }
 
@@ -65,13 +80,16 @@ export function paletteSketch(): Sketch {
 }
 
 /** Two halves side by side: text on the left, a picture on the right, a centred title above. */
-export function twoColumnSketch(): Sketch {
+export function twoColumnSketch(hand?: FixtureHand): Sketch {
   return {
     ...emptySketch(),
-    strokes: draw([
-      linePaths({ x: 440, y: 80 }, { x: 840, y: 80 }),
-      zigzagPaths(box(60, 200, 520, 30)),
-      ...image(700, 180, 520, 340),
-    ]),
+    strokes: draw(
+      [
+        linePaths({ x: 440, y: 80 }, { x: 840, y: 80 }),
+        zigzagPaths(box(60, 200, 520, 30)),
+        ...image(700, 180, 520, 340),
+      ],
+      hand,
+    ),
   };
 }
