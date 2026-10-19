@@ -37,7 +37,7 @@ describe('publishing from the editor', () => {
     expect(dialog).toHaveAccessibleDescription('Хората вече го виждат на този адрес:');
     const address = within(dialog).getByRole('link', { name: /demo-blog\.example/ });
     expect(address).toHaveAttribute('href', 'https://demo-blog.example');
-    expect(address).toHaveFocus();
+    await waitFor(() => expect(address).toHaveFocus());
     // The change was saved before the site went online.
     expect(
       mockDb.getPage(demo.id, 'demo-blog', 'blog-home')?.page.root.children[0]?.children[0]?.props
@@ -66,7 +66,7 @@ describe('publishing from the editor', () => {
     const failed = await screen.findByRole('dialog', { name: 'Сайтът не е публикуван' });
     expect(failed).toHaveAccessibleDescription(/Публикуването не успя/);
     const retry = within(failed).getByRole('button', { name: 'Опитай отново' });
-    expect(retry).toHaveFocus();
+    await waitFor(() => expect(retry).toHaveFocus());
 
     await user.click(retry);
     expect(await screen.findByRole('dialog', { name: 'Сайтът е публикуван' })).toBeInTheDocument();
