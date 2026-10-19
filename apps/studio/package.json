@@ -29,6 +29,7 @@
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
     "@ssb/sketch": "workspace:*",
+    "@ssb/voice": "workspace:*",
     "ai": "7.0.116",
     "i18next": "^26.4.2",
     "idb-keyval": "^6.3.0",

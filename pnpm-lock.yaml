@@ -253,6 +253,9 @@ importers:
       '@ssb/sketch':
         specifier: workspace:*
         version: link:../../packages/sketch
+      '@ssb/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
       ai:
         specifier: 7.0.116
         version: 7.0.116(zod@4.6.5)
