@@ -983,3 +983,90 @@
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+
+/* Collecting and labelling drawings for the test set (A21). */
+.lab {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.lab-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.lab-card h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.lab-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.lab-prompt {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.lab-pad {
+  overflow: hidden;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.lab-pad--shape .sketch-board {
+  height: min(26rem, 60vh);
+}
+
+.lab-pad--page .sketch-board {
+  height: min(40rem, 75vh);
+}
+
+.lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.lab-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lab-kinds legend {
+  margin-bottom: var(--space-2);
+}
+
+.lab-outline {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.sketch-preview {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  color: var(--color-text);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+}

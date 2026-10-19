@@ -20,6 +20,8 @@ import {
   projectRouteId,
   projectsLoader,
 } from './projects/loaders';
+import { CollectPage } from './lab/CollectPage';
+import { LabelPage } from './lab/LabelPage';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { SketchPage } from './sketch/SketchPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
@@ -36,6 +38,7 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  *   /projects                      project list
  *   /new                           guided wizard (A16)
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
+ *   /lab/collect, /lab/label       collecting and labelling drawings for the test set (A21)
  *   /p/:projectId/edit             editor
  *   /p/:projectId/sketch           drawing canvas (A10)
  *   /p/:projectId/preview          the site as visitors see it
@@ -90,6 +93,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
               { path: 'new', Component: WizardPage },
+              { path: 'lab/collect', Component: CollectPage },
+              { path: 'lab/label', Component: LabelPage },
               // A tool for building the recognizer, never in the production build.
               ...(import.meta.env.DEV
                 ? [{ path: 'dev/templates', Component: TemplateRecorderPage }]
