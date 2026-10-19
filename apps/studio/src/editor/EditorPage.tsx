@@ -4,6 +4,7 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useProjectData } from '../projects/loaders';
 import { useSketchImportOnOpen } from '../sketch/sketchImport';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
+import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
 import { useReviewShortcut } from './review/Review';
@@ -21,6 +22,7 @@ export function EditorPage() {
   useSelectionAnnouncements();
   useHistoryShortcuts();
   useReviewShortcut();
+  useDescribeShortcut();
   useAutosave();
   useSketchImportOnOpen(project.id);
 
@@ -29,6 +31,7 @@ export function EditorPage() {
       <VoiceController projectId={project.id} />
       <EditorTopBar projectId={project.id} projectName={project.name} />
       <ConflictNotice />
+      <DescribeDialog projectId={project.id} />
       <MoveProvider>
         <div className="editor__workspace">
           <BlocksPanel />

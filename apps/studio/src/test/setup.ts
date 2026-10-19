@@ -5,6 +5,8 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
+import { useDescribeStore } from '../editor/describe/describeStore';
+import { useReadAloud } from '../editor/describe/readAloud';
 import { useEditorStore } from '../editor/editorStore';
 import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
@@ -31,6 +33,8 @@ afterEach(async () => {
   autosaver.stop();
   useEditorStore.getState().reset();
   useAssistantStore.getState().reset();
+  useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
+  useReadAloud.setState({ speaking: false, noVoice: false });
   useSettingsTab.setState({ tab: 'block' });
   useVoiceStore.setState({ heard: null, reply: null, interim: '', problem: null, speakBack: true });
   useSaveStatus.setState({ status: 'saved', conflicts: [] });

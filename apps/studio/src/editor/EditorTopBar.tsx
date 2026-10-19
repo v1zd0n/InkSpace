@@ -7,6 +7,7 @@ import { PageHeading } from '../components/PageHeading';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
+import { DescribeButton } from './describe/DescribeDialog';
 import { DeviceSwitch } from './DeviceSwitch';
 import { HistoryControls } from './HistoryControls';
 import { PublishButton } from './publish/PublishButton';
@@ -41,6 +42,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
       <div className="editor-topbar__tools">
         <SaveStatusText />
         <DisplaySettingsButton compact />
+        <DescribeButton />
         <VoiceButton />
         <HistoryControls />
         <DeviceSwitch />
