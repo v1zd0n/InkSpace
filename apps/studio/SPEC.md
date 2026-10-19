@@ -162,6 +162,14 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Voice control (A20)
+
+- A microphone button in the editor's top bar (only where the browser recognizes speech): a tap or Enter listens for one phrase, holding it (mouse, finger, Space) listens until it is let go; holding Alt+M anywhere in the editor does the same. It is pressed (`aria-pressed`) while listening.
+- The "Глас" tab of the settings panel: what was heard and the answer, "Слушай постоянно (без ръце)" (continuous listening that starts again when the browser ends it, until "спри да слушаш"), "Отговаряй с глас", a field for typed commands (the same commands without a microphone or in Firefox and Safari) and the table of commands.
+- `VoiceController` (in the editor page) listens with `@ssb/voice` in the studio's language (bg-BG or en-US), parses up to three guesses of the recognizer and runs the command with `runVoiceCommand` (`src/editor/voice/voiceCommands.ts`): 26 commands through the same operations as the mouse and keyboard (add, delete, move, text size, colours with a contrast warning, alignment, bold, undo, redo, selection in reading order or by kind, describing the page or the block, the preview device, save, publish, help). Publishing asks first and needs "да". Words that are no command go to the assistant (its tab opens), or the answer says how to ask for help.
+- Every answer is announced (new selections are already said by the selection announcer) and, with "Отговаряй с глас", spoken with the system's voice for the language when there is one.
+- `describePage()` (`src/editor/describe`) puts the page into words without AI: its parts, what is inside each, the main heading and images without a description. Phase 4 (A24) adds a shortcut and an optional AI rewrite.
+
 ### Accessibility pass (A19)
 
 - Accessibility settings (`src/display`): "Достъпност" in every header opens a modal dialog with five switches: large buttons and text (root text 18 px, targets of at least 48 px, bigger switches and checkboxes), high contrast (black on white, black borders, selected items black on yellow), an easier-to-read font (Andika, SIL OFL, with Cyrillic, and more space between letters, words and lines), no motion, and plain language. Each is a data attribute on `<html>` (`data-targets`, `data-contrast`, `data-font`, `data-motion`) styled in `styles/display.css`; the choices are kept in `localStorage` (`ssb.display`) and applied before the first paint. The system's `prefers-contrast: more` and `prefers-reduced-motion: reduce` turn the matching modes on too (shown as on and locked, with the reason).
@@ -278,6 +286,12 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A20 Voice control:
+
+- Playwright with a stand-in for speech recognition: 24 spoken commands in a row, each with its answer (more than the 20 the plan asks for); the voice button by keyboard (Space held, Enter once); Alt+M held; the Voice tab with axe.
+- Unit tests: the parser with misheard words in both languages (packages/voice), every command in the editor, the controller with a fake recognizer (tap, Alt+M, hands-free restart, no microphone, typed commands without speech, the assistant for other words), `describePage`.
+- Manual check on at least two systems and browsers: docs/voice.md.
 
 A19 Accessibility pass:
 

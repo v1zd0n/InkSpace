@@ -112,3 +112,9 @@ One line per decision: date - decision - why.
 - 2026-10-19 - Publishing from the editor first saves, and publishes nothing when saving fails - visitors must never get an older version than the editor shows.
 - 2026-10-19 - The accessibility statement says "partly meets" until the manual screen reader checks are done - an honest statement is part of accessibility; the start page says "built to WCAG 2.2 AA" instead of "meets".
 - 2026-10-19 - The browser tests run in CI as a required check - the plan asks that no new accessibility problem can be merged.
+- 2026-10-19 - Voice commands are a fixed grammar with fuzzy matching, not AI - they work offline, answer at once, never change the page in a way people did not ask for, and every decision can be explained; only what is no command goes to the assistant.
+- 2026-10-19 - Words match by Levenshtein distance scaled to their length, plus Bulgarian endings - recognition mishears letters ("заглафие") and Bulgarian adds articles and endings ("заглавието", "синьо"); short words must match exactly so "да" never becomes "не".
+- 2026-10-19 - The parser takes the recognizer's three best guesses and keeps the one that makes the best command - the most likely transcript is often not the one that was meant.
+- 2026-10-19 - Publishing by voice always asks and needs "да" - a misheard word must never put a site online; deleting does not ask because "отмени" takes it back at once.
+- 2026-10-19 - Voice answers go to screen readers always and aloud only when "Отговаряй с глас" is on - screen reader users would hear everything twice, and Bulgarian system voices are missing on many computers.
+- 2026-10-19 - Typed commands in the Voice tab - the same commands work without a microphone and in Firefox and Safari, and the tests can drive them.

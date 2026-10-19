@@ -59,7 +59,15 @@ hear when it is wrong, missing, in English, read twice or in the wrong order.
    table is read with its caption; sending an empty report says the error and puts focus in the
    field; a sent report says "Благодарим! Съобщението е изпратено.".
 
-## 3. Display modes (look, with and without a screen reader)
+## 3. Voice (Chrome or Edge with a microphone)
+
+1. Tap the microphone in the editor's top bar and say "първи блок": the first block is selected
+   and you hear "Избрано: …". Hold Alt+M and say "добави снимка", then "отмени".
+2. With NVDA on, turn off "Отговаряй с глас" in the Voice tab: you hear each answer once, from
+   NVDA. With it on, the system voice says it too.
+3. The full voice checklist per system is in docs/voice.md.
+
+## 4. Display modes (look, with and without a screen reader)
 
 | Mode                   | What to check                                                                                   |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
@@ -71,7 +79,7 @@ hear when it is wrong, missing, in English, read twice or in the wrong order.
 | Windows high contrast  | Windows: Settings → Accessibility → Contrast themes. Selected tabs and tree rows stay visible.  |
 | Zoom 200 % and 400 %   | Ctrl + plus in the browser. Nothing needs sideways scrolling except the preview and the sheet.  |
 
-## 4. Severity
+## 5. Severity
 
 - **Blocker**: a task cannot be finished (a control cannot be reached or has no name).
 - **Serious**: the task is finished only with a workaround or a guess.
@@ -80,7 +88,7 @@ hear when it is wrong, missing, in English, read twice or in the wrong order.
 Fix blockers before the defence; write every finding as an issue with the steps and what was
 heard.
 
-## 5. Results
+## 6. Results
 
 | Date | Tester | Screen reader and version | Browser and OS | Steps passed | Blockers | Serious | Minor | Video |
 | ---- | ------ | ------------------------- | -------------- | ------------ | -------- | ------- | ----- | ----- |
