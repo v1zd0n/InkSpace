@@ -1,0 +1,71 @@
+name: Sketch accuracy
+
+# Every night: measure the sketch recognizer and the whole pipeline on the test set (A21) and
+# keep the history on the accuracy-history branch, so the report shows the accuracy over time.
+# The history lives on its own branch: main stays free of nightly commits, and the protection
+# rules of main do not stop the job.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: accuracy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  evaluate:
+    name: Measure the sketch recognizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check out the history
+        run: |
+          if git ls-remote --exit-code --heads origin accuracy-history; then
+            git fetch origin accuracy-history:refs/remotes/origin/accuracy-history
+            git worktree add -B accuracy-history history origin/accuracy-history
+          else
+            git worktree add --orphan -b accuracy-history history
+          fi
+
+      - name: Measure
+        run: >-
+          pnpm --filter @ssb/sketch evaluate
+          --out "$GITHUB_WORKSPACE/history"
+          --commit "$GITHUB_SHA"
+
+      - name: Show the report in the job summary
+        run: cat history/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the history
+        working-directory: history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add report.md report.json history.json accuracy.svg
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "Accuracy report of $(date -u +%F)"
+          git push origin accuracy-history
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-report
+          path: history
+          retention-days: 30
