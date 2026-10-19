@@ -1,3 +1,34 @@
-export function voicePackageName(): string {
-  return '@ssb/voice';
-}
+export { allowedEdits, levenshtein, wordScore } from './distance.js';
+export {
+  type CommandId,
+  commandIds,
+  type FixedSlots,
+  type Grammar,
+  grammar,
+  type Phrase,
+} from './grammar.js';
+export { minConfidence, type ParseOptions, parseCommand, type ParsedCommand } from './parse.js';
+export {
+  createListener,
+  type Listener,
+  type ListenerOptions,
+  pickVoice,
+  type RecognitionLike,
+  type RecognitionResultEvent,
+  speak,
+  type SpeakOptions,
+  speechRecognitionSupported,
+  speechTags,
+  type SynthesisLike,
+} from './speech.js';
+export { fillerWords, normalize, tokenize, type VoiceLanguage, voiceLanguages } from './text.js';
+export {
+  alignWords,
+  blockWords,
+  colourWords,
+  defaultVocabulary,
+  deviceWords,
+  type SlotName,
+  type Vocabulary,
+  type VocabularyEntry,
+} from './vocabulary.js';
