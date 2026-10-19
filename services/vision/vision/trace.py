@@ -268,15 +268,20 @@ End = tuple[int, bool]
 
 
 def join_paths(
-    paths: list[Path], centres: list[Point], max_turn: float = 35.0, snap: float = 0.0
+    paths: list[Path],
+    centres: list[Point],
+    max_turn: float = 35.0,
+    snap: float = 0.0,
+    reach: float = 10.0,
 ) -> list[tuple[list[Point], bool]]:
     """The lines that were drawn: pieces joined where a line goes on through a junction.
 
     At a junction with two pieces left (after pruning) they are one bent line. With more, the
-    pieces that go on most straight – turning by at most `max_turn` degrees – are joined in pairs,
-    so the two lines of an X cross each other instead of turning at the crossing. Free ends of two
-    pieces at most `snap` apart are joined too: thinning a thick pen sometimes breaks a line at a
-    sharp turn. Returns each line's points and whether it is closed.
+    pieces that go on most straight – turning by at most `max_turn` degrees, measured `reach`
+    pixels along each piece (farther for a shaky line) – are joined in pairs, so the two lines of
+    an X cross each other instead of turning at the crossing. Ends at most `snap` apart are joined
+    too, where nothing else meets them: thinning a thick pen sometimes breaks a line at a sharp
+    turn. Returns each line's points and whether it is closed.
     """
     ends_at: dict[int, list[End]] = defaultdict(list)
     for index, path in enumerate(paths):
@@ -292,7 +297,9 @@ def join_paths(
             first, second = ends
             links[first], links[second] = second, first
             continue
-        directions = {end: _direction(paths[end[0]], end[1], centres[junction]) for end in ends}
+        directions = {
+            end: _direction(paths[end[0]], end[1], centres[junction], reach) for end in ends
+        }
         pairs = sorted(
             (
                 directions[a][0] * directions[b][0] + directions[a][1] * directions[b][1],
@@ -311,13 +318,15 @@ def join_paths(
             links[a], links[b] = b, a
             taken.update((a, b))
 
-    # Free ends close together, nearest first.
+    # Ends that nothing else meets – free ends, and ends alone at a junction whose other
+    # pieces were pruned – close together, nearest first.
+    alone = {junction for junction, ends in ends_at.items() if len(ends) == 1}
     free = [
         (index, at_start, path.points[0] if at_start else path.points[-1])
         for index, path in enumerate(paths)
         if not path.closed
         for at_start in (True, False)
-        if (path.start if at_start else path.end) is None
+        if (path.start if at_start else path.end) in (None, *alone)
     ]
     gaps = sorted(
         (math.dist(a[2], b[2]), (a[0], a[1]), (b[0], b[1]))

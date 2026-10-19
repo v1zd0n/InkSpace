@@ -41,6 +41,10 @@ class Mark:
         return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
 
 
+#: Free ends of a line at most this many line widths apart are one broken line, joined again.
+SNAP_WIDTHS = 2.5
+
+
 def _shift(points: list[Point], offset: tuple[int, int]) -> list[Point]:
     return [(x + offset[0], y + offset[1]) for x, y in points]
 
@@ -93,7 +97,9 @@ def open_marks(component: np.ndarray, offset: tuple[int, int], width: float) -> 
     shortest = max(8.0, 2.0 * width)
     strokes = [
         _simplify(points, closed)
-        for points, closed in join_paths(paths, centres, snap=2.0 * width)
+        for points, closed in join_paths(
+            paths, centres, snap=SNAP_WIDTHS * width, reach=max(10.0, 5.0 * width)
+        )
         if polyline_length(points) >= shortest
     ]
     strokes = drop_fragments(strokes, width)
@@ -154,17 +160,16 @@ def component_marks(
 
 
 def _is_level_line(mark: Mark) -> bool:
-    """One short, straight, nearly level line."""
+    """One short, nearly level line: much wider than high, and hardly longer than the distance
+    between its ends – a shaky hand still draws a line, but a zigzag goes up and down."""
     if mark.closed or len(mark.strokes) != 1:
         return False
-    x, y, width, height = mark.box
+    _, _, width, height = mark.box
     if width < 3 * max(height, 1.0) or width > 400:
         return False
     points = mark.strokes[0]
-    (x1, y1), (x2, y2) = points[0], points[-1]
-    length = max(math.dist(points[0], points[-1]), 1.0)
-    deviation = max(abs((x2 - x1) * (y1 - py) - (x1 - px) * (y2 - y1)) / length for px, py in points)
-    return deviation <= max(4.0, 0.08 * length)
+    chord = max(math.dist(points[0], points[-1]), 1.0)
+    return polyline_length(points) <= 1.15 * chord
 
 
 def group_stacked_lines(marks: list[Mark]) -> list[Mark]:

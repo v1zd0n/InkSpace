@@ -40,3 +40,13 @@ def test_only_lines_of_similar_length_close_together_are_grouped():
     # Too far apart, or one much longer: separate marks.
     assert len(group_stacked_lines([line(0, 0, 80), line(0, 100, 80)])) == 2
     assert len(group_stacked_lines([line(0, 0, 80), line(0, 16, 300)])) == 2
+
+
+def test_shaky_short_lines_still_make_a_menu_but_a_zigzag_is_no_line():
+    def shaky(y):
+        return Mark([[(100.0 + 8 * i, y + (1.5 if i % 2 else -1.5)) for i in range(8)]])
+
+    assert len(group_stacked_lines([shaky(0), shaky(18), shaky(36)])) == 1
+    zigzag = Mark([[(100.0 + 20 * i, 0.0 if i % 2 else 30.0) for i in range(8)]])
+    line = Mark([[(100.0, 50.0), (240.0, 50.0)]])
+    assert len(group_stacked_lines([zigzag, line])) == 2
