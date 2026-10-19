@@ -7,6 +7,7 @@ const publicRoutes = [
   { path: '/', heading: 'Нарисувайте сайта си. Ние ще го построим.' },
   { path: '/login', heading: 'Вход' },
   { path: '/register', heading: 'Създаване на профил' },
+  { path: '/accessibility', heading: 'Декларация за достъпност' },
   { path: '/no-such-page', heading: 'Страницата не е намерена' },
 ];
 
@@ -16,6 +17,9 @@ const loggedInRoutes = [
   { path: '/p/demo-blog/edit', heading: 'Моят блог' },
   { path: '/p/demo-blog/sketch', heading: 'Скица на „Моят блог“' },
   { path: '/p/demo-blog/preview', heading: 'Преглед на „Моят блог“' },
+  { path: '/p/demo-blog/ready', heading: 'Сайтът ви е готов' },
+  { path: '/p/demo-portfolio/edit', heading: 'Портфолио на Иван' },
+  { path: '/dev/templates', heading: 'Записване на шаблони' },
   { path: '/p/demo-blog/manage', heading: 'Управление на „Моят блог“' },
   { path: '/p/missing/edit', heading: 'Проектът не е намерен' },
 ];
@@ -47,10 +51,37 @@ test.describe('axe scan of other states', () => {
     await expectNoAxeViolations(page);
   });
 
+  test('report form of the accessibility statement showing an error', async ({ page }) => {
+    await page.goto('/accessibility');
+    await page.getByRole('button', { name: 'Изпрати' }).click();
+    await expect(page.getByText('Напишете какво се случи.')).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test('editor dialogs: delete, move and the result of publishing', async ({ page }) => {
+    await logIn(page);
+    await page.goto('/p/demo-blog/edit');
+    const item = page.getByRole('treeitem', { name: 'Бутон: Прочетете последната статия' });
+    await item.click();
+    await page.keyboard.press('Delete');
+    await expect(page.getByRole('alertdialog', { name: 'Да изтрия ли блока?' })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Премести в…' }).click();
+    await expect(page.getByRole('dialog', { name: /^Премести/ })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Публикувай' }).click();
+    await expect(page.getByRole('dialog', { name: 'Сайтът е публикуван' })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
   test('editor in English on a phone-sized screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await logIn(page);
-    await page.getByLabel('Език').selectOption('en');
+    await page.getByLabel('Език', { exact: true }).selectOption('en');
     await page.getByRole('link', { name: 'Edit “Моят блог”' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
     await expectNoAxeViolations(page);
