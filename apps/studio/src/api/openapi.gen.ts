@@ -644,6 +644,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/sketch/photo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Read a photo of a paper sketch into strokes
+     * @description A22. The API passes the photo on to the vision service (services/vision, `POST /photo`)
+     *     and returns its answer: the strokes of the drawing in the sketch format of
+     *     packages/sketch. The studio puts them on the drawing sheet, where people can correct
+     *     them, and makes the page with its own pipeline, as for drawings on the screen. The photo
+     *     is not stored. The studio sends JPEG photos of at most 2400 px a side.
+     */
+    post: operations['readSketchPhoto'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/feedback': {
     parameters: {
       query?: never;
@@ -954,6 +980,23 @@ export interface components {
        * @enum {string}
        */
       language: 'bg' | 'en';
+    };
+    PhotoSketch: {
+      /**
+       * @description A `Sketch` of packages/sketch (`sketchSchema`): `{ width, height, strokes, shapes }`
+       *     with pen strokes only, in sketch units (the sheet seen from above, 1280 wide).
+       */
+      sketch: {
+        [key: string]: unknown;
+      };
+      sheet: {
+        /** @description Whether the edges of a sheet were found; else the whole photo was used. */
+        found: boolean;
+        /** @description The sheet's corners in the photo, from the top-left clockwise. */
+        corners: number[][] | null;
+      };
+      /** @description How many marks (boxes, lines, crosses, …) were found. */
+      marks: number;
     };
     DescriptionRewriteRequest: {
       /** @description The description the studio made, as it would read it aloud. */
@@ -2111,6 +2154,76 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
       /** @description The assistant is not available right now (`assistant_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  readSketchPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /**
+           * Format: binary
+           * @description A JPEG, PNG or WebP photo of at most 12 MB.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The strokes found in the photo. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhotoSketch'];
+        };
+      };
+      /** @description No photo was sent (`validation_failed`), or it cannot be read (`not_an_image`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The photo is larger than 12 MB (`too_large`). */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not a JPEG, PNG or WebP file (`unsupported_type`). */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The vision service is not available right now (`vision_unavailable`). */
       503: {
         headers: {
           [name: string]: unknown;

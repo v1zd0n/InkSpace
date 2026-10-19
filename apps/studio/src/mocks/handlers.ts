@@ -8,6 +8,7 @@ import { assistantHandlers } from './assistant';
 import type { MockDb } from './db';
 import { describeHandlers } from './describe';
 import { manageHandlers } from './manageHandlers';
+import { photoHandlers } from './photo';
 
 const saveRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
@@ -69,6 +70,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
     ...describeHandlers(db, delay),
+    ...photoHandlers(db, delay),
 
     // Anyone may report an accessibility problem, logged in or not.
     http.post(apiUrl('/feedback'), async ({ request }) => {

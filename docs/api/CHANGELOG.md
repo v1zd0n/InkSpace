@@ -3,6 +3,21 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
+## 0.9.0-draft (A22, photo of a paper sketch) - needs review by B
+
+- New endpoint `POST /projects/{projectId}/sketch/photo` (`readSketchPhoto`), multipart with
+  the photo in `file`. The API passes it on to the vision service (`services/vision`,
+  `POST /photo`, same form) and returns its answer `PhotoSketch { sketch, sheet, marks }`:
+  `sketch` is a `Sketch` of packages/sketch with pen strokes only, `sheet` says whether (and
+  where) the edges of the sheet were found. `400 validation_failed` / `not_an_image`,
+  `413 too_large` (12 MB), `415 unsupported_type` (JPEG, PNG, WebP), `503 vision_unavailable`.
+- The photo is never stored. The studio checks the sketch with `sketchSchema` before it uses it.
+- Questions for B:
+  - Docker Compose already has the service (profile `vision`, port 8000, image built from
+    `services/vision`); can the API reach it as `http://vision:8000` and the deploy run it
+    next to the API?
+  - Rate limit per user: reading takes about a second of CPU per photo.
+
 ## 0.8.0-draft (A24, "describe my page") - needs review by B
 
 - New endpoint `POST /projects/{projectId}/assistant/describe` (`rewriteDescription`): the

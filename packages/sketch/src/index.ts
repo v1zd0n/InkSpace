@@ -11,6 +11,8 @@ export * from './history.js';
 export * from './layout/build.js';
 export * from './layout/grid.js';
 export * from './layout/pipeline.js';
+// A sample drawing (the blog home page) for demos and the studio's mock API.
+export { blogSketch, type FixtureHand } from './layout/sketchFixtures.js';
 export * from './layout/xyCut.js';
 export * from './meaning/engine.js';
 export * from './meaning/relations.js';

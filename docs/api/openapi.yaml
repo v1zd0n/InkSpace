@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.8.0-draft
+  version: 0.9.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -39,6 +39,8 @@ tags:
     description: The AI assistant that proposes page changes (B14).
   - name: feedback
     description: Reports from people about the studio, e.g. an accessibility problem.
+  - name: sketch
+    description: Drawings of pages, e.g. a photo of a sketch on paper (A22).
 paths:
   /auth/register:
     post:
@@ -939,6 +941,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /projects/{projectId}/sketch/photo:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [sketch]
+      operationId: readSketchPhoto
+      summary: Read a photo of a paper sketch into strokes
+      description: |
+        A22. The API passes the photo on to the vision service (services/vision, `POST /photo`)
+        and returns its answer: the strokes of the drawing in the sketch format of
+        packages/sketch. The studio puts them on the drawing sheet, where people can correct
+        them, and makes the page with its own pipeline, as for drawings on the screen. The photo
+        is not stored. The studio sends JPEG photos of at most 2400 px a side.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  description: A JPEG, PNG or WebP photo of at most 12 MB.
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The strokes found in the photo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoSketch'
+        '400':
+          description: No photo was sent (`validation_failed`), or it cannot be read (`not_an_image`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: The photo is larger than 12 MB (`too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Not a JPEG, PNG or WebP file (`unsupported_type`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The vision service is not available right now (`vision_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /feedback:
     post:
       tags: [feedback]
@@ -1576,6 +1638,38 @@ components:
           type: string
           enum: [bg, en]
           default: bg
+    PhotoSketch:
+      type: object
+      required: [sketch, sheet, marks]
+      properties:
+        sketch:
+          description: |
+            A `Sketch` of packages/sketch (`sketchSchema`): `{ width, height, strokes, shapes }`
+            with pen strokes only, in sketch units (the sheet seen from above, 1280 wide).
+          type: object
+          additionalProperties: true
+        sheet:
+          type: object
+          required: [found, corners]
+          properties:
+            found:
+              description: Whether the edges of a sheet were found; else the whole photo was used.
+              type: boolean
+            corners:
+              description: The sheet's corners in the photo, from the top-left clockwise.
+              type: [array, 'null']
+              minItems: 4
+              maxItems: 4
+              items:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: number
+        marks:
+          description: How many marks (boxes, lines, crosses, …) were found.
+          type: integer
+          minimum: 0
     DescriptionRewriteRequest:
       type: object
       required: [text]
