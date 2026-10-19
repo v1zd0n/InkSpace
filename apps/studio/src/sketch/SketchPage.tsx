@@ -38,6 +38,7 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { useProjectData } from '../projects/loaders';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
+import { PhotoImport } from './PhotoImport';
 import { ShapePalette } from './ShapePalette';
 import { SketchLegend } from './SketchLegend';
 import { recognizerWithSamples } from './recordedSamples';
@@ -274,6 +275,7 @@ export function SketchPage() {
           </div>
         </section>
         <div className="sketch-side">
+          <PhotoImport projectId={project.id} sheet={present} onPlace={(next) => change(next)} />
           <SketchLegend />
           <div ref={paletteRef}>
             <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
