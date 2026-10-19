@@ -22,6 +22,7 @@ const loggedInRoutes = [
   { path: '/dev/templates', heading: 'Записване на шаблони' },
   { path: '/lab/collect', heading: 'Събиране на рисунки' },
   { path: '/lab/label', heading: 'Отбелязване на рисунки' },
+  { path: '/lab/session', heading: 'Сесия за тестване' },
   { path: '/p/demo-blog/manage', heading: 'Управление на „Моят блог“' },
   { path: '/p/missing/edit', heading: 'Проектът не е намерен' },
 ];
@@ -77,6 +78,17 @@ test.describe('axe scan of other states', () => {
 
     await page.getByRole('button', { name: 'Публикувай' }).click();
     await expect(page.getByRole('dialog', { name: 'Сайтът е публикуван' })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test('a user testing session with its tasks and the SUS', async ({ page }) => {
+    await logIn(page);
+    await page.goto('/lab/session');
+    await page.getByRole('button', { name: 'Започни сесията' }).click();
+    await expect(
+      page.getByRole('heading', { level: 3, name: /Въпросник за лесна употреба/ }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Пусни времето' }).first().click();
     await expectNoAxeViolations(page);
   });
 

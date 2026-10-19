@@ -25,6 +25,7 @@ const routes = [
   '/accessibility',
   '/lab/collect',
   '/lab/label',
+  '/lab/session',
 ];
 
 const publicRoutes = ['/', '/login', '/register', '/accessibility', '/no-such-page'];
