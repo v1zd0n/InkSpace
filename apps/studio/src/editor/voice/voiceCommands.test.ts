@@ -129,9 +129,12 @@ describe('voice commands in the editor', () => {
   });
 
   it('describes the page and the selected block', async () => {
-    expect((await say('опиши страницата')).text).toMatch(
-      /^Страницата „Блогът на Мария“ има 3 части/,
-    );
+    const summary = (await say('опиши страницата')).text;
+    expect(summary).toMatch(/^Страницата „Блогът на Мария“ има 3 части/);
+    expect(summary).toMatch(/Кажете „опиши подробно“, за да чуете всяка част\.$/);
+    const detailed = (await say('опиши подробно')).text;
+    expect(detailed).toContain('Част 3 от 3: долна част „© 2026 Мария Петрова“.');
+    expect(detailed).not.toContain('опиши подробно');
     expect((await say('къде съм')).text).toBe('Нищо не е избрано.');
     store().selectBlock('hero-title');
     expect((await say('къде съм')).text).toBe(

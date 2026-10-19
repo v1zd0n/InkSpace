@@ -316,7 +316,14 @@ async function run(
         matches.find((block) => blocksInOrder(page).indexOf(block) > after) ?? matches[0]!;
       return select(target.id, page, context);
     }
-    case 'describePage':
+    case 'describePage': {
+      // The short version; the parts one by one only when asked, they can take a minute.
+      const summary = describePage(page, language, t, 'summary');
+      return say(
+        page.root.children.length ? `${summary} ${t('editor.describe.detailsHint')}` : summary,
+      );
+    }
+    case 'describeDetailed':
       return say(describePage(page, language, t, 'detailed'));
     case 'describeSelected':
       return say(
