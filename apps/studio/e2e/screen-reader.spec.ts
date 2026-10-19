@@ -20,6 +20,7 @@ test('the top bar names the project, the history, the view and the save status',
       - heading "Моят блог" [level=1]
       - navigation "Проект"
       - paragraph: Всичко е записано.
+      - button "Достъпност"
       - group "История на промените":
         - button "Отмени" [disabled]
         - button "Повтори" [disabled]
@@ -27,6 +28,7 @@ test('the top bar names the project, the history, the view and the save status',
         - radio "Компютър" [checked]
         - radio "Таблет"
         - radio "Телефон"
+      - button "Публикувай"
   `);
 });
 
@@ -52,6 +54,7 @@ test('the settings of a block are grouped and every field is labelled', async ({
       - tablist "Настройки":
         - tab "Блок" [selected]
         - tab "Тема на сайта"
+        - tab "Асистент"
       - tabpanel "Блок":
         - paragraph: "Избран блок: Заглавие"
         - group "Съдържание":

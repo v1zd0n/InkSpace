@@ -1,4 +1,4 @@
-import { ArrowLeft, Rocket } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -9,6 +9,7 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { DeviceSwitch } from './DeviceSwitch';
 import { HistoryControls } from './HistoryControls';
+import { PublishButton } from './publish/PublishButton';
 import { SaveStatusText } from './save/SaveStatus';
 
 interface EditorTopBarProps {
@@ -40,11 +41,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
         <DisplaySettingsButton compact />
         <HistoryControls />
         <DeviceSwitch />
-        {/* Publishing arrives together with the compiler and hosting (B5, B7). */}
-        <button type="button" className="button button--primary" disabled>
-          <Rocket className="icon" aria-hidden="true" />
-          {t('editor.publish')}
-        </button>
+        <PublishButton projectId={projectId} />
       </div>
     </header>
   );
