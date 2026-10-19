@@ -129,32 +129,87 @@ export function pickVoice<Voice extends { lang: string; default?: boolean }>(
   );
 }
 
+/** Splits `text` after the parts `pattern` finds, keeping each piece trimmed and non-empty. */
+const splitAfter = (text: string, pattern: RegExp) =>
+  text
+    .split(pattern)
+    .map((piece) => piece.trim())
+    .filter(Boolean);
+
+/** Joins pieces into as few chunks as fit in `maxLength`, in order. */
+function pack(pieces: readonly string[], maxLength: number): string[] {
+  const chunks: string[] = [];
+  for (const piece of pieces) {
+    const last = chunks.at(-1);
+    if (last !== undefined && last.length + 1 + piece.length <= maxLength) {
+      chunks[chunks.length - 1] = `${last} ${piece}`;
+    } else {
+      chunks.push(piece);
+    }
+  }
+  return chunks;
+}
+
+/**
+ * A long text in parts to say one after another: whole sentences where they fit, else clauses,
+ * else words. Some browsers (Chrome) stop a single utterance after about 15 seconds.
+ */
+export function speechChunks(text: string, maxLength = 200): string[] {
+  const pieces = splitAfter(text.replace(/\s+/g, ' '), /(?<=[.!?…])\s+/u).flatMap((sentence) => {
+    if (sentence.length <= maxLength) return [sentence];
+    return splitAfter(sentence, /(?<=[,;:–])\s+/u).flatMap((clause) =>
+      clause.length <= maxLength ? [clause] : pack(clause.split(' '), maxLength),
+    );
+  });
+  return pack(pieces, maxLength);
+}
+
 export interface SpeakOptions {
   language: VoiceLanguage;
   synthesis?: SynthesisLike;
   createUtterance?: (text: string) => SpeechSynthesisUtterance;
+  /** Called once when the whole text has been said, or saying it stopped or failed. */
+  onEnd?: () => void;
 }
 
+const systemSynthesis = () => (globalThis as { speechSynthesis?: SynthesisLike }).speechSynthesis;
+
 /**
- * Says a text aloud with the system's voice for the language, stopping what was being said.
- * Returns false when there is no speech synthesis or no voice for the language (Bulgarian voices
- * depend on the system), so the caller can rely on the screen reader announcement alone.
+ * Says a text aloud with the system's voice for the language, stopping what was being said; a
+ * long text goes in parts (`speechChunks`). Returns false when there is no speech synthesis or
+ * no voice for the language (Bulgarian voices depend on the system), so the caller can rely on
+ * the screen reader announcement alone.
  */
 export function speak(
   text: string,
   {
     language,
-    synthesis = (globalThis as { speechSynthesis?: SynthesisLike }).speechSynthesis,
+    synthesis = systemSynthesis(),
     createUtterance = (value) => new SpeechSynthesisUtterance(value),
+    onEnd,
   }: SpeakOptions,
 ): boolean {
   if (!synthesis) return false;
   const voice = pickVoice(synthesis.getVoices(), language);
   if (!voice) return false;
   synthesis.cancel();
-  const utterance = createUtterance(text);
-  utterance.lang = speechTags[language];
-  utterance.voice = voice as SpeechSynthesisVoice;
-  synthesis.speak(utterance);
+  const chunks = speechChunks(text);
+  chunks.forEach((chunk, index) => {
+    const utterance = createUtterance(chunk);
+    utterance.lang = speechTags[language];
+    utterance.voice = voice as SpeechSynthesisVoice;
+    if (onEnd && index === chunks.length - 1) {
+      // A stopped utterance ends with an error ("interrupted" or "canceled"), not with "end".
+      utterance.onend = () => onEnd();
+      utterance.onerror = () => onEnd();
+    }
+    synthesis.speak(utterance);
+  });
+  if (chunks.length === 0) onEnd?.();
   return true;
+}
+
+/** Stops whatever the system's voice is saying. */
+export function stopSpeaking(synthesis: SynthesisLike | undefined = systemSynthesis()): void {
+  synthesis?.cancel();
 }

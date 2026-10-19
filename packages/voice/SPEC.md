@@ -12,15 +12,16 @@ wrappers around the browser's speech input (Web Speech API) and speech output (s
   what speech recognition heard (one text or its alternatives, most likely first).
 - `createListener({ language, continuous, onInterim, onPhrase, onError, onEnd, win? })` – starts
   speech input in `bg-BG` or `en-US`.
-- `speak(text, { language, synthesis?, createUtterance? })` – says a text aloud.
+- `speak(text, { language, synthesis?, createUtterance?, onEnd? })` – says a text aloud;
+  `stopSpeaking(synthesis?)` stops it.
 
 ## Outputs
 
 - `ParsedCommand { command, slots: { block?, colour?, device?, align? }, confidence, heard }` or
   `null` when nothing matches well enough (`minConfidence` 0.72).
-- 26 commands (`commandIds`): add, delete, moveUp, moveDown, bigger, smaller, colour, background,
-  align, bold, undo, redo, next, previous, first, last, select, describePage, describeSelected,
-  device, save, publish, confirm, cancel, help, stopListening.
+- 27 commands (`commandIds`): add, delete, moveUp, moveDown, bigger, smaller, colour, background,
+  align, bold, undo, redo, next, previous, first, last, select, describePage, describeDetailed,
+  describeSelected, device, save, publish, confirm, cancel, help, stopListening.
 - Slot values: block types (`heading`, `image`, …), colours (`#rrggbb` or `token:primary`),
   devices (`desktop`, `tablet`, `phone`), alignment (`left`, `center`, `right`).
 
@@ -49,6 +50,9 @@ Nothing at run time. The studio adds the block names from `@ssb/blocks` to the v
 - Short words must match exactly ("да" never matches "не").
 - Speech output returns `false` when the system has no voice for the language; the studio then
   relies on the screen reader announcement alone.
+- A long text is said in parts (`speechChunks`, up to 200 characters: whole sentences, else
+  clauses, else words), because Chrome stops one utterance after about 15 seconds. `onEnd` is
+  called once, after the last part, also when speaking is stopped or fails.
 
 ## Done when
 

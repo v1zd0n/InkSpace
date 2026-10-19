@@ -21,6 +21,7 @@ export const commandIds = [
   'last',
   'select',
   'describePage',
+  'describeDetailed',
   'describeSelected',
   'device',
   'save',
@@ -146,6 +147,10 @@ export const grammar: Grammar = {
   describePage: {
     bg: ['опиши|прочети страницата|сайта', 'какво има на? страницата|сайта'],
     en: ['describe|read page|site', 'what is on page|site'],
+  },
+  describeDetailed: {
+    bg: ['опиши|прочети страницата|сайта? подробно|изцяло', 'опиши|прочети всичко'],
+    en: ['describe|read page|site? in? detail|full', 'describe|read everything'],
   },
   describeSelected: {
     bg: ['къде съм', 'какво е избрано', 'опиши|прочети избраното|блока|текста'],

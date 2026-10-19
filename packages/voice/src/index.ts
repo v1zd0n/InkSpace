@@ -17,8 +17,10 @@ export {
   type RecognitionResultEvent,
   speak,
   type SpeakOptions,
+  speechChunks,
   speechRecognitionSupported,
   speechTags,
+  stopSpeaking,
   type SynthesisLike,
 } from './speech.js';
 export { fillerWords, normalize, tokenize, type VoiceLanguage, voiceLanguages } from './text.js';

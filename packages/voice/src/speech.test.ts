@@ -6,7 +6,9 @@ import {
   type RecognitionLike,
   type RecognitionResultEvent,
   speak,
+  speechChunks,
   speechRecognitionSupported,
+  stopSpeaking,
 } from './speech.js';
 
 /** A stand-in for the browser's SpeechRecognition that tests can drive. */
@@ -116,5 +118,47 @@ describe('speak', () => {
     };
     expect(speak('Здравей', { language: 'bg', synthesis })).toBe(false);
     expect(synthesis.speak).not.toHaveBeenCalled();
+  });
+
+  it('says a long text in parts and tells when the last part ends or is stopped', () => {
+    const synthesis = { getVoices: () => voices, speak: vi.fn(), cancel: vi.fn() };
+    const createUtterance = (text: string) => ({ text }) as unknown as SpeechSynthesisUtterance;
+    const onEnd = vi.fn();
+    const long = `${'Първо изречение с няколко думи. '.repeat(8)}Последно.`;
+    expect(speak(long, { language: 'bg', synthesis, createUtterance, onEnd })).toBe(true);
+    const said = synthesis.speak.mock.calls.map(
+      ([utterance]) => utterance as SpeechSynthesisUtterance,
+    );
+    expect(said.length).toBeGreaterThan(1);
+    expect(said.map((utterance) => utterance.text).join(' ')).toBe(long.trim());
+    expect(said[0]!.onend).toBeUndefined();
+    said.at(-1)!.onerror!({} as SpeechSynthesisErrorEvent);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+
+    stopSpeaking(synthesis);
+    expect(synthesis.cancel).toHaveBeenCalledTimes(2);
+    expect(() => stopSpeaking(undefined)).not.toThrow();
+  });
+});
+
+describe('speechChunks', () => {
+  it('keeps whole sentences together while they fit', () => {
+    expect(speechChunks('Едно. Две!  Три?', 12)).toEqual(['Едно. Две!', 'Три?']);
+    expect(speechChunks('Кратко.')).toEqual(['Кратко.']);
+    expect(speechChunks('   ')).toEqual([]);
+  });
+
+  it('splits a long sentence at commas, then between words', () => {
+    expect(speechChunks('първо това, после онова, накрая всичко', 16)).toEqual([
+      'първо това,',
+      'после онова,',
+      'накрая всичко',
+    ]);
+    expect(speechChunks('много дълга дума без никакви запетаи', 12)).toEqual([
+      'много дълга',
+      'дума без',
+      'никакви',
+      'запетаи',
+    ]);
   });
 });
