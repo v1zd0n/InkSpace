@@ -20,6 +20,8 @@ const loggedInRoutes = [
   { path: '/p/demo-blog/ready', heading: 'Сайтът ви е готов' },
   { path: '/p/demo-portfolio/edit', heading: 'Портфолио на Иван' },
   { path: '/dev/templates', heading: 'Записване на шаблони' },
+  { path: '/lab/collect', heading: 'Събиране на рисунки' },
+  { path: '/lab/label', heading: 'Отбелязване на рисунки' },
   { path: '/p/demo-blog/manage', heading: 'Управление на „Моят блог“' },
   { path: '/p/missing/edit', heading: 'Проектът не е намерен' },
 ];

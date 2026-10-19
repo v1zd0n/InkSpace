@@ -23,6 +23,8 @@ const routes = [
   '/p/demo-blog/manage/modules',
   '/p/demo-blog/manage/advanced',
   '/accessibility',
+  '/lab/collect',
+  '/lab/label',
 ];
 
 const publicRoutes = ['/', '/login', '/register', '/accessibility', '/no-such-page'];
