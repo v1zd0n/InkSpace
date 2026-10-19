@@ -9,3 +9,8 @@ LICENSE
 docs/accuracy/report.md
 docs/accuracy/report.json
 docs/accuracy/history.json
+
+# The vision service's Python environment and caches (services/vision/.gitignore).
+services/vision/.venv
+**/__pycache__
+**/.pytest_cache
