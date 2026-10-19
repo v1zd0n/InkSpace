@@ -617,6 +617,33 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/assistant/describe': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rewrite a description of a page in more natural words (optional)
+     * @description "Опиши страницата" (A24) works without AI: the studio makes the description from the
+     *     page itself (packages/a11y) and reads it aloud. When people turn on "По-естествен език",
+     *     the studio also sends that text here and shows the answer instead. The model may only
+     *     change the wording: the same facts in the same order, nothing added or left out, no
+     *     advice, short plain sentences, in `language`. The studio keeps the plain description
+     *     when the answer is empty, fails or is much longer than the text it sent.
+     */
+    post: operations['rewriteDescription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/feedback': {
     parameters: {
       query?: never;
@@ -927,6 +954,26 @@ export interface components {
        * @enum {string}
        */
       language: 'bg' | 'en';
+    };
+    DescriptionRewriteRequest: {
+      /** @description The description the studio made, as it would read it aloud. */
+      text: string;
+      /**
+       * @description The language of the description and of the answer.
+       * @default bg
+       * @enum {string}
+       */
+      language: 'bg' | 'en';
+      /**
+       * @description A short summary or every part of the page; the answer keeps the length.
+       * @default summary
+       * @enum {string}
+       */
+      level: 'summary' | 'detailed';
+    };
+    DescriptionRewrite: {
+      /** @description The rewritten description, plain text in paragraphs. */
+      text: string;
     };
     /** @description The `data` of a `data-proposal` part of the answer. */
     AssistantProposal: {
@@ -2020,6 +2067,44 @@ export interface operations {
         };
         content: {
           'text/event-stream': string;
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The assistant is not available right now (`assistant_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  rewriteDescription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DescriptionRewriteRequest'];
+      };
+    };
+    responses: {
+      /** @description The same description in more natural words. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DescriptionRewrite'];
         };
       };
       400: components['responses']['ValidationFailed'];

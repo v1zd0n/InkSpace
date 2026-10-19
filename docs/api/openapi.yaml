@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.7.0-draft
+  version: 0.8.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -900,6 +900,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /projects/{projectId}/assistant/describe:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assistant]
+      operationId: rewriteDescription
+      summary: Rewrite a description of a page in more natural words (optional)
+      description: |
+        "Опиши страницата" (A24) works without AI: the studio makes the description from the
+        page itself (packages/a11y) and reads it aloud. When people turn on "По-естествен език",
+        the studio also sends that text here and shows the answer instead. The model may only
+        change the wording: the same facts in the same order, nothing added or left out, no
+        advice, short plain sentences, in `language`. The studio keeps the plain description
+        when the answer is empty, fails or is much longer than the text it sent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DescriptionRewriteRequest'
+      responses:
+        '200':
+          description: The same description in more natural words.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DescriptionRewrite'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: The assistant is not available right now (`assistant_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /feedback:
     post:
       tags: [feedback]
@@ -1537,6 +1576,32 @@ components:
           type: string
           enum: [bg, en]
           default: bg
+    DescriptionRewriteRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          description: The description the studio made, as it would read it aloud.
+          type: string
+          minLength: 1
+          maxLength: 20000
+        language:
+          description: The language of the description and of the answer.
+          type: string
+          enum: [bg, en]
+          default: bg
+        level:
+          description: A short summary or every part of the page; the answer keeps the length.
+          type: string
+          enum: [summary, detailed]
+          default: summary
+    DescriptionRewrite:
+      type: object
+      required: [text]
+      properties:
+        text:
+          description: The rewritten description, plain text in paragraphs.
+          type: string
     AssistantProposal:
       description: The `data` of a `data-proposal` part of the answer.
       type: object

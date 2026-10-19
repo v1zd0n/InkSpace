@@ -3,6 +3,22 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
+## 0.8.0-draft (A24, "describe my page") - needs review by B
+
+- New endpoint `POST /projects/{projectId}/assistant/describe` (`rewriteDescription`): the
+  optional rewrite of a page description in more natural words. Request
+  `DescriptionRewriteRequest { text, language, level }` (the description the studio made),
+  answer `200 DescriptionRewrite { text }`, `400 validation_failed`, `503 assistant_unavailable`.
+- The description itself never needs the API: the studio makes it from the page, offline. The
+  rewrite may only change the wording – the same facts in the same order, nothing added – and the
+  studio keeps the plain description when the answer is empty, fails or is far longer.
+- Questions for B:
+  - Can this use the same model and limits as the assistant chat, with a system prompt like
+    "Rewrite this description of a web page for a blind person in plain Bulgarian. Keep every
+    fact and the order; add nothing"?
+  - Should the answer stream (it can be long for a detailed description), or is one JSON answer
+    enough? The studio shows the plain description while it waits.
+
 ## 0.7.0-draft (A19, accessibility) - needs review by B
 
 - New endpoint `POST /feedback` without a session (`security: []`): a report about an

@@ -6,6 +6,7 @@ import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/c
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
 import { assistantHandlers } from './assistant';
 import type { MockDb } from './db';
+import { describeHandlers } from './describe';
 import { manageHandlers } from './manageHandlers';
 
 const saveRequestSchema = z.object({
@@ -67,6 +68,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
   return [
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
+    ...describeHandlers(db, delay),
 
     // Anyone may report an accessibility problem, logged in or not.
     http.post(apiUrl('/feedback'), async ({ request }) => {
