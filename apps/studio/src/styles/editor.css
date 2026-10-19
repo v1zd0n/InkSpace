@@ -670,7 +670,7 @@
 
 .colour-picker__group {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
   gap: var(--space-1);
   min-width: 0;
   margin: 0;

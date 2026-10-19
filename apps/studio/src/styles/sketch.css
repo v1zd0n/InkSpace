@@ -405,8 +405,9 @@
 }
 
 @media (max-width: 64rem) {
+  /* minmax(0, …): one wide item must not make the column wider than the screen. */
   .sketch-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sketch-side {

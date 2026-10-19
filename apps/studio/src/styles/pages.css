@@ -3,7 +3,7 @@
 /* Project list */
 .project-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
   gap: var(--space-6);
   margin: 0;
   padding: 0;
@@ -555,7 +555,7 @@
 
 .manage-modules {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -705,7 +705,7 @@
 
 .choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -713,7 +713,7 @@
 }
 
 .choice-grid--two {
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
 }
 
 .choice-card {
@@ -929,4 +929,57 @@
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
+}
+
+/* The accessibility statement (A19): one readable column. */
+.statement {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.statement section {
+  margin-top: var(--space-10);
+}
+
+.statement__lead {
+  font-size: var(--text-lg);
+  color: var(--color-muted);
+}
+
+.statement ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-6);
+}
+
+.statement__table-wrap {
+  overflow-x: auto;
+}
+
+.statement kbd {
+  padding: 0.1em 0.45em;
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.statement__form {
+  max-width: 36rem;
+}
+
+.statement__sent {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.statement__date {
+  margin-top: var(--space-10);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
 }

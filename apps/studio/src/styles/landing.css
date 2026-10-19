@@ -474,7 +474,7 @@
 /* Symbols of the sketch language */
 .landing-legend {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;

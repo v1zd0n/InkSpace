@@ -376,20 +376,15 @@
     padding: var(--space-2) var(--space-4);
   }
 
+  /* The tools may take two rows on phones rather than run off the screen (WCAG 1.4.10). */
   .app-header__end {
     flex: 1 1 100%;
-    flex-wrap: nowrap;
     justify-content: space-between;
     margin-left: 0;
   }
 
   .app-header__end > form {
     margin-left: auto;
-  }
-
-  /* Language, login and "create an account" may take two rows on phones. */
-  .app-header__end--public {
-    flex-wrap: wrap;
   }
 
   .public-layout__main,

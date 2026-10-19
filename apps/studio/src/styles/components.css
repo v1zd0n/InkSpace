@@ -13,8 +13,10 @@
   font-weight: 600;
   line-height: 1.2;
   color: var(--color-text);
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  /* One line where it fits; on a narrow screen or with large text the words wrap (WCAG 1.4.10). */
+  white-space: normal;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
@@ -433,8 +435,11 @@ textarea.field__input {
 }
 
 /* Segmented control made of native radio buttons */
+/* Segmented choices wrap rather than run off narrow screens. */
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   margin: 0;
   padding: 3px;
