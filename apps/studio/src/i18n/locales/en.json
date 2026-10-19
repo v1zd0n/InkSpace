@@ -453,7 +453,8 @@
     "settingsTabs": {
       "block": "Block",
       "theme": "Site theme",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "voice": "Voice"
     },
     "theme": {
       "presets": "Ready-made themes",
@@ -653,7 +654,176 @@
       "announceDone": "The site is published at {{url}}.",
       "announceFailed": "The site is not published."
     },
-    "topBar": "Editor bar"
+    "topBar": "Editor bar",
+    "voice": {
+      "tab": "Voice",
+      "button": "Voice command",
+      "buttonListening": "Listening – say a command",
+      "shortcut": "Hold Alt+M while you speak, or press the button and say a command.",
+      "intro": "Control the editor with your voice. Press “Voice command” (or hold Alt+M) and say, for example, “add a heading”.",
+      "listening": "Listening…",
+      "ready": "Ready for a command.",
+      "unsupported": "This browser does not recognize speech. Voice commands work in Chrome and Edge; here you can type them.",
+      "errors": {
+        "not-allowed": "I have no access to the microphone. Allow it with the icon next to the page address.",
+        "no-speech": "I heard nothing. Try again.",
+        "network": "Speech recognition in this browser needs an internet connection.",
+        "other": "The microphone stopped. Try again."
+      },
+      "heard": "Heard: “{{text}}”",
+      "handsFree": "Listen all the time (hands-free)",
+      "handsFreeHelp": "The studio listens until you say “stop listening” or turn this off.",
+      "speakBack": "Answer aloud",
+      "speakBackHelp": "Says the answer aloud. If you use a screen reader you can turn it off – the reader says the same.",
+      "typed": "Type a command",
+      "typedHint": "For example “add a heading” or “next block”. Works without a microphone too.",
+      "run": "Run",
+      "commandsTitle": "What you can say",
+      "commandsCaption": "Voice commands and what they do",
+      "say": "Say",
+      "does": "What it does",
+      "commands": {
+        "add": {
+          "say": "add a heading, insert a picture",
+          "does": "Adds a block into the selected one or after it"
+        },
+        "delete": {
+          "say": "delete, remove the picture",
+          "does": "Deletes the selected block"
+        },
+        "moveUp": {
+          "say": "move up",
+          "does": "Moves the selected block one place up"
+        },
+        "moveDown": {
+          "say": "move down",
+          "does": "Moves the selected block one place down"
+        },
+        "bigger": {
+          "say": "make the text bigger",
+          "does": "Makes the text of the selected block bigger"
+        },
+        "smaller": {
+          "say": "make the text smaller",
+          "does": "Makes the text of the selected block smaller"
+        },
+        "colour": {
+          "say": "make it blue, change colour to red",
+          "does": "Changes the text colour"
+        },
+        "background": {
+          "say": "make the background yellow",
+          "does": "Changes the background colour"
+        },
+        "align": {
+          "say": "center, align left",
+          "does": "Aligns the text"
+        },
+        "bold": {
+          "say": "bold",
+          "does": "Makes the letters bold"
+        },
+        "undo": {
+          "say": "undo",
+          "does": "Undoes the last change"
+        },
+        "redo": {
+          "say": "redo",
+          "does": "Redoes the undone change"
+        },
+        "next": {
+          "say": "next block",
+          "does": "Selects the next block"
+        },
+        "previous": {
+          "say": "previous block, go back",
+          "does": "Selects the previous block"
+        },
+        "first": {
+          "say": "first block",
+          "does": "Selects the first block"
+        },
+        "last": {
+          "say": "last block",
+          "does": "Selects the last block"
+        },
+        "select": {
+          "say": "go to the heading, select the picture",
+          "does": "Selects the next block of that kind"
+        },
+        "describePage": {
+          "say": "describe the page",
+          "does": "Says what is on the page"
+        },
+        "describeSelected": {
+          "say": "where am I, read the text",
+          "does": "Says which block is selected and where"
+        },
+        "device": {
+          "say": "show on phone",
+          "does": "Changes the view: computer, tablet or phone"
+        },
+        "save": {
+          "say": "save",
+          "does": "Saves everything now"
+        },
+        "publish": {
+          "say": "publish",
+          "does": "Publishes the site after asking"
+        },
+        "confirm": {
+          "say": "yes",
+          "does": "Answers yes to a question"
+        },
+        "cancel": {
+          "say": "no",
+          "does": "Answers no to a question"
+        },
+        "help": {
+          "say": "help",
+          "does": "Says what you can say"
+        },
+        "stopListening": {
+          "say": "stop listening",
+          "does": "Stops listening all the time"
+        }
+      },
+      "deleted": "Deleted: {{label}}. Say “undo” if it was a mistake.",
+      "noTextSize": "“{{block}}” has no text size. Select a text, a heading or a button.",
+      "biggest": "The text is already the biggest.",
+      "smallest": "The text is already the smallest.",
+      "noColour": "“{{block}}” has no “{{field}}” setting.",
+      "noStyle": "“{{block}}” has no “{{field}}” setting.",
+      "lowContrast": "Careful: the text is hard to read ({{ratio}}:1).",
+      "whichColour": "Which colour? Say, for example, “make it blue”.",
+      "selectFirst": "Select a block first – say, for example, “first block” or “go to the heading”.",
+      "unknownBlock": "I do not know such a block. Say, for example, “add a heading” or “add a picture”.",
+      "noSuchBlock": "The page has no “{{name}}”.",
+      "atEnd": "This is the last block.",
+      "atStart": "This is the first block.",
+      "device": "View: {{device}}.",
+      "confirmPublish": "Shall I publish the site? Say “yes” or “no”.",
+      "cancelled": "All right, cancelled.",
+      "nothingToConfirm": "There is nothing to confirm.",
+      "helpSpoken": "You can say, for example: add a heading, delete, move up, make the text bigger, make it blue, undo, next block, describe the page, publish. The whole list is in the Voice tab.",
+      "stopped": "I stopped listening.",
+      "askingAssistant": "That is not a command, so I am asking the assistant: “{{heard}}”.",
+      "notUnderstood": "I did not understand “{{heard}}”. Say “help” to hear what I can do.",
+      "noPage": "The page is still loading."
+    },
+    "describe": {
+      "empty": "The page “{{title}}” is empty.",
+      "parts_one": "The page “{{title}}” has {{count}} part: {{parts}}.",
+      "parts_other": "The page “{{title}}” has {{count}} parts: {{parts}}.",
+      "part": "{{position}}. {{part}}.",
+      "partWith": "{{position}}. {{part}}, with: {{children}}.",
+      "mainHeading": "The main heading is “{{text}}”.",
+      "noMainHeading": "The page has no main heading (level 1).",
+      "imagesWithoutText_one": "{{count}} image has no description for blind people.",
+      "imagesWithoutText_other": "{{count}} images have no description for blind people.",
+      "nothingSelected": "Nothing is selected.",
+      "block": "{{block}}. Position {{position}} of {{count}} in “{{parent}}”."
+    }
   },
   "sketch": {
     "title": "Sketch of “{{name}}”",
