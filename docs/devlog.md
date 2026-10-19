@@ -5,6 +5,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 ## 2026-10-20
 
 - A21 Sketch test set and accuracy report: a test set format (shapes and pages, by people or by the synthetic hand), metrics (precision, recall and F1 per shape, the confusion table, block accuracy, tree similarity with the Zhang–Shasha tree edit distance), a synthetic starting set of 200 shapes and 17 pages, `pnpm --filter @ssb/sketch evaluate` writing a Markdown and JSON report with an accessible chart to docs/accuracy, a nightly GitHub Actions job keeping the history on the accuracy-history branch, and two studio pages: /lab/collect (consent first, 16 shapes and 2 pages) and /lab/label (check every drawing, type the expected blocks as an outline).
+- User testing materials (docs/user-testing): a letter to an organisation, consent forms for adults and parents, five tasks with what counts as success, the SUS in Bulgarian with its scoring, an observation sheet and a results template; and /lab/session in the studio for the facilitator (timers, errors, requests for help, SUS score, CSV).
 - First numbers on the synthetic set: 90.5 % of the shapes recognized (rectangles taken for circles 6 times out of 25, checks for lines 5 times), 97.3 % of the blocks right and 95.5 % tree similarity on pages drawn with up to 8 units of shake. Next: 100+ drawings from people.
 
 ## 2026-10-19

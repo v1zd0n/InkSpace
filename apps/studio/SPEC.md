@@ -59,6 +59,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
 | `/lab/collect`           | Collecting drawings (A21)        | Logged in   |
 | `/lab/label`             | Labelling drawings (A21)         | Logged in   |
+| `/lab/session`           | User testing sessions            | Logged in   |
 | `/p/:projectId/manage/*` | Management tab and its panels    | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
@@ -169,6 +170,10 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - `/lab/collect`: collecting drawings from people for the accuracy report. Nothing starts without the consent (anonymous code such as p482, drawings stay on the device until downloaded, any drawing can be skipped, stopping keeps nothing); an optional "my hand sometimes shakes". Then 18 tasks, one per screen with focus on its heading: every shape of the recognizer twice on a small pad, and two pages from a description (a blog home page, two columns) on a whole sheet. The finished session is kept in IndexedDB (`ssb-lab`) and can be downloaded as a test set file.
 - `/lab/label`: every drawing of the sessions in this browser and of loaded files, one at a time, with a picture of it (described in words), what the recognizer sees and, for shapes, the kind to confirm or "remove"; for pages, the expected blocks as an outline (one block per line, two spaces per level, checked against the block types) that "Попълни с това, което вижда програмата" can fill. Only checked drawings go into the downloaded file for `packages/sketch/test-set/`.
 - The report itself is made by `pnpm --filter @ssb/sketch evaluate` (docs/accuracy).
+
+### User testing (Phase 3)
+
+- `/lab/session`: the facilitator's page (docs/user-testing). A session per participant (anonymous code, assistive technology, device); for each of the five tasks a timer (a `role="timer"` that is not read out every second, a start/stop button with `aria-pressed`; the time comes from timestamps, so it stays right when the tab sleeps), buttons that count errors and requests for help (each says the new count), the outcome and notes; the SUS questionnaire as ten groups of radio buttons with the score (0–100) and a word for it once all are answered; quotes. Saved sessions (localStorage `ssb.lab.usability`) are a table with the plan's measures – median time to a first site, errors and requests for help per participant, mean SUS – and download as CSV for docs/user-testing/results.md.
 
 ### Voice control (A20)
 
@@ -294,6 +299,10 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+User testing:
+
+- Unit tests: the SUS score (also the textbook values 0, 50, 100), its words, durations, the running timer, median and mean, the summary, the CSV, storage; the whole session in the page (a timed task, counted errors, the SUS, saving). Playwright: axe on the page with a running session, reflow at 320 px.
 
 A21 Sketch test set:
 
