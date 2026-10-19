@@ -70,10 +70,15 @@ writeFileSync(join(outDir, 'report.md'), markdownReport(report, history));
 const percent = (value: number) => `${(value * 100).toFixed(1)} %`;
 console.log(
   [
-    `Test set: ${set.shapes.length} shapes, ${set.pages.length} pages (${report.testSet.byPeople} by people).`,
+    `Test set: ${set.shapes.length} shapes, ${report.testSet.pages} pages and ${report.testSet.photos} photos (${report.testSet.byPeople} by people).`,
     `Shapes recognized: ${percent(report.shapes.all.accuracy)}`,
     `Blocks right: ${percent(report.pages.all.blockAccuracy)}`,
     `Tree similarity: ${percent(report.pages.all.treeSimilarity)}`,
+    ...(report.pages.photos
+      ? [
+          `Photos of paper sketches (${report.testSet.photos}): blocks right ${percent(report.pages.photos.all.blockAccuracy)}, tree similarity ${percent(report.pages.photos.all.treeSimilarity)}`,
+        ]
+      : []),
     `Report written to ${outDir}`,
   ].join('\n'),
 );

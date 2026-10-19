@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "evaluate": "tsx scripts/evaluate.ts"
+    "evaluate": "tsx scripts/evaluate.ts",
+    "export-pages": "tsx scripts/export-pages.ts"
   },
   "dependencies": {
     "@ssb/blocks": "workspace:*",

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { emptySketch } from '@ssb/sketch';
+import { emptySketch, testSetFileSchema } from '@ssb/sketch';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { createStore } from 'idb-keyval';
 import { describe, expect, it } from 'vitest';
@@ -100,6 +100,29 @@ describe('labelling drawings', () => {
     expect(labelled.shapes.map((item) => [item.id, item.kind])).toEqual([
       ['2026-11-03-p2-circle-1', 'rectangle'],
     ]);
+  });
+
+  it('keeps a photo marked as a photo when its page is labelled', () => {
+    const photo = testSetFileSchema.parse({
+      version: 1,
+      pages: [
+        {
+          id: '2026-11-04-p7-photo-1',
+          source: 'person',
+          author: 'p7',
+          capture: 'photo',
+          sketch: { width: 1280, height: 1800, strokes: [], shapes: [] },
+          expected: [{ type: 'section' }],
+        },
+      ],
+    });
+    const labelled = labelledFile(labelItems([photo]), {
+      '2026-11-04-p7-photo-1': { expected: [{ type: 'navigation' }, { type: 'section' }] },
+    });
+    expect(labelled.pages[0]).toMatchObject({
+      capture: 'photo',
+      expected: [{ type: 'navigation' }, { type: 'section' }],
+    });
   });
 
   it('frames a drawing with a margin', () => {

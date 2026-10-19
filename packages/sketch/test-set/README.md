@@ -44,5 +44,9 @@ session (`/lab/collect` in the studio, labelled at `/lab/label`), in this form:
   them so.
 - The synthetic starting set is not stored here: the evaluation draws it each time
   (`packages/sketch/src/evaluate/synthetic.ts`).
+- Pages drawn on paper and photographed (A22) have `"capture": "photo"`; a photo of a drawing
+  that is also in the set says which with `"copyOf"`. `photos-synthetic.json` holds 20 such
+  pages made by the program from the synthetic pages (docs/accuracy/README.md tells how to make
+  it again); it is written one page per line and Prettier leaves these files as written.
 
 Run the evaluation with `pnpm --filter @ssb/sketch evaluate` (docs/accuracy/README.md).

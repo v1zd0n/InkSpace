@@ -9,6 +9,8 @@ LICENSE
 docs/accuracy/report.md
 docs/accuracy/report.json
 docs/accuracy/history.json
+# Test set files are written by programs (the studio's lab pages, services/vision/scripts).
+packages/sketch/test-set/*.json
 
 # The vision service's Python environment and caches (services/vision/.gitignore).
 services/vision/.venv

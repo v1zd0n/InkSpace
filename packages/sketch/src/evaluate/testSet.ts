@@ -39,6 +39,10 @@ const about = {
   /** Drawn by someone whose hand shakes (they said so, with consent). */
   tremor: z.boolean().optional(),
   recordedAt: z.string().max(40).optional(),
+  /** How it was drawn: on the screen (the default) or on paper and photographed (A22). */
+  capture: z.enum(['screen', 'photo']).optional(),
+  /** For a photo: the id of the same drawing on the screen, to compare the two. */
+  copyOf: z.string().max(120).optional(),
 };
 
 const pointSchema = z.object({ x: z.number().finite(), y: z.number().finite() });
@@ -70,6 +74,8 @@ export interface ShapeItem {
   device?: 'mouse' | 'touch' | 'pen';
   tremor?: boolean;
   recordedAt?: string;
+  capture?: 'screen' | 'photo';
+  copyOf?: string;
   kind: PrimitiveKind;
   strokes: { x: number; y: number }[][];
 }
@@ -81,6 +87,8 @@ export interface PageItem {
   device?: 'mouse' | 'touch' | 'pen';
   tremor?: boolean;
   recordedAt?: string;
+  capture?: 'screen' | 'photo';
+  copyOf?: string;
   sketch: Sketch;
   expected: ExpectedBlock[];
 }

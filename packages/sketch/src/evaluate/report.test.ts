@@ -30,7 +30,7 @@ describe('evaluate', () => {
   const report = evaluate(set, { recognizer, registry, date: '2026-10-20', commit: 'abc1234def' });
 
   it('measures the recognizer and the whole pipeline on the test set', () => {
-    expect(report.testSet).toEqual({ shapes: 40, pages: 3, byPeople: 0, people: 0 });
+    expect(report.testSet).toEqual({ shapes: 40, pages: 3, photos: 0, byPeople: 0, people: 0 });
     // A hand that shakes up to 8 units makes the recognizer miss some; the report has the exact
     // number, the test only guards against a collapse.
     expect(report.shapes.all.accuracy).toBeGreaterThan(0.7);
@@ -50,6 +50,31 @@ describe('evaluate', () => {
     expect(people.testSet).toMatchObject({ byPeople: 1, people: 1 });
     expect(people.shapes.people?.total).toBe(1);
   });
+
+  it('reports photos of paper sketches apart, next to the same drawings on the screen', () => {
+    const [page] = syntheticPages([2], 1);
+    const photo = {
+      ...page!,
+      id: `photo-${page!.id}`,
+      capture: 'photo' as const,
+      copyOf: page!.id,
+    };
+    const withPhoto = evaluate(
+      { shapes: [], pages: [page!, photo] },
+      { recognizer, registry, date: '2026-10-20' },
+    );
+    expect(withPhoto.testSet).toMatchObject({ pages: 1, photos: 1 });
+    expect(withPhoto.pages.all.pages.map((item) => item.id)).toEqual([page!.id]);
+    expect(withPhoto.pages.photos?.all.pages.map((item) => item.id)).toEqual([photo.id]);
+    expect(withPhoto.pages.photos?.sameOnScreen?.pages.map((item) => item.id)).toEqual([page!.id]);
+    expect(withPhoto.pages.photos?.people).toBeNull();
+    const text = markdownReport(withPhoto);
+    expect(text).toContain('1 page drawings (and 1 photos of pages drawn on paper), all by');
+    expect(text).toContain('## Photos of paper sketches');
+    expect(text).toContain('| The same drawings on the screen | 1 | 100.0 % | 100.0 % |');
+    expect(text).toContain('| Photos of paper sketches: blocks right | 100.0 % (1 photos) |');
+    expect(markdownReport(report)).not.toContain('## Photos of paper sketches');
+  }, 60_000);
 
   it('writes a Markdown report with every table and says when people are missing', () => {
     const text = markdownReport(report, [historyPoint(report)]);

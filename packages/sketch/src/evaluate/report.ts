@@ -12,14 +12,26 @@ export interface EvaluationReport {
   commit?: string;
   testSet: {
     shapes: number;
+    /** Pages drawn on the screen. */
     pages: number;
+    /** Pages drawn on paper and photographed (A22). */
+    photos: number;
     /** Items drawn by people (not by the synthetic hand). */
     byPeople: number;
     /** Different anonymous people who drew them. */
     people: number;
   };
   shapes: { all: ShapeMetrics; people: ShapeMetrics | null };
-  pages: { all: PageMetrics; people: PageMetrics | null };
+  /** `all` and `people`: pages drawn on the screen; `photos`: pages photographed on paper. */
+  pages: { all: PageMetrics; people: PageMetrics | null; photos: PhotoMetrics | null };
+}
+
+/** Photographed pages (A22), and for comparison the same drawings made on the screen. */
+export interface PhotoMetrics {
+  all: PageMetrics;
+  people: PageMetrics | null;
+  /** The drawings the photos are copies of (`copyOf`), as drawn on the screen. */
+  sameOnScreen: PageMetrics | null;
 }
 
 /** One point of the accuracy history, kept by the nightly job. */
@@ -51,18 +63,26 @@ export function evaluate(
 ): EvaluationReport {
   const toBlocks = (sketch: Parameters<typeof sketchToPage>[0]) =>
     sketchToPage(sketch, { recognizer, registry }).blocks;
+  const screenPages = set.pages.filter((page) => page.capture !== 'photo');
+  const photoPages = set.pages.filter((page) => page.capture === 'photo');
   const peopleShapes = fromPeople(set.shapes);
-  const peoplePages = fromPeople(set.pages);
+  const peoplePages = fromPeople(screenPages);
+  const peoplePhotos = fromPeople(photoPages);
   const authors = new Set(
-    [...peopleShapes, ...peoplePages].map((item) => item.author).filter(Boolean),
+    [...peopleShapes, ...peoplePages, ...peoplePhotos].map((item) => item.author).filter(Boolean),
   );
+  const onScreen = new Map(screenPages.map((page) => [page.id, page]));
+  const originals = [
+    ...new Set(photoPages.map((page) => (page.copyOf ? onScreen.get(page.copyOf) : undefined))),
+  ].filter((page) => page !== undefined);
   return {
     date,
     ...(commit ? { commit } : {}),
     testSet: {
       shapes: set.shapes.length,
-      pages: set.pages.length,
-      byPeople: peopleShapes.length + peoplePages.length,
+      pages: screenPages.length,
+      photos: photoPages.length,
+      byPeople: peopleShapes.length + peoplePages.length + peoplePhotos.length,
       people: authors.size,
     },
     shapes: {
@@ -70,8 +90,15 @@ export function evaluate(
       people: peopleShapes.length ? shapeMetrics(peopleShapes, recognizer) : null,
     },
     pages: {
-      all: pageMetrics(set.pages, toBlocks),
+      all: pageMetrics(screenPages, toBlocks),
       people: peoplePages.length ? pageMetrics(peoplePages, toBlocks) : null,
+      photos: photoPages.length
+        ? {
+            all: pageMetrics(photoPages, toBlocks),
+            people: peoplePhotos.length ? pageMetrics(peoplePhotos, toBlocks) : null,
+            sameOnScreen: originals.length ? pageMetrics(originals, toBlocks) : null,
+          }
+        : null,
     },
   };
 }
@@ -223,7 +250,7 @@ export function markdownReport(
   const lines = [
     '# Sketch recognizer accuracy',
     '',
-    `Run of ${report.date}${report.commit ? ` on commit \`${report.commit.slice(0, 7)}\`` : ''}. Test set: ${testSet.shapes} shape drawings and ${testSet.pages} page drawings, ${
+    `Run of ${report.date}${report.commit ? ` on commit \`${report.commit.slice(0, 7)}\`` : ''}. Test set: ${testSet.shapes} shape drawings and ${testSet.pages} page drawings${testSet.photos ? ` (and ${testSet.photos} photos of pages drawn on paper)` : ''}, ${
       testSet.byPeople === 0
         ? 'all'
         : `${testSet.byPeople} of them by ${testSet.people} ${testSet.people === 1 ? 'person' : 'people'} and the rest`
@@ -240,6 +267,11 @@ export function markdownReport(
     `| Shapes recognized (accuracy) | ${percent(shapes.all.accuracy)} (${shapes.all.right} of ${shapes.all.total}) |`,
     `| Blocks recognized right (block accuracy) | ${percent(pages.all.blockAccuracy)} |`,
     `| Produced tree vs expected (tree similarity) | ${percent(pages.all.treeSimilarity)} |`,
+    ...(pages.photos
+      ? [
+          `| Photos of paper sketches: blocks right | ${percent(pages.photos.all.blockAccuracy)} (${testSet.photos} photos) |`,
+        ]
+      : []),
     '',
     '## Shapes: precision and recall',
     '',
@@ -259,6 +291,27 @@ export function markdownReport(
     '',
     pageTable(pages.all),
   ];
+  if (pages.photos) {
+    const { all, people, sameOnScreen } = pages.photos;
+    const row = (name: string, metrics: PageMetrics | null) =>
+      metrics
+        ? `| ${name} | ${metrics.pages.length} | ${percent(metrics.blockAccuracy)} | ${percent(metrics.treeSimilarity)} |`
+        : `| ${name} | 0 | – | – |`;
+    lines.push(
+      '',
+      '## Photos of paper sketches',
+      '',
+      `${testSet.photos} pages drawn on paper, photographed and read by the vision service (\`services/vision\`), then made into pages by the same pipeline as drawings on the screen. The synthetic photos are drawn and photographed by the program (\`services/vision/scripts/photo_test_set.py\`): pen lines on paper, at an angle on a table, in uneven light, with noise and JPEG.`,
+      '',
+      '| Drawings | Pages | Blocks right | Tree similarity |',
+      '| --- | ---: | ---: | ---: |',
+      row('Photographed on paper', all),
+      ...(sameOnScreen ? [row('The same drawings on the screen', sameOnScreen)] : []),
+      row('Photographed by people', people),
+      '',
+      pageTable(all),
+    );
+  }
   if (history.length) {
     lines.push(
       '',
