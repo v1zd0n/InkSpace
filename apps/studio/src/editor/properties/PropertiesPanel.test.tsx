@@ -157,6 +157,8 @@ describe('PropertiesPanel', () => {
     expect(size).toHaveAccessibleDescription('Наследено от изглед „Компютър“.');
 
     await user.selectOptions(size, 'Малък');
+    // The choice is said once it settles.
+    await waitFor(() => expect(liveText()).toBe('„Размер на текста“ на „Заглавие“: Малък.'));
     expect(blockOf('hero-title').style).toEqual({
       base: { fontSize: 'lg' },
       mobile: { fontSize: 'sm' },

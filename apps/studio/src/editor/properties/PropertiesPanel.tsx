@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import { blockLabels, blockName } from '../blockLabels';
 import { breakpointDevices, deviceBreakpoints, useEditorStore } from '../editorStore';
+import { useSettledAnnouncer } from '../useSettledAnnouncer';
 import { type FieldSpec, fieldSpec, fieldSpecs, styleFieldSpecs } from './controls';
 import { customControlNames } from './customControls';
 import { type FieldProblem, styleValueAt, styleValueToStore } from './fieldValues';
@@ -26,6 +27,17 @@ import { type FieldColours, type FieldTexts, PropertyField } from './PropertyFie
 
 const isColourProperty = (name: string): name is 'color' | 'backgroundColor' =>
   name === 'color' || name === 'backgroundColor';
+
+/**
+ * Fields whose change is a choice (a list, a switch, a colour) say what was chosen once the
+ * choice settles. Typing is not said: screen readers already read back what people type.
+ */
+const choiceKinds: ReadonlySet<FieldSpec['kind']> = new Set([
+  'select',
+  'token',
+  'switch',
+  'colour',
+]);
 
 /** The name people give a block in the layers tree, edited in "Advanced". */
 const layerNameField = fieldSpec('name', blockMetaSchema.shape.name);
@@ -79,6 +91,7 @@ export function PropertiesPanel({ block }: { block: Block }) {
   const device = useEditorStore((state) => state.device);
   const tokens = useEditorStore((state) => state.site?.tokens) ?? defaultTokens;
   const commit = useCommit();
+  const sayChange = useSettledAnnouncer();
   const contentId = useId();
   const styleId = useId();
   const advancedId = useId();
@@ -162,18 +175,35 @@ export function PropertiesPanel({ block }: { block: Block }) {
     option: (_field, value) => value,
   };
 
-  const commitProp = (field: FieldSpec, value: unknown) =>
-    commit(
+  /** "„Подравняване“ на „Заглавие“: В средата." after a choice that changed the page. */
+  const announceChoice = (field: FieldSpec, value: unknown, texts: FieldTexts) => {
+    if (!choiceKinds.has(field.kind)) return;
+    const shown =
+      value === undefined || value === null || value === ''
+        ? (texts.defaultOption?.(field) ?? t('editor.properties.default'))
+        : typeof value === 'boolean'
+          ? t(value ? 'editor.announce.on' : 'editor.announce.off')
+          : texts.option(field, String(value));
+    sayChange(
+      t('editor.announce.changed', { field: texts.label(field), block: name, value: shown }),
+    );
+  };
+
+  const commitProp = (field: FieldSpec, value: unknown) => {
+    const problem = commit(
       { type: 'updateProps', id: block.id, patch: { [field.name]: value ?? null } },
       t('editor.history.change', { field: propTexts.label(field), block: name }),
       `props:${block.id}:${field.name}`,
     );
+    if (!problem) announceChoice(field, value, propTexts);
+    return problem;
+  };
 
   const commitStyle = (field: FieldSpec, value: unknown) => {
     const property = field.name as StyleProperty;
     const stored = styleValueToStore(block.style, breakpoint, property, value);
     if (stored === undefined && block.style[breakpoint]?.[property] === undefined) return null;
-    return commit(
+    const problem = commit(
       {
         type: 'updateStyle',
         id: block.id,
@@ -187,6 +217,8 @@ export function PropertiesPanel({ block }: { block: Block }) {
       }),
       `style:${block.id}:${breakpoint}:${field.name}`,
     );
+    if (!problem) announceChoice(field, value, styleFieldTexts);
+    return problem;
   };
 
   const resetStyle = (field: FieldSpec) => {

@@ -248,7 +248,11 @@
       "selected": "Selected: {{label}}",
       "deleted": "Deleted: {{label}}",
       "renamed": "Renamed to “{{name}}”",
-      "nameRemoved": "The name was removed"
+      "nameRemoved": "The name was removed",
+      "changed": "“{{field}}” of “{{block}}”: {{value}}.",
+      "themeChanged": "{{field}} of the site: {{value}}.",
+      "on": "on",
+      "off": "off"
     },
     "history": {
       "delete": "deleting “{{label}}”",
@@ -630,6 +634,24 @@
         },
         "updateMeta": "Will change the editor notes of {{name}}."
       }
+    },
+    "publishing": {
+      "working": "Publishing…",
+      "doneTitle": "The site is published",
+      "doneText": "People can now see it at this address:",
+      "newTab": "(opens in a new tab)",
+      "toManage": "Go to management",
+      "close": "Done",
+      "failedTitle": "The site is not published",
+      "failedText": "Publishing failed. Check the connection and try again.",
+      "unsaved": {
+        "offline": "There is no connection, so the changes are not saved and the site is not published. Try again when the connection is back.",
+        "conflict": "The page was changed elsewhere. First decide what happens to your changes, then publish.",
+        "other": "The changes could not be saved, so the site is not published. Try again in a moment."
+      },
+      "retry": "Try again",
+      "announceDone": "The site is published at {{url}}.",
+      "announceFailed": "The site is not published."
     }
   },
   "sketch": {
