@@ -206,6 +206,14 @@ function AssistantChat({ projectId }: { projectId: string }) {
     if (!decisions[lastProposal.id]) show(lastProposal);
   }, [lastProposal]);
 
+  // A request from elsewhere (a voice phrase that is no command) is sent like a typed one.
+  const request = useAssistantStore((state) => state.request);
+  useEffect(() => {
+    if (!request || busy || !online) return;
+    useAssistantStore.getState().ask(null);
+    void sendMessage({ text: request });
+  }, [request, busy, online, sendMessage]);
+
   // Leaving the editor forgets the proposals; the conversation goes with the panel.
   useEffect(() => () => useAssistantStore.getState().reset(), []);
 

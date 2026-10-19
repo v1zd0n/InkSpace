@@ -11,6 +11,7 @@ import { ConflictNotice } from './save/ConflictNotice';
 import { useAutosave } from './save/SaveStatus';
 import { useHistoryShortcuts } from './useHistory';
 import { useSelectionAnnouncements } from './useSelectionAnnouncements';
+import { VoiceController } from './voice/VoiceControl';
 
 /** The editor frame: top bar, blocks panel, page preview and settings panel. */
 export function EditorPage() {
@@ -25,6 +26,7 @@ export function EditorPage() {
 
   return (
     <div className="editor">
+      <VoiceController projectId={project.id} />
       <EditorTopBar projectId={project.id} projectName={project.name} />
       <ConflictNotice />
       <MoveProvider>

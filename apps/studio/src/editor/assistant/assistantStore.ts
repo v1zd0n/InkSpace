@@ -12,6 +12,9 @@ interface AssistantState {
   decisions: Readonly<Record<string, Decision>>;
   /** The undo step that accepting each proposal made, so "Отмени" can take back just that. */
   steps: Readonly<Record<string, HistoryEntry>>;
+  /** A request from elsewhere (a voice phrase that is no command) for the chat to send. */
+  request: string | null;
+  ask(text: string | null): void;
   show(proposal: Proposal): void;
   decide(proposalId: string, decision: Decision, step?: HistoryEntry): void;
   reset(): void;
@@ -22,6 +25,8 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   shown: null,
   decisions: {},
   steps: {},
+  request: null,
+  ask: (request) => set({ request }),
   show: (proposal) => set({ shown: proposal }),
   decide: (proposalId, decision, step) =>
     set((state) => ({
@@ -29,5 +34,5 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       decisions: { ...state.decisions, [proposalId]: decision },
       steps: step ? { ...state.steps, [proposalId]: step } : state.steps,
     })),
-  reset: () => set({ shown: null, decisions: {}, steps: {} }),
+  reset: () => set({ shown: null, decisions: {}, steps: {}, request: null }),
 }));

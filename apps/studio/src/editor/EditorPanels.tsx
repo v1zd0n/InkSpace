@@ -6,6 +6,8 @@ import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
 import { AssistantPanel } from './assistant/AssistantPanel';
 import { useShownProposal } from './assistant/useShownProposal';
+import { VoicePanel } from './voice/VoiceControl';
+import { useSettingsTab } from './voice/voiceStore';
 import { blockName } from './blockLabels';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
@@ -123,8 +125,8 @@ export function PreviewArea() {
 }
 
 /**
- * Right panel: settings of the selected block (A4), the theme of the whole site (A9) and the
- * assistant (A18).
+ * Right panel: settings of the selected block (A4), the theme of the whole site (A9), the
+ * assistant (A18) and voice control (A20).
  */
 export function SettingsPanel() {
   const { t, i18n } = useTranslation();
@@ -132,6 +134,8 @@ export function SettingsPanel() {
   const page = useEditorStore((state) => state.page);
   const selectedId = useEditorStore((state) => state.selectedBlockId);
   const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
+  const tab = useSettingsTab((state) => state.tab);
+  const setTab = useSettingsTab((state) => state.setTab);
 
   return (
     <aside
@@ -144,6 +148,8 @@ export function SettingsPanel() {
       </h2>
       <Tabs
         labelledBy={headingId}
+        activeId={tab}
+        onActiveChange={setTab}
         tabs={[
           {
             id: 'block',
@@ -167,6 +173,7 @@ export function SettingsPanel() {
             label: t('editor.settingsTabs.assistant'),
             content: <AssistantPanel />,
           },
+          { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
         ]}
       />
     </aside>

@@ -10,6 +10,7 @@ import { paths } from '../paths';
 import { DeviceSwitch } from './DeviceSwitch';
 import { HistoryControls } from './HistoryControls';
 import { PublishButton } from './publish/PublishButton';
+import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
 
 interface EditorTopBarProps {
@@ -40,6 +41,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
       <div className="editor-topbar__tools">
         <SaveStatusText />
         <DisplaySettingsButton compact />
+        <VoiceButton />
         <HistoryControls />
         <DeviceSwitch />
         <PublishButton projectId={projectId} />
