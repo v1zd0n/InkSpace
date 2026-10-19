@@ -1,6 +1,11 @@
 // The sketch format and the drawing canvas model (A10), stroke cleanup and grouping (A11),
-// shape recognition (A12), meaning rules (A13), layout inference (A14).
+// shape recognition (A12), meaning rules (A13), layout inference (A14), and the test set with
+// its accuracy measurements (A21).
 export * from './describe.js';
+export * from './evaluate/metrics.js';
+export * from './evaluate/report.js';
+export * from './evaluate/synthetic.js';
+export * from './evaluate/testSet.js';
 export * from './geometry.js';
 export * from './history.js';
 export * from './layout/build.js';
