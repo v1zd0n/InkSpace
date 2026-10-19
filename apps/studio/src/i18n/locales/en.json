@@ -38,7 +38,7 @@
       "points": {
         "noCode": "No coding",
         "minutes": "A site in minutes",
-        "access": "Meets WCAG 2.2 AA"
+        "access": "Built to WCAG 2.2 AA"
       }
     },
     "how": {
@@ -118,7 +118,7 @@
         "tremor": "Smoother lines for shaky hands",
         "shapes": "Ready-made shapes for people who cannot draw",
         "contrast": "High-contrast themes and readable fonts",
-        "sites": "Published sites meet WCAG 2.2 AA"
+        "sites": "Published sites are checked against WCAG 2.2 AA"
       }
     },
     "who": {
@@ -652,7 +652,8 @@
       "retry": "Try again",
       "announceDone": "The site is published at {{url}}.",
       "announceFailed": "The site is not published."
-    }
+    },
+    "topBar": "Editor bar"
   },
   "sketch": {
     "title": "Sketch of “{{name}}”",
@@ -1282,5 +1283,109 @@
     "reset": "Back to the usual",
     "resetDone": "The accessibility settings are back to their defaults.",
     "done": "Done"
+  },
+  "statement": {
+    "title": "Accessibility statement",
+    "lead": "We want everyone to be able to use Sketch Site Builder: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
+    "standard": {
+      "title": "What we aim for",
+      "text": "We aim for level AA of WCAG 2.2 – the international Web Content Accessibility Guidelines."
+    },
+    "status": {
+      "title": "How far we are",
+      "text": "The studio partly meets WCAG 2.2 AA. The automatic checks pass on every screen, and the manual check with screen readers goes on. This is what is not fully accessible yet, and what you can do instead:",
+      "items": {
+        "drawing": "Drawing a sketch with a mouse, finger or pen needs movement. Instead you can place ready-made shapes with the keyboard or make the site with the question wizard.",
+        "voice": "Voice control works only in Chrome and Edge, because only they recognize speech. The Bulgarian voice for answers depends on your device.",
+        "preview": "The preview of the site in the editor is only for looking: its links and buttons do not work. The site changes through the layers tree and the settings.",
+        "content": "The texts and image descriptions of the sites are written by the people who make them. The studio warns when a description is missing or colours are hard to read.",
+        "assistant": "The assistant uses artificial intelligence and sometimes gets things wrong. That is why every change it proposes is shown and waits for your Accept."
+      }
+    },
+    "settings": {
+      "title": "What you can adjust",
+      "text": "With the Accessibility button at the top of every page:",
+      "system": "The studio also follows your device settings for more contrast and less motion."
+    },
+    "keys": {
+      "title": "Keys in the editor",
+      "caption": "Keys in the editor and what they do",
+      "key": "Key",
+      "action": "What it does",
+      "rows": {
+        "tab": {
+          "key": "Tab and Shift+Tab",
+          "action": "To the next and the previous part of the screen"
+        },
+        "arrows": {
+          "key": "Arrows in the layers tree",
+          "action": "To another block; right and left open and close"
+        },
+        "enter": {
+          "key": "Enter",
+          "action": "Chooses the block, to change it"
+        },
+        "f2": {
+          "key": "F2",
+          "action": "Renames the block"
+        },
+        "delete": {
+          "key": "Delete",
+          "action": "Deletes the block after asking"
+        },
+        "altArrows": {
+          "key": "Alt and arrows",
+          "action": "Moves the block up, down, out and in"
+        },
+        "undo": {
+          "key": "Ctrl+Z",
+          "action": "Undoes the last change"
+        },
+        "redo": {
+          "key": "Ctrl+Shift+Z or Ctrl+Y",
+          "action": "Redoes the undone change"
+        },
+        "f8": {
+          "key": "F8 and Shift+F8",
+          "action": "To the next and previous unsure block from a sketch"
+        },
+        "escape": {
+          "key": "Escape",
+          "action": "Closes an open window"
+        }
+      }
+    },
+    "testing": {
+      "title": "How we check",
+      "items": {
+        "axe": "The axe program checks every screen on every change of the code.",
+        "keyboard": "The whole way – from the wizard through the editor and publishing to the form messages – is done with the keyboard alone in an automatic test.",
+        "tree": "What screen readers hear – names, roles and states – is compared automatically too.",
+        "manual": "Before every version we go through it by hand with NVDA, VoiceOver and TalkBack, following a written protocol.",
+        "people": "We test with people with disabilities and fix what they find first."
+      }
+    },
+    "report": {
+      "title": "Report a problem",
+      "text": "If something does not work for you, write to us. We read every message. If you leave an email, we answer within 10 working days.",
+      "message": "What happened?",
+      "messageHint": "Describe in your own words what you tried and what happened.",
+      "page": "Where (optional)",
+      "pageHint": "For example “the editor, the layers tree”.",
+      "assistiveTech": "Assistive technology (optional)",
+      "assistiveTechHint": "For example NVDA with Chrome, or 200 % zoom.",
+      "email": "Email for an answer (optional)",
+      "emailHint": "Only to answer this message.",
+      "send": "Send",
+      "sending": "Sending…",
+      "errors": {
+        "message": "Write what happened.",
+        "email": "Write an email like name@example.com or leave the field empty."
+      },
+      "sent": "Thank you! The message is sent.",
+      "failed": "The message was not sent. Check the connection and try again."
+    },
+    "date": "This statement was prepared on {{date}} and is reviewed with every new version.",
+    "link": "Accessibility statement"
   }
 }

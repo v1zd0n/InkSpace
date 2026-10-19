@@ -1,5 +1,6 @@
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
+import { AccessibilityPage } from './accessibility/AccessibilityPage';
 import { loginAction, logoutAction, registerAction } from './auth/actions';
 import { LoginPage } from './auth/LoginPage';
 import { RegisterPage } from './auth/RegisterPage';
@@ -30,6 +31,7 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
 /**
  * All studio routes:
  *   /                              start page: the idea, and the way in (everyone)
+ *   /accessibility                 accessibility statement and problem reports (everyone)
  *   /login, /register              guests only
  *   /projects                      project list
  *   /new                           guided wizard (A16)
@@ -56,6 +58,14 @@ export const routes: RouteObject[] = [
             index: true,
             Component: LandingPage,
             // Knows who is logged in, so the page offers the projects instead of the login.
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+          {
+            path: 'accessibility',
+            Component: AccessibilityPage,
             loader: async () => {
               await ensureSession();
               return null;

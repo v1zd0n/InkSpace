@@ -3,6 +3,7 @@ import { generatePath } from 'react-router';
 /** Every address in the studio. Build links from here instead of writing paths by hand. */
 export const paths = {
   home: '/',
+  accessibility: '/accessibility',
   login: '/login',
   register: '/register',
   logout: '/logout',

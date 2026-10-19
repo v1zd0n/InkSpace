@@ -2,8 +2,10 @@ import { announce } from '@ssb/a11y';
 import { Accessibility } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { useFocusWrap } from '../components/useFocusWrap';
+import { paths } from '../paths';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { systemQueries, useDisplayStore } from './displayStore';
 import { type DisplayMode, displayModes } from './preferences';
@@ -100,6 +102,11 @@ export function DisplaySettingsDialog({ open, onClose }: { open: boolean; onClos
           <ModeSwitch key={mode} mode={mode} />
         ))}
       </ul>
+      <p className="display-dialog__statement">
+        <Link to={paths.accessibility} onClick={onClose}>
+          {t('statement.link')}
+        </Link>
+      </p>
       <div className="dialog__actions">
         <button
           type="button"

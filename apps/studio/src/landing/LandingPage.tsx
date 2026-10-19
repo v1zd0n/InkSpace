@@ -216,6 +216,9 @@ export function LandingPage() {
 
       <footer className="landing-footer">
         <p>{t('landing.footer.licence')}</p>
+        <p>
+          <Link to={paths.accessibility}>{t('statement.link')}</Link>
+        </p>
         <p>{t('landing.footer.copyright')}</p>
       </footer>
     </div>
