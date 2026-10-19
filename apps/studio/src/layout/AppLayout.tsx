@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Form, Link, NavLink, Outlet } from 'react-router';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { Logo } from '../components/Logo';
 import { mainContentId } from '../components/SkipLink';
 import { paths } from '../paths';
@@ -46,6 +47,7 @@ export function AppLayout() {
           </ul>
         </nav>
         <div className="app-header__end">
+          <DisplaySettingsButton />
           <LanguageSwitcher />
           {user && (
             <p className="app-header__user">

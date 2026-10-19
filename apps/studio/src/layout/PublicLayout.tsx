@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { Logo } from '../components/Logo';
 import { mainContentId } from '../components/SkipLink';
 import { paths } from '../paths';
@@ -47,6 +48,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           <Logo />
         </Link>
         <div className="app-header__end app-header__end--public">
+          <DisplaySettingsButton />
           <LanguageSwitcher />
           <AccountLinks />
         </div>

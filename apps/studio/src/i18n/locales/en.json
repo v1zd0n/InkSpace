@@ -1227,5 +1227,38 @@
       "fixed": "Contrast fixed: {{ratio}}:1.",
       "nowFailing": "Warning: the contrast is only {{ratio}}:1."
     }
+  },
+  "display": {
+    "open": "Accessibility",
+    "title": "Accessibility settings",
+    "intro": "Choose how the studio looks and speaks to you. Changes apply at once and are remembered in this browser.",
+    "modes": {
+      "largeTargets": {
+        "name": "Large buttons and text",
+        "description": "Bigger text, and buttons, fields and rows of at least 48 points. Easier to press with a shaking hand."
+      },
+      "highContrast": {
+        "name": "High contrast",
+        "description": "Black text on white, clear borders and no pale colours."
+      },
+      "readableFont": {
+        "name": "Easier-to-read font",
+        "description": "The Andika font, whose letters are hard to mix up, with more space between letters and lines. Helps with dyslexia."
+      },
+      "reducedMotion": {
+        "name": "No motion",
+        "description": "Stops animations and smooth transitions."
+      },
+      "plainLanguage": {
+        "name": "Plain language",
+        "description": "Simpler words and more explanations in the menus and help."
+      }
+    },
+    "system": "On because your device asks for it. Change it in the device settings.",
+    "turnedOn": "“{{name}}” is on.",
+    "turnedOff": "“{{name}}” is off.",
+    "reset": "Back to the usual",
+    "resetDone": "The accessibility settings are back to their defaults.",
+    "done": "Done"
   }
 }

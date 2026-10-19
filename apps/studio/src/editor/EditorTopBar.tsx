@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { Logo } from '../components/Logo';
 import { PageHeading } from '../components/PageHeading';
+import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { DeviceSwitch } from './DeviceSwitch';
@@ -36,6 +37,7 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
+        <DisplaySettingsButton compact />
         <HistoryControls />
         <DeviceSwitch />
         {/* Publishing arrives together with the compiler and hosting (B5, B7). */}
