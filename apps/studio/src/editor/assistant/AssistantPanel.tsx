@@ -245,7 +245,7 @@ function AssistantChat({ projectId }: { projectId: string }) {
   const focusInput = () => inputRef.current?.focus();
 
   return (
-    <div className="assistant">
+    <div className="assistant" data-focus-fallback>
       <p className="assistant__intro">
         <Sparkles className="icon" aria-hidden="true" />
         {t('editor.assistant.intro')}
@@ -317,6 +317,7 @@ function AssistantChat({ projectId }: { projectId: string }) {
         <textarea
           ref={inputRef}
           id={inputId}
+          data-focus-fallback-target
           rows={3}
           className="field__input assistant__input"
           value={draft}

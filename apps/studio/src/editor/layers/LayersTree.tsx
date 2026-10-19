@@ -419,6 +419,8 @@ export function LayersTree() {
         role="tree"
         aria-label={t('editor.layers.label')}
         tabIndex={-1}
+        // Focus lost from a removed item goes to the tree's current item.
+        data-focus-fallback
         className="tree"
         onKeyDown={onKeyDown}
         onClick={onClick}

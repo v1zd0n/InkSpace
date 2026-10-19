@@ -23,8 +23,9 @@ export function Panel({
   useDocumentTitle(t('manage.panelTitle', { panel: title, name: project.name }));
 
   return (
-    <section aria-labelledby={headingId} className="manage-panel enter">
-      <h2 id={headingId} className="manage-panel__title">
+    // Focus lost from a removed row or a closed dialog goes to the panel's heading.
+    <section aria-labelledby={headingId} className="manage-panel enter" data-focus-fallback>
+      <h2 id={headingId} className="manage-panel__title" tabIndex={-1} data-focus-fallback-target>
         {title}
       </h2>
       {intro && <p className="manage-panel__intro">{intro}</p>}

@@ -234,6 +234,10 @@ describe('the Management tab', () => {
     });
     await user.click(within(dialog).getByRole('button', { name: 'Махни' }));
     await waitFor(() => expect(within(members).queryByText('Иван Петров')).toBeNull());
+    // The button that opened the dialog is gone with its row; focus goes to the panel heading.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 2, name: 'Екип' })).toHaveFocus(),
+    );
   });
 
   it('turns feature modules on and off', async () => {

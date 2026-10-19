@@ -65,6 +65,27 @@ describe('undo, redo and saving in the editor', () => {
     await waitFor(() => expect(liveText()).toBe('Повторено: промяна на „Текст“ в „Заглавие“'));
   });
 
+  it('keeps focus in the layers tree when undo removes the focused block', async () => {
+    const { user } = await openEditorWithTitleSelected();
+    const tree = screen.getByRole('tree', { name: 'Слоеве на страницата' });
+    const before = within(tree).getAllByRole('treeitem').length;
+    // Add a block, then put focus on it in the tree, as a keyboard user would.
+    await user.click(screen.getByRole('tab', { name: 'Добави блок' }));
+    await user.click(screen.getByRole('button', { name: 'Текст' }));
+    await user.click(screen.getByRole('tab', { name: 'Слоеве' }));
+    const added = within(tree)
+      .getAllByRole('treeitem')
+      .find((item) => item.getAttribute('aria-selected') === 'true')!;
+    act(() => added.focus());
+
+    fireEvent.keyDown(window, { code: 'KeyZ', key: 'z', ctrlKey: true });
+    await waitFor(() => expect(within(tree).getAllByRole('treeitem')).toHaveLength(before));
+    expect(added.isConnected).toBe(false);
+    // Focus went to the tree's current item, not to the top of the page.
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'treeitem'));
+    expect(document.activeElement).toHaveAttribute('tabindex', '0');
+  });
+
   it('undoes with the toolbar button, which says when there is nothing left', async () => {
     const { user, text } = await openEditorWithTitleSelected();
     await user.type(text, '!');

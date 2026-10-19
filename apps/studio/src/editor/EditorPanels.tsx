@@ -24,8 +24,12 @@ export function BlocksPanel() {
   const hasBlocks = useEditorStore((state) => (state.page?.root.children.length ?? 0) > 0);
 
   return (
-    <aside aria-labelledby={headingId} className="editor-panel editor-panel--blocks">
-      <h2 id={headingId} className="editor-panel__title">
+    <aside
+      aria-labelledby={headingId}
+      className="editor-panel editor-panel--blocks"
+      data-focus-fallback
+    >
+      <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
         {t('editor.blocksPanel')}
       </h2>
       <Tabs
@@ -130,8 +134,12 @@ export function SettingsPanel() {
   const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
 
   return (
-    <aside aria-labelledby={headingId} className="editor-panel editor-panel--settings">
-      <h2 id={headingId} className="editor-panel__title">
+    <aside
+      aria-labelledby={headingId}
+      className="editor-panel editor-panel--settings"
+      data-focus-fallback
+    >
+      <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
         {t('editor.settings')}
       </h2>
       <Tabs
