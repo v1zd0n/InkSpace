@@ -5,6 +5,7 @@ export const paths = {
   home: '/',
   labCollect: '/lab/collect',
   labLabel: '/lab/label',
+  labSession: '/lab/session',
   accessibility: '/accessibility',
   login: '/login',
   register: '/register',
