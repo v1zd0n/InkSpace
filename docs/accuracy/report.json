@@ -1,9 +1,10 @@
 {
   "date": "2026-10-19",
-  "commit": "c389b0ca6961e6ee11f535aafed962d02ce49047",
+  "commit": "a04a88685534d1174b61a369962de871fae04e94",
   "testSet": {
     "shapes": 200,
     "pages": 17,
+    "photos": 20,
     "byPeople": 0,
     "people": 0
   },
@@ -314,6 +315,309 @@
       "blockAccuracy": 0.9728506787330317,
       "treeSimilarity": 0.9551221157359263
     },
-    "people": null
+    "people": null,
+    "photos": {
+      "all": {
+        "pages": [
+          {
+            "id": "photo-synthetic-page-blog-n2-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n2-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n2-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 21,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 0.9523809523809523
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n2-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n4-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 22,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 0.9090909090909091
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n4-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n4-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 21,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 0.9523809523809523
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n4-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n6-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 22,
+            "correctBlocks": 19,
+            "blockAccuracy": 0.95,
+            "treeSimilarity": 0.8181818181818181
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n6-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n6-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 21,
+            "correctBlocks": 18,
+            "blockAccuracy": 0.9,
+            "treeSimilarity": 0.8095238095238095
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n6-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n8-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 25,
+            "correctBlocks": 16,
+            "blockAccuracy": 0.8,
+            "treeSimilarity": 0.6
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n8-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n8-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 22,
+            "correctBlocks": 18,
+            "blockAccuracy": 0.9,
+            "treeSimilarity": 0.8181818181818181
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n8-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n2-1-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 22,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 0.9090909090909091
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n2-1-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "photo-synthetic-page-blog-n2-2-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 21,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 0.9523809523809523
+          },
+          {
+            "id": "photo-synthetic-page-two-columns-n2-2-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          }
+        ],
+        "blockAccuracy": 0.9666666666666667,
+        "treeSimilarity": 0.9360606060606061
+      },
+      "people": null,
+      "sameOnScreen": {
+        "pages": [
+          {
+            "id": "synthetic-page-blog-n2-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-two-columns-n2-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n2-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-two-columns-n2-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n4-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-two-columns-n4-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n4-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 20,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-two-columns-n4-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n6-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 19,
+            "blockAccuracy": 0.95,
+            "treeSimilarity": 0.95
+          },
+          {
+            "id": "synthetic-page-two-columns-n6-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n6-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 20,
+            "correctBlocks": 19,
+            "blockAccuracy": 0.95,
+            "treeSimilarity": 0.95
+          },
+          {
+            "id": "synthetic-page-two-columns-n6-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          },
+          {
+            "id": "synthetic-page-blog-n8-1",
+            "expectedBlocks": 20,
+            "producedBlocks": 26,
+            "correctBlocks": 18,
+            "blockAccuracy": 0.9,
+            "treeSimilarity": 0.6538461538461539
+          },
+          {
+            "id": "synthetic-page-two-columns-n8-1",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 6,
+            "blockAccuracy": 0.8571428571428571,
+            "treeSimilarity": 0.8571428571428572
+          },
+          {
+            "id": "synthetic-page-blog-n8-2",
+            "expectedBlocks": 20,
+            "producedBlocks": 23,
+            "correctBlocks": 19,
+            "blockAccuracy": 0.95,
+            "treeSimilarity": 0.8260869565217391
+          },
+          {
+            "id": "synthetic-page-two-columns-n8-2",
+            "expectedBlocks": 7,
+            "producedBlocks": 7,
+            "correctBlocks": 7,
+            "blockAccuracy": 1,
+            "treeSimilarity": 1
+          }
+        ],
+        "blockAccuracy": 0.9722222222222222,
+        "treeSimilarity": 0.9523172479694217
+      }
+    }
   }
 }

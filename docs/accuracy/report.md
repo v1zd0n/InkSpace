@@ -1,6 +1,6 @@
 # Sketch recognizer accuracy
 
-Run of 2026-10-19 on commit `c389b0c`. Test set: 200 shape drawings and 17 page drawings, all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
+Run of 2026-10-19 on commit `a04a886`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
 
 > Only synthetic drawings so far. Collect drawings from people with the studio's /lab/collect page, label them at /lab/label and add the files to `packages/sketch/test-set/` (docs/accuracy/README.md).
 
@@ -11,6 +11,7 @@ Run of 2026-10-19 on commit `c389b0c`. Test set: 200 shape drawings and 17 page 
 | Shapes recognized (accuracy) | 90.5 % (181 of 200) |
 | Blocks recognized right (block accuracy) | 97.3 % |
 | Produced tree vs expected (tree similarity) | 95.5 % |
+| Photos of paper sketches: blocks right | 96.7 % (20 photos) |
 
 ## Shapes: precision and recall
 
@@ -65,6 +66,39 @@ Block accuracy: expected blocks found with the right type in the right reading o
 | synthetic-page-two-columns-n8-1 | 7 | 7 | 6 | 85.7 % | 85.7 % |
 | synthetic-page-blog-n8-2 | 20 | 23 | 19 | 95.0 % | 82.6 % |
 | synthetic-page-two-columns-n8-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+
+## Photos of paper sketches
+
+20 pages drawn on paper, photographed and read by the vision service (`services/vision`), then made into pages by the same pipeline as drawings on the screen. The synthetic photos are drawn and photographed by the program (`services/vision/scripts/photo_test_set.py`): pen lines on paper, at an angle on a table, in uneven light, with noise and JPEG.
+
+| Drawings | Pages | Blocks right | Tree similarity |
+| --- | ---: | ---: | ---: |
+| Photographed on paper | 20 | 96.7 % | 93.6 % |
+| The same drawings on the screen | 16 | 97.2 % | 95.2 % |
+| Photographed by people | 0 | – | – |
+
+| Page | Expected blocks | Produced | Right | Block accuracy | Tree similarity |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| photo-synthetic-page-blog-n2-1 | 20 | 20 | 20 | 100.0 % | 100.0 % |
+| photo-synthetic-page-two-columns-n2-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n2-2 | 20 | 21 | 20 | 100.0 % | 95.2 % |
+| photo-synthetic-page-two-columns-n2-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n4-1 | 20 | 22 | 20 | 100.0 % | 90.9 % |
+| photo-synthetic-page-two-columns-n4-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n4-2 | 20 | 21 | 20 | 100.0 % | 95.2 % |
+| photo-synthetic-page-two-columns-n4-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n6-1 | 20 | 22 | 19 | 95.0 % | 81.8 % |
+| photo-synthetic-page-two-columns-n6-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n6-2 | 20 | 21 | 18 | 90.0 % | 81.0 % |
+| photo-synthetic-page-two-columns-n6-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n8-1 | 20 | 25 | 16 | 80.0 % | 60.0 % |
+| photo-synthetic-page-two-columns-n8-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n8-2 | 20 | 22 | 18 | 90.0 % | 81.8 % |
+| photo-synthetic-page-two-columns-n8-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n2-1-2 | 20 | 22 | 20 | 100.0 % | 90.9 % |
+| photo-synthetic-page-two-columns-n2-1-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
+| photo-synthetic-page-blog-n2-2-2 | 20 | 21 | 20 | 100.0 % | 95.2 % |
+| photo-synthetic-page-two-columns-n2-2-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
 
 ## Over time
 

@@ -29,6 +29,13 @@ known cases.
   `/lab/collect` (with consent, anonymous) and labelled at `/lab/label`. The plan asks for 100+
   drawings from different people, including, with consent, people with motor impairments. The
   report keeps their numbers apart from the synthetic ones.
+- **Photos of paper sketches** (A22, `capture: "photo"`): pages drawn on paper, photographed and
+  read by the vision service (`services/vision`), reported in their own section next to the same
+  drawings made on the screen (`copyOf`). `test-set/photos-synthetic.json` has 20 of them made by
+  the program: every hand-drawn synthetic page drawn with a pen on paper and photographed at an
+  angle on a table, in uneven light, with noise and JPEG, each in its own conditions (pen 3–6
+  px, light falling off by 15–45 %, corners moved by 3–9 % of the sheet). Photos by people come
+  from `services/vision/scripts/photos_to_test_set.py` and are labelled at `/lab/label`.
 
 ## Run it
 
@@ -51,3 +58,15 @@ example before the defence).
    shape and page (the recognizer's guess is shown; correct what the person meant), and download
    the labelled set into `packages/sketch/test-set/`.
 4. Run the evaluation and commit the files.
+
+## Photographing drawings (A22)
+
+1. Ask people to draw a page on paper with a dark pen, using the signs of "Как се рисува", and
+   to photograph it from above on a darker table (or photograph it for them).
+2. Turn the photos into a file to label (the author code is anonymous):
+   `python services/vision/scripts/photos_to_test_set.py --author p07 --out photos-p07.json *.jpg`
+3. At `/lab/label` load the file, write the outline of every page (or fill it in from what the
+   program sees and correct it), and download the labelled file into `packages/sketch/test-set/`.
+4. The synthetic photos are made again only when the vision pipeline changes:
+   `pnpm --filter @ssb/sketch export-pages --out pages.json`, then in `services/vision`
+   `python scripts/photo_test_set.py pages.json ../../packages/sketch/test-set/photos-synthetic.json`.
