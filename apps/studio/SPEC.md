@@ -165,6 +165,14 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### "Опиши страницата" (A24)
+
+- `describePage()` of `@ssb/a11y` decides what a description says, in reading order and without AI; `src/editor/describe/describePage.ts` gives it the words from the translations (`editor.describe.*`), so it works offline, in Bulgarian and English. The summary says the page's parts ("секция „Начало“", "меню с 3 връзки: …"), how many blocks of each kind it has, its main heading and what to fix (from the blocks' accessibility rules: images without a description, buttons that lead nowhere, skipped heading levels, …). "Подробно" adds every part: "Част 2 от 3: секция „Последни статии“. В нея първо има …, после 3 колони една до друга – колона 1: …".
+- Every block type has its own words (an image by its description, a button by where it leads – email, phone, a section, another site –, a menu with its links, columns column by column, blocks that do not show on every screen); a type without words of its own says its name and what it shows.
+- Alt+O anywhere in the editor, or "Опиши страницата" in the top bar (`aria-keyshortcuts`), opens a modal dialog: "Кратко" / "Подробно" (radio buttons, remembered), the text (the dialog's accessible description, so a screen reader reads it on opening), "Прочети на глас" / "Спри четенето" (the system's voice, in parts of up to 200 characters, `src/editor/describe/readAloud.ts`), "Копирай", and two switches kept in `localStorage` (`ssb.describe`): "По-естествен език (с изкуствен интелект)" and "Чети на глас веднага щом се отвори".
+- With "По-естествен език" the studio sends its description to `POST /projects/{id}/assistant/describe` (API draft 0.8.0) and shows the answer in paragraphs with a note that the AI wrote it. The plain description stays when the AI fails, says nothing or is far longer, and offline; each text is asked for once.
+- A changed description (another level, the rewrite) is announced, or read aloud when people were listening; the voice commands "опиши страницата" and "опиши подробно" say it too.
+
 ### Sketch test set (A21)
 
 - `/lab/collect`: collecting drawings from people for the accuracy report. Nothing starts without the consent (anonymous code such as p482, drawings stay on the device until downloaded, any drawing can be skipped, stopping keeps nothing); an optional "my hand sometimes shakes". Then 18 tasks, one per screen with focus on its heading: every shape of the recognizer twice on a small pad, and two pages from a description (a blog home page, two columns) on a whole sheet. The finished session is kept in IndexedDB (`ssb-lab`) and can be downloaded as a test set file.
@@ -179,9 +187,9 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 
 - A microphone button in the editor's top bar (only where the browser recognizes speech): a tap or Enter listens for one phrase, holding it (mouse, finger, Space) listens until it is let go; holding Alt+M anywhere in the editor does the same. It is pressed (`aria-pressed`) while listening.
 - The "Глас" tab of the settings panel: what was heard and the answer, "Слушай постоянно (без ръце)" (continuous listening that starts again when the browser ends it, until "спри да слушаш"), "Отговаряй с глас", a field for typed commands (the same commands without a microphone or in Firefox and Safari) and the table of commands.
-- `VoiceController` (in the editor page) listens with `@ssb/voice` in the studio's language (bg-BG or en-US), parses up to three guesses of the recognizer and runs the command with `runVoiceCommand` (`src/editor/voice/voiceCommands.ts`): 26 commands through the same operations as the mouse and keyboard (add, delete, move, text size, colours with a contrast warning, alignment, bold, undo, redo, selection in reading order or by kind, describing the page or the block, the preview device, save, publish, help). Publishing asks first and needs "да". Words that are no command go to the assistant (its tab opens), or the answer says how to ask for help.
+- `VoiceController` (in the editor page) listens with `@ssb/voice` in the studio's language (bg-BG or en-US), parses up to three guesses of the recognizer and runs the command with `runVoiceCommand` (`src/editor/voice/voiceCommands.ts`): 27 commands through the same operations as the mouse and keyboard (add, delete, move, text size, colours with a contrast warning, alignment, bold, undo, redo, selection in reading order or by kind, describing the page or the block, the preview device, save, publish, help). Publishing asks first and needs "да". Words that are no command go to the assistant (its tab opens), or the answer says how to ask for help.
 - Every answer is announced (new selections are already said by the selection announcer) and, with "Отговаряй с глас", spoken with the system's voice for the language when there is one.
-- `describePage()` (`src/editor/describe`) puts the page into words without AI: its parts, what is inside each, the main heading and images without a description. Phase 4 (A24) adds a shortcut and an optional AI rewrite.
+- "опиши страницата" says the short description of the page and "опиши подробно" every part (A24, below).
 
 ### Accessibility pass (A19)
 
@@ -299,6 +307,12 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A24 "Опиши страницата":
+
+- Unit tests: the description engine with test words (packages/a11y); the studio's words for every block type in both languages, the summary and the parts of the sample blog, issues, empty parts, visibility, where buttons lead, the fallback for unknown types; the dialog (Alt+O, levels remembered, read aloud and stop, no voice, read on opening, the AI rewrite, failure and offline, copy); reading aloud (newest reading wins); the mock rewrite and its API.
+- Playwright: Alt+O, short and detailed with axe, the arrow keys between the levels, read aloud and stop with a stand-in voice, the AI rewrite with axe, focus back on the button, no sideways scrolling at 320 px; "опиши подробно" by voice.
+- With a blind user: docs/a11y-test-protocol.md, step 5.
 
 User testing:
 

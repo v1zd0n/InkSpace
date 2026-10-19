@@ -19,7 +19,7 @@ keyboard, so every change is one undo step and is saved.
 - Words that are no command go to the assistant (A18), whose tab opens; offline the studio
   says it did not understand and how to ask for help.
 
-## Commands (26)
+## Commands (27)
 
 | Say (Bulgarian)                         | Say (English)                         | What happens                                      |
 | --------------------------------------- | ------------------------------------- | ------------------------------------------------- |
@@ -34,7 +34,8 @@ keyboard, so every change is one undo step and is saved.
 | отмени / повтори                        | undo / redo                           | History                                           |
 | следващ, предишен, първи, последен блок | next, previous, first, last block     | Selects a block in reading order                  |
 | иди на заглавието, избери снимката      | go to the heading, select the picture | Selects the next block of that kind               |
-| опиши страницата                        | describe the page                     | The page in words, part by part                   |
+| опиши страницата                        | describe the page                     | The page in short: parts, blocks, main heading    |
+| опиши подробно, прочети всичко          | describe in detail, read everything   | Every part of the page, one by one                |
 | къде съм, прочети текста                | where am I, read the text             | The selected block and where it is                |
 | покажи на телефон                       | show on phone                         | Changes the preview device                        |
 | запази                                  | save                                  | Saves now                                         |
@@ -65,7 +66,7 @@ For each of Windows + Chrome, Windows + Edge, macOS + Chrome and Android + Chrom
 
 1. Allow the microphone; tap the button and say "първи блок": the first section is selected.
 2. Hold Alt+M (desktop) and say "добави снимка", "направи текста по-голям", "направи го синьо",
-   "отмени", "опиши страницата".
+   "отмени", "опиши страницата", "опиши подробно".
 3. Hands-free: say three commands in a row, then "спри да слушаш".
 4. Say "публикувай", then "не"; again "публикувай", then "да".
 5. Say something that is no command ("какво е времето") with and without internet.

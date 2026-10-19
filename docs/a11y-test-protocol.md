@@ -43,26 +43,35 @@ hear when it is wrong, missing, in English, read twice or in the wrong order.
    "Преглед на страницата" and "Настройки". In the layers tree every item is one sentence with
    its level; Enter selects ("Избрано: …"), F2 renames, Delete asks (Cancel has focus), Alt +
    arrows move ("Преместено: … Позиция 2 от 4 в …").
-5. **Change a block**: in "Настройки" every field is read with its label and help; choosing a
+5. **Describe the page** (Alt+O, or "Опиши страницата" in the top bar): the dialog
+   "Описание на страницата" is read together with the short description (its parts, how many
+   blocks of each kind, the main heading, what to fix); focus is on "Кратко". The arrow keys
+   choose "Подробно" and you hear every part ("Част 1 от 3: секция „Начало“. …"). "Прочети на
+   глас" reads it with the system voice and becomes "Спри четенето"; Escape returns focus.
+   With a blind participant: let them listen to the detailed description only, then ask what is
+   on the page and in which order, and compare with the page (A24: "tested with a screen-reader
+   user").
+6. **Change a block**: in "Настройки" every field is read with its label and help; choosing a
    size, an alignment or a colour is confirmed after a moment ("„Размер на текста“ на
    „Заглавие“: Голям."); Ctrl+Z says "Отменено: …". Undo after adding a block keeps focus in
    the tree (it does not jump to the top of the page).
-6. **Assistant** (tab "Асистент"): send "Добави форма за контакт". You hear the whole answer
+7. **Assistant** (tab "Асистент"): send "Добави форма за контакт". You hear the whole answer
    once (not word by word), then the proposal list ("Ще добави „Секция“ под …"). "Приеми"
    moves focus to "Отмени"; you hear "Промяната е приложена…".
-7. **Publish** ("Публикувай"): a dialog "Сайтът е публикуван" opens with focus on the address;
+8. **Publish** ("Публикувай"): a dialog "Сайтът е публикуван" opens with focus on the address;
    Escape returns focus to the button.
-8. **Management → Forms**: the menu is read as "Части на управлението"; the messages table is
+9. **Management → Forms**: the menu is read as "Части на управлението"; the messages table is
    read with its caption, column headers and the sender's name as the row header; "Показани: 3
    от 3." changes when you search.
-9. **Accessibility statement** (`/accessibility`): headings level 2 for each part; the keys
-   table is read with its caption; sending an empty report says the error and puts focus in the
-   field; a sent report says "Благодарим! Съобщението е изпратено.".
+10. **Accessibility statement** (`/accessibility`): headings level 2 for each part; the keys
+    table is read with its caption; sending an empty report says the error and puts focus in the
+    field; a sent report says "Благодарим! Съобщението е изпратено.".
 
 ## 3. Voice (Chrome or Edge with a microphone)
 
 1. Tap the microphone in the editor's top bar and say "първи блок": the first block is selected
-   and you hear "Избрано: …". Hold Alt+M and say "добави снимка", then "отмени".
+   and you hear "Избрано: …". Hold Alt+M and say "добави снимка", then "отмени", then
+   "опиши страницата" (the short description) and "опиши подробно" (every part).
 2. With NVDA on, turn off "Отговаряй с глас" in the Voice tab: you hear each answer once, from
    NVDA. With it on, the system voice says it too.
 3. The full voice checklist per system is in docs/voice.md.
