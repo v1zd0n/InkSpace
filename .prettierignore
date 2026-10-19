@@ -4,3 +4,8 @@ coverage
 .turbo
 pnpm-lock.yaml
 LICENSE
+
+# Written by `pnpm --filter @ssb/sketch evaluate` (A21); kept exactly as generated.
+docs/accuracy/report.md
+docs/accuracy/report.json
+docs/accuracy/history.json
