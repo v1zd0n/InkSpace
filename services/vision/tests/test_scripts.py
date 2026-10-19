@@ -60,6 +60,8 @@ def test_the_whole_set_is_written_one_page_per_line(tmp_path):
     # The page without strokes is not photographed; the other is, twice.
     assert [item["id"] for item in data["pages"]] == ["photo-a", "photo-a-2"]
     assert len(out.read_text(encoding="utf-8").splitlines()) == 4
+    # The same bytes on every system, as git keeps them.
+    assert b"\r\n" not in out.read_bytes()
 
 
 def test_photos_by_people_become_pages_to_label(tmp_path):

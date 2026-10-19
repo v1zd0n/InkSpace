@@ -21,3 +21,7 @@ test = ["httpx2==2.13.1", "pytest==9.1.1"]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
 addopts = "-q"
+
+[tool.pyrefly]
+# Where the tests and scripts import from, as pytest's pythonpath says, for the editor's checker.
+search-path = [".", "tests", "scripts"]

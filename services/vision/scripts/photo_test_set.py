@@ -84,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
     ]
     # One page per line: small, and a change to one page is a change to one line.
     body = ",\n".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in items)
-    arguments.out.write_text(f'{{"version":1,"shapes":[],"pages":[\n{body}\n]}}\n', encoding="utf-8")
+    arguments.out.write_text(
+        f'{{"version":1,"shapes":[],"pages":[\n{body}\n]}}\n', encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {len(items)} photographed pages to {arguments.out}")
     return 0
 

@@ -66,7 +66,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             items.append(item)
     body = ",\n".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in items)
-    arguments.out.write_text(f'{{"version":1,"shapes":[],"pages":[\n{body}\n]}}\n', encoding="utf-8")
+    arguments.out.write_text(
+        f'{{"version":1,"shapes":[],"pages":[\n{body}\n]}}\n', encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {len(items)} photographed pages to {arguments.out}; label them at /lab/label.")
     if unread:
         print(f"Nothing could be read from: {', '.join(unread)}")
