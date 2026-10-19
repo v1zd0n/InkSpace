@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-19
+
+- A19 Accessibility pass: accessibility settings in every header (large buttons and text, high contrast, Andika as the easier-to-read font, no motion, plain language) that apply at once and follow the system's wishes; every settled choice said in words; lost focus rescued to the part it was in; publishing from the editor (save first, result in a dialog); an accessibility statement at /accessibility with a form to report problems; the browser tests (axe on every screen, dialog and mode, the whole flow by keyboard, reflow at 320 px) now run in CI. A manual protocol for NVDA, VoiceOver and TalkBack is in docs/a11y-test-protocol.md.
+- Hard: plain language first switched the i18next namespace, but react-i18next cached translations per namespace and open screens kept the old words; laying the plain texts over the usual ones fixed it. The keyboard-only test found two banners in the editor once the site in the preview had its own header, and the reflow test found the header, the sketch tools, the wizard buttons and the project cards running off a 320 px screen.
+
 ## 2026-10-12
 
 - A18 Assistant chat panel: a third tab in the settings panel with the AI SDK's useChat, answers streaming in, four suggestions for beginners, and proposals as page operations that show in the preview (green outlines with words) and as a list in plain words, with Accept as one undo step, Undo right after it, and Discard. Offline and failures are said plainly, and the editor keeps working without the assistant. The API draft 0.6.0 has the endpoint and the stream format for B's agent; the mock answers a few requests in Bulgarian and English the same way.

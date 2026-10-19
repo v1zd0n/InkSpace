@@ -48,6 +48,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | Path                     | Page                             | Who         |
 | ------------------------ | -------------------------------- | ----------- |
 | `/`                      | Start page: the idea, the way in | Everyone    |
+| `/accessibility`         | Accessibility statement, reports | Everyone    |
 | `/login`, `/register`    | Log in, create an account        | Guests only |
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
@@ -161,6 +162,17 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Accessibility pass (A19)
+
+- Accessibility settings (`src/display`): "Достъпност" in every header opens a modal dialog with five switches: large buttons and text (root text 18 px, targets of at least 48 px, bigger switches and checkboxes), high contrast (black on white, black borders, selected items black on yellow), an easier-to-read font (Andika, SIL OFL, with Cyrillic, and more space between letters, words and lines), no motion, and plain language. Each is a data attribute on `<html>` (`data-targets`, `data-contrast`, `data-font`, `data-motion`) styled in `styles/display.css`; the choices are kept in `localStorage` (`ssb.display`) and applied before the first paint. The system's `prefers-contrast: more` and `prefers-reduced-motion: reduce` turn the matching modes on too (shown as on and locked, with the reason).
+- Plain language (`src/i18n/locales/plain`): simpler texts for about 90 keys (jargon such as layers, inherited values, SEO, DNS, webhooks), laid over the usual texts while the mode is on; a test keeps their keys and placeholders in step with the usual texts.
+- Every settled choice in the block settings and the theme is said in words after 0.5 s ("„Подравняване“ на „Заглавие“: В средата."), so arrowing through a list says only the last choice; typing is not announced.
+- Focus that would be lost goes to the part it was in (`components/focusRescue.ts`): parts marked `data-focus-fallback` (the layers tree, the editor panels, the management panels, the assistant) get focus back on their current item or heading when the focused element disappears (undo, a removed row, a dialog whose opener is gone); elsewhere focus goes to `<main>`.
+- "Публикувай" in the editor saves what is not saved, then publishes; the result (the address, or why nothing went online and a retry) is a dialog. The button stays focusable while it works (`aria-disabled`).
+- The editor's top bar is a named banner ("Лента на редактора"), so it differs from the header of the site in the preview.
+- `/accessibility` (everyone): the accessibility statement – aim, status, known gaps and their alternatives, the settings, the editor's keys, how it is checked – with a form to report a problem (`POST /feedback`, API draft 0.7.0).
+- Layout fixes found by the reflow tests: header tools, segmented controls, buttons and card grids wrap at 320 px and with large text.
+
 ### Assistant (A18)
 
 - A third tab "Асистент" in the settings panel. People write a request (Enter sends, Shift+Enter is a new line) or press one of four suggestions ("Направи текста по-голям", "Добави форма за контакт", "Добави снимка под заглавието", "Добави раздел „За мен“").
@@ -266,6 +278,12 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A19 Accessibility pass:
+
+- Playwright: axe on every route (now with the statement, the wizard's end, a second project and the template recorder) and on the delete, move, publish and settings dialogs; axe in each accessibility mode and in forced colours; the whole flow wizard → edit → publish → form messages with the keyboard alone (Tab to every control); reflow at 320 px on every page, also with large text; settings by keyboard, remembered after a reload; system wishes followed.
+- Unit tests: preferences (storage, broken values, attributes), the store (apply, plain language, system wishes), the dialog, plain texts (keys, placeholders), the settled announcer, focus rescue, publishing (save first, failure, offline), the statement and its form.
+- CI runs the browser tests ("Browser tests with axe"); the manual protocol is docs/a11y-test-protocol.md.
 
 A18 Assistant:
 
