@@ -40,6 +40,9 @@ describe('the accessibility statement', () => {
     }
     const keys = screen.getByRole('table', { name: 'Клавиши в редактора и какво правят' });
     expect(within(keys).getByRole('rowheader', { name: 'Ctrl+Z' })).toBeInTheDocument();
+    expect(
+      within(keys).getByRole('row', { name: /^Alt\+O Описва страницата/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/19 октомври 2026/)).toBeInTheDocument();
   });
 

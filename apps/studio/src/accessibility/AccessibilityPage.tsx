@@ -23,6 +23,8 @@ const keyRows = [
   'undo',
   'redo',
   'f8',
+  'altO',
+  'altM',
   'escape',
 ] as const;
 const checks = ['axe', 'keyboard', 'tree', 'manual', 'people'] as const;

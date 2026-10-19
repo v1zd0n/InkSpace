@@ -1641,6 +1641,14 @@
           "key": "F8 and Shift+F8",
           "action": "To the next and previous unsure block from a sketch"
         },
+        "altO": {
+          "key": "Alt+O",
+          "action": "Describes the page in words – in short or part by part – and can read it aloud"
+        },
+        "altM": {
+          "key": "Alt+M (hold)",
+          "action": "A voice command while you hold the keys"
+        },
         "escape": {
           "key": "Escape",
           "action": "Closes an open window"
