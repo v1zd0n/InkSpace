@@ -47,11 +47,24 @@ interface StoredProject extends Project {
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
 const formatVersion = 3;
 
+/** A report sent with the form of the accessibility statement (`POST /feedback`). */
+export interface StoredFeedback {
+  id: string;
+  receivedAt: string;
+  kind: 'accessibility';
+  message: string;
+  page: string | null;
+  assistiveTech: string | null;
+  email: string | null;
+}
+
 interface MockData {
   formatVersion: number;
   users: StoredUser[];
   projects: StoredProject[];
   sessionUserId: string | null;
+  /** Older saved data has none yet. */
+  feedback?: StoredFeedback[];
 }
 
 /** Ready-made account for trying the studio with `pnpm dev`. */
@@ -210,6 +223,9 @@ export interface MockDb extends ManageDb {
     projectId: string,
     recipient: string | null,
   ): { recipient: string | null } | undefined;
+  /** Keeps a report about an accessibility problem; anyone may send one. */
+  addFeedback(report: Omit<StoredFeedback, 'id' | 'receivedAt'>): StoredFeedback;
+  listFeedback(): StoredFeedback[];
 }
 
 /** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
@@ -409,6 +425,21 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       project.forms = { ...project.forms, recipient };
       save();
       return { recipient };
+    },
+
+    addFeedback(report) {
+      const stored: StoredFeedback = {
+        ...report,
+        id: `feedback-${(data.feedback?.length ?? 0) + 1}`,
+        receivedAt: new Date().toISOString(),
+      };
+      data.feedback = [...(data.feedback ?? []), stored];
+      save();
+      return stored;
+    },
+
+    listFeedback() {
+      return [...(data.feedback ?? [])];
     },
   };
 

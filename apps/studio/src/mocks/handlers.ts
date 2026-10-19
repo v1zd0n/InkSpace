@@ -17,6 +17,14 @@ const formSettingsSchema = z.object({
   recipient: z.union([z.email().max(254), z.null()]),
 });
 
+const feedbackSchema = z.object({
+  kind: z.literal('accessibility'),
+  message: z.string().trim().min(1).max(2000),
+  page: z.string().trim().max(300).nullable().catch(null),
+  assistiveTech: z.string().trim().max(200).nullable().catch(null),
+  email: z.union([z.email().max(254), z.null()]),
+});
+
 const saveSiteRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
   operations: z.array(siteOperationSchema).min(1).max(500),
@@ -59,6 +67,19 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
   return [
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
+
+    // Anyone may report an accessibility problem, logged in or not.
+    http.post(apiUrl('/feedback'), async ({ request }) => {
+      await delay();
+      const body = feedbackSchema.safeParse(await readObject(request));
+      if (!body.success) return errorResponse(400, 'validation_failed');
+      const { id, receivedAt } = db.addFeedback({
+        ...body.data,
+        page: body.data.page || null,
+        assistiveTech: body.data.assistiveTech || null,
+      });
+      return HttpResponse.json({ id, receivedAt }, { status: 201 });
+    }),
     http.post(apiUrl('/auth/register'), async ({ request }) => {
       await delay();
       const body = await readObject(request);
