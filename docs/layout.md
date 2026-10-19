@@ -18,7 +18,7 @@ services/
   build/             # B: compiler block tree -> static HTML/CSS/JS + SEO files
   deploy/            # B: hosting adapters (own subdomain, Cloudflare, Vercel, FTP/SFTP, Netlify, GitHub Pages, ZIP)
   agent/             # B: AI assistant (tools that emit operations) + RAG (pgvector)
-  vision/            # A (later): Python FastAPI + OpenCV service for photos of paper sketches
+  vision/            # A: Python FastAPI + OpenCV service for photos of paper sketches (A22)
 docs/                # NOIT documentation, devlog, decisions, specs
 ```
 

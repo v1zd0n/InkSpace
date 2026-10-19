@@ -165,6 +165,14 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Photo of a paper sketch (A22)
+
+- In the side column of the sketch page, "Рисувате на хартия?" opens a modal dialog: tips for the photo (the whole sheet from above, in good light, on a darker table; a dark pen; the legend's signs), "Снимай с камерата" (on touch screens: `capture="environment"`) and "Избери снимка" (JPEG, PNG, WebP). The file inputs are hidden behind real buttons, so Tab and screen readers meet only the buttons.
+- The browser turns the photo the right way up and makes it at most 2400 px a side as a JPEG (`preparePhoto`, `src/api/photo.ts`), then sends it to `POST /projects/{id}/sketch/photo` (API draft 0.9.0); the answer is checked with `sketchSchema`. While it reads, "Разчитам рисунката…" is a status; then focus goes to "Какво намерих": the photo, the strokes found (a picture hidden from screen readers) and the same in words ("Намерих листа и 20 знака на него." and the sheet's description).
+- "Сложи на листа" puts the strokes on the sheet in one step to undo, with new ids; when the sheet already has a drawing, two radio buttons choose "Замени я със снимката" or "Добави снимката към нея". From there it is a drawing like any other: correct it and "Превърни в страница".
+- Problems are said in words with a heading that takes focus: the wrong kind of file, over 12 MB, not a photo, the service not available, no connection; "Опитай пак" sends the same photo again where that can help.
+- The mock API forwards photos to the real service when `VITE_VISION_URL` is set (services/vision/README.md), else it answers the sample blog drawing.
+
 ### "Опиши страницата" (A24)
 
 - `describePage()` of `@ssb/a11y` decides what a description says, in reading order and without AI; `src/editor/describe/describePage.ts` gives it the words from the translations (`editor.describe.*`), so it works offline, in Bulgarian and English. The summary says the page's parts ("секция „Начало“", "меню с 3 връзки: …"), how many blocks of each kind it has, its main heading and what to fix (from the blocks' accessibility rules: images without a description, buttons that lead nowhere, skipped heading levels, …). "Подробно" adds every part: "Част 2 от 3: секция „Последни статии“. В нея първо има …, после 3 колони една до друга – колона 1: …".
@@ -307,6 +315,12 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A22 Photo of a paper sketch:
+
+- Unit tests: preparing the photo (as it is where the browser cannot decode it, upright and at most 2400 px), the API client against the mock (401, 404, 413, 415, an answer that is not a sketch, forwarding to the service and the service not there), the dialog (tips, choosing a photo, the outcome with focus, placing in one undo step, replacing or adding, problems with a retry, Escape), placing and naming problems.
+- Playwright: the whole way by keyboard (the button, the file chooser, the outcome, "Сложи на листа", focus back, the page made from it) with axe on the choice and the outcome; no sideways scrolling at 320 px.
+- The vision service itself: pytest in services/vision and its image in CI.
 
 A24 "Опиши страницата":
 
