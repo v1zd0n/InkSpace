@@ -21,7 +21,8 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
   const { t } = useTranslation();
 
   return (
-    <header className="editor-topbar">
+    // Named, so it differs from the header of the site in the preview (two banners otherwise).
+    <header className="editor-topbar" aria-label={t('editor.topBar')}>
       <div className="editor-topbar__start">
         <Link to={paths.projects} className="editor-topbar__back">
           <ArrowLeft className="icon" aria-hidden="true" />
