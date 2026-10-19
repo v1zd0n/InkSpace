@@ -62,6 +62,45 @@ jobs:
           path: apps/studio/test-results
           retention-days: 7
 
+  vision:
+    name: Vision service (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/vision
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: services/vision/requirements*.txt
+
+      # Every version is pinned, so nothing else may come along.
+      - run: pip install --no-deps -r requirements-test.txt
+      - run: python -m pytest
+
+      # The image starts, answers /health and reads a photo, as in Docker Compose and the deploy.
+      - run: docker build -t ssb-vision .
+      - run: docker run -d --name vision -p 127.0.0.1:8000:8000 ssb-vision
+      - run: |
+          for attempt in $(seq 30); do
+            curl -fsS http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+          python -c "
+          import cv2
+          from tests.conftest import page_lines
+          from vision.synthetic import draw_on_paper, photograph
+          cv2.imwrite('photo.jpg', photograph(draw_on_paper(page_lines()))[0])
+          "
+          curl -fsS -o answer.json -F 'file=@photo.jpg;type=image/jpeg' http://127.0.0.1:8000/photo
+          python -c "import json; marks = json.load(open('answer.json'))['marks']; assert marks == 10, marks"
+      - if: failure()
+        run: docker logs vision
+
   gitleaks:
     name: Secret scan
     runs-on: ubuntu-latest
