@@ -57,6 +57,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/p/:projectId/preview`  | The site as visitors see it      | Logged in   |
 | `/p/:projectId/ready`    | End of the wizard (A16)          | Logged in   |
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
+| `/lab/collect`           | Collecting drawings (A21)        | Logged in   |
+| `/lab/label`             | Labelling drawings (A21)         | Logged in   |
 | `/p/:projectId/manage/*` | Management tab and its panels    | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
@@ -161,6 +163,12 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" opens the editor, which replaces the page's blocks with them in one undoable step (`replaceOperations`) and announces it. Palette shapes always become blocks with confidence 1.
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Sketch test set (A21)
+
+- `/lab/collect`: collecting drawings from people for the accuracy report. Nothing starts without the consent (anonymous code such as p482, drawings stay on the device until downloaded, any drawing can be skipped, stopping keeps nothing); an optional "my hand sometimes shakes". Then 18 tasks, one per screen with focus on its heading: every shape of the recognizer twice on a small pad, and two pages from a description (a blog home page, two columns) on a whole sheet. The finished session is kept in IndexedDB (`ssb-lab`) and can be downloaded as a test set file.
+- `/lab/label`: every drawing of the sessions in this browser and of loaded files, one at a time, with a picture of it (described in words), what the recognizer sees and, for shapes, the kind to confirm or "remove"; for pages, the expected blocks as an outline (one block per line, two spaces per level, checked against the block types) that "Попълни с това, което вижда програмата" can fill. Only checked drawings go into the downloaded file for `packages/sketch/test-set/`.
+- The report itself is made by `pnpm --filter @ssb/sketch evaluate` (docs/accuracy).
 
 ### Voice control (A20)
 
@@ -286,6 +294,11 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A21 Sketch test set:
+
+- Playwright: a box drawn with the mouse is saved, the session downloaded, labelled and downloaded as a test set file; axe on both pages; reflow at 320 px.
+- Unit tests: tasks, anonymous ids, IndexedDB storage, labels applied and removed drawings left out, consent first, skipping to the end, loading files (and refusing other files), the outline check and filling it from the program.
 
 A20 Voice control:
 
