@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.6.0-draft
+  version: 0.7.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -37,6 +37,8 @@ tags:
     description: Putting a site online.
   - name: assistant
     description: The AI assistant that proposes page changes (B14).
+  - name: feedback
+    description: Reports from people about the studio, e.g. an accessibility problem.
 paths:
   /auth/register:
     post:
@@ -898,6 +900,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /feedback:
+    post:
+      tags: [feedback]
+      operationId: sendFeedback
+      summary: Report a problem with the accessibility of the studio
+      description: |
+        The form of the accessibility statement (/accessibility) sends it. Anyone may send one,
+        logged in or not; when someone is logged in, the API may keep who sent it. The email is
+        only for an answer and is optional.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+      responses:
+        '201':
+          description: Received.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
 security:
   - sessionCookie: []
 components:
@@ -1449,6 +1476,40 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FeatureModule'
+    FeedbackRequest:
+      type: object
+      required: [kind, message, email]
+      properties:
+        kind:
+          type: string
+          enum: [accessibility]
+        message:
+          description: What happened, in the person's own words.
+          type: string
+          minLength: 1
+          maxLength: 2000
+        page:
+          description: Where it happened (an address or a description).
+          type: [string, 'null']
+          maxLength: 300
+        assistiveTech:
+          description: Screen reader, magnifier, voice control… that the person uses.
+          type: [string, 'null']
+          maxLength: 200
+        email:
+          description: For an answer; null when the person wants none.
+          type: [string, 'null']
+          format: email
+          maxLength: 254
+    FeedbackReceipt:
+      type: object
+      required: [id, receivedAt]
+      properties:
+        id:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
     AssistantChatRequest:
       type: object
       required: [messages, pageId]

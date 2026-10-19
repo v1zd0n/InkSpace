@@ -3,7 +3,18 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
-## 0.6.0-draft (A18, assistant) - needs review by B
+## 0.7.0-draft (A19, accessibility) - needs review by B
+
+- New endpoint `POST /feedback` without a session (`security: []`): a report about an
+  accessibility problem from the form of the accessibility statement (`/accessibility`).
+  `FeedbackRequest` `{ kind: 'accessibility', message, page, assistiveTech, email }` (only `kind`
+  and `message` must have content; `email` is `null` when the person wants no answer),
+  `201 FeedbackReceipt { id, receivedAt }`, `400 validation_failed`.
+- Questions for B:
+  - Where should reports go: a table the team reads in an admin page, an email to the team, or
+    both? The statement promises an answer within 10 working days when an email is given.
+  - Rate limiting: the form is public, so the API should limit reports per address (and maybe
+    ask for a simple, accessible check – never a picture CAPTCHA).
 
 - New endpoint `POST /projects/{projectId}/assistant/chat` for the agent (B14). The request is
   what the AI SDK's `useChat` sends (`id`, `messages`, `trigger`, `messageId`) plus `pageId`,

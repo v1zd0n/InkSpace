@@ -617,6 +617,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a problem with the accessibility of the studio
+     * @description The form of the accessibility statement (/accessibility) sends it. Anyone may send one,
+     *     logged in or not; when someone is logged in, the API may keep who sent it. The email is
+     *     only for an answer and is optional.
+     */
+    post: operations['sendFeedback'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -867,6 +889,26 @@ export interface components {
     };
     ModuleList: {
       items: components['schemas']['FeatureModule'][];
+    };
+    FeedbackRequest: {
+      /** @enum {string} */
+      kind: 'accessibility';
+      /** @description What happened, in the person's own words. */
+      message: string;
+      /** @description Where it happened (an address or a description). */
+      page?: string | null;
+      /** @description Screen reader, magnifier, voice control… that the person uses. */
+      assistiveTech?: string | null;
+      /**
+       * Format: email
+       * @description For an answer; null when the person wants none.
+       */
+      email: string | null;
+    };
+    FeedbackReceipt: {
+      id: string;
+      /** Format: date-time */
+      receivedAt: string;
     };
     AssistantChatRequest: {
       /** @description The conversation's id, made by the studio. */
@@ -1992,6 +2034,31 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+    };
+  };
+  sendFeedback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedbackRequest'];
+      };
+    };
+    responses: {
+      /** @description Received. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedbackReceipt'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
     };
   };
 }
