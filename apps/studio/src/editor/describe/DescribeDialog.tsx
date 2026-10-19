@@ -95,9 +95,10 @@ export function DescribeDialog({ projectId }: { projectId: string }) {
   const [copied, setCopied] = useState<'copied' | 'copyFailed' | null>(null);
   useFocusWrap(dialogRef, open);
 
+  // Only while open: the editor re-renders on every change, and the dialog is closed most of the time.
   const plain = useMemo(
-    () => (page ? describePageSentences(page, language, t, level) : null),
-    [page, language, t, level],
+    () => (open && page ? describePageSentences(page, language, t, level) : null),
+    [open, page, language, t, level],
   );
   const plainText = plain ? [...plain.summary, ...plain.parts].join(' ') : '';
   const rewrite = natural ? rewrites.get(plainText) : undefined;

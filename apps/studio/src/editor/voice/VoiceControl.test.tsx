@@ -134,6 +134,7 @@ describe('voice control in the editor', () => {
   it('says when the microphone is not allowed', async () => {
     const { user } = await openEditor();
     await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
+    await waitFor(() => expect(FakeRecognition.all.length).toBeGreaterThan(0));
     act(() => latest().onerror?.({ error: 'not-allowed' }));
     await waitFor(() =>
       expect(liveText()).toBe(
