@@ -1,0 +1,229 @@
+/*
+ * Accessibility settings (A19). Each mode is a data attribute on <html>, set from the settings
+ * dialog or, for contrast and motion, from the system's wish (src/display). Only the studio
+ * changes; the sites people build keep their own look.
+ */
+
+/* ---------- High contrast: black on white, strong borders, no pale colours ---------- */
+:root[data-contrast='high'] {
+  --brand-25: #ffffff;
+  --brand-50: #ffffff;
+  --brand-100: #ffffff;
+  --brand-200: #ffe94d;
+  --brand-300: #000000;
+  --brand-700: #5c1209;
+  --brand-800: #000000;
+  --brand-900: #000000;
+  --gray-50: #ffffff;
+  --gray-100: #ffffff;
+  --gray-150: #ffffff;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #ffffff;
+  --color-canvas: #ffffff;
+  --color-text: #000000;
+  --color-muted: #1f1f1f;
+  --color-subtle: #1f1f1f;
+  --color-border: #000000;
+  --color-border-soft: #000000;
+  --color-border-strong: #000000;
+  /* 14.5:1 on white. */
+  --color-primary: #5c1209;
+  --color-primary-hover: #000000;
+  --color-primary-dark: #000000;
+  /* Selected and current items: black on a strong yellow (17:1), never a pale tint. */
+  --color-primary-soft: #ffe94d;
+  --color-on-primary: #ffffff;
+  --color-on-brand: #ffffff;
+  --color-focus: #000000;
+  --color-success: #0a4d24;
+  --color-success-bg: #ffffff;
+  --color-danger: #8a1a12;
+  --color-danger-bg: #ffffff;
+  --color-warning: #5c2a00;
+  --color-warning-bg: #ffffff;
+  --color-disabled-bg: #e6e6e6;
+  --gradient-brand: linear-gradient(#000000, #000000);
+  --gradient-text: linear-gradient(#000000, #000000);
+  --gradient-soft: linear-gradient(#ffffff, #ffffff);
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-brand: none;
+  --ring: 0 0 0 0 transparent;
+}
+
+:root[data-contrast='high'] a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+:root[data-contrast='high'] :focus-visible {
+  outline: 4px solid #000000;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #ffe94d;
+}
+
+:root[data-contrast='high'] .button,
+:root[data-contrast='high'] .chip,
+:root[data-contrast='high'] .field__input,
+:root[data-contrast='high'] .language-switcher select {
+  border: 2px solid #000000;
+}
+
+:root[data-contrast='high'] .button--primary,
+:root[data-contrast='high'] .button--primary:hover {
+  color: #ffffff;
+  background: #000000;
+}
+
+:root[data-contrast='high'] .button--ghost {
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+:root[data-contrast='high'] .button:disabled,
+:root[data-contrast='high'] .chip:disabled {
+  color: #3d3d3d;
+  background: var(--color-disabled-bg);
+  border-style: dashed;
+}
+
+:root[data-contrast='high'] .tabs__tab[aria-selected='true'],
+:root[data-contrast='high'] .nav-link[aria-current='page'],
+:root[data-contrast='high'] .manage-menu__link[aria-current='page'],
+:root[data-contrast='high'] .tree__item[aria-selected='true'] > .tree__row {
+  color: #000000;
+  background: #ffe94d;
+  outline: 2px solid #000000;
+  outline-offset: -2px;
+}
+
+:root[data-contrast='high'] .field__switch-input {
+  background: #ffffff;
+  border-color: #000000;
+}
+
+:root[data-contrast='high'] .field__switch-input::before {
+  background: #000000;
+}
+
+:root[data-contrast='high'] .field__switch-input:checked {
+  background: #000000;
+}
+
+:root[data-contrast='high'] .field__switch-input:checked::before {
+  background: #ffe94d;
+}
+
+:root[data-contrast='high'] .dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+  backdrop-filter: none;
+}
+
+/* ---------- Large targets: bigger text and controls of at least 48 × 48 px ---------- */
+:root[data-targets='large'] {
+  /* Every size in rem grows with the text: 18 px instead of 16 px. */
+  font-size: 112.5%;
+  /* 3 rem at 18 px: 54 px, well over the 44 × 44 px the plan asks for. */
+  --target-size: 3rem;
+  --switch-width: 3.75rem;
+}
+
+:root[data-targets='large']
+  :is(
+    .button,
+    .button--small,
+    .chip,
+    .tabs__tab,
+    .segmented__label,
+    .nav-link,
+    .manage-menu__link,
+    .field__input,
+    .language-switcher select,
+    .tree__row,
+    .tree__rename
+  ) {
+  min-height: var(--target-size);
+}
+
+:root[data-targets='large'] :is(input[type='checkbox'], input[type='radio']):not([role='switch']) {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+:root[data-targets='large'] .field__switch-input {
+  width: var(--switch-width);
+  height: 2.25rem;
+}
+
+:root[data-targets='large'] .field__switch-input::before {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+:root[data-targets='large'] .field__switch-input:checked::before {
+  transform: translateX(1.5rem);
+}
+
+/* ---------- Easier-to-read font: Andika, with more space between letters, words and lines ---- */
+:root[data-font='readable'] {
+  --font-sans: 'Andika', Verdana, Tahoma, sans-serif;
+  --font-display: 'Andika', Verdana, Tahoma, sans-serif;
+}
+
+:root[data-font='readable'] body {
+  font-feature-settings: 'locl' 0;
+  line-height: 1.75;
+  letter-spacing: 0.035em;
+  word-spacing: 0.12em;
+}
+
+:root[data-font='readable'] :is(h1, h2, h3) {
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- No motion: nothing moves, also where the system has not asked for it ---------- */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* The start page's scroll animation and its demo become still pictures. */
+:root[data-motion='reduced'] .reveal,
+:root[data-motion='reduced'] .hero-demo__ink path,
+:root[data-motion='reduced'] .hero-demo__site > *,
+:root[data-motion='reduced'] .hero-demo__float {
+  animation: none !important;
+}
+
+:root[data-motion='reduced'] .hero-demo__ink path {
+  stroke-dashoffset: 0;
+}
+
+/* ---------- Windows high contrast (forced colours): states that were only shadows or tints --- */
+@media (forced-colors: active) {
+  .tabs__tab[aria-selected='true'],
+  .nav-link[aria-current='page'],
+  .manage-menu__link[aria-current='page'],
+  .tree__item[aria-selected='true'] > .tree__row {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .nav-link[aria-current='page'] {
+    text-decoration: underline;
+  }
+
+  .button,
+  .chip {
+    border: 1px solid ButtonText;
+  }
+}
