@@ -1,6 +1,6 @@
 {
-  "date": "2026-10-19",
-  "commit": "a04a88685534d1174b61a369962de871fae04e94",
+  "date": "2026-10-20",
+  "commit": "2f31fdd20981c7d3257517f02e8eb7e5530f8e24",
   "testSet": {
     "shapes": 200,
     "pages": 17,
@@ -619,5 +619,152 @@
         "treeSimilarity": 0.9523172479694217
       }
     }
+  },
+  "improved": {
+    "name": "the stand-in rules",
+    "all": {
+      "pages": [
+        {
+          "id": "synthetic-page-palette",
+          "expectedBlocks": 5,
+          "producedBlocks": 5,
+          "correctBlocks": 5,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n2-1",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 20,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-two-columns-n2-1",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n2-2",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 20,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-two-columns-n2-2",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n4-1",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 20,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-two-columns-n4-1",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n4-2",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 20,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-two-columns-n4-2",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n6-1",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 19,
+          "blockAccuracy": 0.95,
+          "treeSimilarity": 0.95
+        },
+        {
+          "id": "synthetic-page-two-columns-n6-1",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n6-2",
+          "expectedBlocks": 20,
+          "producedBlocks": 20,
+          "correctBlocks": 19,
+          "blockAccuracy": 0.95,
+          "treeSimilarity": 0.95
+        },
+        {
+          "id": "synthetic-page-two-columns-n6-2",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n8-1",
+          "expectedBlocks": 20,
+          "producedBlocks": 26,
+          "correctBlocks": 18,
+          "blockAccuracy": 0.9,
+          "treeSimilarity": 0.6538461538461539
+        },
+        {
+          "id": "synthetic-page-two-columns-n8-1",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        },
+        {
+          "id": "synthetic-page-blog-n8-2",
+          "expectedBlocks": 20,
+          "producedBlocks": 23,
+          "correctBlocks": 19,
+          "blockAccuracy": 0.95,
+          "treeSimilarity": 0.8260869565217391
+        },
+        {
+          "id": "synthetic-page-two-columns-n8-2",
+          "expectedBlocks": 7,
+          "producedBlocks": 7,
+          "correctBlocks": 7,
+          "blockAccuracy": 1,
+          "treeSimilarity": 1
+        }
+      ],
+      "blockAccuracy": 0.9773755656108597,
+      "treeSimilarity": 0.9635254770804641
+    },
+    "people": null,
+    "refused": 0
   }
 }

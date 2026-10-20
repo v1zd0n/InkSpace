@@ -37,12 +37,19 @@ known cases.
   px, light falling off by 15–45 %, corners moved by 3–9 % of the sheet). Photos by people come
   from `services/vision/scripts/photos_to_test_set.py` and are labelled at `/lab/label`.
 
+- **With AI** (A23): every page drawn on the screen is drafted by the pipeline, improved by
+  the AI (or, until B's model answers, by the stand-in rules of `standInImprovement`), checked
+  with `checkImprovement` and measured again; the report puts both side by side and counts the
+  refused answers.
+
 ## Run it
 
 ```sh
 pnpm --filter @ssb/sketch evaluate                  # writes docs/accuracy/*, adds to its history
 pnpm --filter @ssb/sketch evaluate --no-synthetic   # drawings by people only
 pnpm --filter @ssb/sketch evaluate --out <dir> --history <file> --commit <sha>
+pnpm --filter @ssb/sketch evaluate --ai none        # without the AI section
+pnpm --filter @ssb/sketch evaluate --ai-url <url>   # with a real model (POST …/sketch/improve)
 ```
 
 Commit the updated `docs/accuracy` files when the numbers belong in the documentation (for

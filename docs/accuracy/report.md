@@ -1,6 +1,6 @@
 # Sketch recognizer accuracy
 
-Run of 2026-10-19 on commit `a04a886`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
+Run of 2026-10-20 on commit `2f31fdd`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
 
 > Only synthetic drawings so far. Collect drawings from people with the studio's /lab/collect page, label them at /lab/label and add the files to `packages/sketch/test-set/` (docs/accuracy/README.md).
 
@@ -12,6 +12,7 @@ Run of 2026-10-19 on commit `a04a886`. Test set: 200 shape drawings and 17 page 
 | Blocks recognized right (block accuracy) | 97.3 % |
 | Produced tree vs expected (tree similarity) | 95.5 % |
 | Photos of paper sketches: blocks right | 96.7 % (20 photos) |
+| With AI (the stand-in rules): blocks right | 97.7 % |
 
 ## Shapes: precision and recall
 
@@ -67,6 +68,15 @@ Block accuracy: expected blocks found with the right type in the right reading o
 | synthetic-page-blog-n8-2 | 20 | 23 | 19 | 95.0 % | 82.6 % |
 | synthetic-page-two-columns-n8-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
 
+## With AI
+
+Every page drawn on the screen, as the pipeline drafted it, improved by the stand-in rules (A23): a model gets a picture of the sheet, the draft and the block catalogue; the stand-in rules work on the draft alone, until B's model answers. Each answer is checked against the page format and the block rules; 0 of 17 were refused, and their drafts kept.
+
+| Pages drawn on the screen | Blocks right | Tree similarity |
+| --- | ---: | ---: |
+| Without AI | 97.3 % | 95.5 % |
+| With the stand-in rules | 97.7 % | 96.4 % |
+
 ## Photos of paper sketches
 
 20 pages drawn on paper, photographed and read by the vision service (`services/vision`), then made into pages by the same pipeline as drawings on the screen. The synthetic photos are drawn and photographed by the program (`services/vision/scripts/photo_test_set.py`): pen lines on paper, at an angle on a table, in uneven light, with noise and JPEG.
@@ -106,4 +116,5 @@ Block accuracy: expected blocks found with the right type in the right reading o
 
 | Date | Drawings | By people | Shapes | Blocks | Tree |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-10-20 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-10-19 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
