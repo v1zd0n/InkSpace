@@ -1,7 +1,8 @@
 # API contract changes
 
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
-`services/api` implements it; the studio's mock implements every change already.
+`services/api` implements it; the studio's mock implements every change already. What the AI
+endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
 ## 0.11.0-draft (A25, the blog editor) - needs review by B
 
