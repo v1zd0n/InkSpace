@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md), TipTap 3 (the post editor; its packages move together, one version for all).
 
 ## Structure
 
@@ -35,6 +35,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/projects`   | Project list and the project loaders                                                                    |
 | `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
 | `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
+| `src/blog`       | The blog (A25): the list of posts, the post editor, its dialogs, dictation and voice commands           |
 | `src/landing`    | The start page                                                                                          |
 | `src/wizard`     | Guided wizard (A16)                                                                                     |
 | `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
@@ -61,6 +62,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/lab/label`             | Labelling drawings (A21)         | Logged in   |
 | `/lab/session`           | User testing sessions            | Logged in   |
 | `/p/:projectId/manage/*` | Management tab and its panels    | Logged in   |
+| `/p/:projectId/blog`     | The blog's posts (A25)           | Logged in   |
+| `/p/:projectId/blog/:id` | Writing a post (A25)             | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
 Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
@@ -164,6 +167,17 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" opens the editor, which replaces the page's blocks with them in one undoable step (`replaceOperations`) and announces it. Palette shapes always become blocks with confidence 1.
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Blog editor (A25)
+
+- "Блог" in the project navigation lists the posts as a table (each title is the row header and a link): the state in words with its date ("Насрочена за 1 март 2027 г. в 10:00", "Публикувана на …", "Чернова" – never colour alone), the categories and the last change. Radio buttons show one state at a time and say how many posts are shown. "Нова публикация" starts a draft and opens it; deleting asks first, and focus goes to the post in its place. API draft 0.11.0; the mock keeps posts with versions and publishes a scheduled post when its time comes.
+- The post editor (TipTap, loaded only on its page) has the title, the text, and a formatting toolbar: a WAI-ARIA toolbar with one Tab stop, the arrow keys, Home and End between its buttons, `aria-pressed` on the styles that are on where the cursor is and `aria-keyshortcuts` on every one (heading and subheading, bold, italic, lists, quote, link, picture, undo and redo, then voice command, dictation and the punctuation clean-up). The text is a `textbox` with the word count and the keys in its description; a list of the keys is under it.
+- Links: Ctrl+K or the toolbar opens a dialog for the address (checked: web pages, email, phone, the site's own paths; "primer.bg" becomes "https://primer.bg"), with words of its own when nothing is selected. The selection is taken from the browser when Ctrl+K is pressed, so quick fingers and voice software that press keys link the right words; what the dialog changes is fixed when it opens.
+- Pictures: "Снимка" opens a dialog with "Избери снимка" (photos go to at most 1600 px), the description – required unless the switch "only decoration" is on –, "Предложи описание" (AI, `POST /assistant/alt-text`; the author reads and corrects it) and "Сложи снимката"; the cursor then goes on below the picture. On a selected picture the same button changes its description. A post with a picture without a description cannot be published: "Публикувай" opens that picture's dialog instead and says why.
+- Saving: by itself 1.5 s after the last change, at once with Ctrl+S, on top of the version it was loaded at. A newer version elsewhere is a conflict, never overwritten: "Запази моята версия" or "Зареди другата версия". Without a connection it waits and saves when the connection is back. Screen readers hear problems (a conflict at once) and when saving works again, not every "Записано". Leaving with unsaved changes asks first.
+- Publishing: now, or at a date and time in the future ("Насрочи…"), back to a draft, or the scheduled time cancelled; the preview shows the post as a page of its own in a frame without scripts. Categories (up to 10, offered from the blog's other posts), a short description and the post's address, which follows the title until it is written by hand and stays once the post has been online.
+- Dictation (the browser's speech recognition, continuous until "спри диктовката"): punctuation said aloud ("запетая", "точка", "въпросителен знак", "отвори кавички", "тире"), "нов ред", "нов абзац", a capital after the end of a sentence, a space where the text needs one; each phrase is announced. "Подреди пунктуацията" (AI, `POST /assistant/clean-text`) tidies the paragraph or the selection – only when the answer has exactly the author's words, else nothing changes.
+- Voice commands (Alt+M or the toolbar button; `postGrammar` of @ssb/voice): "диктувай", "заглавие", "подзаглавие", "обикновен текст", "удебели", "курсив", "списък", "номериран списък", "цитат", "добави снимка", "предложи описание", "сложи снимката", "преглед", "запази", "публикувай" (asks, then "да" or "не"), "отмени", "повтори", "затвори", "помощ". While a dialog is open only its commands work. The answers are announced and, with "Отговаряй с глас", said aloud – never while dictating, when the microphone would write them.
 
 ### Improve with AI (A23)
 
@@ -322,6 +336,11 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A25 Blog editor:
+
+- Unit tests: addresses from titles (the Transliteration Act, "България"), dictation with spoken punctuation, the words a clean-up may not change, the text of a post, categories, links, the mock API (versions, conflicts, scheduling, pictures, the AI stand-ins), the post editor's helpers on a real TipTap editor (formatting, pictures and the cursor below them, links, the browser's selection, pictures without a description), saving and its announcements, the voice commands; the list and the editor as whole pages (publishing and scheduling, pictures with a suggested description, decorative pictures, a picture opened to be described before publishing, links, categories, the preview, the clean-up and its refusal, both ways out of a conflict, dictation, voice commands with the button and with Alt+M).
+- Playwright: a post written, illustrated and published by keyboard alone and by voice alone, scheduling by keyboard, axe on the list, the editor and every dialog, no sideways scrolling at 320 px; both blog pages in the axe scan of every route.
 
 A23 Improve with AI:
 

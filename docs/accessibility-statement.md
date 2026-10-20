@@ -38,6 +38,8 @@ Windows high-contrast themes.
 - axe (WCAG 2.0–2.2 A and AA rules and best practices) on every screen and dialog in CI, also in
   every accessibility mode and in forced colours.
 - The whole flow (wizard → edit → publish → form messages) by keyboard only, in CI.
+- A blog post written, illustrated (with a description of the picture) and published by keyboard
+  alone and by voice alone, in CI.
 - Reflow at 320 px wide (WCAG 1.4.10), also with large text, in CI.
 - Accessibility-tree snapshots of the editor in CI.
 - Manual runs with NVDA, VoiceOver and TalkBack (docs/a11y-test-protocol.md).
