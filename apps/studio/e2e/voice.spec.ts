@@ -1,66 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
+import { fakeSpeech, live, sayWithAltM } from './fakeSpeech';
 import { expectNoAxeViolations, logIn } from './helpers';
-
-/**
- * Speech recognition needs a microphone and (in Chrome) Google's servers, so the tests put a
- * stand-in in its place: `window.__hear(text)` makes the latest recognizer hear a phrase. The
- * rest – parsing, the commands, the announcements – is the real studio.
- */
-async function fakeSpeech(page: Page) {
-  await page.addInitScript(() => {
-    type Handler = ((event: unknown) => void) | null;
-    class FakeRecognition {
-      lang = '';
-      continuous = false;
-      interimResults = false;
-      maxAlternatives = 1;
-      onresult: Handler = null;
-      onerror: Handler = null;
-      onend: (() => void) | null = null;
-      listening = false;
-      start() {
-        this.listening = true;
-        (window as unknown as { __recognizer: FakeRecognition }).__recognizer = this;
-      }
-      stop() {
-        if (!this.listening) return;
-        this.listening = false;
-        this.onend?.();
-      }
-      abort() {
-        this.listening = false;
-      }
-    }
-    Object.assign(window, {
-      // Chromium has both names; the studio takes the unprefixed one first.
-      SpeechRecognition: FakeRecognition,
-      webkitSpeechRecognition: FakeRecognition,
-      __hear: (text: string) => {
-        const recognizer = (window as unknown as { __recognizer?: FakeRecognition }).__recognizer;
-        if (!recognizer?.listening) throw new Error('Nobody is listening');
-        const result = Object.assign([{ transcript: text }], { isFinal: true });
-        recognizer.onresult?.({ resultIndex: 0, results: [result] });
-        if (!recognizer.continuous) recognizer.stop();
-      },
-    });
-  });
-}
-
-const live = (page: Page) => page.locator('#ssb-live-polite');
-
-/** Holds Alt+M, says `text`, lets go, and waits for the answer. */
-async function sayWithAltM(page: Page, text: string, answer: RegExp) {
-  await page.keyboard.down('Alt');
-  await page.keyboard.down('KeyM');
-  await page.evaluate(
-    (words) => (window as unknown as { __hear(t: string): void }).__hear(words),
-    text,
-  );
-  await page.keyboard.up('KeyM');
-  await page.keyboard.up('Alt');
-  await expect(live(page)).toHaveText(answer);
-}
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);

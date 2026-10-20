@@ -1,45 +1,18 @@
 import { findBlock } from '@ssb/schema';
-import type { RecognitionLike, RecognitionResultEvent } from '@ssb/voice';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  FakeRecognition,
+  installFakeRecognition,
+  removeFakeRecognition,
+} from '../../test/fakeRecognition';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import { useEditorStore } from '../editorStore';
 import { blockVocabulary } from './VoiceControl';
 import { useVoiceStore } from './voiceStore';
 
-/** The browser's speech recognition, driven by the test. */
-class FakeRecognition implements RecognitionLike {
-  static all: FakeRecognition[] = [];
-  lang = '';
-  continuous = false;
-  interimResults = false;
-  maxAlternatives = 1;
-  onresult: ((event: RecognitionResultEvent) => void) | null = null;
-  onerror: ((event: { error: string }) => void) | null = null;
-  onend: (() => void) | null = null;
-  start = vi.fn();
-  stop = vi.fn(() => this.onend?.());
-  abort = vi.fn();
-  constructor() {
-    FakeRecognition.all.push(this);
-  }
-  /** Someone said `texts` (the recognizer's guesses) and the phrase ended. */
-  hear(...texts: string[]) {
-    this.onresult?.({
-      resultIndex: 0,
-      results: [
-        Object.assign(
-          texts.map((transcript) => ({ transcript })),
-          { isFinal: true },
-        ),
-      ],
-    });
-    if (!this.continuous) this.onend?.();
-  }
-}
-
-const latest = () => FakeRecognition.all.at(-1)!;
+const latest = () => FakeRecognition.latest();
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
 async function openEditor() {
@@ -51,15 +24,11 @@ async function openEditor() {
 
 describe('voice control in the editor', () => {
   beforeEach(() => {
-    FakeRecognition.all = [];
-    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition =
-      FakeRecognition;
+    installFakeRecognition();
     // Spoken answers need a system voice; the tests check the screen reader announcements.
     useVoiceStore.setState({ speakBack: false });
   });
-  afterEach(() => {
-    delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
-  });
+  afterEach(removeFakeRecognition);
 
   it('listens after a press of the voice button and carries out what it hears', async () => {
     const { user } = await openEditor();
