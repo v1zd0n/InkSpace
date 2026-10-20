@@ -1131,6 +1131,42 @@
       },
       "cameraInput": "Photo from the camera",
       "fileInput": "Photo from a file"
+    },
+    "improve": {
+      "button": "Improve with AI",
+      "help": "Optional, for messy drawings: AI looks at the sheet and the draft and suggests corrections. You decide.",
+      "offline": "Without an internet connection AI cannot help; “Turn into a page” works anyway.",
+      "title": "Improvement with AI",
+      "intro": "AI looks at the drawing and at the page the program made of it, and suggests corrections. Nothing changes without your yes.",
+      "asking": "Asking the AI…",
+      "proposal": "Suggestion",
+      "summary_one": "The AI suggests {{count}} change:",
+      "summary_other": "The AI suggests {{count}} changes:",
+      "noChanges": "The AI suggests no changes: the draft is good.",
+      "changeChanged": "Block {{position}}: “{{from}}” becomes “{{to}}”.",
+      "changeAdded": "Block {{position}}: a new “{{type}}” block.",
+      "changeRemoved": "Without “{{type}}” (block {{position}} of the draft).",
+      "why": "Why",
+      "draft": "Your draft",
+      "improved": "With the corrections",
+      "changed": "changed",
+      "added": "new",
+      "accept": "Accept the corrections",
+      "keepDraft": "Keep the draft",
+      "retry": "Try again",
+      "problemTitle": "It did not work",
+      "refused": "The AI returned a page that breaks the rules of the blocks, so I do not take it. Nothing has changed.",
+      "problems": {
+        "ai_unavailable": "The AI is not available right now. Try later or use the draft.",
+        "offline": "There is no internet connection. Use the draft, or try again when it is back.",
+        "other": "I could not ask the AI. Try again or use the draft."
+      },
+      "rules": {
+        "footer": "The last part, with only texts and buttons, is the footer of the page.",
+        "heading": "A section that starts with a text starts with a heading.",
+        "mainHeading": "The page has one main heading: the first one.",
+        "none": "The draft follows the rules of a page; I suggest no changes."
+      }
     }
   },
   "templates": {

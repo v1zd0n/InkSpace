@@ -1,5 +1,6 @@
 import { announce } from '@ssb/a11y';
 import { registry } from '@ssb/blocks';
+import type { Block } from '@ssb/schema';
 import {
   commit,
   moveShape,
@@ -38,6 +39,7 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { useProjectData } from '../projects/loaders';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
+import { ImproveWithAi } from './ImproveWithAi';
 import { PhotoImport } from './PhotoImport';
 import { ShapePalette } from './ShapePalette';
 import { SketchLegend } from './SketchLegend';
@@ -50,6 +52,17 @@ import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
 
 const tremorKey = 'ssb.sketch.tremor';
+
+/** Boxes the layout adds around what was drawn: not counted as blocks of the drawing. */
+const layoutTypes = new Set(['columns', 'column', 'spacer']);
+
+/** How many blocks a page made from a drawing has, without the layout's own boxes. */
+export function drawnBlocks(blocks: readonly Block[]): number {
+  return blocks.reduce(
+    (sum, block) => sum + (layoutTypes.has(block.type) ? 0 : 1) + drawnBlocks(block.children),
+    0,
+  );
+}
 
 /** The shape that takes focus after `removed` is deleted: the next one, else the one before. */
 export function focusAfterRemove(order: readonly string[], removed: string): string | null {
@@ -158,21 +171,28 @@ export function SketchPage() {
   }
 
   /** Runs the whole pipeline on the sheet: what the page would be, without changing it yet. */
-  const convert = () => {
-    const result = sketchToPage(present, {
-      registry,
-      recognizer: recognizerWithSamples(),
-      tremor,
-    });
-    if (result.blocks.length === 0) {
+  const draft = () =>
+    sketchToPage(present, { registry, recognizer: recognizerWithSamples(), tremor });
+
+  /**
+   * Keeps the page to make and asks before it replaces the page in the editor. `count`: the
+   * blocks the drawing became (not the columns and spacing the layout adds around them).
+   */
+  const offer = (blocks: Block[], count: number, ignored: number) => {
+    if (blocks.length === 0) {
       const message = t('sketch.convert.nothing');
       setNotice(message);
       announce(message);
       return;
     }
     setNotice('');
-    useSketchImport.getState().queue(project.id, result.blocks);
-    setConverted({ blocks: result.candidates.length, ignored: result.ignored.length });
+    useSketchImport.getState().queue(project.id, blocks);
+    setConverted({ blocks: count, ignored });
+  };
+
+  const convert = () => {
+    const result = draft();
+    offer(result.blocks, result.candidates.length, result.ignored.length);
   };
 
   const addShape = (kind: ShapeKind) => {
@@ -263,6 +283,13 @@ export function SketchPage() {
               {t('sketch.convert.button')}
             </button>
             <p className="sketch-convert__help">{notice || t('sketch.convert.help')}</p>
+            <ImproveWithAi
+              projectId={project.id}
+              sketch={present}
+              disabled={present.strokes.length === 0 && present.shapes.length === 0}
+              makeDraft={() => draft().blocks}
+              onUse={(blocks) => offer(blocks, drawnBlocks(blocks), 0)}
+            />
           </div>
           <div className="sketch-status">
             <p id={descriptionId} className="sketch-summary">

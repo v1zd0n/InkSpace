@@ -634,3 +634,79 @@
 .photo-dialog__close {
   margin-top: var(--space-3);
 }
+
+/* ---------- "Подобри с изкуствен интелект" (A23) ---------- */
+/* The dialog itself scrolls, so arrow keys from any of its buttons reach everything. */
+.improve-dialog {
+  width: min(48rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.improve-dialog__status {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+
+.improve-dialog__outcome {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.improve-dialog__changes,
+.improve-dialog__notes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.improve-dialog__why {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-base);
+}
+
+.improve-dialog__outlines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.improve-outline {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.improve-outline h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.improve-outline ol {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* Changed and new blocks: bold, and the word in brackets – never colour alone. */
+.improve-outline__item--changed,
+.improve-outline__item--added {
+  font-weight: 700;
+}
+
+.improve-outline__mark {
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.improve-dialog__problem {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.improve-dialog__close {
+  margin-top: var(--space-3);
+}
