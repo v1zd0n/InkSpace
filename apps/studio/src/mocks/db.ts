@@ -16,6 +16,7 @@ import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
 import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
+import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
 import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 
 /**
@@ -42,10 +43,12 @@ interface StoredProject extends Project {
   forms?: { recipient: string | null };
   /** The Management tab's data (A17); filled in on first use. */
   manage?: ManageData;
+  /** The blog's posts and pictures (A25); filled in on first use. */
+  blog?: BlogData;
 }
 
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
-const formatVersion = 3;
+const formatVersion = 4;
 
 /** A report sent with the form of the accessibility statement (`POST /feedback`). */
 export interface StoredFeedback {
@@ -126,6 +129,7 @@ function seed(): MockData {
           publishedAt: '2026-10-08T12:35:00.000Z',
         }),
         manage: demoBlogManagement(),
+        blog: demoBlogPosts(),
       },
       demoProject('demo-bakery', 'Пекарна „Слънце“', fixtures.smallBusiness, {
         createdAt: '2026-09-15T12:00:00.000Z',
@@ -190,7 +194,7 @@ export type SaveResult =
   | { ok: false; reason: 'version_conflict'; currentVersion: number }
   | { ok: false; reason: 'invalid_operations'; message: string };
 
-export interface MockDb extends ManageDb {
+export interface MockDb extends ManageDb, BlogDb {
   reset(): void;
   findUserByEmail(email: string): User | undefined;
   checkCredentials(email: string, password: string): User | undefined;
@@ -250,8 +254,11 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
     () => save(),
   );
 
+  const blog = blogMethods(ownProject, () => save());
+
   const db: MockDb = {
     ...manage,
+    ...blog,
     reset() {
       data = seed();
       save();

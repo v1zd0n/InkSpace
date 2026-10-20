@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
 import { assistantHandlers } from './assistant';
+import { blogHandlers } from './blogHandlers';
 import type { MockDb } from './db';
 import { describeHandlers } from './describe';
 import { improveHandlers } from './improve';
@@ -73,6 +74,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
     ...describeHandlers(db, delay),
     ...photoHandlers(db, delay),
     ...improveHandlers(db, delay),
+    ...blogHandlers(db, delay),
 
     // Anyone may report an accessibility problem, logged in or not.
     http.post(apiUrl('/feedback'), async ({ request }) => {
