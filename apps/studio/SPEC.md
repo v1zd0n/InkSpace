@@ -165,6 +165,13 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### Improve with AI (A23)
+
+- Next to "Превърни в страница", "Подобри с изкуствен интелект" (optional, off without a connection, with a sentence on what it does) opens a modal dialog. The studio drafts the page with its pipeline, draws the sheet as a PNG (half size, `sketchPicture`; SVG where no canvas can draw) and sends both, with the block catalogue, to `POST /projects/{id}/sketch/improve` (API draft 0.10.0).
+- The answer goes through `checkImprovement` of @ssb/sketch: anything that is not a valid page is refused as a whole and said in words ("…не отговаря на правилата на блоковете… Нищо не е променено.").
+- A valid answer shows as "Предложение" (focus moves to it): how many changes, each in words ("Блок 2: „Текст“ става „Заглавие“."), why (the model's notes), and the two outlines side by side, "Вашата чернова" and "С поправките", with changed and new blocks bold and marked in words. "Приеми поправките" or "Остави черновата" then asks, like "Превърни в страница", before the page is replaced.
+- Problems (the model not available, no connection) are said with "Опитай пак" and "Остави черновата"; Escape closes and focus returns to the button. The mock answers with the stand-in rules and their notes.
+
 ### Photo of a paper sketch (A22)
 
 - In the side column of the sketch page, "Рисувате на хартия?" opens a modal dialog: tips for the photo (the whole sheet from above, in good light, on a darker table; a dark pen; the legend's signs), "Снимай с камерата" (on touch screens: `capture="environment"`) and "Избери снимка" (JPEG, PNG, WebP). The file inputs are hidden behind real buttons, so Tab and screen readers meet only the buttons.
@@ -315,6 +322,12 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A23 Improve with AI:
+
+- Unit tests (packages/sketch): the catalogue, every kind of refused answer, the differences of two outlines, the stand-in rules, the SVG; the evaluation with the stand-in and with a broken model (every answer refused, the drafts kept).
+- Unit tests (studio): the whole dialog – a proposal accepted and the page built in the editor, no changes, a refused answer, the model not available and asking again, Escape and focus – the API client against the mock, the marks of the outline, the count of blocks, the SVG picture.
+- Playwright: by keyboard with axe on the proposal, the page built from it, Escape, 320 px.
 
 A22 Photo of a paper sketch:
 
