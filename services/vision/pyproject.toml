@@ -7,8 +7,8 @@ requires-python = ">=3.12"
 # Exact versions, each published at least two weeks before it was chosen (like pnpm's
 # minimumReleaseAge); requirements.txt pins everything they bring along.
 dependencies = [
-  "fastapi==0.142.2",
-  "numpy==2.5.3",
+  "fastapi==0.143.3",
+  "numpy==2.5.4",
   "opencv-python-headless==4.14.0.94",
   "python-multipart==0.0.32",
   "uvicorn==0.54.0",
