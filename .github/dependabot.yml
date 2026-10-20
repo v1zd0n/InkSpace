@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # The post editor's packages work only at one and the same version.
+      tiptap:
+        patterns: ['@tiptap/*']
       minor-and-patch:
         update-types: [minor, patch]
 
