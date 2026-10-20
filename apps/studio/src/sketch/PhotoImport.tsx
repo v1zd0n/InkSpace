@@ -191,6 +191,9 @@ function PhotoDialog({ projectId, sheet, onPlace, onClose }: PhotoDialogProps) {
       aria-describedby={introId}
       className="dialog photo-dialog"
       onCancel={(event) => {
+        // A file chooser closed without a file says "cancel" too, and it bubbles up from its
+        // input; only the dialog's own (Escape) closes the dialog.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

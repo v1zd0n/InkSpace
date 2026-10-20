@@ -22,6 +22,9 @@ test.beforeEach(async ({ page }) => {
 test('a photo of a paper sketch comes onto the sheet by keyboard, without axe violations', async ({
   page,
 }) => {
+  // The test takes the system's file chooser from here on, before any key can open it (a key
+  // is quicker than Playwright starts to take it).
+  const chooser = page.waitForEvent('filechooser');
   const open = page.getByRole('button', { name: 'Снимка на рисунка' });
   await open.focus();
   await page.keyboard.press('Enter');
@@ -30,7 +33,6 @@ test('a photo of a paper sketch comes onto the sheet by keyboard, without axe vi
   await expectNoAxeViolations(page);
 
   // The focused button opens the system's file chooser.
-  const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
   await (await chooser).setFiles(photo);
   await expect(dialog(page).getByRole('heading', { name: 'Какво намерих' })).toBeFocused();
@@ -54,8 +56,8 @@ test.describe('at 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test('the photo dialog fits without sideways scrolling', async ({ page }) => {
-    await page.getByRole('button', { name: 'Снимка на рисунка' }).click();
     const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Снимка на рисунка' }).click();
     await dialog(page).getByRole('button', { name: 'Избери снимка' }).click();
     await (await chooser).setFiles(photo);
     await expect(dialog(page).getByRole('heading', { name: 'Какво намерих' })).toBeVisible();

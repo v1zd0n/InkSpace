@@ -95,6 +95,15 @@ describe('a photo of a drawing on paper', () => {
     ).toBeVisible();
     expect(within(dialog).queryByRole('button', { name: 'Опитай пак' })).toBeNull();
 
+    // Closing the file chooser without a photo leaves the dialog open.
+    act(() => {
+      fireEvent(
+        dialog.querySelector('input[type="file"]')!,
+        new Event('cancel', { bubbles: true }),
+      );
+    });
+    expect(screen.getByRole('dialog', { name: 'Снимка на рисунка от хартия' })).toBeVisible();
+
     act(() => {
       fireEvent(dialog, new Event('cancel'));
     });
