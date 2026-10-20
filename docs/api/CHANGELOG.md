@@ -3,7 +3,23 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
-## 0.10.0-draft (A23, "improve with AI") - needs review by B
+## 0.11.0-draft (A25, the blog editor) - needs review by B
+
+- Posts (B19): `GET/POST /projects/{projectId}/posts`, `GET/PUT/DELETE
+/projects/{projectId}/posts/{postId}`, `POST …/publish` (now, or scheduled with `at`) and
+  `POST …/unpublish`. `Post` is a `PostSummary { id, title, slug, status, categories, publishAt,
+publishedAt, updatedAt }` with `body`, `excerpt`, `version` and `createdAt`; saving needs
+  `baseVersion` (`409 version_conflict` otherwise), like pages.
+- `PostBody` is the ProseMirror document the studio's TipTap editor writes: paragraphs, headings
+  2–3, lists, quotes, images with `alt`, bold, italic, links. The build service renders it.
+- `POST /projects/{projectId}/media` (multipart `file`, JPEG/PNG/WebP/GIF up to 8 MB) → `Media
+{ id, url, contentType, size }`.
+- AI helpers (B22): `POST …/assistant/alt-text` suggests a picture's description (the author
+  confirms it), `POST …/assistant/clean-text` adds punctuation to dictated text; the studio
+  refuses a cleaned text whose words are not exactly the dictated ones.
+- Questions for B:
+  - Who publishes scheduled posts on time: a job in the API, or the runtime service?
+  - Should a published post's edits wait for "Публикувай" again (as now), or go online at once?
 
 - New endpoint `POST /projects/{projectId}/sketch/improve` (`improveSketch`): the optional
   improvement of a page drafted from a drawing. Request `SketchImproveRequest { image, draft,

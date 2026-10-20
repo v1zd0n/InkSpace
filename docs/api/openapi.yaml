@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.10.0-draft
+  version: 0.11.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -39,6 +39,10 @@ tags:
     description: The AI assistant that proposes page changes (B14).
   - name: feedback
     description: Reports from people about the studio, e.g. an accessibility problem.
+  - name: blog
+    description: Posts of a site's blog (A25; the content model and API are B19).
+  - name: media
+    description: Pictures uploaded for a site.
   - name: sketch
     description: Drawings of pages, e.g. a photo of a sketch on paper (A22).
 paths:
@@ -1041,6 +1045,269 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /projects/{projectId}/posts:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [blog]
+      operationId: listPosts
+      summary: The posts of the site's blog, the most recently changed first
+      responses:
+        '200':
+          description: The posts, without their text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [blog]
+      operationId: createPost
+      summary: Start a new post, as a draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      responses:
+        '201':
+          description: The new draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/posts/{postId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [blog]
+      operationId: getPost
+      summary: One post, with its text
+      responses:
+        '200':
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [blog]
+      operationId: savePost
+      summary: Save a post
+      description: |
+        Saving with an old `baseVersion` is refused (`409 version_conflict`), so two open
+        editors never overwrite each other silently. A published post stays published; its new
+        text goes online with the next publish of the site.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: The saved post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The post changed since `baseVersion` (`code` = `version_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
+    delete:
+      tags: [blog]
+      operationId: deletePost
+      summary: Delete a post
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/posts/{postId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [blog]
+      operationId: publishPost
+      summary: Publish a post now, or schedule it
+      description: |
+        Without `at`, or with a time that has passed, the post is published now; with a later
+        `at` it is scheduled and goes online then by itself (B19).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishPostRequest'
+      responses:
+        '200':
+          description: The post, published or scheduled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/posts/{postId}/unpublish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [blog]
+      operationId: unpublishPost
+      summary: Take a post back to a draft (also a scheduled one)
+      responses:
+        '200':
+          description: The post, a draft again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/media:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [media]
+      operationId: uploadMedia
+      summary: Upload a picture for the site (a post's image, later the pages' images)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  description: A JPEG, PNG, WebP or GIF picture of at most 8 MB.
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored; `url` is where the site shows it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: Larger than 8 MB (`too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Not a JPEG, PNG, WebP or GIF picture (`unsupported_type`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/assistant/alt-text:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assistant]
+      operationId: suggestAltText
+      summary: Suggest a description of a picture for people who cannot see it (B22)
+      description: |
+        A suggestion only: the studio puts it into the description field, where the author
+        reads, corrects and confirms it; nothing is saved without them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltTextRequest'
+      responses:
+        '200':
+          description: The suggested description.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AltTextSuggestion'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: The AI model is not available right now (`ai_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/assistant/clean-text:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assistant]
+      operationId: cleanText
+      summary: Put punctuation and capitals into dictated text, keeping the author's words (B22)
+      description: |
+        Only punctuation, capitals and spaces may change. The studio compares the words of the
+        answer with the dictated ones and refuses an answer that changed, added or dropped a word.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CleanTextRequest'
+      responses:
+        '200':
+          description: The same words with punctuation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanText'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: The AI model is not available right now (`ai_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /feedback:
     post:
       tags: [feedback]
@@ -1077,6 +1344,13 @@ components:
   parameters:
     ProjectId:
       name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    PostId:
+      name: postId
       in: path
       required: true
       schema:
@@ -1678,6 +1952,174 @@ components:
           type: string
           enum: [bg, en]
           default: bg
+    PostStatus:
+      description: A draft, scheduled for `publishAt`, or published (online since `publishedAt`).
+      type: string
+      enum: [draft, scheduled, published]
+    PostSummary:
+      type: object
+      required: [id, title, slug, status, categories, publishAt, publishedAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        slug:
+          description: The post's address on the site, after /blog/.
+          type: string
+        status:
+          $ref: '#/components/schemas/PostStatus'
+        categories:
+          type: array
+          items:
+            type: string
+        publishAt:
+          type: [string, 'null']
+          format: date-time
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Post:
+      allOf:
+        - $ref: '#/components/schemas/PostSummary'
+        - type: object
+          required: [body, excerpt, version, createdAt]
+          properties:
+            body:
+              $ref: '#/components/schemas/PostBody'
+            excerpt:
+              type: string
+            version:
+              type: integer
+              minimum: 0
+            createdAt:
+              type: string
+              format: date-time
+    PostList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostSummary'
+    PostBody:
+      description: |
+        The text of a post as a ProseMirror document (what the studio's TipTap editor writes):
+        `{ type: "doc", content: [...] }` with paragraphs, headings of level 2 and 3, bullet and
+        numbered lists, quotes, images (`src`, `alt` – required, empty only for decorative
+        pictures) and hard breaks; text may be bold, italic or a link (`href`). The build service
+        renders it into the post's page (B19).
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: doc
+        content:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    PostInput:
+      type: object
+      required: [title, body, categories]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          description: Made from the title when left out.
+          type: string
+          maxLength: 80
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        body:
+          $ref: '#/components/schemas/PostBody'
+        excerpt:
+          description: A sentence or two for the post list and for sharing; made from the text when empty.
+          type: string
+          maxLength: 300
+        categories:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+    PostUpdate:
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+        - type: object
+          required: [baseVersion]
+          properties:
+            baseVersion:
+              type: integer
+              minimum: 0
+    PublishPostRequest:
+      type: object
+      properties:
+        at:
+          description: When to publish; null or a time that has passed is now.
+          type: [string, 'null']
+          format: date-time
+    Media:
+      type: object
+      required: [id, url, contentType, size]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+    AltTextRequest:
+      type: object
+      required: [image]
+      properties:
+        image:
+          description: The picture's `url` from uploadMedia, or a data URL.
+          type: string
+          maxLength: 12000000
+        context:
+          description: The post's title and the text around the picture, for a fitting description.
+          type: string
+          maxLength: 2000
+        language:
+          type: string
+          enum: [bg, en]
+          default: bg
+    AltTextSuggestion:
+      type: object
+      required: [alt]
+      properties:
+        alt:
+          type: string
+          maxLength: 250
+    CleanTextRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        language:
+          type: string
+          enum: [bg, en]
+          default: bg
+    CleanText:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
     SketchImproveRequest:
       type: object
       required: [image, draft, blocks]

@@ -698,6 +698,162 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /** The posts of the site's blog, the most recently changed first */
+    get: operations['listPosts'];
+    put?: never;
+    /** Start a new post, as a draft */
+    post: operations['createPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/posts/{postId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    /** One post, with its text */
+    get: operations['getPost'];
+    /**
+     * Save a post
+     * @description Saving with an old `baseVersion` is refused (`409 version_conflict`), so two open
+     *     editors never overwrite each other silently. A published post stays published; its new
+     *     text goes online with the next publish of the site.
+     */
+    put: operations['savePost'];
+    post?: never;
+    /** Delete a post */
+    delete: operations['deletePost'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/posts/{postId}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish a post now, or schedule it
+     * @description Without `at`, or with a time that has passed, the post is published now; with a later
+     *     `at` it is scheduled and goes online then by itself (B19).
+     */
+    post: operations['publishPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/posts/{postId}/unpublish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a post back to a draft (also a scheduled one) */
+    post: operations['unpublishPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/media': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Upload a picture for the site (a post's image, later the pages' images) */
+    post: operations['uploadMedia'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/assistant/alt-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suggest a description of a picture for people who cannot see it (B22)
+     * @description A suggestion only: the studio puts it into the description field, where the author
+     *     reads, corrects and confirms it; nothing is saved without them.
+     */
+    post: operations['suggestAltText'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/assistant/clean-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put punctuation and capitals into dictated text, keeping the author's words (B22)
+     * @description Only punctuation, capitals and spaces may change. The studio compares the words of the
+     *     answer with the dictated ones and refuses an answer that changed, added or dropped a word.
+     */
+    post: operations['cleanText'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/feedback': {
     parameters: {
       query?: never;
@@ -1009,6 +1165,99 @@ export interface components {
        */
       language: 'bg' | 'en';
     };
+    /**
+     * @description A draft, scheduled for `publishAt`, or published (online since `publishedAt`).
+     * @enum {string}
+     */
+    PostStatus: 'draft' | 'scheduled' | 'published';
+    PostSummary: {
+      id: string;
+      title: string;
+      /** @description The post's address on the site, after /blog/. */
+      slug: string;
+      status: components['schemas']['PostStatus'];
+      categories: string[];
+      /** Format: date-time */
+      publishAt: string | null;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    Post: components['schemas']['PostSummary'] & {
+      body: components['schemas']['PostBody'];
+      excerpt: string;
+      version: number;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    PostList: {
+      items: components['schemas']['PostSummary'][];
+    };
+    /**
+     * @description The text of a post as a ProseMirror document (what the studio's TipTap editor writes):
+     *     `{ type: "doc", content: [...] }` with paragraphs, headings of level 2 and 3, bullet and
+     *     numbered lists, quotes, images (`src`, `alt` – required, empty only for decorative
+     *     pictures) and hard breaks; text may be bold, italic or a link (`href`). The build service
+     *     renders it into the post's page (B19).
+     */
+    PostBody: {
+      /** @constant */
+      type: 'doc';
+      content?: {
+        [key: string]: unknown;
+      }[];
+    };
+    PostInput: {
+      title: string;
+      /** @description Made from the title when left out. */
+      slug?: string;
+      body: components['schemas']['PostBody'];
+      /** @description A sentence or two for the post list and for sharing; made from the text when empty. */
+      excerpt?: string;
+      categories: string[];
+    };
+    PostUpdate: components['schemas']['PostInput'] & {
+      baseVersion: number;
+    };
+    PublishPostRequest: {
+      /**
+       * Format: date-time
+       * @description When to publish; null or a time that has passed is now.
+       */
+      at?: string | null;
+    };
+    Media: {
+      id: string;
+      url: string;
+      contentType: string;
+      size: number;
+    };
+    AltTextRequest: {
+      /** @description The picture's `url` from uploadMedia, or a data URL. */
+      image: string;
+      /** @description The post's title and the text around the picture, for a fitting description. */
+      context?: string;
+      /**
+       * @default bg
+       * @enum {string}
+       */
+      language: 'bg' | 'en';
+    };
+    AltTextSuggestion: {
+      alt: string;
+    };
+    CleanTextRequest: {
+      text: string;
+      /**
+       * @default bg
+       * @enum {string}
+       */
+      language: 'bg' | 'en';
+    };
+    CleanText: {
+      text: string;
+    };
     SketchImproveRequest: {
       /**
        * @description The drawing sheet as a picture: `data:image/png;base64,…` from the studio's canvas, or
@@ -1138,6 +1387,7 @@ export interface components {
   };
   parameters: {
     ProjectId: string;
+    PostId: string;
     PageId: string;
   };
   requestBodies: never;
@@ -2322,6 +2572,328 @@ export interface operations {
       400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
+      /** @description The AI model is not available right now (`ai_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listPosts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The posts, without their text. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostList'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostInput'];
+      };
+    };
+    responses: {
+      /** @description The new draft. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  savePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved post. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The post changed since `baseVersion` (`code` = `version_conflict`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionConflict'];
+        };
+      };
+    };
+  };
+  deletePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  publishPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishPostRequest'];
+      };
+    };
+    responses: {
+      /** @description The post, published or scheduled. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  unpublishPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        postId: components['parameters']['PostId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post, a draft again. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  uploadMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /**
+           * Format: binary
+           * @description A JPEG, PNG, WebP or GIF picture of at most 8 MB.
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Stored; `url` is where the site shows it. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Media'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description Larger than 8 MB (`too_large`). */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not a JPEG, PNG, WebP or GIF picture (`unsupported_type`). */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  suggestAltText: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AltTextRequest'];
+      };
+    };
+    responses: {
+      /** @description The suggested description. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AltTextSuggestion'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      /** @description The AI model is not available right now (`ai_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  cleanText: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CleanTextRequest'];
+      };
+    };
+    responses: {
+      /** @description The same words with punctuation. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CleanText'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
       /** @description The AI model is not available right now (`ai_unavailable`). */
       503: {
         headers: {
