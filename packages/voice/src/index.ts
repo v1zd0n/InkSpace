@@ -1,11 +1,15 @@
 export { allowedEdits, levenshtein, wordScore } from './distance.js';
 export {
+  type CommandGrammar,
   type CommandId,
   commandIds,
   type FixedSlots,
   type Grammar,
   grammar,
   type Phrase,
+  type PostCommandId,
+  postCommandIds,
+  postGrammar,
 } from './grammar.js';
 export { minConfidence, type ParseOptions, parseCommand, type ParsedCommand } from './parse.js';
 export {

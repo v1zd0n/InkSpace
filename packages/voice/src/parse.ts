@@ -1,17 +1,16 @@
 import { wordScore } from './distance.js';
 import {
+  type CommandGrammar,
   type CommandId,
-  commandIds,
   type FixedSlots,
-  type Grammar,
   grammar as defaultGrammar,
 } from './grammar.js';
 import { fillerWords, tokenize, type VoiceLanguage } from './text.js';
 import { defaultVocabulary, type SlotName, type Vocabulary } from './vocabulary.js';
 
 /** A command found in what people said, with the values of its slots. */
-export interface ParsedCommand {
-  command: CommandId;
+export interface ParsedCommand<Command extends string = CommandId> {
+  command: Command;
   slots: Partial<Record<SlotName, string>>;
   /** From 0 to 1: how well the words matched and how many of them were used. */
   confidence: number;
@@ -30,12 +29,12 @@ type Group =
   | { kind: 'slot'; optional: boolean; slot: SlotName };
 
 interface CompiledPhrase {
-  command: CommandId;
+  command: string;
   groups: Group[];
   slots: FixedSlots;
 }
 
-function compile(command: CommandId, say: string, slots: FixedSlots): CompiledPhrase {
+function compile(command: string, say: string, slots: FixedSlots): CompiledPhrase {
   const groups = say.split(' ').map((part): Group => {
     const optional = part.endsWith('?');
     const body = optional ? part.slice(0, -1) : part;
@@ -117,7 +116,7 @@ function matchPhrase(
   tokens: readonly string[],
   vocabulary: Vocabulary,
   language: VoiceLanguage,
-): Omit<ParsedCommand, 'heard'> | null {
+): Omit<ParsedCommand<string>, 'heard'> | null {
   let position = 0;
   let used = 0;
   const scores: number[] = [];
@@ -140,10 +139,11 @@ function matchPhrase(
   return { command: phrase.command, slots, confidence: mean * (0.5 + 0.5 * coverage) };
 }
 
-export interface ParseOptions {
+export interface ParseOptions<Command extends string = CommandId> {
   language: VoiceLanguage;
   vocabulary?: Partial<Vocabulary>;
-  grammar?: Grammar;
+  /** The commands to look for: the editor's by default, or another set (the post editor's). */
+  grammar?: CommandGrammar<Command>;
 }
 
 /**
@@ -152,19 +152,25 @@ export interface ParseOptions {
  * matches well enough. Several things heard (speech recognition's alternatives) can be given;
  * the best command among them wins.
  */
-export function parseCommand(
+export function parseCommand<Command extends string = CommandId>(
   heard: string | readonly string[],
-  { language, vocabulary, grammar = defaultGrammar }: ParseOptions,
-): ParsedCommand | null {
+  {
+    language,
+    vocabulary,
+    grammar = defaultGrammar as unknown as CommandGrammar<Command>,
+  }: ParseOptions<Command>,
+): ParsedCommand<Command> | null {
   const words = { ...defaultVocabulary, ...vocabulary };
-  const phrases = commandIds.flatMap((command) =>
+  // In the order of the grammar: of two phrases that match as well, the first one wins.
+  const commands = Object.keys(grammar) as Command[];
+  const phrases = commands.flatMap((command) =>
     grammar[command][language].map((phrase) =>
       typeof phrase === 'string'
         ? compile(command, phrase, {})
         : compile(command, phrase.say, phrase.slots),
     ),
   );
-  let best: ParsedCommand | null = null;
+  let best: ParsedCommand<Command> | null = null;
   for (const text of typeof heard === 'string' ? [heard] : heard) {
     const tokens = tokenize(text, language).filter((token) => !fillerWords[language].has(token));
     if (tokens.length === 0) continue;
@@ -175,7 +181,7 @@ export function parseCommand(
         found.confidence >= minConfidence &&
         (!best || found.confidence > best.confidence)
       ) {
-        best = { ...found, heard: text };
+        best = { ...found, command: found.command as Command, heard: text };
       }
     }
   }

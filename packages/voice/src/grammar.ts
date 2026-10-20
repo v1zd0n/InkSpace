@@ -43,9 +43,13 @@ export type FixedSlots = Partial<Record<SlotName, string>>;
  */
 export type Phrase = string | { say: string; slots: FixedSlots };
 
-export type Grammar = Readonly<
-  Record<CommandId, Readonly<Record<VoiceLanguage, readonly Phrase[]>>>
+/** The phrases of a set of commands, in both languages. */
+export type CommandGrammar<Command extends string> = Readonly<
+  Record<Command, Readonly<Record<VoiceLanguage, readonly Phrase[]>>>
 >;
+
+/** The editor's commands. */
+export type Grammar = CommandGrammar<CommandId>;
 
 export const grammar: Grammar = {
   add: {
@@ -185,4 +189,96 @@ export const grammar: Grammar = {
     bg: ['спри да? слушаш|слушането?', 'стоп', 'край'],
     en: ['stop listening?'],
   },
+};
+
+/** Voice commands of the post editor (A25): formatting the text, pictures, saving, publishing. */
+export const postCommandIds = [
+  'dictate',
+  'heading',
+  'subheading',
+  'paragraph',
+  'bold',
+  'italic',
+  'bulletList',
+  'orderedList',
+  'quote',
+  'picture',
+  'suggestDescription',
+  'preview',
+  'save',
+  'publish',
+  'undo',
+  'redo',
+  'confirm',
+  'cancel',
+  'help',
+] as const;
+export type PostCommandId = (typeof postCommandIds)[number];
+
+export const postGrammar: CommandGrammar<PostCommandId> = {
+  dictate: {
+    bg: [
+      'диктувай|диктуване|диктовка',
+      'започни|пусни диктовка|диктовката|диктуването',
+      'пиши|пиша с глас|гласа',
+    ],
+    en: ['dictate', 'start dictation|dictating', 'type|write by|with voice'],
+  },
+  heading: {
+    bg: ['направи|сложи? заглавие'],
+    en: ['make? heading|title'],
+  },
+  subheading: {
+    bg: ['направи|сложи? подзаглавие'],
+    en: ['make? subheading|subtitle'],
+  },
+  paragraph: {
+    bg: ['направи? обикновен|нормален|обичаен текст', 'абзац'],
+    en: ['make? normal|plain text', 'paragraph'],
+  },
+  bold: {
+    bg: ['удебели|удебелен|удебелено|получер', 'направи удебелен|удебелено|получер'],
+    en: ['make? bold', 'bold text'],
+  },
+  italic: {
+    bg: ['курсив|наклонен|наклонено|наклони', 'направи курсив|наклонен|наклонено'],
+    en: ['make? italic|italics'],
+  },
+  bulletList: {
+    bg: ['направи|сложи? списък', 'списък с точки|водачи'],
+    en: ['make? list|bullets', 'bullet|bulleted list'],
+  },
+  orderedList: {
+    bg: ['номериран списък', 'списък с номера|числа|цифри', 'номерирай'],
+    en: ['numbered|ordered list', 'number list?'],
+  },
+  quote: {
+    bg: ['направи|сложи? цитат'],
+    en: ['make? quote|quotation'],
+  },
+  picture: {
+    bg: ['добави|сложи|вмъкни|качи снимка|картинка|изображение|фотография', 'снимка|картинка'],
+    en: ['add|insert|put picture|image|photo', 'picture|image|photo'],
+  },
+  suggestDescription: {
+    bg: ['предложи|подскажи описание', 'опиши снимката|картинката'],
+    en: ['suggest|propose description', 'describe picture|image|photo'],
+  },
+  preview: {
+    bg: ['преглед', 'покажи|виж прегледа|публикацията', 'как изглежда'],
+    en: ['preview', 'show preview|post', 'how does? look'],
+  },
+  save: grammar.save,
+  publish: {
+    bg: ['публикувай|пусни публикацията|поста?'],
+    en: ['publish post?', 'go live'],
+  },
+  undo: grammar.undo,
+  redo: grammar.redo,
+  confirm: grammar.confirm,
+  cancel: {
+    bg: ['не|отказ|откажи|недей|затвори'],
+    en: ['no|cancel|nope|close'],
+  },
+  help: grammar.help,
 };

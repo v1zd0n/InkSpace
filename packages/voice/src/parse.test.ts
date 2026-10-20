@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { commandIds } from './grammar.js';
+import { commandIds, postCommandIds, postGrammar } from './grammar.js';
 import { parseCommand } from './parse.js';
 
 const bg = (heard: string | string[]) => parseCommand(heard, { language: 'bg' });
@@ -112,5 +112,82 @@ describe('parseCommand in English', () => {
 describe('the grammar', () => {
   it('has more than 20 commands, each in both languages', () => {
     expect(commandIds.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('the commands of the post editor', () => {
+  const post = (heard: string | string[], language: 'bg' | 'en' = 'bg') =>
+    parseCommand(heard, { language, grammar: postGrammar })?.command ?? null;
+
+  it.each([
+    ['диктувай', 'dictate'],
+    ['започни диктовката', 'dictate'],
+    ['пиши с глас', 'dictate'],
+    ['заглавие', 'heading'],
+    ['направи заглавие', 'heading'],
+    ['подзаглавие', 'subheading'],
+    ['под заглавие', 'subheading'],
+    ['обикновен текст', 'paragraph'],
+    ['удебели', 'bold'],
+    ['получер', 'bold'],
+    ['курсив', 'italic'],
+    ['списък', 'bulletList'],
+    ['номериран списък', 'orderedList'],
+    ['списък с номера', 'orderedList'],
+    ['цитат', 'quote'],
+    ['добави снимка', 'picture'],
+    ['сложи нова снимка', 'picture'],
+    ['вмъкни картинка', 'picture'],
+    ['предложи описание', 'suggestDescription'],
+    ['опиши снимката', 'suggestDescription'],
+    ['преглед', 'preview'],
+    ['покажи публикацията', 'preview'],
+    ['запази', 'save'],
+    ['публикувай', 'publish'],
+    ['пусни публикацията', 'publish'],
+    ['отмени', 'undo'],
+    ['повтори', 'redo'],
+    ['да', 'confirm'],
+    ['не', 'cancel'],
+    ['затвори', 'cancel'],
+    ['помощ', 'help'],
+  ])('"%s" → %s', (heard, command) => {
+    expect(post(heard)).toBe(command);
+  });
+
+  it.each([
+    ['dictate', 'dictate'],
+    ['make it a heading', 'heading'],
+    ['subheading', 'subheading'],
+    ['plain text', 'paragraph'],
+    ['bold', 'bold'],
+    ['italic', 'italic'],
+    ['bullet list', 'bulletList'],
+    ['numbered list', 'orderedList'],
+    ['quote', 'quote'],
+    ['add a picture', 'picture'],
+    ['suggest a description', 'suggestDescription'],
+    ['how does it look', 'preview'],
+    ['save', 'save'],
+    ['publish the post', 'publish'],
+    ['yes', 'confirm'],
+    ['close', 'cancel'],
+  ])('"%s" → %s in English', (heard, command) => {
+    expect(post(heard, 'en')).toBe(command);
+  });
+
+  it('survives recognition mistakes, and understands nothing else', () => {
+    expect(post('пуб ликувай')).toBe('publish');
+    expect(post('добави снимга')).toBe('picture');
+    expect(post(['диктовай', 'диктувай'])).toBe('dictate');
+    expect(post('какво е времето')).toBeNull();
+    expect(post('добави заглавие')).toBe('heading');
+  });
+
+  it('has phrases for every command in both languages', () => {
+    for (const command of postCommandIds) {
+      expect(postGrammar[command].bg.length).toBeGreaterThan(0);
+      expect(postGrammar[command].en.length).toBeGreaterThan(0);
+    }
   });
 });

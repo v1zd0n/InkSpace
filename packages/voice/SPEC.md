@@ -9,7 +9,9 @@ wrappers around the browser's speech input (Web Speech API) and speech output (s
 ## Inputs
 
 - `parseCommand(heard: string | string[], { language: 'bg' | 'en', vocabulary?, grammar? })` –
-  what speech recognition heard (one text or its alternatives, most likely first).
+  what speech recognition heard (one text or its alternatives, most likely first). `grammar` is
+  the editor's commands by default, or another set of commands (`postGrammar`, or any
+  `CommandGrammar<Id>`); the result's `command` is then one of that set.
 - `createListener({ language, continuous, onInterim, onPhrase, onError, onEnd, win? })` – starts
   speech input in `bg-BG` or `en-US`.
 - `speak(text, { language, synthesis?, createUtterance?, onEnd? })` – says a text aloud;
@@ -24,6 +26,10 @@ wrappers around the browser's speech input (Web Speech API) and speech output (s
   describeSelected, device, save, publish, confirm, cancel, help, stopListening.
 - Slot values: block types (`heading`, `image`, …), colours (`#rrggbb` or `token:primary`),
   devices (`desktop`, `tablet`, `phone`), alignment (`left`, `center`, `right`).
+- 19 commands of the post editor (A25, `postCommandIds`, `postGrammar`): dictate, heading,
+  subheading, paragraph, bold, italic, bulletList, orderedList, quote, picture,
+  suggestDescription, preview, save, publish, undo, redo, confirm, cancel ("затвори" too), help.
+  Saving, undo, redo, "да" and help are said as in the editor.
 
 ## How the parser works
 
@@ -37,7 +43,8 @@ wrappers around the browser's speech input (Web Speech API) and speech output (s
    as `allowedEdits` allows by length (Levenshtein distance; none for words of up to 3 letters).
    Two heard words may also match one expected word and the other way round ("на горе").
 4. The confidence is the mean score of the matched groups times how many heard words were used
-   (`0.5 + 0.5 × coverage`); the best phrase over all alternatives wins.
+   (`0.5 + 0.5 × coverage`); the best phrase over all alternatives wins, and of two that match
+   as well, the one that comes first in the grammar.
 
 ## Depends on
 
@@ -56,10 +63,12 @@ Nothing at run time. The studio adds the block names from `@ssb/blocks` to the v
 
 ## Done when
 
-- Every command has Bulgarian and English phrases and a unit test, also with misrecognized words.
+- Every command has Bulgarian and English phrases and a unit test, also with misrecognized words;
+  the same for the commands of the post editor.
 - Recognition and synthesis are tested with stand-ins for the browser APIs.
 
 ## Out of scope
 
-- What a command does in the editor (the studio's `src/editor/voice`).
+- What a command does in the editor (the studio's `src/editor/voice`) or in the post editor
+  (`src/blog/postVoice.ts`).
 - Recognizing speech itself (the browser does).
