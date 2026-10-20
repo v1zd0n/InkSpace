@@ -4,6 +4,9 @@ import { readStorage, safeLocalStorage, writeStorage } from '../../utils/storage
 
 export type VoiceProblem = 'not-allowed' | 'no-speech' | 'network' | 'other';
 
+/** A press shorter than this is a tap (listen for one phrase); longer is "hold to talk". */
+export const holdDelay = 350;
+
 /** What the voice buttons and the Voice tab can do; the controller in the editor provides it. */
 export interface VoiceControls {
   /** Listens for one phrase. */

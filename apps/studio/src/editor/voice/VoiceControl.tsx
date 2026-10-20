@@ -26,10 +26,7 @@ import { useAssistantStore } from '../assistant/assistantStore';
 import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
-import { useSettingsTab, type VoiceProblem, useVoiceStore } from './voiceStore';
-
-/** A press shorter than this is a tap (listen for one phrase); longer is "hold to talk". */
-export const holdDelay = 350;
+import { holdDelay, useSettingsTab, type VoiceProblem, useVoiceStore } from './voiceStore';
 
 /** The block words of the grammar plus the names of every block definition in the registry. */
 export function blockVocabulary(): VocabularyEntry[] {
