@@ -6,3 +6,12 @@ export function formatDate(isoDate: string, language: string): string {
     new Date(isoDate),
   );
 }
+
+/** A date in words with the time in the person's time zone, e.g. "1 март 2027 г. в 10:00". */
+export function formatDateTime(isoDate: string, language: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locales[language] ?? language, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(isoDate));
+}
