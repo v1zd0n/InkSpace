@@ -20,6 +20,9 @@ export const paths = {
   /** The end of the wizard for a project it just made. */
   wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
+  blog: (projectId: string) => generatePath('/p/:projectId/blog', { projectId }),
+  post: (projectId: string, postId: string) =>
+    generatePath('/p/:projectId/blog/:postId', { projectId, postId }),
   managePanel: (projectId: string, panel: string) =>
     generatePath('/p/:projectId/manage/:panel', { projectId, panel }),
 } as const;

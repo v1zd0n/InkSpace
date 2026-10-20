@@ -10,7 +10,7 @@ import { displayModes } from '../display/preferences';
 import { isEmail } from '../wizard/buildSite';
 
 /** When the statement was last reviewed (ISO date); update it with every review. */
-export const statementDate = '2026-10-19';
+export const statementDate = '2026-10-20';
 
 const limitations = ['drawing', 'voice', 'preview', 'content', 'assistant'] as const;
 const keyRows = [
@@ -25,6 +25,8 @@ const keyRows = [
   'f8',
   'altO',
   'altM',
+  'ctrlK',
+  'ctrlS',
   'escape',
 ] as const;
 const checks = ['axe', 'keyboard', 'tree', 'manual', 'people'] as const;

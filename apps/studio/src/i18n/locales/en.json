@@ -208,7 +208,8 @@
     "navLabel": "Project",
     "editor": "Editor",
     "sketch": "Sketch",
-    "manage": "Manage"
+    "manage": "Manage",
+    "blog": "Blog"
   },
   "editor": {
     "documentTitle": "{{name}} – editor",
@@ -1725,6 +1726,14 @@
           "key": "Alt+M (hold)",
           "action": "A voice command while you hold the keys"
         },
+        "ctrlK": {
+          "key": "Ctrl+K",
+          "action": "In a blog post: a link on the selected words"
+        },
+        "ctrlS": {
+          "key": "Ctrl+S",
+          "action": "In a blog post: saves at once"
+        },
         "escape": {
           "key": "Escape",
           "action": "Closes an open window"
@@ -1927,6 +1936,309 @@
       },
       "summary": "Participants: {{participants}}. Time to a first site (median): {{firstSite}}. Errors per participant: {{errors}}. Requests for help per participant: {{help}}. Mean SUS: {{sus}}.",
       "download": "Download as CSV"
+    }
+  },
+  "blog": {
+    "documentTitle": "Blog – {{name}}",
+    "title": "The blog of the site “{{name}}”",
+    "intro": "Posts for the site: write with the keyboard or by voice, add pictures with a description, and publish now or at a chosen time.",
+    "new": "New post",
+    "newTitle": "New post",
+    "created": "The new post is created.",
+    "empty": "There are no posts yet. Start with the first one.",
+    "caption": "Posts of the blog with their state, categories and last change",
+    "filter": "Show",
+    "filters": {
+      "all": "All ({{count}})",
+      "draft": "Drafts ({{count}})",
+      "scheduled": "Scheduled ({{count}})",
+      "published": "Published ({{count}})"
+    },
+    "shown_one": "{{count}} post is shown.",
+    "shown_other": "{{count}} posts are shown.",
+    "noneShown": "No posts in this state.",
+    "columns": {
+      "title": "Title",
+      "state": "State",
+      "categories": "Categories",
+      "changed": "Last change",
+      "actions": "Actions"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published"
+    },
+    "state": {
+      "scheduledFor": "Scheduled for {{date}}",
+      "publishedOn": "Published on {{date}}"
+    },
+    "delete": "Delete “{{title}}”",
+    "deleteShort": "Delete",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteText": "The post disappears from the blog, and from the site with the next publish. This cannot be undone.",
+    "deleteConfirm": "Delete the post",
+    "deleted": "Deleted: “{{title}}”.",
+    "retry": "Try again",
+    "problems": {
+      "load": "The posts did not load.",
+      "loadPost": "The post did not load. Go back to the blog and try again.",
+      "create": "I could not create a post. Try again.",
+      "delete": "I could not delete the post. Try again."
+    },
+    "editor": {
+      "documentTitle": "{{title}} – blog",
+      "heading": "Blog post",
+      "back": "All posts",
+      "title": "Title of the post",
+      "body": "Text of the post",
+      "placeholder": "Write here… or press “Dictate” and speak.",
+      "help_one": "{{count}} word. Ctrl+K adds a link, Ctrl+S saves; all keys are under the text.",
+      "help_other": "{{count}} words. Ctrl+K adds a link, Ctrl+S saves; all keys are under the text."
+    },
+    "tools": {
+      "label": "Formatting",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "bulletList": "List",
+      "orderedList": "Numbered list",
+      "quote": "Quote",
+      "link": "Link",
+      "image": "Picture",
+      "undo": "Undo",
+      "redo": "Redo",
+      "dictate": "Dictate",
+      "dictateStop": "Stop dictating",
+      "cleanup": "Tidy the punctuation (with AI)",
+      "withKeys": "{{name}} ({{keys}})",
+      "imageEdit": "Description of the picture",
+      "voice": "Voice command",
+      "voiceListening": "Listening – say a command"
+    },
+    "keys": {
+      "title": "Keys of the editor",
+      "bold": {
+        "key": "Ctrl+B",
+        "does": "Bold text"
+      },
+      "italic": {
+        "key": "Ctrl+I",
+        "does": "Italic"
+      },
+      "heading2": {
+        "key": "Ctrl+Alt+2",
+        "does": "Heading"
+      },
+      "heading3": {
+        "key": "Ctrl+Alt+3",
+        "does": "Subheading"
+      },
+      "bulletList": {
+        "key": "Ctrl+Shift+8",
+        "does": "List"
+      },
+      "orderedList": {
+        "key": "Ctrl+Shift+7",
+        "does": "Numbered list"
+      },
+      "quote": {
+        "key": "Ctrl+Shift+B",
+        "does": "Quote"
+      },
+      "link": {
+        "key": "Ctrl+K",
+        "does": "Link"
+      },
+      "undo": {
+        "key": "Ctrl+Z",
+        "does": "Undoes the last change"
+      },
+      "redo": {
+        "key": "Ctrl+Shift+Z",
+        "does": "Redoes the undone change"
+      },
+      "save": {
+        "key": "Ctrl+S",
+        "does": "Saves now"
+      }
+    },
+    "save": {
+      "saved": "Saved.",
+      "unsaved": "Changes not saved yet…",
+      "saving": "Saving…",
+      "offline": "No connection: I will save when it is back.",
+      "failed": "I could not save. I will try again with the next change; Ctrl+S tries now.",
+      "conflict": "The post was changed elsewhere.",
+      "conflictText": "Meanwhile the post was saved by someone else or in another tab of the browser. Choose which version stays.",
+      "keepMine": "Keep my version",
+      "loadTheirs": "Load the other version",
+      "notSaved": "Not saved.",
+      "loadedOther": "The other version of the post is loaded.",
+      "recovered": "Saving works again. Everything is saved.",
+      "loadOtherFailed": "The other version did not load. Try again."
+    },
+    "publish": {
+      "title": "Publishing",
+      "now": "Publish now",
+      "again": "Publish the changes",
+      "schedule": "Schedule…",
+      "when": "Date and time to publish",
+      "scheduleConfirm": "Schedule",
+      "toDraft": "Back to draft",
+      "cancelSchedule": "Cancel the schedule",
+      "published": "Published: “{{title}}”.",
+      "scheduled": "Done. {{state}}.",
+      "unpublished": "The post is a draft again.",
+      "failed": "That did not work. Try again.",
+      "saveFirst": "I have to save the changes first, and that did not work. Try again.",
+      "pastDate": "Choose a date and time in the future.",
+      "missingAlt_one": "{{count}} picture has no description. Add it before you publish.",
+      "missingAlt_other": "{{count}} pictures have no description. Add them before you publish."
+    },
+    "preview": {
+      "open": "Preview",
+      "title": "Preview of the post",
+      "frame": "How “{{title}}” will look",
+      "close": "Close the preview",
+      "notYet": "Not published yet"
+    },
+    "excerpt": {
+      "label": "Short description (for the list of posts and for sharing)",
+      "count": "{{count}} of 300 characters. When empty, the start of the text is used."
+    },
+    "address": {
+      "more": "Address of the post",
+      "label": "Address",
+      "help": "The post will be at {{path}}. Only small Latin letters, digits and hyphens."
+    },
+    "categories": {
+      "title": "Categories",
+      "list": "Categories of the post",
+      "none": "No categories yet.",
+      "add": "New category",
+      "addButton": "Add",
+      "added": "Added the category “{{name}}”.",
+      "removed": "Removed the category “{{name}}”.",
+      "remove": "Remove the category “{{name}}”",
+      "problems": {
+        "empty": "Write the name of a category.",
+        "twice": "This category is already there.",
+        "tooMany": "A post can have up to 10 categories.",
+        "tooLong": "The name is longer than 40 characters."
+      }
+    },
+    "link": {
+      "title": "New link",
+      "editTitle": "Link",
+      "address": "Address",
+      "text": "Text of the link",
+      "apply": "Add the link",
+      "remove": "Remove the link",
+      "done": "The link is added.",
+      "removed": "The link is removed.",
+      "problems": {
+        "empty": "Write an address.",
+        "unsafe": "Write a full address, for example https://example.com, or an email.",
+        "noText": "Write what the link should say."
+      }
+    },
+    "image": {
+      "title": "Picture in the post",
+      "file": "Picture from a file",
+      "choose": "Choose a picture",
+      "another": "Choose another picture",
+      "previewAlt": "The chosen picture",
+      "uploading": "Uploading the picture…",
+      "uploaded": "The picture is uploaded. Describe it.",
+      "alt": "Description of the picture (for people who cannot see it)",
+      "altHelp": "A sentence or two on what the picture shows, for example “Maria in front of the Roman theatre of Plovdiv”.",
+      "altSuggested": "Suggested by AI. Read it and correct it – it does not know everything.",
+      "suggest": "Suggest a description",
+      "suggesting": "Preparing a suggestion…",
+      "suggested": "Suggested description: {{alt}}. Check it.",
+      "suggestFailed": "The AI did not suggest a description. Write it yourself.",
+      "decorative": "The picture is only decoration (it carries no meaning)",
+      "insert": "Add the picture",
+      "inserted": "The picture is added with the description “{{alt}}”.",
+      "insertedDecorative": "The picture is added as decoration.",
+      "problems": {
+        "noPicture": "Choose a picture first.",
+        "noAlt": "Describe the picture or mark it as decoration.",
+        "unsupported_type": "Choose a JPEG, PNG, WebP or GIF picture.",
+        "too_large": "The picture is larger than 8 MB.",
+        "other": "The picture did not upload. Try again."
+      },
+      "editTitle": "Description of the picture",
+      "publishReason": "This picture has no description. Describe it (or mark it as decoration) before you publish.",
+      "save": "Save the description",
+      "described": "The picture's description is “{{alt}}”.",
+      "decorativeNoAlt": "The picture is marked as decoration and needs no description.",
+      "suggestOffline": "Without the internet I cannot suggest a description. Write it yourself."
+    },
+    "dictation": {
+      "started": "Dictation started. Speak; say “stop dictation” to stop.",
+      "stopped": "Dictation stopped.",
+      "listening": "Listening. Say “comma”, “full stop”, “new line” or “new paragraph”; “stop dictation” stops.",
+      "wrote": "Wrote: {{text}}",
+      "problems": {
+        "not-allowed": "I have no access to the microphone. Allow it with the icon next to the address of the page.",
+        "no-speech": "I heard nothing. Speak closer to the microphone.",
+        "network": "Speech recognition does not work without the internet.",
+        "other": "Dictation stopped because of an error. Try again."
+      }
+    },
+    "cleanup": {
+      "nothing": "Put the cursor in a paragraph or select the text to tidy.",
+      "formatted": "I only tidy text without bold, italic or links.",
+      "changedWords": "The AI changed one of your words, so I did not take the correction.",
+      "done": "The punctuation is tidied. Ctrl+Z brings back what was there.",
+      "failed": "The AI did not answer. The text is unchanged."
+    },
+    "voice": {
+      "title": "Voice commands (Alt+M)",
+      "listening": "Listening – say a command.",
+      "heard": "I heard “{{heard}}”. {{reply}}",
+      "notUnderstood": "I did not understand “{{heard}}”. Say “help” to hear the commands.",
+      "help": "You can say: “dictate”, “heading”, “subheading”, “plain text”, “bold”, “italic”, “list”, “numbered list”, “quote”, “add a picture”, “preview”, “save”, “publish”, “undo” and “redo”.",
+      "helpDictation": "While dictating, say “comma”, “full stop”, “question mark”, “new line” or “new paragraph”; “stop dictation” stops. With headphones, dictation does not hear the screen reader's voice.",
+      "helpPicture": "In this window you can say “suggest a description”, “add the picture” or “close”.",
+      "dialogOpen": "First finish or close the window – say “close”.",
+      "closed": "Closed.",
+      "cannotStyle": "That cannot be done here. Put the cursor in the text.",
+      "styled": {
+        "heading": "It is a heading now.",
+        "subheading": "It is a subheading now.",
+        "paragraph": "It is plain text now.",
+        "bold": "Bold.",
+        "italic": "Italic.",
+        "bulletList": "It is a list now.",
+        "orderedList": "It is a numbered list now.",
+        "quote": "It is a quote now."
+      },
+      "unstyled": {
+        "heading": "It is no longer a heading.",
+        "subheading": "It is no longer a subheading.",
+        "paragraph": "It is no longer plain text.",
+        "bold": "Bold removed.",
+        "italic": "Italic removed.",
+        "bulletList": "List removed.",
+        "orderedList": "Numbered list removed.",
+        "quote": "Quote removed."
+      },
+      "undo": "Undone.",
+      "redo": "Redone.",
+      "nothingTo": {
+        "undo": "There is nothing to undo.",
+        "redo": "There is nothing to redo."
+      },
+      "pictureOpened": "The picture window is open. Choose a file, then say “suggest a description” or write the description.",
+      "noPictureDialog": "First say “add a picture” and choose a picture.",
+      "previewOpened": "The preview is open. Say “close” to go back.",
+      "publishAsk": "Publish “{{title}}”? Say “yes” or “no”.",
+      "notPublished": "All right, I do not publish.",
+      "nothingToAnswer": "There is no question to answer."
     }
   }
 }

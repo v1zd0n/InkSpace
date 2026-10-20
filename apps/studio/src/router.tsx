@@ -4,6 +4,7 @@ import { AccessibilityPage } from './accessibility/AccessibilityPage';
 import { loginAction, logoutAction, registerAction } from './auth/actions';
 import { LoginPage } from './auth/LoginPage';
 import { RegisterPage } from './auth/RegisterPage';
+import { BlogPage } from './blog/BlogPage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
 import { LandingPage } from './landing/LandingPage';
@@ -45,6 +46,8 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  *   /p/:projectId/sketch           drawing canvas (A10)
  *   /p/:projectId/preview          the site as visitors see it
  *   /p/:projectId/ready            end of the wizard (A16): preview, edit, publish
+ *   /p/:projectId/blog             the blog's posts (A25)
+ *   /p/:projectId/blog/:postId     writing a post (A25); its editor loads only here
  *   /p/:projectId/manage/*         management tab (A17): one route per panel of the panel slot
  */
 // The Management tab's panels go into its slot before the routes are made from it.
@@ -123,6 +126,14 @@ export const routes: RouteObject[] = [
                   { path: 'sketch', Component: SketchPage },
                   { path: 'preview', Component: PreviewPage, loader: previewLoader },
                   { path: 'ready', Component: WizardReadyPage },
+                  { path: 'blog', Component: BlogPage },
+                  {
+                    path: 'blog/:postId',
+                    // The rich-text editor (TipTap) is large; it loads when a post is opened.
+                    lazy: async () => ({
+                      Component: (await import('./blog/PostEditorPage')).PostEditorPage,
+                    }),
+                  },
                   {
                     path: 'manage',
                     Component: ManageLayout,

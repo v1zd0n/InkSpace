@@ -38,11 +38,13 @@ async function animationsEnded(page: Page): Promise<void> {
 
 export async function expectNoAxeViolations(page: Page): Promise<void> {
   await animationsEnded(page);
-  // The site preview runs no scripts, so axe cannot look inside it; the blocks' own accessibility
-  // rules and the HTML validator check what is in it.
+  // The previews of the site and of a post run no scripts, so axe cannot look inside them (it
+  // waits for them in vain). The blocks' own accessibility rules and the HTML validator check the
+  // site; a post's text is checked in the editor, where it is the same.
   const results = await new AxeBuilder({ page })
     .withTags(axeTags)
     .exclude('iframe.site-preview__frame')
+    .exclude('iframe.post-preview__frame')
     .analyze();
   // Only the parts that explain a failure, so the report stays readable.
   const violations = results.violations.map(({ id, help, nodes }) => ({

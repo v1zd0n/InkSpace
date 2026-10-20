@@ -24,6 +24,8 @@ const loggedInRoutes = [
   { path: '/lab/label', heading: 'Отбелязване на рисунки' },
   { path: '/lab/session', heading: 'Сесия за тестване' },
   { path: '/p/demo-blog/manage', heading: 'Управление на „Моят блог“' },
+  { path: '/p/demo-blog/blog', heading: 'Блогът на сайта „Моят блог“' },
+  { path: '/p/demo-blog/blog/post-stadium', heading: 'Публикация в блога' },
   { path: '/p/missing/edit', heading: 'Проектът не е намерен' },
 ];
 

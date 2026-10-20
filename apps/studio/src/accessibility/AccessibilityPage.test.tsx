@@ -43,7 +43,7 @@ describe('the accessibility statement', () => {
     expect(
       within(keys).getByRole('row', { name: /^Alt\+O Описва страницата/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/19 октомври 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/20 октомври 2026/)).toBeInTheDocument();
   });
 
   it('sends a report and says so; an empty report asks for words first', async () => {
