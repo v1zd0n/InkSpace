@@ -91,12 +91,13 @@ describe('the blog of a project', () => {
     expect(postState({ status: 'draft', publishAt: null, publishedAt: null }, t, 'bg')).toBe(
       'Чернова',
     );
+    // The hour depends on the time zone: "в 10:00" in Sofia, "в 8:00" in UTC.
     expect(
       postState(
         { status: 'scheduled', publishAt: '2027-03-01T08:00:00.000Z', publishedAt: null },
         t,
         'bg',
       ),
-    ).toMatch(/^Насрочена за 1 март 2027 г\. в \d\d:00$/);
+    ).toMatch(/^Насрочена за 1 март 2027 г\. в \d{1,2}:00$/);
   });
 });
