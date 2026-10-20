@@ -11,6 +11,7 @@ import {
   type HistoryPoint,
   markdownReport,
 } from './report.js';
+import { standInImprovement } from '../improve.js';
 import { fixtureExpectations, syntheticPages, syntheticShapes } from './synthetic.js';
 
 const recognizer = createRecognizer();
@@ -74,6 +75,42 @@ describe('evaluate', () => {
     expect(text).toContain('| The same drawings on the screen | 1 | 100.0 % | 100.0 % |');
     expect(text).toContain('| Photos of paper sketches: blocks right | 100.0 % (1 photos) |');
     expect(markdownReport(report)).not.toContain('## Photos of paper sketches');
+  }, 60_000);
+
+  it('measures the drafts improved by an AI, and keeps the draft where its answer is refused', () => {
+    const pages = syntheticPages([2], 1);
+    const standIn = evaluate(
+      { shapes: [], pages },
+      {
+        recognizer,
+        registry,
+        date: '2026-10-20',
+        improver: {
+          name: 'the stand-in rules',
+          improve: (_, draft) => standInImprovement(draft).blocks,
+        },
+      },
+    );
+    expect(standIn.improved).toMatchObject({ name: 'the stand-in rules', refused: 0 });
+    expect(standIn.improved?.all.pages).toHaveLength(pages.length);
+    const text = markdownReport(standIn);
+    expect(text).toContain('## With AI');
+    expect(text).toContain('| With the stand-in rules |');
+
+    const broken = evaluate(
+      { shapes: [], pages },
+      {
+        recognizer,
+        registry,
+        date: '2026-10-20',
+        improver: { name: 'a broken model', improve: () => 'no' },
+      },
+    );
+    expect(broken.improved?.refused).toBe(pages.length);
+    expect(broken.improved?.all.blockAccuracy).toBe(broken.pages.all.blockAccuracy);
+    expect(
+      evaluate({ shapes: [], pages }, { recognizer, registry, date: '2026-10-20' }).improved,
+    ).toBeNull();
   }, 60_000);
 
   it('writes a Markdown report with every table and says when people are missing', () => {

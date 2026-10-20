@@ -1,10 +1,13 @@
 import type { BlockRegistry } from '@ssb/blocks';
+import type { Block } from '@ssb/schema';
 
+import { checkImprovement } from '../improve.js';
 import { sketchToPage } from '../layout/pipeline.js';
 import type { Recognizer } from '../recognize/classify.js';
 import { primitiveKinds } from '../recognize/templates.js';
 import { type PageMetrics, pageMetrics, type ShapeMetrics, shapeMetrics } from './metrics.js';
 import type { ItemSource, TestSet } from './testSet.js';
+import type { Sketch } from '../types.js';
 
 /** The measurements of one run over the test set (A21). */
 export interface EvaluationReport {
@@ -24,6 +27,24 @@ export interface EvaluationReport {
   shapes: { all: ShapeMetrics; people: ShapeMetrics | null };
   /** `all` and `people`: pages drawn on the screen; `photos`: pages photographed on paper. */
   pages: { all: PageMetrics; people: PageMetrics | null; photos: PhotoMetrics | null };
+  /** The pages drawn on the screen with the AI's improvement (A23), when one was asked. */
+  improved: ImprovedMetrics | null;
+}
+
+/** An AI model, or its stand-in, that improves the pipeline's draft of a drawing (A23). */
+export interface Improver {
+  /** Who improved, for the report: "the stand-in rules" or the model's name. */
+  name: string;
+  /** The answer, checked with `checkImprovement`: refused answers leave the draft. */
+  improve(sketch: Sketch, draft: Block[]): unknown;
+}
+
+export interface ImprovedMetrics {
+  name: string;
+  all: PageMetrics;
+  people: PageMetrics | null;
+  /** Answers that were not a valid page, so the draft was kept. */
+  refused: number;
 }
 
 /** Photographed pages (A22), and for comparison the same drawings made on the screen. */
@@ -49,6 +70,7 @@ export interface HistoryPoint {
 export interface EvaluateOptions {
   recognizer: Recognizer;
   registry: BlockRegistry;
+  improver?: Improver;
   date: string;
   commit?: string;
 }
@@ -59,7 +81,7 @@ const fromPeople = <Item extends { source: ItemSource }>(items: readonly Item[])
 /** Runs the recognizer and the whole pipeline over the test set. */
 export function evaluate(
   set: TestSet,
-  { recognizer, registry, date, commit }: EvaluateOptions,
+  { recognizer, registry, date, commit, improver }: EvaluateOptions,
 ): EvaluationReport {
   const toBlocks = (sketch: Parameters<typeof sketchToPage>[0]) =>
     sketchToPage(sketch, { recognizer, registry }).blocks;
@@ -72,6 +94,26 @@ export function evaluate(
     [...peopleShapes, ...peoplePages, ...peoplePhotos].map((item) => item.author).filter(Boolean),
   );
   const onScreen = new Map(screenPages.map((page) => [page.id, page]));
+
+  // With the AI: every draft improved, answers checked, refused ones leaving the draft.
+  let improved: ImprovedMetrics | null = null;
+  if (improver) {
+    const results = new Map<Sketch, readonly Block[]>();
+    let refused = 0;
+    for (const page of screenPages) {
+      const draft = toBlocks(page.sketch);
+      const checked = checkImprovement(improver.improve(page.sketch, draft), registry);
+      if (!checked.ok) refused += 1;
+      results.set(page.sketch, checked.ok ? checked.blocks : draft);
+    }
+    const improvedBlocks = (sketch: Sketch) => results.get(sketch) ?? [];
+    improved = {
+      name: improver.name,
+      all: pageMetrics(screenPages, improvedBlocks),
+      people: peoplePages.length ? pageMetrics(peoplePages, improvedBlocks) : null,
+      refused,
+    };
+  }
   const originals = [
     ...new Set(photoPages.map((page) => (page.copyOf ? onScreen.get(page.copyOf) : undefined))),
   ].filter((page) => page !== undefined);
@@ -100,6 +142,7 @@ export function evaluate(
           }
         : null,
     },
+    improved,
   };
 }
 
@@ -272,6 +315,11 @@ export function markdownReport(
           `| Photos of paper sketches: blocks right | ${percent(pages.photos.all.blockAccuracy)} (${testSet.photos} photos) |`,
         ]
       : []),
+    ...(report.improved
+      ? [
+          `| With AI (${report.improved.name}): blocks right | ${percent(report.improved.all.blockAccuracy)} |`,
+        ]
+      : []),
     '',
     '## Shapes: precision and recall',
     '',
@@ -291,6 +339,26 @@ export function markdownReport(
     '',
     pageTable(pages.all),
   ];
+  if (report.improved) {
+    const { name, all, people, refused } = report.improved;
+    lines.push(
+      '',
+      '## With AI',
+      '',
+      `Every page drawn on the screen, as the pipeline drafted it, improved by ${name} (A23): a model gets a picture of the sheet, the draft and the block catalogue; the stand-in rules work on the draft alone, until B's model answers. Each answer is checked against the page format and the block rules; ${refused} of ${testSet.pages} ${refused === 1 ? 'was' : 'were'} refused, and their drafts kept.`,
+      '',
+      '| Pages drawn on the screen | Blocks right | Tree similarity |',
+      '| --- | ---: | ---: |',
+      `| Without AI | ${percent(pages.all.blockAccuracy)} | ${percent(pages.all.treeSimilarity)} |`,
+      `| With ${name} | ${percent(all.blockAccuracy)} | ${percent(all.treeSimilarity)} |`,
+      ...(people && pages.people
+        ? [
+            `| By people, without AI | ${percent(pages.people.blockAccuracy)} | ${percent(pages.people.treeSimilarity)} |`,
+            `| By people, with ${name} | ${percent(people.blockAccuracy)} | ${percent(people.treeSimilarity)} |`,
+          ]
+        : []),
+    );
+  }
   if (pages.photos) {
     const { all, people, sameOnScreen } = pages.photos;
     const row = (name: string, metrics: PageMetrics | null) =>
