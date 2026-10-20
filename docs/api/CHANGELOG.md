@@ -3,7 +3,24 @@
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
 `services/api` implements it; the studio's mock implements every change already.
 
-## 0.9.0-draft (A22, photo of a paper sketch) - needs review by B
+## 0.10.0-draft (A23, "improve with AI") - needs review by B
+
+- New endpoint `POST /projects/{projectId}/sketch/improve` (`improveSketch`): the optional
+  improvement of a page drafted from a drawing. Request `SketchImproveRequest { image, draft,
+blocks, language }` – a PNG of the sheet (SVG from the accuracy report), the pipeline's draft
+  as page blocks, and the block catalogue `SketchBlockInfo { type, purpose, whenToUse,
+allowedChildren }`. Answer `SketchImprovement { blocks, notes }`; `503 ai_unavailable`.
+- The studio refuses any answer that is not a valid page (format, block types, props, allowed
+  children, unique ids, at most 300 blocks) and shows the differences before anything changes.
+- The accuracy report measures every page with and without the improvement
+  (`pnpm --filter @ssb/sketch evaluate --ai-url <this endpoint>`); until the model answers, the
+  numbers come from stand-in rules (`standInImprovement` of packages/sketch), and the mock
+  answers with them too.
+- Questions for B:
+  - Which model reads the picture best for this, and what does a request cost? A drawing is a
+    PNG of 640 × 900 px.
+  - Should the model also return its confidence per block, so the studio can mark unsure
+    blocks for "Did you mean…?" (A15)?
 
 - New endpoint `POST /projects/{projectId}/sketch/photo` (`readSketchPhoto`), multipart with
   the photo in `file`. The API passes it on to the vision service (`services/vision`,

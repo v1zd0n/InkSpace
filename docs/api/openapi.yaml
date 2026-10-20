@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.9.0-draft
+  version: 0.10.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -1001,6 +1001,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /projects/{projectId}/sketch/improve:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [sketch]
+      operationId: improveSketch
+      summary: Ask an AI model to improve the page drafted from a drawing
+      description: |
+        A23, optional ("Подобри с изкуствен интелект"). The studio sends a picture of the drawing
+        sheet, the page its own pipeline drafted from the drawing and the blocks a page may use;
+        the model answers with the corrected top-level blocks and short notes on what it changed
+        and why, in `language`. The studio checks the answer against the page format and the
+        blocks' rules (`checkImprovement` of packages/sketch) and refuses it as a whole when it
+        does not pass; people see the differences and accept them or keep their draft. Nothing
+        is saved here: an accepted page is saved like any other change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SketchImproveRequest'
+      responses:
+        '200':
+          description: The improved blocks and what was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SketchImprovement'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: The AI model is not available right now (`ai_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /feedback:
     post:
       tags: [feedback]
@@ -1638,6 +1678,64 @@ components:
           type: string
           enum: [bg, en]
           default: bg
+    SketchImproveRequest:
+      type: object
+      required: [image, draft, blocks]
+      properties:
+        image:
+          description: |
+            The drawing sheet as a picture: `data:image/png;base64,…` from the studio's canvas, or
+            `data:image/svg+xml;base64,…` where no canvas can draw (the accuracy report).
+          type: string
+          pattern: '^data:image/(png|svg\+xml);base64,'
+          maxLength: 8000000
+        draft:
+          description: The page's top-level blocks as the pipeline drafted them (packages/schema).
+          type: array
+          maxItems: 300
+          items:
+            type: object
+            additionalProperties: true
+        blocks:
+          description: The blocks a page may use (`blockCatalogue` of packages/sketch).
+          type: array
+          items:
+            $ref: '#/components/schemas/SketchBlockInfo'
+        language:
+          description: The language of the notes.
+          type: string
+          enum: [bg, en]
+          default: bg
+    SketchBlockInfo:
+      type: object
+      required: [type, purpose, whenToUse, allowedChildren]
+      properties:
+        type:
+          type: string
+        purpose:
+          type: string
+        whenToUse:
+          type: string
+        allowedChildren:
+          type: array
+          items:
+            type: string
+    SketchImprovement:
+      type: object
+      required: [blocks, notes]
+      properties:
+        blocks:
+          description: The improved top-level blocks; the studio checks them before it shows them.
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        notes:
+          description: What was changed and why, one short sentence each, in the request's language.
+          type: array
+          maxItems: 20
+          items:
+            type: string
     PhotoSketch:
       type: object
       required: [sketch, sheet, marks]

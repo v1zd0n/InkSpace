@@ -670,6 +670,34 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/sketch/improve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask an AI model to improve the page drafted from a drawing
+     * @description A23, optional ("Подобри с изкуствен интелект"). The studio sends a picture of the drawing
+     *     sheet, the page its own pipeline drafted from the drawing and the blocks a page may use;
+     *     the model answers with the corrected top-level blocks and short notes on what it changed
+     *     and why, in `language`. The studio checks the answer against the page format and the
+     *     blocks' rules (`checkImprovement` of packages/sketch) and refuses it as a whole when it
+     *     does not pass; people see the differences and accept them or keep their draft. Nothing
+     *     is saved here: an accepted page is saved like any other change.
+     */
+    post: operations['improveSketch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/feedback': {
     parameters: {
       query?: never;
@@ -980,6 +1008,39 @@ export interface components {
        * @enum {string}
        */
       language: 'bg' | 'en';
+    };
+    SketchImproveRequest: {
+      /**
+       * @description The drawing sheet as a picture: `data:image/png;base64,…` from the studio's canvas, or
+       *     `data:image/svg+xml;base64,…` where no canvas can draw (the accuracy report).
+       */
+      image: string;
+      /** @description The page's top-level blocks as the pipeline drafted them (packages/schema). */
+      draft: {
+        [key: string]: unknown;
+      }[];
+      /** @description The blocks a page may use (`blockCatalogue` of packages/sketch). */
+      blocks: components['schemas']['SketchBlockInfo'][];
+      /**
+       * @description The language of the notes.
+       * @default bg
+       * @enum {string}
+       */
+      language: 'bg' | 'en';
+    };
+    SketchBlockInfo: {
+      type: string;
+      purpose: string;
+      whenToUse: string;
+      allowedChildren: string[];
+    };
+    SketchImprovement: {
+      /** @description The improved top-level blocks; the studio checks them before it shows them. */
+      blocks: {
+        [key: string]: unknown;
+      }[];
+      /** @description What was changed and why, one short sentence each, in the request's language. */
+      notes: string[];
     };
     PhotoSketch: {
       /**
@@ -2224,6 +2285,44 @@ export interface operations {
         };
       };
       /** @description The vision service is not available right now (`vision_unavailable`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  improveSketch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SketchImproveRequest'];
+      };
+    };
+    responses: {
+      /** @description The improved blocks and what was changed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SketchImprovement'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description The AI model is not available right now (`ai_unavailable`). */
       503: {
         headers: {
           [name: string]: unknown;

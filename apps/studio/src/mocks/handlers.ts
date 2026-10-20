@@ -7,6 +7,7 @@ import { hasErrors, validateLogin, validateRegistration } from '../auth/validati
 import { assistantHandlers } from './assistant';
 import type { MockDb } from './db';
 import { describeHandlers } from './describe';
+import { improveHandlers } from './improve';
 import { manageHandlers } from './manageHandlers';
 import { photoHandlers } from './photo';
 
@@ -71,6 +72,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
     ...assistantHandlers(db, pace),
     ...describeHandlers(db, delay),
     ...photoHandlers(db, delay),
+    ...improveHandlers(db, delay),
 
     // Anyone may report an accessibility problem, logged in or not.
     http.post(apiUrl('/feedback'), async ({ request }) => {
