@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-21
+
+- Premium start page: a dark stage with a 3D scene in three.js (a sketch on a sheet and the blocks of a site rising from it), a place for a film right under the title (the prompt is in docs/landing/film.md; until it is made, its first frame), the three steps told while scrolling, "Опитайте сами" – a sheet to draw on, read by the studio's own recognizer –, tiles with everything the studio does, a moving band and a glowing call. Titles in Onest, which has Cyrillic (SF Pro may not be used, Google Sans Flex has no Cyrillic). Everything stops with "Спри анимациите" and for people who asked for less motion.
+- Hard: the buttons of the playground first drew a picture's box and its X as one mark, which the recognizer read as an odd rectangle; people draw the X after the box, so the marks now come one after the other, as in the test drawings, and the page test checks that each button gives its block.
+
 ## 2026-10-20
 
 - A25 Blog editor: "Блог" lists the posts of a site (the state in words with its date, a filter by state, deleting after a question) and opens a post editor on TipTap, loaded only on its page: a formatting toolbar with one Tab stop, links with Ctrl+K, pictures with a required description (or marked as decoration) and a suggestion from AI that the author reads and corrects, categories, a short description, an address that follows the title, saving by itself with conflicts and offline, publishing now or at a set time, and a preview. Dictation with the punctuation said aloud, and voice commands of the post editor in packages/voice (19, "публикувай" asks first); "Подреди пунктуацията" with AI is taken only when the words stay the same. API draft 0.11.0, mock in the studio. A post is written, illustrated and published by keyboard alone and by voice alone in the browser tests.

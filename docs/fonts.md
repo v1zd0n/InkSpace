@@ -24,7 +24,9 @@ Fonts sites can use (`packages/blocks/src/fonts.ts`). Every font has Cyrillic le
 | Inter Variable   | interface text                       | SIL OFL 1.1 | `@fontsource-variable/inter`   |
 | Manrope Variable | headings, logo                       | SIL OFL 1.1 | `@fontsource-variable/manrope` |
 | Andika           | the "easier-to-read font" mode (A19) | SIL OFL 1.1 | `@fontsource/andika`           |
+| Onest Variable   | headings of the start page           | SIL OFL 1.1 | `@fontsource-variable/onest`   |
 
 - Both are variable fonts (one file per alphabet for every weight), imported in `apps/studio/src/main.tsx` and bundled by Vite.
 - Manrope has Bulgarian letter forms; the studio turns them off (`font-feature-settings: 'locl' 0`) so headings use the same common forms as the Inter text.
+- Onest is a geometric sans drawn for Cyrillic first, close in spirit to the fonts of big product sites. Those themselves cannot be used: Apple's SF Pro may not be redistributed, and Google Sans Flex (OFL) has no Cyrillic, so Bulgarian titles would fall back to another font. It is imported only by the start page (`src/landing/LandingPage.tsx`).
 - Andika (SIL International) is made for people learning to read: letters that are hard to mix up (b/d, I/l), open shapes, Cyrillic included. The fonts known for dyslexia (OpenDyslexic, Lexend, Atkinson Hyperlegible) have no Cyrillic. Its regular and bold files are imported in `main.tsx` with `unicode-range`, so the browser downloads them only when the mode is on.
