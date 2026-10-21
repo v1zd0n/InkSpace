@@ -1,4 +1,12 @@
-/* The start page: hero, how it works, three ways in, symbols, accessibility, audience, call. */
+/*
+ * The start page. A dark stage first – the title over a 3D scene, then the film – and light
+ * sections after it: the story told as the page scrolls, a sheet to try drawing on, tiles with
+ * everything the studio does, the ways in, the symbols, accessibility, who it is for, the call.
+ *
+ * Motion: entrances move position only, never the opacity of text, so text is always readable;
+ * nothing moves for people who asked for less motion (display.css) or pressed "Спри анимациите"
+ * (`.landing[data-still]`, at the end of this file).
+ */
 
 .public-layout:has(.landing) .public-layout__main {
   max-width: none;
@@ -6,34 +14,22 @@
 }
 
 .landing {
+  /* Titles in Onest (open, with Cyrillic), the text in Inter, as on the rest of the studio. */
+  --font-display: 'Onest Variable', 'Inter Variable', system-ui, sans-serif;
+  --stage: #120c09;
+  --stage-2: #1c1410;
+  --stage-text: #fff7f2;
+  --stage-muted: #e2d3c9;
+  --stage-line: rgb(255 236 224 / 16%);
+  --gradient-light: linear-gradient(100deg, #ffb199 0%, #ffd0a0 40%, #ffd45a 70%, #ffb199 100%);
+  --landing-width: 78rem;
+
   position: relative;
   overflow-x: clip;
 }
 
-/* Warm light behind the hero, fading into the page, with a faint grid of dots. */
-.landing::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 62rem;
-  background:
-    radial-gradient(40rem 26rem at 85% 8%, rgb(255 169 90 / 26%), transparent 70%),
-    radial-gradient(36rem 24rem at 8% 18%, rgb(255 90 90 / 16%), transparent 70%),
-    radial-gradient(30rem 20rem at 60% 60%, rgb(255 212 90 / 18%), transparent 70%);
-  pointer-events: none;
-}
-
-.landing::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 46rem;
-  background-image: radial-gradient(circle at 1px 1px, rgb(42 18 5 / 10%) 1px, transparent 0);
-  background-size: 26px 26px;
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  pointer-events: none;
+.landing :is(h1, h2, h3) {
+  font-family: var(--font-display);
 }
 
 .gradient-text {
@@ -49,22 +45,97 @@
   }
 }
 
-/* Hero */
+/* ============================== The dark stage: title and film ============================== */
+
 .landing-hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-16);
-  max-width: 78rem;
-  min-height: calc(100vh - 4.25rem);
-  margin: 0 auto;
-  padding: var(--space-16) var(--space-8);
+  min-height: min(56rem, calc(100svh - 4.25rem));
+  padding: var(--space-16) max(var(--space-8), calc((100% - var(--landing-width)) / 2));
+  color: var(--stage-text);
+  background: var(--stage);
+}
+
+.landing-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.landing-hero__glow {
+  position: absolute;
+  width: 46rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  animation: glow-drift 18s var(--ease-in-out) infinite alternate;
+}
+
+.landing-hero__glow--one {
+  top: -18rem;
+  right: -10rem;
+  background: radial-gradient(circle, #ff5a5a 0%, transparent 65%);
+}
+
+.landing-hero__glow--two {
+  bottom: -24rem;
+  left: -12rem;
+  background: radial-gradient(circle, #ffa95a 0%, transparent 65%);
+  animation-duration: 22s;
+  animation-direction: alternate-reverse;
+}
+
+/* A faint grid, like the lines of a sketchbook, fading towards the bottom. */
+.landing-hero__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--stage-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--stage-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.35;
+  mask-image: radial-gradient(70% 60% at 50% 40%, #000 0%, transparent 100%);
+}
+
+@keyframes glow-drift {
+  from {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  to {
+    translate: -6rem 4rem;
+    scale: 1.15;
+  }
+}
+
+/* The 3D scene fills the stage behind the text; it fades in once it has been drawn. */
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out);
+}
+
+.hero-scene--ready {
+  opacity: 1;
 }
 
 .landing-hero__text {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: var(--space-6);
+  max-width: 38rem;
 }
 
 .landing-badge {
@@ -72,35 +143,79 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--brand-800);
-  background: rgb(255 255 255 / 75%);
-  border: 1px solid var(--brand-200);
+  color: var(--stage-text);
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 236 224 / 22%);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-xs);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(12px);
+  animation: rise-in 0.9s var(--ease-out) both;
+}
+
+.landing-badge .icon {
+  color: var(--brand-gold);
 }
 
 .landing-hero__title {
+  display: grid;
   margin: 0;
-  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
-  line-height: 1.03;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.75rem, 6.4vw, 5.75rem);
+  font-weight: 760;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--stage-text);
 }
 
-.landing-hero__title .gradient-text {
-  display: inline-block;
-  padding-bottom: 0.08em;
+.landing-hero__line {
+  animation: rise-in 1s var(--ease-out) both;
+}
+
+.landing-hero__line + .landing-hero__line {
+  animation-delay: 0.12s;
+}
+
+/* On the dark stage the accent is a light, slowly moving gradient (readable at every point). */
+.landing-hero .gradient-text {
+  background: var(--gradient-light);
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation:
+    rise-in 1s var(--ease-out) 0.12s both,
+    shine 7s linear 1.2s infinite;
+}
+
+@supports not (background-clip: text) {
+  .landing-hero .gradient-text {
+    color: var(--brand-gold);
+  }
+}
+
+@keyframes shine {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    translate: 0 28px;
+  }
+
+  to {
+    translate: 0 0;
+  }
 }
 
 .landing-hero__lead {
-  max-width: 36rem;
   margin: 0;
-  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
-  line-height: 1.65;
-  color: var(--color-muted);
+  max-width: 34rem;
+  font-size: clamp(var(--text-lg), 1.6vw, 1.3rem);
+  line-height: 1.6;
+  color: var(--stage-muted);
+  animation: rise-in 1s var(--ease-out) 0.24s both;
 }
 
 .landing-actions {
@@ -109,237 +224,298 @@
   gap: var(--space-3);
 }
 
+.landing-hero .landing-actions {
+  animation: rise-in 1s var(--ease-out) 0.34s both;
+}
+
+.landing .button[data-magnetic] {
+  transition:
+    translate 0.25s var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    background-color var(--duration) var(--ease-out);
+}
+
+.landing-hero .button--primary {
+  color: var(--ink);
+  background: linear-gradient(110deg, #ff8b5a 0%, #ffa95a 50%, #ffd45a 100%);
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgb(255 212 90 / 30%),
+    0 18px 40px -12px rgb(255 139 90 / 70%);
+}
+
+.landing-hero .button--primary:hover {
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px rgb(255 212 90 / 50%),
+    0 22px 48px -10px rgb(255 139 90 / 85%);
+}
+
+.landing-hero .button:not(.button--primary) {
+  color: var(--stage-text);
+  background: rgb(255 255 255 / 8%);
+  border-color: rgb(255 236 224 / 35%);
+  backdrop-filter: blur(12px);
+}
+
+.landing-hero .button:not(.button--primary):hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.landing-hero .button:focus-visible,
+.landing-hero__tools :focus-visible,
+.landing-film :focus-visible {
+  outline: 3px solid var(--brand-gold);
+  outline-offset: 3px;
+}
+
 .landing-hero__points {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
+  font-weight: 600;
+  color: var(--stage-text);
 }
 
 .landing-hero__points li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-muted);
+  animation: rise-in 0.8s var(--ease-out) both;
+  animation-delay: calc(0.45s + var(--i, 0) * 0.08s);
 }
 
 .landing-hero__points .icon {
-  padding: 2px;
-  color: var(--brand-800);
-  background: var(--brand-100);
-  border-radius: 50%;
+  color: var(--brand-gold);
 }
 
-/* The demo window: a sketch on the left becomes a site on the right. */
-.hero-demo {
+.landing-hero__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-2);
+}
+
+.landing-hero__next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  font-weight: 700;
+  color: var(--stage-text);
+  text-decoration: none;
+}
+
+.landing-hero__next:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.landing-hero__next .icon {
+  animation: nudge 2s var(--ease-in-out) infinite;
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 5px;
+  }
+}
+
+.landing-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--stage-text);
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 236 224 / 30%);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.landing-motion-toggle:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+/* The film, right under the title: the stage goes on, a little lighter. */
+.landing-film-section {
   position: relative;
-  perspective: 1800px;
+  padding: var(--space-8) max(var(--space-8), calc((100% - var(--landing-width)) / 2))
+    calc(var(--space-16) + 6rem);
+  color: var(--stage-text);
+  /* Dark down to the caption; only the empty space after it fades into the light page. */
+  background: linear-gradient(
+    to bottom,
+    var(--stage) 0%,
+    var(--stage-2) calc(100% - 6rem),
+    var(--color-bg) 100%
+  );
 }
 
-.hero-demo__window {
+.landing-film-section__inner {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.landing-film-section .landing-section__header {
+  margin: 0 auto;
+}
+
+.landing-film-section .eyebrow {
+  color: var(--brand-gold);
+}
+
+.landing-film-section .landing-section__title {
+  color: var(--stage-text);
+}
+
+.landing-film-section .landing-section__lead {
+  color: var(--stage-muted);
+}
+
+.landing-film {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  perspective: 1600px;
+}
+
+.landing-film__frame {
   position: relative;
   overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-xl);
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid rgb(255 236 224 / 22%);
+  border-radius: clamp(1rem, 2.4vw, 2rem);
   box-shadow:
-    0 40px 80px -30px rgb(42 18 5 / 35%),
-    0 18px 36px -18px rgb(255 90 90 / 35%);
-  transform: rotateY(-9deg) rotateX(5deg);
-  transition: transform 700ms var(--ease-out);
-  animation: enter-up 900ms var(--ease-out) 150ms both;
+    0 0 0 1px rgb(255 212 90 / 8%),
+    0 40px 120px -30px rgb(255 90 90 / 45%),
+    0 30px 60px -30px rgb(0 0 0 / 70%);
+  transform-origin: 50% 0%;
 }
 
-.hero-demo:hover .hero-demo__window {
-  transform: none;
-}
-
-.hero-demo__bar {
-  display: flex;
-  gap: 6px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--gray-50);
-  border-bottom: 1px solid var(--color-border-soft);
-}
-
-.hero-demo__bar span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brand-red);
-}
-
-.hero-demo__bar span:nth-child(2) {
-  background: var(--brand-amber);
-}
-
-.hero-demo__bar span:nth-child(3) {
-  background: var(--brand-gold);
-}
-
-.hero-demo__art {
+.landing-film__video,
+.landing-film__poster {
   display: block;
   width: 100%;
-  height: auto;
-  background: var(--gray-100);
+  height: 100%;
+  object-fit: cover;
 }
 
-/* One loop of 10 s: the lines are drawn, the site appears, then both fade and start again. */
-.hero-demo__ink path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: hero-draw 10s var(--ease-out) infinite both;
-  animation-delay: var(--delay, 0s);
+/* Without the film yet, the picture drifts slowly closer, under a moving light. */
+.landing-film__frame--still .landing-film__poster {
+  animation: slow-zoom 24s var(--ease-in-out) infinite alternate;
 }
 
-.hero-demo__site > * {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hero-pop 10s var(--ease-out) infinite both;
-  animation-delay: var(--delay, 0s);
-}
-
-.hero-demo__arrow path {
-  fill: none;
-  stroke: var(--brand-700);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-@keyframes hero-draw {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-
-  14% {
-    stroke-dashoffset: 0;
-  }
-
-  78% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-
-  88%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-
-@keyframes hero-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.94);
-  }
-
-  6%,
-  72% {
-    opacity: 1;
-    transform: none;
-  }
-
-  82%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-/* With "reduce motion" the demo is a still picture: the sketch and the site, both shown. */
-@media (prefers-reduced-motion: reduce) {
-  .hero-demo__ink path,
-  .hero-demo__site > *,
-  .hero-demo__float {
-    animation: none;
-  }
-
-  .hero-demo__ink path {
-    stroke-dashoffset: 0;
-  }
-}
-
-.hero-demo__float {
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  animation: float 7s var(--ease-in-out) infinite alternate;
-}
-
-.hero-demo__float--one {
-  top: -2.5rem;
-  left: -2rem;
-  width: 6rem;
-  height: 6rem;
-  background: radial-gradient(circle at 30% 30%, #ffe9a8, var(--brand-gold));
-  box-shadow: 0 20px 40px -16px rgb(255 169 90 / 60%);
-}
-
-.hero-demo__float--two {
-  right: -1.5rem;
-  bottom: -2rem;
-  width: 7.5rem;
-  height: 7.5rem;
-  background: var(--gradient-brand);
-  border-radius: 2rem;
-  transform: rotate(14deg);
-  animation-duration: 9s;
-  animation-delay: -3s;
-}
-
-.hero-demo__float--three {
-  top: 38%;
-  right: -2.75rem;
-  width: 3rem;
-  height: 3rem;
-  border: 6px solid var(--brand-orange);
-  animation-duration: 6s;
-  animation-delay: -1s;
-}
-
-@keyframes float {
+@keyframes slow-zoom {
   from {
-    translate: 0 0;
+    scale: 1;
   }
 
   to {
-    translate: 0 -16px;
+    scale: 1.08;
+    translate: -1.5% -1%;
   }
 }
 
-/* Sections */
-.landing-section {
-  max-width: 78rem;
-  margin: 0 auto;
-  padding: var(--space-16) var(--space-8);
-  padding-block: clamp(4rem, 8vw, 6.5rem);
+.landing-film__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 236 214 / 16%) 45%,
+    rgb(255 255 255 / 4%) 50%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: sheen 6s var(--ease-in-out) infinite;
 }
 
-.landing-section--tinted,
-.landing-section--dark {
-  position: relative;
-  max-width: none;
-  isolation: isolate;
+@keyframes sheen {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: -60% 0;
+  }
+}
+
+.landing-film__toggle {
+  position: absolute;
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(18 12 9 / 72%);
+  border: 1px solid rgb(255 236 224 / 40%);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.landing-film__caption {
+  max-width: 52rem;
+  margin: 0 auto;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--stage-muted);
+  text-align: center;
+}
+
+/* As it comes into view, the film unfolds from a tilt, like a screen being lifted. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-film__frame {
+      animation: unfold linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+@keyframes unfold {
+  from {
+    transform: rotateX(22deg) scale(0.88);
+  }
+
+  to {
+    transform: rotateX(0deg) scale(1);
+  }
+}
+
+/* ===================================== Light sections ===================================== */
+
+.landing-section {
+  max-width: var(--landing-width);
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-8);
 }
 
 .landing-section--tinted {
-  background: var(--gradient-soft);
-  border-block: 1px solid var(--brand-100);
+  max-width: none;
+  background: linear-gradient(180deg, var(--color-bg) 0%, #fff4ec 50%, var(--color-bg) 100%);
 }
 
 .landing-section__inner {
-  max-width: 78rem;
+  max-width: var(--landing-width);
   margin: 0 auto;
 }
 
@@ -354,127 +530,806 @@
 
 .landing-section__title {
   margin: 0;
-  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 760;
+  line-height: 1.08;
   letter-spacing: -0.03em;
+  color: var(--color-text);
 }
 
 .landing-section__lead {
   margin: 0;
   font-size: var(--text-lg);
+  line-height: 1.6;
   color: var(--color-muted);
 }
 
-/* Cards of the steps and of the three ways */
-.landing-steps,
-.landing-ways {
+/* ------------------------------ The story, told while scrolling ------------------------------ */
+
+.story {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.story__steps {
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: step;
+}
+
+.story__step {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 62vh;
+  padding: var(--space-8) var(--space-6);
+  border-left: 3px solid var(--color-border-soft);
+  transition: border-color 0.4s var(--ease-out);
+}
+
+.story__step--current {
+  border-left-color: var(--brand-red);
+}
+
+.story__number {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--brand-300);
+  transition: -webkit-text-stroke-color 0.4s var(--ease-out);
+}
+
+.story__step--current .story__number {
+  -webkit-text-stroke-color: var(--brand-red);
+}
+
+.story__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
+  border-radius: var(--radius);
+}
+
+.story__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 740;
+  letter-spacing: -0.02em;
+}
+
+.story__text {
+  max-width: 30rem;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.story__stage {
+  position: sticky;
+  top: calc(4.25rem + var(--space-8));
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background:
+    radial-gradient(70% 60% at 50% 40%, rgb(255 169 90 / 22%), transparent 70%),
+    var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 2rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.story-art {
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  overflow: visible;
+}
+
+.story-art__paper {
+  fill: #fffdfb;
+  stroke: var(--gray-200);
+}
+
+.story-art__ink path {
+  fill: none;
+  stroke: var(--brand-700);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.story-art[data-step='0'] .story-art__ink path {
+  animation: ink 1.4s var(--ease-out) both;
+}
+
+.story-art[data-step='0'] .story-art__ink path:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.story-art[data-step='0'] .story-art__ink path:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+.story-art[data-step='0'] .story-art__ink path:nth-child(4) {
+  animation-delay: 0.95s;
+}
+
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.story-art__found rect {
+  fill: rgb(255 90 90 / 8%);
+  stroke: var(--brand-red);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.story-art__found .story-art__tag {
+  fill: var(--brand-red);
+  stroke: none;
+}
+
+.story-art__found text {
+  font: 700 12px var(--font-sans);
+  fill: #fff;
+}
+
+.story-art__found,
+.story-art__site {
+  opacity: 0;
+  transition:
+    opacity 0.6s var(--ease-out),
+    transform 0.8s var(--ease-out);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.story-art__found {
+  transform: scale(0.96);
+}
+
+.story-art__site {
+  transform: translateY(18px) scale(0.97);
+}
+
+.story-art[data-step='1'] .story-art__found,
+.story-art[data-step='2'] .story-art__site {
+  opacity: 1;
+  transform: none;
+}
+
+.story-art[data-step='2'] .story-art__ink {
+  opacity: 0;
+}
+
+/* ----------------------------------- Try it yourself ----------------------------------- */
+
+.playground {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.playground__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-weight: 700;
+}
+
+.playground__label .icon {
+  color: var(--brand-red);
+}
+
+.playground__sheet {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1280 / 900;
+  background-color: #fffdfb;
+  background-image: radial-gradient(circle at 1px 1px, var(--gray-200) 1.4px, transparent 0);
+  background-size: 22px 22px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.playground__ink {
+  fill: none;
+  stroke: var(--brand-700);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.playground__ink--live {
+  stroke: var(--brand-red);
+}
+
+.playground__help,
+.playground__note {
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.playground__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.playground__result {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.playground-site {
+  overflow: hidden;
+  min-height: 18rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.playground-site__bar {
+  display: flex;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--gray-100);
+}
+
+.playground-site__bar span {
+  width: 10px;
+  height: 10px;
+  background: var(--gray-300);
+  border-radius: 50%;
+}
+
+.playground-site__page {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+/* An empty result says where the page will appear. */
+.playground-site__page:empty::before {
+  content: '';
+  display: block;
+  height: 13rem;
+  border: 2px dashed var(--gray-200);
+  border-radius: var(--radius-lg);
+}
+
+.playground-site__block {
+  animation: pop 0.5s var(--ease-out) both;
+}
+
+@keyframes pop {
+  from {
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+
+.playground-site__heading {
+  display: block;
+  width: 70%;
+  height: 1.25rem;
+  background: var(--gray-800);
+  border-radius: var(--radius-pill);
+}
+
+.playground-site__image {
+  display: block;
+  aspect-ratio: 16 / 8;
+  background:
+    radial-gradient(circle at 78% 30%, #ffd45a 0 9%, transparent 10%),
+    linear-gradient(170deg, transparent 58%, #ff8b5a 59% 75%, #c0362c 76%),
+    linear-gradient(180deg, #ffe7dc, #ffb199);
+  border-radius: var(--radius-lg);
+}
+
+.playground-site__text {
+  display: grid;
+  gap: 8px;
+}
+
+.playground-site__text span {
+  height: 0.6rem;
+  background: var(--gray-200);
+  border-radius: var(--radius-pill);
+}
+
+.playground-site__text span:nth-child(2) {
+  width: 92%;
+}
+
+.playground-site__text span:nth-child(3) {
+  width: 70%;
+}
+
+.playground-site__button {
+  display: block;
+  width: 9rem;
+  height: 2.5rem;
+  background: linear-gradient(110deg, #ff5a5a, #ffa95a, #ffd45a);
+  border-radius: var(--radius);
+}
+
+.playground-site__menu {
+  display: grid;
+  gap: 5px;
+  justify-self: end;
+  width: 2rem;
+}
+
+.playground-site__menu span {
+  height: 4px;
+  background: var(--gray-800);
+  border-radius: 2px;
+}
+
+.playground-site__box {
+  display: block;
+  height: 3rem;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius);
+}
+
+.playground__summary {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* ------------------------------------ Feature tiles ------------------------------------ */
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(15rem, auto);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bento__tile {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-column: span 2;
+  align-content: end;
+  gap: var(--space-4);
+  overflow: hidden;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 1.75rem;
+  box-shadow: var(--shadow-sm);
+  transition:
+    translate 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+
+/* A soft light follows the mouse over a tile. */
+.bento__tile::before,
+.landing-card::before,
+.landing-legend__item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    22rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
+    rgb(255 169 90 / 18%),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+  pointer-events: none;
+}
+
+.bento__tile:hover,
+.landing-card:hover {
+  translate: 0 -4px;
+  box-shadow: var(--shadow-lg);
+}
+
+.bento__tile:hover::before,
+.landing-card:hover::before,
+.landing-legend__item:hover::before {
+  opacity: 1;
+}
+
+.bento__tile--voice {
+  grid-column: span 4;
+  color: var(--stage-text);
+  background:
+    radial-gradient(60% 90% at 85% 10%, rgb(255 90 90 / 35%), transparent 70%), var(--stage-2);
+  border-color: transparent;
+}
+
+.bento__tile--voice .bento__body {
+  color: var(--stage-muted);
+}
+
+.bento__tile--pen {
+  grid-row: span 2;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+  padding: 0;
+}
+
+.bento__tile--pen .bento__text {
+  padding: var(--space-6);
+}
+
+.bento__text {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bento__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
+  border-radius: var(--radius);
+}
+
+.bento__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 740;
+  letter-spacing: -0.015em;
+}
+
+.bento__body {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.bento-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+}
+
+/* Voice: a waveform that keeps talking. */
+.bento-art--voice {
+  gap: 6px;
+  height: 6rem;
+}
+
+.bento-art--voice span {
+  width: 6px;
+  height: 100%;
+  background: linear-gradient(to top, var(--brand-red), var(--brand-gold));
+  border-radius: 3px;
+  transform-origin: 50% 50%;
+  animation: wave 1.2s var(--ease-in-out) infinite alternate;
+}
+
+.bento-art--voice span:nth-child(3n) {
+  animation-duration: 0.9s;
+}
+
+.bento-art--voice span:nth-child(4n) {
+  animation-duration: 1.5s;
+}
+
+@keyframes wave {
+  from {
+    scale: 1 0.18;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+/* Drawing with a pen: the photo fills the tile, the text sits on a light card under it. */
+.bento-art--photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  object-fit: cover;
+  transition: scale 0.8s var(--ease-out);
+}
+
+.bento__tile--pen:hover .bento-art--photo {
+  scale: 1.05;
+}
+
+.bento__tile--pen .bento__text {
+  background: var(--color-surface);
+}
+
+/* The page described: a line of words that keeps scrolling by, like being read aloud. */
+.bento-art--describe {
+  overflow: hidden;
+  justify-content: flex-start;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-lg);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.bento-art--describe span {
+  animation: read-along 12s linear infinite;
+}
+
+@keyframes read-along {
+  from {
+    translate: 60% 0;
+  }
+
+  to {
+    translate: -100% 0;
+  }
+}
+
+/* A photo of a paper sketch being read. */
+.bento-art--scan {
+  position: relative;
+  overflow: hidden;
+  height: 6.5rem;
+  border-radius: var(--radius-lg);
+}
+
+.bento-art__paper {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--brand-700), var(--brand-700)) 18% 22% / 40% 3px no-repeat,
+    linear-gradient(var(--brand-700), var(--brand-700)) 18% 55% / 64% 3px no-repeat,
+    linear-gradient(var(--brand-700), var(--brand-700)) 18% 72% / 52% 3px no-repeat,
+    #fffdfb;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  rotate: -3deg;
+  scale: 1.05;
+}
+
+.bento-art__beam {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 90 90 / 35%), transparent);
+  animation: beam 2.8s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes beam {
+  to {
+    translate: 240% 0;
+  }
+}
+
+/* The blog: lines being written, with a caret. */
+.bento-art--blog {
+  display: grid;
+  gap: 8px;
+  justify-content: stretch;
+  align-content: center;
+}
+
+.bento-art--blog span:not(.bento-art__caret) {
+  height: 0.6rem;
+  background: var(--gray-200);
+  border-radius: var(--radius-pill);
+  transform-origin: 0 50%;
+  animation: write 3.6s var(--ease-out) infinite;
+}
+
+.bento-art--blog span:nth-child(2) {
+  width: 88%;
+  animation-delay: 0.4s;
+}
+
+.bento-art--blog span:nth-child(3) {
+  width: 60%;
+  animation-delay: 0.8s;
+}
+
+.bento-art__caret {
+  width: 2px;
+  height: 1.2rem;
+  background: var(--brand-red);
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes write {
+  from {
+    scale: 0 1;
+  }
+
+  40%,
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* AI: three sparks circling. */
+.bento-art--ai {
+  position: relative;
+  height: 6rem;
+}
+
+.bento-art--ai span {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--brand-gold);
+  border-radius: 3px;
+  rotate: 45deg;
+  offset-path: circle(36px);
+  offset-distance: var(--at, 0%);
+  animation: orbit 6s linear infinite;
+}
+
+/* Each spark has its own place on the circle, also when nothing moves. */
+.bento-art--ai span:nth-child(2) {
+  --at: 33%;
+
+  background: var(--brand-orange);
+}
+
+.bento-art--ai span:nth-child(3) {
+  --at: 66%;
+
+  background: var(--brand-red);
+}
+
+@keyframes orbit {
+  from {
+    offset-distance: var(--at, 0%);
+  }
+
+  to {
+    offset-distance: calc(var(--at, 0%) + 100%);
+  }
+}
+
+/* Publishing: a check that draws itself in a ring. */
+.bento-art--publish {
+  height: 6rem;
+}
+
+.bento-art__check {
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--color-success-bg);
+  border: 3px solid var(--color-success);
+  border-radius: 50%;
+  animation: ping 2.4s var(--ease-out) infinite;
+}
+
+.bento-art__check::after {
+  content: '';
+  position: absolute;
+  top: 22%;
+  left: 34%;
+  width: 26%;
+  height: 46%;
+  border: solid var(--color-success);
+  border-width: 0 4px 4px 0;
+  rotate: 45deg;
+}
+
+@keyframes ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(18 114 58 / 35%);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 18px rgb(18 114 58 / 0%);
+  }
+}
+
+/* ---------------------------- Ways in, symbols, accessibility ---------------------------- */
+
+.landing-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .landing-card {
   position: relative;
+  isolation: isolate;
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  padding: var(--space-8);
   overflow: hidden;
+  padding: var(--space-8) var(--space-6);
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-xl);
+  border-radius: 1.5rem;
   box-shadow: var(--shadow-sm);
   transition:
-    transform var(--duration-slow) var(--ease-out),
-    box-shadow var(--duration-slow) var(--ease-out),
-    border-color var(--duration-slow) var(--ease-out);
-}
-
-/* A warm line grows along the top on hover. */
-.landing-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--gradient-brand);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 500ms var(--ease-out);
-}
-
-.landing-card:hover {
-  border-color: var(--brand-200);
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-6px);
-}
-
-.landing-card:hover::before {
-  transform: none;
-}
-
-/* The big step number is decoration (the list is numbered for screen readers already). */
-.landing-step {
-  counter-increment: step;
-}
-
-.landing-step::after {
-  content: '0' counter(step) / '';
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-6);
-  font-family: var(--font-display);
-  font-feature-settings: 'locl' 0;
-  font-size: 3.5rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--brand-100);
+    translate 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
 }
 
 .landing-card__icon {
   display: inline-grid;
   place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: var(--space-2);
-  color: var(--brand-800);
-  background: var(--brand-50);
-  border: 1px solid var(--brand-100);
+  width: 3rem;
+  height: 3rem;
+  color: var(--brand-700);
+  background: var(--color-primary-soft);
   border-radius: var(--radius-lg);
 }
 
 .landing-card__icon .icon,
 .landing-access__icon .icon {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 .landing-card__icon--brand {
   color: var(--ink);
-  background: var(--gradient-brand);
-  border-color: transparent;
-  box-shadow: var(--shadow-brand);
+  background: linear-gradient(135deg, var(--brand-red), var(--brand-amber), var(--brand-gold));
 }
 
 .landing-card__title {
   margin: 0;
   font-size: var(--text-xl);
+  font-weight: 740;
 }
 
 .landing-card__text {
   margin: 0;
+  line-height: 1.6;
   color: var(--color-muted);
 }
 
-/* Symbols of the sketch language */
 .landing-legend {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -482,39 +1337,36 @@
 }
 
 .landing-legend__item {
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  overflow: hidden;
   padding: var(--space-6) var(--space-4);
   text-align: center;
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-xl);
+  border-radius: 1.5rem;
   transition:
-    transform var(--duration-slow) var(--ease-out),
-    box-shadow var(--duration-slow) var(--ease-out);
+    translate 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
 }
 
 .landing-legend__item:hover {
+  translate: 0 -4px;
   box-shadow: var(--shadow-md);
-  transform: translateY(-4px);
 }
 
 .sketch-symbol {
-  width: 6rem;
-  height: 4rem;
-  margin-bottom: var(--space-3);
-  padding: var(--space-1);
-  background-color: var(--brand-25);
-  background-image: radial-gradient(circle at 1px 1px, var(--gray-200) 1px, transparent 0);
-  background-size: 10px 10px;
-  border-radius: var(--radius);
+  width: 5rem;
+  height: 3.5rem;
 }
 
 .sketch-symbol path {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke: var(--brand-700);
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
@@ -522,16 +1374,16 @@
 }
 
 .sketch-symbol .sketch-symbol__thick {
-  stroke-width: 6;
+  stroke-width: 5;
 }
 
 /* Hovering a symbol draws it again. */
 .landing-legend__item:hover .sketch-symbol path {
-  animation: draw-stroke 900ms var(--ease-out) both;
+  animation: ink 1s var(--ease-out);
 }
 
 .landing-legend__name {
-  font-weight: 800;
+  font-weight: 740;
 }
 
 .landing-legend__how {
@@ -539,29 +1391,24 @@
   color: var(--color-muted);
 }
 
-/* Accessibility: a dark warm band */
 .landing-section--dark {
-  color: #ffffff;
-  background: var(--ink);
-}
-
-.landing-section--dark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+  max-width: none;
+  color: var(--stage-text);
   background:
-    radial-gradient(36rem 22rem at 10% 0%, rgb(255 90 90 / 35%), transparent 70%),
-    radial-gradient(34rem 22rem at 95% 100%, rgb(255 169 90 / 30%), transparent 70%);
+    radial-gradient(50rem 30rem at 85% 0%, rgb(255 90 90 / 22%), transparent 70%),
+    radial-gradient(40rem 26rem at 10% 100%, rgb(255 169 90 / 18%), transparent 70%), var(--stage);
 }
 
-/* On the ink: amber 9.3:1, light warm text 14:1 or more. */
 .landing-section--dark .eyebrow {
-  color: var(--brand-amber);
+  color: var(--brand-gold);
+}
+
+.landing-section--dark .landing-section__title {
+  color: var(--stage-text);
 }
 
 .landing-section--dark .landing-section__lead {
-  color: #ffe0cf;
+  color: var(--stage-muted);
 }
 
 .landing-access {
@@ -579,123 +1426,150 @@
   gap: var(--space-4);
   padding: var(--space-5);
   font-weight: 600;
-  color: #fff4ec;
-  background: rgb(255 255 255 / 6%);
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: var(--radius-lg);
-  transition:
-    background-color var(--duration-slow) var(--ease-out),
-    transform var(--duration-slow) var(--ease-out);
+  line-height: 1.5;
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid var(--stage-line);
+  border-radius: 1.25rem;
+  transition: background-color 0.3s var(--ease-out);
 }
 
 .landing-access li:hover {
-  background: rgb(255 255 255 / 11%);
-  transform: translateY(-3px);
+  background: rgb(255 255 255 / 9%);
 }
 
 .landing-access__icon {
   display: inline-grid;
-  place-items: center;
   flex: none;
+  place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   color: var(--ink);
-  background: var(--gradient-brand);
-  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
+  border-radius: var(--radius-lg);
 }
 
-/* Who it is for */
-.landing-who {
+/* ------------------------------ Who it is for: a moving band ------------------------------ */
+
+.landing-who-section .landing-section__header {
+  margin-bottom: var(--space-8);
+}
+
+.landing-marquee {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-  max-width: 56rem;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 
-.landing-who li {
-  padding: var(--space-3) var(--space-5);
-  font-weight: 600;
+.landing-marquee__track {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  list-style: none;
+  animation: marquee 32s linear infinite;
+}
+
+.landing-marquee:hover .landing-marquee__track {
+  animation-play-state: paused;
+}
+
+.landing-marquee__track li {
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  white-space: nowrap;
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-xs);
-  transition:
-    border-color var(--duration) var(--ease-out),
-    background-color var(--duration) var(--ease-out),
-    transform var(--duration) var(--ease-out);
 }
 
-.landing-who li:hover {
-  background: var(--brand-50);
-  border-color: var(--brand-300);
-  transform: translateY(-2px);
+@keyframes marquee {
+  to {
+    translate: -100% 0;
+  }
 }
 
-/* The last call: a warm card. The ink is at least 5.8:1 on the gradient. */
+/* ------------------------------------- The call ------------------------------------- */
+
 .landing-cta {
   position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  gap: var(--space-4);
-  max-width: 74rem;
-  margin: 0 auto var(--space-16);
-  margin-inline: max(var(--space-4), calc((100% - 74rem) / 2));
-  padding: clamp(3rem, 7vw, 5rem) var(--space-8);
+  gap: var(--space-5);
   overflow: hidden;
-  color: var(--ink);
+  max-width: var(--landing-width);
+  margin: var(--space-8) auto var(--space-16);
+  padding: var(--space-16) var(--space-8);
   text-align: center;
-  background: var(--gradient-brand);
-  border-radius: 2rem;
-  box-shadow: 0 30px 60px -30px rgb(255 90 90 / 60%);
-  isolation: isolate;
+  color: var(--stage-text);
+  background: var(--stage);
+  border-radius: 2.5rem;
 }
 
-.landing-cta::before {
-  content: '';
+.landing-cta__halo {
   position: absolute;
-  inset: 0;
+  inset: -40%;
   z-index: -1;
-  background-image: radial-gradient(circle at 1px 1px, rgb(42 18 5 / 14%) 1px, transparent 0);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 100%);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgb(255 90 90 / 45%) 60deg,
+    transparent 120deg,
+    rgb(255 212 90 / 40%) 200deg,
+    transparent 260deg
+  );
+  filter: blur(40px);
+  animation: spin-slow 16s linear infinite;
+}
+
+@keyframes spin-slow {
+  to {
+    rotate: 360deg;
+  }
 }
 
 .landing-cta__title {
   margin: 0;
-  font-size: clamp(1.9rem, 3.8vw, 3rem);
-  font-weight: 800;
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 760;
   letter-spacing: -0.03em;
+  color: var(--stage-text);
 }
 
 .landing-cta__text {
-  max-width: 34rem;
-  margin: 0 0 var(--space-2);
+  max-width: 36rem;
+  margin: 0;
   font-size: var(--text-lg);
-  font-weight: 500;
+  color: var(--stage-muted);
 }
 
-.landing-cta .landing-actions {
-  justify-content: center;
-}
-
-/* On the gradient the main button is the ink itself (white on it 17.7:1). */
 .landing-cta .button--primary,
 .landing-cta .button--primary:hover {
-  color: #ffffff;
-  background: var(--ink);
-  box-shadow: 0 14px 28px -12px rgb(42 18 5 / 60%);
+  color: var(--ink);
+  background: linear-gradient(110deg, #ff8b5a 0%, #ffa95a 50%, #ffd45a 100%);
+  border-color: transparent;
+}
+
+.landing-cta .button:not(.button--primary) {
+  color: var(--stage-text);
+  background: rgb(255 255 255 / 8%);
+  border-color: rgb(255 236 224 / 35%);
+}
+
+.landing-cta .button:focus-visible {
+  outline: 3px solid var(--brand-gold);
+  outline-offset: 3px;
 }
 
 .landing-footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  max-width: 78rem;
+  gap: var(--space-3) var(--space-8);
+  max-width: var(--landing-width);
   margin: 0 auto;
   padding: var(--space-8);
   font-size: var(--text-sm);
@@ -707,13 +1581,15 @@
   margin: 0;
 }
 
-/*
- * Sections slide up into place as they scroll into view, where the browser supports scroll
- * timelines. Only the position moves, never the opacity, so text is always readable.
- */
+/* -------------------------------- Entrances while scrolling -------------------------------- */
+
+/* Sections slide up into place as they scroll into view; only position moves, never opacity. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .reveal {
+    .reveal,
+    .bento__tile,
+    .landing-legend__item,
+    .landing-access li {
       animation: reveal-up linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
@@ -733,41 +1609,173 @@
   }
 }
 
+/* Moving between pages: the old page fades out, the new one rises in (where supported). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 0.25s var(--ease-out) both page-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 0.45s var(--ease-out) both page-in;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+/* ---------------------------- Stopped: "Спри анимациите" ---------------------------- */
+
+.landing[data-still] *,
+.landing[data-still] *::before,
+.landing[data-still] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Things that run on by themselves rest in place instead. */
+.landing[data-still]
+  :is(
+    .landing-hero__glow,
+    .landing-film__poster,
+    .landing-film__sheen,
+    .bento-art--voice span,
+    .bento-art--describe span,
+    .bento-art__beam,
+    .bento-art--blog span,
+    .bento-art__caret,
+    .bento-art--ai span,
+    .bento-art__check,
+    .landing-marquee__track,
+    .landing-cta__halo,
+    .landing-hero__next .icon,
+    .landing-hero .gradient-text,
+    .reveal,
+    .bento__tile,
+    .landing-legend__item,
+    .landing-access li
+  ) {
+  animation: none !important;
+}
+
+.landing[data-still] .landing-film__sheen {
+  display: none;
+}
+
+.landing[data-still] .landing-marquee {
+  mask-image: none;
+}
+
+.landing[data-still] .landing-marquee__track {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+}
+
+.landing[data-still] .landing-marquee__track[aria-hidden='true'] {
+  display: none;
+}
+
+/* ======================================== Smaller screens ======================================== */
+
 @media (max-width: 64rem) {
   .landing-hero {
     grid-template-columns: 1fr;
-    gap: var(--space-12);
+    align-content: start;
     min-height: auto;
-    padding-block: var(--space-12) var(--space-16);
+    padding-block: var(--space-12) 24rem;
   }
 
-  .hero-demo {
-    max-width: 40rem;
-    margin-inline: auto;
+  /* The scene sits under the text here, not behind it, so the text stays on the dark stage. */
+  .hero-scene {
+    inset: auto 0 0;
+    height: 24rem;
   }
 
+  .story {
+    grid-template-columns: 1fr;
+  }
+
+  .story__stage {
+    position: relative;
+    top: 0;
+    grid-row: 1;
+  }
+
+  .story__step {
+    min-height: auto;
+  }
+
+  .playground {
+    grid-template-columns: 1fr;
+  }
+
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento__tile {
+    grid-column: span 1;
+  }
+
+  .bento__tile--voice {
+    grid-column: span 2;
+  }
+
+  .bento__tile--pen {
+    grid-row: span 1;
+  }
+
+  .landing-ways,
   .landing-access {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 48rem) {
-  .landing-steps,
+  .landing-hero,
+  .landing-film-section,
+  .landing-section {
+    padding-inline: var(--space-4);
+  }
+
+  .landing-hero {
+    padding-bottom: 18rem;
+  }
+
+  .hero-scene {
+    height: 18rem;
+  }
+
+  .bento,
   .landing-ways,
   .landing-access {
     grid-template-columns: 1fr;
   }
 
-  .landing-hero,
-  .landing-section {
-    padding-inline: var(--space-4);
+  .bento__tile--voice {
+    grid-column: span 1;
   }
 
-  .hero-demo__float {
-    display: none;
+  .landing-cta {
+    margin-inline: var(--space-4);
+    padding-inline: var(--space-5);
+    border-radius: 1.75rem;
   }
 
-  .hero-demo__window {
-    transform: none;
+  .landing-film__toggle {
+    bottom: var(--space-2);
+    left: var(--space-2);
   }
 }

@@ -39,7 +39,8 @@
         "noCode": "No coding",
         "minutes": "A site in minutes",
         "access": "Built to WCAG 2.2 AA"
-      }
+      },
+      "next": "See how it works"
     },
     "how": {
       "eyebrow": "How it works",
@@ -138,6 +139,85 @@
     "footer": {
       "licence": "Open source under the GPL v3 licence.",
       "copyright": "© 2026 Sketch Site Builder"
+    },
+    "motion": {
+      "pause": "Stop the animations",
+      "play": "Play the animations"
+    },
+    "film": {
+      "eyebrow": "In 20 seconds",
+      "title": "From a sheet of paper to a live site",
+      "lead": "One sketch, a few symbols – and the page is ready for visitors.",
+      "pause": "Stop the film",
+      "play": "Play the film",
+      "description": "In the film: a hand draws a page with a pen on a tablet – a heading, a picture with a cross, zigzag text and a button. The lines light up, rise above the screen and become a real site with a menu, a picture and a button.",
+      "posterAlt": "A sketch of a page on a tablet, with a glowing site rising from it: a menu, a picture and buttons."
+    },
+    "playground": {
+      "eyebrow": "Live",
+      "title": "Try it yourself",
+      "lead": "Draw something on the sheet – the studio's own program recognizes it at once. No account, nothing to install.",
+      "sheet": "Sheet to draw on",
+      "help": "Draw with a mouse, a finger or a pen: a line for a heading, a box with a cross for a picture, a zigzag for text, a small box for a button. Without drawing, the buttons below add the symbols.",
+      "tools": "Add symbols",
+      "add": {
+        "heading": "Heading",
+        "image": "Picture",
+        "text": "Text",
+        "button": "Button",
+        "menu": "Menu"
+      },
+      "undo": "Undo the last",
+      "clear": "Clear the sheet",
+      "full": "The sheet is full. Clear it or undo the last symbol.",
+      "result": "What the program recognized",
+      "found_one": "The program recognized {{count}} block: {{blocks}}.",
+      "found_other": "The program recognized {{count}} blocks: {{blocks}}.",
+      "nothing": "Nothing recognized yet. Draw a symbol or press a button.",
+      "sample": "Sample sketch"
+    },
+    "features": {
+      "eyebrow": "All in one place",
+      "title": "Everything you need",
+      "lead": "From the first line to the published site – with a keyboard, your voice, a mouse or a pen.",
+      "voice": {
+        "title": "Command it by voice",
+        "text": "Say “add a heading” or “make the background blue” – and see it at once."
+      },
+      "pen": {
+        "title": "Draw as on paper",
+        "text": "A pen, a finger or a mouse. A shaking hand is smoothed out, and ready-made shapes are always at hand.",
+        "alt": "A hand with a pen draws a sketch of a site on a tablet; the lines glow orange."
+      },
+      "describe": {
+        "title": "Hear your page",
+        "text": "Alt+O describes the whole page in words and reads it aloud.",
+        "sample": "The page has 3 parts: a menu, a picture and a “Write to me” button…"
+      },
+      "photo": {
+        "title": "Photograph a paper drawing",
+        "text": "Draw on a sheet, take a photo with your phone – the sketch comes into the studio."
+      },
+      "blog": {
+        "title": "A blog you write by voice",
+        "text": "Dictate with spoken punctuation, add pictures with a description and publish at a set time."
+      },
+      "ai": {
+        "title": "AI that leaves the decision to you",
+        "text": "It improves the sketch, suggests picture descriptions, tidies punctuation – and nothing changes without your “yes”."
+      },
+      "publish": {
+        "title": "Publish in one press",
+        "text": "The site goes online checked against WCAG 2.2 AA – fast and accessible on every screen."
+      }
+    },
+    "story": {
+      "labels": {
+        "heading": "Heading",
+        "image": "Picture",
+        "text": "Text",
+        "button": "Button"
+      }
     }
   },
   "auth": {

@@ -196,16 +196,10 @@
   scroll-behavior: auto !important;
 }
 
-/* The start page's scroll animation and its demo become still pictures. */
-:root[data-motion='reduced'] .reveal,
-:root[data-motion='reduced'] .hero-demo__ink path,
-:root[data-motion='reduced'] .hero-demo__site > *,
-:root[data-motion='reduced'] .hero-demo__float {
+/* The start page's scroll animations become still pictures (the page itself, landing.css, stops
+   the rest: it is still whenever less motion is asked for). */
+:root[data-motion='reduced'] .reveal {
   animation: none !important;
-}
-
-:root[data-motion='reduced'] .hero-demo__ink path {
-  stroke-dashoffset: 0;
 }
 
 /* ---------- Windows high contrast (forced colours): states that were only shadows or tints --- */
