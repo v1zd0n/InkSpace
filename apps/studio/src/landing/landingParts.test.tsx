@@ -1,11 +1,12 @@
 import { createRecognizer } from '@ssb/sketch';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { renderApp } from '../test/renderApp';
-import { easeInOut } from './heroScene3d';
-import { canDraw3d } from './HeroScene';
+import { sunRays } from './ChildDrawings';
+import { DrawnTitle, scribble, wobble } from './HeroDrawing';
 import { isStill } from './motion';
+import { layoutWord, letterGap, pencilLetters } from './pencilLetters';
 import { magneticOffset, magneticReach } from './pointerEffects';
 import { currentStep } from './ScrollStory';
 import {
@@ -16,7 +17,7 @@ import {
   recognizePlayground,
 } from './SketchPlayground';
 
-const heroTitle = 'Нарисувайте сайта си. Ние ще го построим.';
+const heroTitle = 'WEBSITE';
 const politeText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
 describe('the sheet to try drawing on', () => {
@@ -141,30 +142,6 @@ describe('motion on the start page', () => {
     expect(page).not.toHaveAttribute('data-still');
   });
 
-  it('shows the film’s picture, with no controls, until the film exists', async () => {
-    renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: heroTitle });
-    const film = screen.getByRole('figure', { name: 'От лист хартия до жив сайт' });
-    expect(within(film).getByText(/^Във филма: ръка рисува страница/)).toBeInTheDocument();
-    const sources = film.querySelectorAll('source');
-    fireEvent.error(sources[sources.length - 1]!);
-    expect(
-      await within(film).findByRole('img', { name: /^Скица на страница върху таблет/ }),
-    ).toBeInTheDocument();
-    expect(within(film).queryByRole('button')).toBeNull();
-  });
-
-  it('draws the 3D scene only where the browser can', () => {
-    expect(canDraw3d()).toBe(false);
-    expect(document.querySelector('.hero-scene--ready')).toBeNull();
-  });
-
-  it('eases the blocks out of the sketch and keeps them there', () => {
-    expect(easeInOut(-1)).toBe(0);
-    expect(easeInOut(0.5)).toBeCloseTo(0.5);
-    expect(easeInOut(2)).toBe(1);
-  });
-
   it('follows the step whose top has passed the middle of the screen', () => {
     expect(currentStep([900, 1500, 2100], 500)).toBe(0);
     expect(currentStep([-300, 400, 1000], 500)).toBe(1);
@@ -176,5 +153,48 @@ describe('motion on the start page', () => {
     expect(magneticOffset(rect, 100, 25)).toEqual({ x: 0, y: 0 });
     expect(magneticOffset(rect, 200, 50)).toEqual({ x: magneticReach, y: magneticReach });
     expect(magneticOffset(rect, -500, 25)).toEqual({ x: -magneticReach, y: 0 });
+  });
+});
+
+describe('the title written in pencil', () => {
+  it('has a drawing for every capital letter, in a cell 100 high', () => {
+    for (const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      const letter = pencilLetters[char];
+      expect(letter?.d).toMatch(/^M/);
+      expect(letter!.width).toBeGreaterThan(20);
+    }
+  });
+
+  it('lays out a word letter by letter, a space as a gap', () => {
+    const word = layoutWord('Web site');
+    expect(word.letters.map((letter) => letter.char)).toEqual(['W', 'E', 'B', 'S', 'I', 'T', 'E']);
+    expect(word.letters[1]).toMatchObject({ x: pencilLetters.W!.width + letterGap, width: 54 });
+    const last = word.letters.at(-1)!;
+    expect(word.width).toBe(last.x + pencilLetters.E!.width);
+    expect(layoutWord('')).toEqual({ letters: [], width: 0 });
+  });
+
+  it('draws each letter as a pencil line with a lighter line beside it, hidden from screen readers', () => {
+    const { container } = render(<DrawnTitle word="WEBSITE" />);
+    const svg = container.querySelector('svg')!;
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg.querySelectorAll('.pencil')).toHaveLength(14);
+    expect(svg.querySelectorAll('.pencil--shade')).toHaveLength(7);
+  });
+
+  it('leans each letter a little and lifts it off the line, the same way every time', () => {
+    const seven = Array.from({ length: 7 }, (_, index) => wobble(index));
+    expect(new Set(seven.map(({ tilt }) => tilt)).size).toBeGreaterThan(3);
+    for (const { tilt, lift } of seven) {
+      expect(Math.abs(tilt)).toBeLessThanOrEqual(3);
+      expect(Math.abs(lift)).toBeLessThanOrEqual(3);
+    }
+    expect(wobble(9)).toEqual(wobble(1));
+  });
+
+  it('colours the word in with a leaning scribble, and gives the sun uneven rays', () => {
+    expect(scribble(30, 50, 80, 10)).toBe('M-4.0 80 L12.0 50 L16.0 80 L32.0 50');
+    expect(scribble(300, 50, 80).split('L')).toHaveLength(48);
+    expect(sunRays(12).match(/M/g)).toHaveLength(12);
   });
 });

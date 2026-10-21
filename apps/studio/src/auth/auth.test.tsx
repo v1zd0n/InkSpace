@@ -132,12 +132,7 @@ describe('logout', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Изход' }));
 
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Нарисувайте сайта си. Ние ще го построим.',
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'WEBSITE' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
     expect(mockDb.sessionUser()).toBeNull();
   });

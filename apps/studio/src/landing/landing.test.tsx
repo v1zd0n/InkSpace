@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
 
-const heroTitle = 'Нарисувайте сайта си. Ние ще го построим.';
+const heroTitle = 'WEBSITE';
 
 describe('start page', () => {
   it('explains the idea and leads visitors to create an account or log in', async () => {
@@ -18,7 +18,6 @@ describe('start page', () => {
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
     expect(sections).toEqual([
-      'От лист хартия до жив сайт',
       'От скица до сайт в три стъпки',
       'Опитайте сами',
       'Всичко, което ви трябва',
@@ -30,6 +29,7 @@ describe('start page', () => {
     ]);
 
     const hero = within(main).getByRole('region', { name: heroTitle });
+    expect(within(hero).getByText('Всеки сайт започва с една рисунка.')).toBeInTheDocument();
     expect(within(hero).getByRole('link', { name: 'Създайте профил' })).toHaveAttribute(
       'href',
       '/register',

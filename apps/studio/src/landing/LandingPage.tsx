@@ -1,11 +1,10 @@
-import '@fontsource-variable/onest/index.css';
+import '@fontsource-variable/caveat/index.css';
+import '@fontsource-variable/playfair-display/index.css';
 
 import {
   Accessibility,
-  ArrowDown,
   ArrowRight,
   AudioLines,
-  Check,
   Contrast,
   Hand,
   Keyboard,
@@ -17,20 +16,17 @@ import {
   Rocket,
   ScanSearch,
   Shapes,
-  Sparkles,
 } from 'lucide-react';
 import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { PageHeading } from '../components/PageHeading';
 import { SketchSymbol, sketchSymbols } from '../components/SketchSymbol';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 import { FeatureBento } from './FeatureBento';
-import { HeroScene } from './HeroScene';
-import { LandingFilm } from './LandingFilm';
+import { HeroDrawing } from './HeroDrawing';
 import { LandingMotionProvider, useLandingMotion } from './motion';
 import { usePointerEffects } from './pointerEffects';
 import { ScrollStory } from './ScrollStory';
@@ -77,7 +73,7 @@ function StartActions({ large = false }: { large?: boolean }) {
   );
 }
 
-type SectionName = 'film' | 'how' | 'playground' | 'features' | 'ways' | 'legend' | 'access';
+type SectionName = 'how' | 'playground' | 'features' | 'ways' | 'legend' | 'access';
 
 function SectionHeader({ id, name }: { id: string; name: SectionName }) {
   const { t } = useTranslation();
@@ -131,8 +127,6 @@ const accessFeatures = [
   { key: 'sites', icon: Accessibility },
 ] as const;
 
-const heroPoints = ['noCode', 'minutes', 'access'] as const;
-
 const audiences = ['teachers', 'business', 'organisations', 'events', 'everyone'] as const;
 
 function Landing() {
@@ -146,52 +140,7 @@ function Landing() {
 
   return (
     <div ref={rootRef} className="landing" data-still={still || undefined}>
-      <section className="landing-hero" aria-labelledby={id('hero')}>
-        <div className="landing-hero__backdrop" aria-hidden="true">
-          <span className="landing-hero__glow landing-hero__glow--one" />
-          <span className="landing-hero__glow landing-hero__glow--two" />
-          <span className="landing-hero__grid" />
-        </div>
-        <HeroScene />
-        <div className="landing-hero__text">
-          <p className="landing-badge">
-            <Sparkles className="icon" aria-hidden="true" />
-            {t('landing.hero.badge')}
-          </p>
-          <div id={id('hero')}>
-            <PageHeading className="landing-hero__title">
-              <span className="landing-hero__line">{t('landing.hero.title')}</span>{' '}
-              <span className="landing-hero__line gradient-text">
-                {t('landing.hero.titleAccent')}
-              </span>
-            </PageHeading>
-          </div>
-          <p className="landing-hero__lead">{t('landing.hero.lead')}</p>
-          <StartActions large />
-          <ul className="landing-hero__points">
-            {heroPoints.map((key, index) => (
-              <li key={key} style={order(index)}>
-                <Check className="icon" aria-hidden="true" />
-                {t(`landing.hero.points.${key}`)}
-              </li>
-            ))}
-          </ul>
-          <div className="landing-hero__tools">
-            <a href={`#${id('film')}`} className="landing-hero__next">
-              <ArrowDown className="icon" aria-hidden="true" />
-              {t('landing.hero.next')}
-            </a>
-            <MotionToggle />
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-film-section" aria-labelledby={id('film')}>
-        <div className="landing-film-section__inner">
-          <SectionHeader id={id('film')} name="film" />
-          <LandingFilm labelledBy={id('film')} />
-        </div>
-      </section>
+      <HeroDrawing titleId={id('hero')} actions={<StartActions large />} tools={<MotionToggle />} />
 
       <section className="landing-section landing-story-section" aria-labelledby={id('how')}>
         <SectionHeader id={id('how')} name="how" />
@@ -250,7 +199,7 @@ function Landing() {
         </ul>
       </section>
 
-      <section className="landing-section landing-section--dark" aria-labelledby={id('access')}>
+      <section className="landing-section landing-section--soft" aria-labelledby={id('access')}>
         <div className="landing-section__inner reveal">
           <SectionHeader id={id('access')} name="access" />
           <ul className="landing-access">
@@ -309,9 +258,10 @@ function Landing() {
 
 /**
  * The start page: what Sketch Site Builder is and how it works, with the way in (create an
- * account or log in). A 3D scene and a film under the title, the steps told as the page scrolls,
- * a sheet to try drawing on with the studio's own recognizer, and tiles with everything it does.
- * Everything that moves stops for people who asked for less motion, and with "Спри анимациите".
+ * account or log in). The top is one child's drawing with the title written in pencil, then the
+ * steps told as the page scrolls, a sheet to try drawing on with the studio's own recognizer, and
+ * tiles with everything it does. Everything that moves stops for people who asked for less motion,
+ * and with "Спри анимациите".
  */
 export function LandingPage() {
   return (

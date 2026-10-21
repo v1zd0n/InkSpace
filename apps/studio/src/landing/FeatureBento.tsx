@@ -9,8 +9,6 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import handSketch from './media/hand-sketch.webp';
-
 export const features = ['voice', 'pen', 'describe', 'photo', 'blog', 'ai', 'publish'] as const;
 export type Feature = (typeof features)[number];
 
@@ -38,13 +36,33 @@ function TileArt({ feature }: { feature: Feature }) {
       );
     case 'pen':
       return (
-        <img
-          className="bento-art bento-art--photo"
-          src={handSketch}
-          alt={t('landing.features.pen.alt')}
-          loading="lazy"
-          decoding="async"
-        />
+        <svg
+          className="bento-art bento-art--pen"
+          viewBox="0 0 240 200"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            className="bento-art__line"
+            pathLength={1}
+            d="M20 150 C50 110 70 170 100 130 C130 90 150 150 180 112"
+          />
+          <g className="bento-art__pencil">
+            <path
+              d="M180 112 L196 72 L226 84 L210 124 Z"
+              fill="#ffc93a"
+              stroke="#3a332e"
+              strokeWidth="3"
+            />
+            <path d="M180 112 L190 98 L200 116 Z" fill="#f2d6b3" stroke="#3a332e" strokeWidth="3" />
+            <path
+              d="M196 72 L200 62 L230 74 L226 84 Z"
+              fill="#f48fb1"
+              stroke="#3a332e"
+              strokeWidth="3"
+            />
+          </g>
+        </svg>
       );
     case 'describe':
       return (
@@ -88,8 +106,7 @@ function TileArt({ feature }: { feature: Feature }) {
 /**
  * Everything the studio does, as tiles of different sizes: voice, drawing with a pen, the page
  * described in words, a photo of a paper sketch, the blog, AI that suggests and people who decide,
- * publishing. A list of headings and texts for screen readers; the pictures are decoration (the
- * photo has a description).
+ * publishing. A list of headings and texts for screen readers; the pictures are decoration.
  */
 export function FeatureBento() {
   const { t } = useTranslation();

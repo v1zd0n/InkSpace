@@ -41,9 +41,7 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
 
 test('go from the start page to registration with the keyboard only', async ({ page }) => {
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Нарисувайте сайта си. Ние ще го построим.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'WEBSITE' })).toBeVisible();
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');

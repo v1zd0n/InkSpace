@@ -31,16 +31,8 @@
       "projects": "Go to my projects"
     },
     "hero": {
-      "badge": "Accessible website builder",
-      "title": "Draw your site.",
-      "titleAccent": "We build it.",
-      "lead": "Sketch the page with a mouse, a finger or the keyboard – or just answer a few questions. Sketch Site Builder turns your idea into a real, fast and accessible site that you edit and publish yourself.",
-      "points": {
-        "noCode": "No coding",
-        "minutes": "A site in minutes",
-        "access": "Built to WCAG 2.2 AA"
-      },
-      "next": "See how it works"
+      "title": "WEBSITE",
+      "motto": "Every website starts with a drawing."
     },
     "how": {
       "eyebrow": "How it works",
@@ -144,15 +136,6 @@
       "pause": "Stop the animations",
       "play": "Play the animations"
     },
-    "film": {
-      "eyebrow": "In 20 seconds",
-      "title": "From a sheet of paper to a live site",
-      "lead": "One sketch, a few symbols – and the page is ready for visitors.",
-      "pause": "Stop the film",
-      "play": "Play the film",
-      "description": "In the film: a hand draws a page with a pen on a tablet – a heading, a picture with a cross, zigzag text and a button. The lines light up, rise above the screen and become a real site with a menu, a picture and a button.",
-      "posterAlt": "A sketch of a page on a tablet, with a glowing site rising from it: a menu, a picture and buttons."
-    },
     "playground": {
       "eyebrow": "Live",
       "title": "Try it yourself",
@@ -186,8 +169,7 @@
       },
       "pen": {
         "title": "Draw as on paper",
-        "text": "A pen, a finger or a mouse. A shaking hand is smoothed out, and ready-made shapes are always at hand.",
-        "alt": "A hand with a pen draws a sketch of a site on a tablet; the lines glow orange."
+        "text": "A pen, a finger or a mouse. A shaking hand is smoothed out, and ready-made shapes are always at hand."
       },
       "describe": {
         "title": "Hear your page",
