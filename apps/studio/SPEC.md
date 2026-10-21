@@ -20,7 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md), TipTap 3 (the post editor; its packages move together, one version for all), three.js (the 3D scene of the start page, loaded only there).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md), TipTap 3 (the post editor; its packages move together, one version for all).
 
 ## Structure
 
@@ -70,11 +70,11 @@ Guests who open a logged-in page go to `/login?redirectTo=…` and come back aft
 
 The start page (`src/landing/LandingPage.tsx`) explains the idea, in the order of a product page:
 
-- A dark stage with the title (Onest) over a 3D scene (`HeroScene.tsx`, three.js, loaded only where the browser has WebGL): a sheet with a sketch and the blocks of a site rising from it, turning a little towards the mouse. It moves only while it is on the screen, and is decoration (hidden from screen readers).
-- The film right under it (`LandingFilm.tsx`): a real `<video>`, silent, on a loop, with "Спри филма" and a text that says what it shows. Until the film file exists (docs/landing/film.md has the prompt and where to put it), the still picture stays – never controls that do nothing.
+- The top is one child's drawing on a sheet of paper (`HeroDrawing.tsx`, the drawings in `ChildDrawings.tsx`), light like the rest of the page. The title is written in pencil as you watch, letter by letter (`pencilLetters.ts`: single-stroke capitals drawn with `stroke-dashoffset`, each letter leaning a little), then coloured over with a crayon scribble; the motto under it is written by hand (Caveat). Around them a sun, clouds, a kite, birds, a butterfly, stars, a house and a tree on the grass draw themselves in crayon and then live on (the sun turns, clouds drift, smoke rises). Screen readers get the title as text; the drawings are decoration. On narrow screens the house and the tree stand under the way in, so the sides are never empty.
 - "От скица до сайт в три стъпки" told while scrolling (`ScrollStory.tsx`): the steps are text, and the picture beside them stays in view and follows the step being read (drawn, recognized, a site).
 - "Опитайте сами" (`SketchPlayground.tsx`): a sheet to draw on with a mouse, finger or pen, or, without drawing, buttons that add the symbols; the studio's own recognizer (`sketchToPage`) makes a little site of it and says in words what it found. It starts with a sample; undo goes back a whole step.
 - Tiles with everything the studio does (`FeatureBento.tsx`), the three ways to start, the symbols of the sketch language, accessibility, who it is for (a moving band) and the call.
+- No pictures and no dark parts: everything is drawn in SVG and CSS. Titles in Playfair Display, notes in Caveat (both with Cyrillic), buttons drawn by hand with an offset shadow.
 - Effects: entrances that move position only (never the opacity of text), a light under the mouse on cards, buttons that lean towards it, page transitions where the browser has them. Everything stops for people who asked for less motion and with "Спри анимациите" (WCAG 2.2.2), which shows only while something moves.
 
 Its buttons lead to registration and login, or to the projects for people who are logged in. Every public page has "Вход" and "Създайте профил" in the header.
