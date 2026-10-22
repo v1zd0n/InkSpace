@@ -124,8 +124,10 @@ describe('"Did you mean…?" in the editor', () => {
       expect(within(review).getByRole('heading', { name: 'Дали имахте предвид…?' })).toHaveFocus(),
     );
     expect(review).toHaveTextContent('сигурна само на 40 %');
-    expect(document.getElementById('ssb-live-polite')?.textContent ?? '').toMatch(
-      /Несигурен блок 1 от 1: Текст/,
+    await waitFor(() =>
+      expect(document.getElementById('ssb-live-polite')?.textContent ?? '').toMatch(
+        /Несигурен блок 1 от 1: Текст/,
+      ),
     );
 
     await user.click(within(review).getByRole('button', { name: 'Не, това е „Заглавие“' }));

@@ -42,7 +42,9 @@ describe('a photo of a drawing on paper', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Сложи на листа' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(liveText()).toMatch(/^Рисунката от снимката е на листа: \d+ знака\./);
+    await waitFor(() =>
+      expect(liveText()).toMatch(/^Рисунката от снимката е на листа: \d+ знака\./),
+    );
     expect(open).toHaveFocus();
     expect(screen.getByText(/^На листа: \d+ линии и 0 фигури\./)).toBeInTheDocument();
 
