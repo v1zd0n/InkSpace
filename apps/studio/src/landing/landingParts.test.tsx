@@ -1,15 +1,12 @@
 import { createRecognizer } from '@ssb/sketch';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { templates } from '../wizard/buildSite';
 import { renderApp } from '../test/renderApp';
-import { sunRays } from './ChildDrawings';
-import { DrawnTitle, scribble, wobble } from './HeroDrawing';
-import { isStill } from './motion';
-import { watchOffscreen } from './offscreen';
-import { layoutWord, letterGap, pencilLetters } from './pencilLetters';
-import { magneticOffset, magneticReach } from './pointerEffects';
-import { currentStep } from './ScrollStory';
+import { blueprintMarks, chapterId, chapters, labelWidth, numbered } from './Blueprint';
+import { gridRows, spanBox } from './EngineSteps';
+import { revealOnScroll } from './reveal';
 import {
   contentEnd,
   drawSymbol,
@@ -17,8 +14,9 @@ import {
   playgroundSize,
   recognizePlayground,
 } from './SketchPlayground';
+import { sheetStyle, templateSections } from './TemplateGallery';
 
-const heroTitle = 'WEBSITE';
+const heroTitle = 'Нарисувайте сайта. Ние ще го построим.';
 const politeText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
 describe('the sheet to try drawing on', () => {
@@ -59,7 +57,7 @@ describe('the sheet to try drawing on', () => {
   it('starts with a sample, adds symbols with buttons and says what was recognized', async () => {
     const { user } = renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
-    const section = screen.getByRole('region', { name: 'Опитайте сами' });
+    const section = screen.getByRole('region', { name: 'Опитайте сами.' });
     expect(
       within(section).getByText('Програмата разпозна 4 блока: Заглавие, Снимка, Текст, Бутон.'),
     ).toBeInTheDocument();
@@ -124,121 +122,98 @@ describe('the sheet to try drawing on', () => {
   });
 });
 
-describe('motion on the start page', () => {
-  it('stops for less motion or the pause button', () => {
-    expect(isStill(false, false)).toBe(false);
-    expect(isStill(true, false)).toBe(true);
-    expect(isStill(false, true)).toBe(true);
+describe('the parts of the editorial start page', () => {
+  it('numbers chapters and figures with two digits and links the index to each chapter', () => {
+    expect(numbered(0)).toBe('01');
+    expect(numbered(9)).toBe('10');
+    expect(chapters.map(chapterId)).toEqual([
+      'chapter-blueprint',
+      'chapter-grid',
+      'chapter-studio',
+      'chapter-output',
+    ]);
   });
 
-  it('stops everything that moves with "Спри анимациите"', async () => {
-    const { user } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: heroTitle });
-    const page = document.querySelector('.landing')!;
-    expect(page).not.toHaveAttribute('data-still');
-
-    await user.click(screen.getByRole('button', { name: 'Спри анимациите' }));
-    expect(page).toHaveAttribute('data-still', 'true');
-    await user.click(screen.getByRole('button', { name: 'Пусни анимациите' }));
-    expect(page).not.toHaveAttribute('data-still');
+  it('outlines the parts of the blueprint inside the picture, labels right of its drawing', () => {
+    for (const mark of blueprintMarks) {
+      expect(mark.x + mark.width).toBeLessThan(760);
+      expect(mark.y + mark.height).toBeLessThan(572);
+      expect(mark.labelY).toBeGreaterThan(mark.y);
+      expect(mark.labelY).toBeLessThan(mark.y + mark.height);
+    }
+    // The longest label still fits in the picture (1024 wide) from where labels start (800).
+    expect(800 + labelWidth('Снимка')).toBeLessThan(1024);
+    expect(labelWidth('Меню')).toBe(47);
   });
 
-  it('follows the step whose top has passed the middle of the screen', () => {
-    expect(currentStep([900, 1500, 2100], 500)).toBe(0);
-    expect(currentStep([-300, 400, 1000], 500)).toBe(1);
-    expect(currentStep([-900, -300, 200], 500)).toBe(2);
+  it('snaps the blocks of the layout diagram to a grid of 12 columns', () => {
+    for (const row of gridRows) expect(row.reduce((sum, span) => sum + span, 0)).toBe(12);
+    expect(spanBox(0, 12)).toEqual({ x: 20, width: 200 });
+    expect(spanBox(6, 6)).toEqual({ x: 122, width: 98 });
+    const third = spanBox(8, 4);
+    expect(third.x + third.width).toBe(220);
   });
 
-  it('lets buttons lean towards the mouse, never far', () => {
-    const rect = { left: 0, top: 0, width: 200, height: 50 };
-    expect(magneticOffset(rect, 100, 25)).toEqual({ x: 0, y: 0 });
-    expect(magneticOffset(rect, 200, 50)).toEqual({ x: magneticReach, y: magneticReach });
-    expect(magneticOffset(rect, -500, 25)).toEqual({ x: -magneticReach, y: 0 });
+  it('names the parts of each template from its own sections, in its own palette', () => {
+    expect(templateSections(templates.blog)).toEqual(['Начало', 'Статии', 'За мен', 'Контакти']);
+    expect(templateSections(templates.event)).toEqual(['Начало', 'Програма', 'Място', 'Контакти']);
+    expect(sheetStyle(templates.event)).toMatchObject({
+      '--sheet-bg': '#000000',
+      '--sheet-primary': '#ffff00',
+    });
+    expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '6px' });
   });
 
-  it('lets endless motion rest in the parts off the screen, and takes the marks away after', () => {
+  it('lets parts snap into place once each, the first time they come into view', () => {
     let report: IntersectionObserverCallback = () => undefined;
-    const watched: Element[] = [];
+    const watched = new Set<Element>();
     let disconnected = false;
     class FakeObserver {
       constructor(callback: IntersectionObserverCallback) {
         report = callback;
       }
       observe(part: Element) {
-        watched.push(part);
+        watched.add(part);
+      }
+      unobserve(part: Element) {
+        watched.delete(part);
       }
       disconnect() {
         disconnected = true;
       }
     }
+    const root = document.createElement('div');
     const top = document.createElement('section');
     const bottom = document.createElement('section');
-    const stop = watchOffscreen(
+    const stop = revealOnScroll(
+      root,
       [top, bottom],
       FakeObserver as unknown as typeof IntersectionObserver,
     );
-    expect(watched).toEqual([top, bottom]);
+    expect(root).toHaveAttribute('data-reveal-ready');
+    expect([...watched]).toEqual([top, bottom]);
 
     const seen = (target: Element, isIntersecting: boolean) =>
       ({ target, isIntersecting }) as IntersectionObserverEntry;
     report([seen(top, true), seen(bottom, false)], {} as IntersectionObserver);
-    expect(top).not.toHaveAttribute('data-offscreen');
-    expect(bottom).toHaveAttribute('data-offscreen');
-    report([seen(top, false), seen(bottom, true)], {} as IntersectionObserver);
-    expect(top).toHaveAttribute('data-offscreen');
-    expect(bottom).not.toHaveAttribute('data-offscreen');
+    expect(top).toHaveAttribute('data-revealed');
+    expect(bottom).not.toHaveAttribute('data-revealed');
+    expect([...watched]).toEqual([bottom]);
 
     stop();
     expect(disconnected).toBe(true);
-    expect(top).not.toHaveAttribute('data-offscreen');
-    // A browser without IntersectionObserver keeps everything moving.
+    expect(root).not.toHaveAttribute('data-reveal-ready');
+    expect(top).toHaveAttribute('data-revealed');
+  });
+
+  it('keeps everything in place in a browser without IntersectionObserver', () => {
+    const root = document.createElement('div');
+    const part = document.createElement('section');
     vi.stubGlobal('IntersectionObserver', undefined);
-    const nothing = watchOffscreen([top]);
+    const stop = revealOnScroll(root, [part]);
     vi.unstubAllGlobals();
-    expect(nothing).not.toThrow();
-    expect(top).not.toHaveAttribute('data-offscreen');
-  });
-});
-
-describe('the title written in pencil', () => {
-  it('has a drawing for every capital letter, in a cell 100 high', () => {
-    for (const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
-      const letter = pencilLetters[char];
-      expect(letter?.d).toMatch(/^M/);
-      expect(letter!.width).toBeGreaterThan(20);
-    }
-  });
-
-  it('lays out a word letter by letter, a space as a gap', () => {
-    const word = layoutWord('Web site');
-    expect(word.letters.map((letter) => letter.char)).toEqual(['W', 'E', 'B', 'S', 'I', 'T', 'E']);
-    expect(word.letters[1]).toMatchObject({ x: pencilLetters.W!.width + letterGap, width: 54 });
-    const last = word.letters.at(-1)!;
-    expect(word.width).toBe(last.x + pencilLetters.E!.width);
-    expect(layoutWord('')).toEqual({ letters: [], width: 0 });
-  });
-
-  it('draws each letter as a pencil line with a lighter line beside it, hidden from screen readers', () => {
-    const { container } = render(<DrawnTitle word="WEBSITE" />);
-    const svg = container.querySelector('svg')!;
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg.querySelectorAll('.pencil')).toHaveLength(14);
-    expect(svg.querySelectorAll('.pencil--shade')).toHaveLength(7);
-  });
-
-  it('leans each letter a little and lifts it off the line, the same way every time', () => {
-    const seven = Array.from({ length: 7 }, (_, index) => wobble(index));
-    expect(new Set(seven.map(({ tilt }) => tilt)).size).toBeGreaterThan(3);
-    for (const { tilt, lift } of seven) {
-      expect(Math.abs(tilt)).toBeLessThanOrEqual(3);
-      expect(Math.abs(lift)).toBeLessThanOrEqual(3);
-    }
-    expect(wobble(9)).toEqual(wobble(1));
-  });
-
-  it('colours the word in with a leaning scribble, and gives the sun uneven rays', () => {
-    expect(scribble(30, 50, 80, 10)).toBe('M-4.0 80 L12.0 50 L16.0 80 L32.0 50');
-    expect(scribble(300, 50, 80).split('L')).toHaveLength(48);
-    expect(sunRays(12).match(/M/g)).toHaveLength(12);
+    expect(root).not.toHaveAttribute('data-reveal-ready');
+    expect(part).not.toHaveAttribute('data-revealed');
+    expect(stop).not.toThrow();
   });
 });

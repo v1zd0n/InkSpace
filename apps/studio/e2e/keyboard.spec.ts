@@ -40,11 +40,10 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
 });
 
 test('go from the start page to registration with the keyboard only', async ({ page }) => {
-  // The way is the same with the drawing still; drawn without a graphics card (CI), its motion
-  // would leave the browser too little time.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'WEBSITE' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Нарисувайте сайта. Ние ще го построим.' }),
+  ).toBeVisible();
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');

@@ -196,12 +196,6 @@
   scroll-behavior: auto !important;
 }
 
-/* The start page's scroll animations become still pictures (the page itself, landing.css, stops
-   the rest: it is still whenever less motion is asked for). */
-:root[data-motion='reduced'] .reveal {
-  animation: none !important;
-}
-
 /* ---------- Windows high contrast (forced colours): states that were only shadows or tints --- */
 @media (forced-colors: active) {
   .tabs__tab[aria-selected='true'],

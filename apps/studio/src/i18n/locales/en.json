@@ -30,50 +30,60 @@
       "login": "Log in",
       "projects": "Go to my projects"
     },
-    "hero": {
-      "title": "WEBSITE",
-      "motto": "Every website starts with a drawing."
+    "figure": "Fig. {{number}}",
+    "index": {
+      "label": "Contents",
+      "blueprint": "The blueprint",
+      "grid": "The grid",
+      "studio": "The studio",
+      "output": "The output"
     },
-    "how": {
-      "eyebrow": "How it works",
-      "title": "From sketch to site in three steps",
-      "lead": "You do not need to know what HTML is. You only need an idea.",
-      "steps": {
-        "draw": {
-          "title": "Draw",
-          "text": "Draw the page as you would on paper: a box with an X is a picture, a zigzag is text, a small box is a button."
-        },
-        "recognize": {
-          "title": "We recognize it",
-          "text": "The program recognizes every shape, arranges the blocks in rows and columns and picks colours and spacing that go together."
-        },
-        "publish": {
-          "title": "Edit and publish",
-          "text": "Change the texts, pictures and colours in the editor and publish in one click. The site looks good on phones too."
-        }
+    "hero": {
+      "kicker": "An accessible website builder",
+      "meta": "WCAG 2.2 AA · Open source",
+      "titleLead": "Draw the site.",
+      "titleTail": "We’ll build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard. The studio recognizes every shape, sets it on a grid and gives you a real, accessible site that you edit and publish yourself.",
+      "alt": "A blueprint of a web page with dimension lines: a menu, a large picture and a grid of cards.",
+      "figure": "A page drawn as a blueprint. The studio finds the menu, the picture and the cards in it.",
+      "marks": {
+        "menu": "Menu",
+        "image": "Image",
+        "cards": "Cards"
       }
     },
-    "ways": {
-      "eyebrow": "Three ways to start",
-      "title": "Pick what suits you",
-      "lead": "Every way leads to the same editor, so you can mix them.",
-      "sketch": {
-        "title": "Sketch",
-        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
+    "how": {
+      "kicker": "The grid",
+      "title": "From line to grid.",
+      "lead": "You do not need to know HTML. The studio reads the drawing like a blueprint: it finds the shapes, understands what they mean and sets them on a 12-column grid.",
+      "alt": "Page sketches on the left that turn into precise layouts on a column grid on the right.",
+      "figure": "Sketches become blocks, and the blocks take their place on the grid.",
+      "steps": {
+        "draw": {
+          "title": "You draw",
+          "text": "A box with an X is a picture, a zigzag is text, a small box is a button. With a mouse, a finger or a pen – or with ready shapes from the keyboard.",
+          "spec": "Mouse · finger · pen · keyboard"
+        },
+        "recognize": {
+          "title": "We recognize",
+          "text": "Every line is smoothed and compared with samples, and its corners are counted. So the studio knows which shape it is and how sure it is.",
+          "spec": "$P and ShortStraw algorithms · 8 shapes"
+        },
+        "layout": {
+          "title": "We lay it out",
+          "text": "Shapes become blocks, the blocks take their place in rows and columns, and their widths become parts of a 12-column grid.",
+          "spec": "XY-cut · 12-column grid"
+        }
       },
-      "wizard": {
-        "title": "A few questions",
-        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
-      },
-      "assistant": {
-        "title": "Assistant",
-        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
+      "diagram": {
+        "corners": "4 corners · 90°",
+        "columns": "12 columns"
       }
     },
     "legend": {
-      "eyebrow": "The language of sketches",
-      "title": "Draw a symbol – get a block",
-      "lead": "A few simple signs are enough for a whole page.",
+      "kicker": "The language of the sketch",
+      "title": "Draw a symbol – get a block.",
+      "lead": "Six simple signs are enough for a whole page.",
       "items": {
         "image": {
           "name": "Picture",
@@ -101,45 +111,10 @@
         }
       }
     },
-    "access": {
-      "eyebrow": "Accessibility first",
-      "title": "Made for everyone",
-      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaky hands. The same goes for the sites they make.",
-      "items": {
-        "keyboard": "Everything works with the keyboard alone",
-        "screenReader": "Screen readers say what is happening",
-        "tremor": "Smoother lines for shaky hands",
-        "shapes": "Ready-made shapes for people who cannot draw",
-        "contrast": "High-contrast themes and readable fonts",
-        "sites": "Published sites are checked against WCAG 2.2 AA"
-      }
-    },
-    "who": {
-      "title": "Who it is for",
-      "items": {
-        "teachers": "Teachers and students",
-        "business": "Small businesses and crafts",
-        "organisations": "Community centres and organisations",
-        "events": "Events and initiatives",
-        "everyone": "Anyone who wants a site without coding"
-      }
-    },
-    "cta": {
-      "title": "Ready for your first site?",
-      "text": "Create an account and draw your home page right now."
-    },
-    "footer": {
-      "licence": "Open source under the GPL v3 licence.",
-      "copyright": "© 2026 Sketch Site Builder"
-    },
-    "motion": {
-      "pause": "Stop the animations",
-      "play": "Play the animations"
-    },
     "playground": {
-      "eyebrow": "Live",
-      "title": "Try it yourself",
-      "lead": "Draw something on the sheet – the studio's own program recognizes it at once. No account, nothing to install.",
+      "kicker": "Live",
+      "title": "Try it yourself.",
+      "lead": "Draw something on the sheet – the studio’s own program recognizes it at once. No account, nothing to install.",
       "sheet": "Sheet to draw on",
       "help": "Draw with a mouse, a finger or a pen: a line for a heading, a box with a cross for a picture, a zigzag for text, a small box for a button. Without drawing, the buttons below add the symbols.",
       "tools": "Add symbols",
@@ -159,10 +134,31 @@
       "nothing": "Nothing recognized yet. Draw a symbol or press a button.",
       "sample": "Sample sketch"
     },
+    "studio": {
+      "kicker": "The studio",
+      "title": "One editor. Every way of working.",
+      "lead": "Layers, the page and its settings – laid out like a professional tool, in plain words. Everything works with a keyboard, the voice and a screen reader.",
+      "alt": "A dark editor: the layers tree on the left, the page in the middle and the settings of the selected block on the right.",
+      "figure": "The editor: the layers, the page and the settings of the selected block.",
+      "parts": {
+        "layers": {
+          "title": "Layers",
+          "text": "The tree of the page. Every block reads as a sentence and moves with the mouse, the keyboard or “Move to…”."
+        },
+        "canvas": {
+          "title": "The page",
+          "text": "Exactly as it will look when published – on a computer, a tablet and a phone. Click a block to select it."
+        },
+        "settings": {
+          "title": "Settings",
+          "text": "The fields come from the block itself. Colours are checked for contrast and fixed with one click."
+        }
+      }
+    },
     "features": {
-      "eyebrow": "All in one place",
-      "title": "Everything you need",
-      "lead": "From the first line to the published site – with a keyboard, your voice, a mouse or a pen.",
+      "kicker": "Features",
+      "title": "Everything you need.",
+      "lead": "From the first line to the published site – with a keyboard, the voice, a mouse or a pen.",
       "voice": {
         "title": "Command it by voice",
         "text": "Say “add a heading” or “make the background blue” – and see it at once."
@@ -173,8 +169,7 @@
       },
       "describe": {
         "title": "Hear your page",
-        "text": "Alt+O describes the whole page in words and reads it aloud.",
-        "sample": "The page has 3 parts: a menu, a picture and a “Write to me” button…"
+        "text": "Alt+O describes the whole page in words and reads it aloud."
       },
       "photo": {
         "title": "Photograph a paper drawing",
@@ -193,13 +188,58 @@
         "text": "The site goes online checked against WCAG 2.2 AA – fast and accessible on every screen."
       }
     },
-    "story": {
-      "labels": {
-        "heading": "Heading",
-        "image": "Picture",
-        "text": "Text",
-        "button": "Button"
+    "ways": {
+      "kicker": "Three ways to start",
+      "title": "Choose what suits you.",
+      "lead": "Every way leads to the same editor, so you can mix them.",
+      "sketch": {
+        "title": "Sketch",
+        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
+      },
+      "wizard": {
+        "title": "A few questions",
+        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
+      },
+      "assistant": {
+        "title": "Assistant",
+        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
       }
+    },
+    "access": {
+      "kicker": "Accessibility",
+      "title": "Made for everyone.",
+      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaking hands. The same goes for the sites they make.",
+      "items": {
+        "keyboard": "Everything works with the keyboard alone",
+        "screenReader": "Screen readers say what is happening",
+        "tremor": "Smoother lines for shaky hands",
+        "shapes": "Ready-made shapes for people who cannot draw",
+        "contrast": "High-contrast themes and readable fonts",
+        "sites": "Published sites are checked against WCAG 2.2 AA"
+      }
+    },
+    "output": {
+      "kicker": "The output",
+      "title": "Real sites from day one.",
+      "lead": "Five ready templates, each with its own palette. Every part is a real block – the same one you will edit and publish."
+    },
+    "who": {
+      "title": "Who it is for",
+      "items": {
+        "teachers": "Teachers and students",
+        "business": "Small businesses and crafts",
+        "organisations": "Community centres and organisations",
+        "events": "Events and initiatives",
+        "everyone": "Anyone who wants a site without coding"
+      }
+    },
+    "cta": {
+      "title": "Start creating.",
+      "text": "Create an account and draw your first page right now – nothing to install."
+    },
+    "footer": {
+      "licence": "Open source under the GPL v3 licence.",
+      "copyright": "© 2026 Sketch Site Builder"
     }
   },
   "auth": {

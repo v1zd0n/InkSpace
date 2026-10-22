@@ -619,3 +619,24 @@ textarea.field__input {
     white-space: nowrap;
   }
 }
+
+/* A symbol of the sketch language drawn like a quick pen sketch (components/SketchSymbol.tsx):
+   in the legend of the start page and the shape palette of the sketch page. */
+.sketch-symbol {
+  width: 5rem;
+  height: 3.5rem;
+}
+
+.sketch-symbol path {
+  fill: none;
+  stroke: var(--brand-700);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.sketch-symbol .sketch-symbol__thick {
+  stroke-width: 5;
+}

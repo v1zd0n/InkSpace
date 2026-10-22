@@ -1,0 +1,114 @@
+import type { Block } from '@ssb/schema';
+import type { CSSProperties, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { presets } from '../editor/theme/themes';
+import { templateIds, templates, type WizardTemplate } from '../wizard/buildSite';
+import { numbered } from './Blueprint';
+
+/** The names of a template's parts, as its sections are labelled: "Начало", "Статии", … */
+export function templateSections(template: WizardTemplate): string[] {
+  return template.blocks.flatMap((block) => {
+    const label = block.props.label;
+    return block.type === 'section' && typeof label === 'string' && label ? [label] : [];
+  });
+}
+
+/** The colours and corners of a template's own palette, for its little page. */
+export function sheetStyle(template: WizardTemplate): CSSProperties {
+  const { colors, radii } = presets[template.palette];
+  return {
+    '--sheet-bg': colors.background,
+    '--sheet-text': colors.text,
+    '--sheet-primary': colors.primary,
+    '--sheet-secondary': colors.secondary,
+    '--sheet-accent': colors.accent,
+    '--sheet-radius': `${radii.sm}px`,
+  } as CSSProperties;
+}
+
+/** One block of the template as a flat shape: bars for text, a field for a picture, a button. */
+function SheetBlock({ block }: { block: Block }): ReactNode {
+  const children = block.children.map((child) => <SheetBlock key={child.id} block={child} />);
+  switch (block.type) {
+    case 'navigation':
+      return (
+        <span className="sheet__nav">
+          <span className="sheet__brand" />
+          <span className="sheet__links">
+            <span />
+            <span />
+            <span />
+          </span>
+        </span>
+      );
+    case 'section':
+      return <span className="sheet__section">{children}</span>;
+    case 'columns':
+      return <span className="sheet__columns">{children}</span>;
+    case 'column':
+      return <span className="sheet__column">{children}</span>;
+    case 'heading':
+      return <span className={block.props.level === 1 ? 'sheet__title' : 'sheet__heading'} />;
+    case 'text':
+      return (
+        <span className="sheet__text">
+          <span />
+          <span />
+        </span>
+      );
+    case 'image':
+    case 'video':
+      return <span className="sheet__image" />;
+    case 'button':
+      return <span className="sheet__button" />;
+    case 'contact-form':
+      return (
+        <span className="sheet__form">
+          <span />
+          <span />
+          <span className="sheet__button" />
+        </span>
+      );
+    case 'footer':
+      return <span className="sheet__footer" />;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The five templates of the wizard as finished pages: each drawn from its own blocks, in its own
+ * palette, with its name and parts in words. Nothing is invented – change a template and its
+ * picture here changes with it.
+ */
+export function TemplateGallery() {
+  const { t } = useTranslation();
+  return (
+    <ul className="gallery" data-reveal>
+      {templateIds.map((id, index) => {
+        const template = templates[id];
+        return (
+          <li key={id} className="gallery__item" style={{ '--i': index } as CSSProperties}>
+            <figure className="gallery__figure">
+              <span className="sheet" style={sheetStyle(template)} aria-hidden="true">
+                <span className="sheet__page">
+                  {template.blocks.map((block) => (
+                    <SheetBlock key={block.id} block={block} />
+                  ))}
+                </span>
+              </span>
+              <figcaption className="gallery__caption">
+                <span className="gallery__no" aria-hidden="true">
+                  {numbered(index)}
+                </span>
+                <strong className="gallery__name">{t(`wizard.purposes.${id}.title`)}</strong>
+                <span className="gallery__parts">{templateSections(template).join(' · ')}</span>
+              </figcaption>
+            </figure>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

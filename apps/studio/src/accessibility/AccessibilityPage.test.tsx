@@ -84,10 +84,10 @@ describe('the accessibility statement', () => {
 
   it('is linked from the start page', async () => {
     renderApp('/');
-    expect(await screen.findByRole('link', { name: 'Декларация за достъпност' })).toHaveAttribute(
-      'href',
-      '/accessibility',
-    );
+    // From the accessibility section and from the footer, both to the statement.
+    const links = await screen.findAllByRole('link', { name: 'Декларация за достъпност' });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveAttribute('href', '/accessibility');
   });
 });
 
