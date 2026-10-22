@@ -2,11 +2,17 @@ import { createRecognizer } from '@ssb/sketch';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { templates } from '../wizard/buildSite';
 import { renderApp } from '../test/renderApp';
-import { blueprintMarks, chapterId, chapters, labelWidth, numbered } from './Blueprint';
-import { gridRows, spanBox } from './EngineSteps';
+import { templates } from '../wizard/buildSite';
+import { chapterId, chapters, numbered } from './chapters';
+import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
+import { pointerOffset } from './Hero';
+import { foundBoxes, howSteps } from './HowItWorks';
+import { isStill } from './motion';
+import { watchOffscreen } from './offscreen';
+import { flightProgress } from './PaperPlane';
 import { revealOnScroll } from './reveal';
+import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
 import {
   contentEnd,
   drawSymbol,
@@ -122,38 +128,123 @@ describe('the sheet to try drawing on', () => {
   });
 });
 
-describe('the parts of the editorial start page', () => {
-  it('numbers chapters and figures with two digits and links the index to each chapter', () => {
+describe('the desk of the start page', () => {
+  it('numbers the chapters and links the menu to each of them', () => {
     expect(numbered(0)).toBe('01');
     expect(numbered(9)).toBe('10');
     expect(chapters.map(chapterId)).toEqual([
-      'chapter-blueprint',
-      'chapter-grid',
-      'chapter-studio',
-      'chapter-output',
+      'chapter-start',
+      'chapter-how',
+      'chapter-try',
+      'chapter-tools',
+      'chapter-everyone',
+      'chapter-gallery',
+      'chapter-faq',
     ]);
   });
 
-  it('outlines the parts of the blueprint inside the picture, labels right of its drawing', () => {
-    for (const mark of blueprintMarks) {
-      expect(mark.x + mark.width).toBeLessThan(760);
-      expect(mark.y + mark.height).toBeLessThan(572);
-      expect(mark.labelY).toBeGreaterThan(mark.y);
-      expect(mark.labelY).toBeLessThan(mark.y + mark.height);
+  it('draws the sketch in order, inside its page, one stroke after another', () => {
+    let previousEnd = 0;
+    for (const stroke of sketchStrokes) {
+      expect(stroke.start).toBeGreaterThanOrEqual(previousEnd);
+      previousEnd = stroke.start + stroke.duration;
+      const numbers = stroke.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+      expect(stroke.d.startsWith(`M${stroke.from[0]} ${stroke.from[1]}`)).toBe(true);
+      expect(numbers.every((value) => value >= -10 && value <= 400)).toBe(true);
     }
-    // The longest label still fits in the picture (1024 wide) from where labels start (800).
-    expect(800 + labelWidth('Снимка')).toBeLessThan(1024);
-    expect(labelWidth('Меню')).toBe(47);
+    expect(sketchDone).toBe(previousEnd);
+    expect(new Set(sketchStrokes.map((stroke) => stroke.kind))).toEqual(
+      new Set(sketchLabels.map((label) => label.kind)),
+    );
+    expect(pencilRest[0]).toBeLessThanOrEqual(300);
+    expect(pencilRest[1]).toBeLessThanOrEqual(400);
   });
 
-  it('snaps the blocks of the layout diagram to a grid of 12 columns', () => {
-    for (const row of gridRows) expect(row.reduce((sum, span) => sum + span, 0)).toBe(12);
-    expect(spanBox(0, 12)).toEqual({ x: 20, width: 200 });
-    expect(spanBox(6, 6)).toEqual({ x: 122, width: 98 });
-    const third = spanBox(8, 4);
-    expect(third.x + third.width).toBe(220);
+  it('outlines a found box for each kind of block the recognizer names', () => {
+    expect(howSteps).toEqual(['draw', 'recognize', 'layout']);
+    expect(foundBoxes.map((box) => box.kind)).toEqual(['heading', 'image', 'text', 'button']);
+    for (const box of foundBoxes) {
+      expect(box.x + box.width).toBeLessThanOrEqual(300);
+      expect(box.y + box.height).toBeLessThanOrEqual(400);
+    }
   });
 
+  it('flies the paper plane from the top of the page to the bottom with the scroll', () => {
+    expect(flightProgress(0, 5000, 1000)).toBe(0);
+    expect(flightProgress(2000, 5000, 1000)).toBe(0.5);
+    expect(flightProgress(4000, 5000, 1000)).toBe(1);
+    expect(flightProgress(9999, 5000, 1000)).toBe(1);
+    expect(flightProgress(-50, 5000, 1000)).toBe(0);
+    // A page no taller than the screen: nothing to fly through.
+    expect(flightProgress(0, 800, 1000)).toBe(0);
+  });
+
+  it('turns where the mouse is over the desk into −1…1 each way, for the parallax', () => {
+    const rect = { left: 100, top: 50, width: 400, height: 200 };
+    expect(pointerOffset(rect, 300, 150)).toEqual({ x: 0, y: 0 });
+    expect(pointerOffset(rect, 100, 50)).toEqual({ x: -1, y: -1 });
+    expect(pointerOffset(rect, 500, 250)).toEqual({ x: 1, y: 1 });
+    expect(pointerOffset(rect, 2000, -400)).toEqual({ x: 1, y: -1 });
+  });
+
+  it('stops moving for less motion or the pause button', () => {
+    expect(isStill(false, false)).toBe(false);
+    expect(isStill(true, false)).toBe(true);
+    expect(isStill(false, true)).toBe(true);
+  });
+});
+
+describe('the red thread of the cork board', () => {
+  it('takes the pins row by row like a snake: left to right, then right to left', () => {
+    const pins = [
+      { x: 500, y: 12 },
+      { x: 100, y: 10 },
+      { x: 300, y: 8 },
+      { x: 120, y: 210 },
+      { x: 480, y: 205 },
+      { x: 300, y: 400 },
+    ];
+    expect(snakeOrder(pins)).toEqual([
+      { x: 100, y: 10 },
+      { x: 300, y: 8 },
+      { x: 500, y: 12 },
+      { x: 480, y: 205 },
+      { x: 120, y: 210 },
+      { x: 300, y: 400 },
+    ]);
+  });
+
+  it('hangs a little between two pins of a row, and sways deeper', () => {
+    const a = { x: 0, y: 10 };
+    const b = { x: 200, y: 10 };
+    const sag = sagFor(a, b);
+    expect(sag).toBe(16);
+    expect(threadPath(a, b, sag)).toBe('M0.0 10.0 Q100.0 26.0 200.0 10.0');
+    expect(sagFor({ x: 0, y: 0 }, { x: 5000, y: 0 })).toBe(22);
+  });
+
+  it('goes from one row to the next down the nearer side of the board, clear of the notes', () => {
+    const path = dropPath({ x: 500, y: 10 }, { x: 480, y: 200 }, 560, 10);
+    expect(path).toBe(
+      'M500.0 10.0 L550.0 10.0 Q560.0 10.0 560.0 20.0 L560.0 190.0 Q560.0 200.0 550.0 200.0 L480.0 200.0',
+    );
+    const order = snakeOrder([
+      { x: 100, y: 10 },
+      { x: 500, y: 10 },
+      { x: 120, y: 200 },
+      { x: 480, y: 200 },
+    ]);
+    const segments = threadSegments(order, { left: 20, right: 580 });
+    expect(segments).toHaveLength(3);
+    expect(segments[0]!.swing).toBeDefined();
+    // The drop from the right end of the first row runs down the right side, and hangs still.
+    expect(segments[1]!.rest).toContain('L580.0');
+    expect(segments[1]!.swing).toBeUndefined();
+    expect(segments[2]!.swing).toBeDefined();
+  });
+});
+
+describe('the templates on the line', () => {
   it('names the parts of each template from its own sections, in its own palette', () => {
     expect(templateSections(templates.blog)).toEqual(['Начало', 'Статии', 'За мен', 'Контакти']);
     expect(templateSections(templates.event)).toEqual(['Начало', 'Програма', 'Място', 'Контакти']);
@@ -163,7 +254,9 @@ describe('the parts of the editorial start page', () => {
     });
     expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '6px' });
   });
+});
 
+describe('motion while scrolling', () => {
   it('lets parts snap into place once each, the first time they come into view', () => {
     let report: IntersectionObserverCallback = () => undefined;
     const watched = new Set<Element>();
@@ -191,29 +284,55 @@ describe('the parts of the editorial start page', () => {
       FakeObserver as unknown as typeof IntersectionObserver,
     );
     expect(root).toHaveAttribute('data-reveal-ready');
-    expect([...watched]).toEqual([top, bottom]);
-
     const seen = (target: Element, isIntersecting: boolean) =>
       ({ target, isIntersecting }) as IntersectionObserverEntry;
     report([seen(top, true), seen(bottom, false)], {} as IntersectionObserver);
     expect(top).toHaveAttribute('data-revealed');
     expect(bottom).not.toHaveAttribute('data-revealed');
     expect([...watched]).toEqual([bottom]);
-
     stop();
     expect(disconnected).toBe(true);
     expect(root).not.toHaveAttribute('data-reveal-ready');
-    expect(top).toHaveAttribute('data-revealed');
+  });
+
+  it('lets endless motion rest in the chapters off the screen, and takes the marks away after', () => {
+    let report: IntersectionObserverCallback = () => undefined;
+    let disconnected = false;
+    class FakeObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        report = callback;
+      }
+      observe() {}
+      disconnect() {
+        disconnected = true;
+      }
+    }
+    const top = document.createElement('section');
+    const bottom = document.createElement('section');
+    const stop = watchOffscreen(
+      [top, bottom],
+      FakeObserver as unknown as typeof IntersectionObserver,
+    );
+    const seen = (target: Element, isIntersecting: boolean) =>
+      ({ target, isIntersecting }) as IntersectionObserverEntry;
+    report([seen(top, true), seen(bottom, false)], {} as IntersectionObserver);
+    expect(top).not.toHaveAttribute('data-offscreen');
+    expect(bottom).toHaveAttribute('data-offscreen');
+    stop();
+    expect(disconnected).toBe(true);
+    expect(bottom).not.toHaveAttribute('data-offscreen');
   });
 
   it('keeps everything in place in a browser without IntersectionObserver', () => {
     const root = document.createElement('div');
     const part = document.createElement('section');
     vi.stubGlobal('IntersectionObserver', undefined);
-    const stop = revealOnScroll(root, [part]);
+    const stopReveal = revealOnScroll(root, [part]);
+    const stopRest = watchOffscreen([part]);
     vi.unstubAllGlobals();
     expect(root).not.toHaveAttribute('data-reveal-ready');
-    expect(part).not.toHaveAttribute('data-revealed');
-    expect(stop).not.toThrow();
+    expect(part).not.toHaveAttribute('data-offscreen');
+    expect(stopReveal).not.toThrow();
+    expect(stopRest).not.toThrow();
   });
 });

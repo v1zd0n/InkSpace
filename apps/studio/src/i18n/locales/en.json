@@ -30,34 +30,42 @@
       "login": "Log in",
       "projects": "Go to my projects"
     },
-    "figure": "Fig. {{number}}",
-    "index": {
-      "label": "Contents",
-      "blueprint": "The blueprint",
-      "grid": "The grid",
-      "studio": "The studio",
-      "output": "The output"
+    "badge": "WCAG 2.2 AA",
+    "motion": {
+      "pause": "Stop the animations",
+      "play": "Play the animations"
+    },
+    "menu": {
+      "open": "Menu",
+      "label": "Menu of the page",
+      "title": "Contents",
+      "close": "Close"
+    },
+    "chapters": {
+      "start": "Start",
+      "how": "How it works",
+      "try": "Try it yourself",
+      "tools": "The tools",
+      "everyone": "For everyone",
+      "gallery": "The gallery",
+      "faq": "Questions"
     },
     "hero": {
       "kicker": "An accessible website builder",
-      "meta": "WCAG 2.2 AA · Open source",
       "titleLead": "Draw the site.",
       "titleTail": "We’ll build it.",
-      "lead": "Sketch the page with a mouse, a finger or the keyboard. The studio recognizes every shape, sets it on a grid and gives you a real, accessible site that you edit and publish yourself.",
-      "alt": "A blueprint of a web page with dimension lines: a menu, a large picture and a grid of cards.",
-      "figure": "A page drawn as a blueprint. The studio finds the menu, the picture and the cards in it.",
-      "marks": {
-        "menu": "Menu",
-        "image": "Image",
-        "cards": "Cards"
-      }
+      "lead": "Sketch the page with a mouse, a finger or the keyboard. The studio recognizes every shape, lays it out and gives you a real, accessible site that you edit and publish yourself."
     },
     "how": {
-      "kicker": "The grid",
-      "title": "From line to grid.",
-      "lead": "You do not need to know HTML. The studio reads the drawing like a blueprint: it finds the shapes, understands what they mean and sets them on a 12-column grid.",
-      "alt": "Page sketches on the left that turn into precise layouts on a column grid on the right.",
-      "figure": "Sketches become blocks, and the blocks take their place on the grid.",
+      "kicker": "How it works",
+      "title": "From sketch to site in three steps.",
+      "lead": "You do not need to know HTML. One sketch goes through three places on the desk – and comes out as a page.",
+      "labels": {
+        "heading": "Heading",
+        "image": "Image",
+        "text": "Text",
+        "button": "Button"
+      },
       "steps": {
         "draw": {
           "title": "You draw",
@@ -67,17 +75,13 @@
         "recognize": {
           "title": "We recognize",
           "text": "Every line is smoothed and compared with samples, and its corners are counted. So the studio knows which shape it is and how sure it is.",
-          "spec": "$P and ShortStraw algorithms · 8 shapes"
+          "spec": "$P and ShortStraw algorithms"
         },
         "layout": {
           "title": "We lay it out",
-          "text": "Shapes become blocks, the blocks take their place in rows and columns, and their widths become parts of a 12-column grid.",
+          "text": "Shapes become blocks, the blocks take their place in rows and columns, and their widths on a 12-column grid. Ready to edit.",
           "spec": "XY-cut · 12-column grid"
         }
-      },
-      "diagram": {
-        "corners": "4 corners · 90°",
-        "columns": "12 columns"
       }
     },
     "legend": {
@@ -112,7 +116,7 @@
       }
     },
     "playground": {
-      "kicker": "Live",
+      "kicker": "Your turn",
       "title": "Try it yourself.",
       "lead": "Draw something on the sheet – the studio’s own program recognizes it at once. No account, nothing to install.",
       "sheet": "Sheet to draw on",
@@ -134,29 +138,8 @@
       "nothing": "Nothing recognized yet. Draw a symbol or press a button.",
       "sample": "Sample sketch"
     },
-    "studio": {
-      "kicker": "The studio",
-      "title": "One editor. Every way of working.",
-      "lead": "Layers, the page and its settings – laid out like a professional tool, in plain words. Everything works with a keyboard, the voice and a screen reader.",
-      "alt": "A dark editor: the layers tree on the left, the page in the middle and the settings of the selected block on the right.",
-      "figure": "The editor: the layers, the page and the settings of the selected block.",
-      "parts": {
-        "layers": {
-          "title": "Layers",
-          "text": "The tree of the page. Every block reads as a sentence and moves with the mouse, the keyboard or “Move to…”."
-        },
-        "canvas": {
-          "title": "The page",
-          "text": "Exactly as it will look when published – on a computer, a tablet and a phone. Click a block to select it."
-        },
-        "settings": {
-          "title": "Settings",
-          "text": "The fields come from the block itself. Colours are checked for contrast and fixed with one click."
-        }
-      }
-    },
     "features": {
-      "kicker": "Features",
+      "kicker": "The tools",
       "title": "Everything you need.",
       "lead": "From the first line to the published site – with a keyboard, the voice, a mouse or a pen.",
       "voice": {
@@ -206,9 +189,9 @@
       }
     },
     "access": {
-      "kicker": "Accessibility",
+      "kicker": "For everyone",
       "title": "Made for everyone.",
-      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaking hands. The same goes for the sites they make.",
+      "lead": "The studio works for people who do not see well, cannot use a mouse or have shaking hands. The same goes for the sites they make.",
       "items": {
         "keyboard": "Everything works with the keyboard alone",
         "screenReader": "Screen readers say what is happening",
@@ -217,11 +200,6 @@
         "contrast": "High-contrast themes and readable fonts",
         "sites": "Published sites are checked against WCAG 2.2 AA"
       }
-    },
-    "output": {
-      "kicker": "The output",
-      "title": "Real sites from day one.",
-      "lead": "Five ready templates, each with its own palette. Every part is a real block – the same one you will edit and publish."
     },
     "who": {
       "title": "Who it is for",
@@ -233,9 +211,47 @@
         "everyone": "Anyone who wants a site without coding"
       }
     },
+    "output": {
+      "kicker": "The gallery",
+      "title": "Real sites from day one.",
+      "lead": "Five ready templates, each with its own palette. Every part is a real block – the same one you will edit and publish.",
+      "masterpiece": "Every masterpiece starts with a sketch."
+    },
+    "faq": {
+      "kicker": "Questions",
+      "title": "Got a question?",
+      "lead": "Answers to the most common ones – one index card each.",
+      "items": {
+        "html": {
+          "q": "Do I need to know HTML?",
+          "a": "No. You draw the page, answer a few questions or say in words what you want – the studio makes the site. Then you can change everything in the editor, without code."
+        },
+        "keyboard": {
+          "q": "Can I work with only a keyboard or a screen reader?",
+          "a": "Yes. Every part of the studio works with a keyboard and tells the screen reader what happens. Instead of drawing, you can place ready shapes with the keyboard or give voice commands."
+        },
+        "photo": {
+          "q": "Can I photograph a drawing on paper?",
+          "a": "Yes. Draw the page on paper with a dark pen, photograph it from above with your phone, and the studio recognizes the shapes as if you had drawn on the screen."
+        },
+        "ai": {
+          "q": "What is the AI for?",
+          "a": "Only to help, and only if you want it: it improves a recognized sketch, suggests descriptions of pictures, tidies punctuation and answers in the assistant. Every change waits for your “yes”."
+        },
+        "publish": {
+          "q": "Where will my site be published?",
+          "a": "At an address the studio gives you, or on your own domain – the steps are in “Management”. Sites are checked against WCAG 2.2 AA."
+        },
+        "open": {
+          "q": "Is it open source?",
+          "a": "Yes. Sketch Site Builder is open source under the GPL v3 licence."
+        }
+      }
+    },
     "cta": {
-      "title": "Start creating.",
-      "text": "Create an account and draw your first page right now – nothing to install."
+      "title": "Ready for your first site?",
+      "text": "Create an account and draw your first page right now – nothing to install.",
+      "stamp": "Done!"
     },
     "footer": {
       "licence": "Open source under the GPL v3 licence.",

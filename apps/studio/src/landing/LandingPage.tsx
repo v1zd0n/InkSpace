@@ -1,35 +1,34 @@
-import '@fontsource-variable/playfair-display/index.css';
-import '@fontsource-variable/playfair-display/wght-italic.css';
+import '@fontsource-variable/caveat/index.css';
+import '@fontsource-variable/unbounded/index.css';
 
 import {
   Accessibility,
   ArrowRight,
   AudioLines,
-  Camera,
   Contrast,
   Hand,
   Keyboard,
   ListChecks,
   MessageCircle,
-  Newspaper,
   PenLine,
-  Rocket,
-  ScanText,
   Shapes,
-  Sparkles,
 } from 'lucide-react';
 import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { SketchSymbol, sketchSymbols } from '../components/SketchSymbol';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
-import { Blueprint, chapterId, numbered } from './Blueprint';
-import { EngineSteps } from './EngineSteps';
-import grid from './media/grid.jpg';
-import studio from './media/studio.jpg';
+import { art, pins, washi } from './art';
+import { ChapterMenu } from './ChapterMenu';
+import { chapterId, numbered } from './chapters';
+import { CorkBoard } from './CorkBoard';
+import { Hero } from './Hero';
+import { HowItWorks } from './HowItWorks';
+import { LandingMotionProvider, MotionToggle, useLandingMotion } from './motion';
+import { useOffscreenRest } from './offscreen';
+import { PaperPlane } from './PaperPlane';
 import { useReveal } from './reveal';
 import { SketchPlayground } from './SketchPlayground';
 import { TemplateGallery } from './TemplateGallery';
@@ -44,7 +43,7 @@ function StartActions({ large = false }: { large?: boolean }) {
 
   if (user) {
     return (
-      <div className="ed-actions">
+      <div className="actions">
         <Link to={paths.projects} viewTransition className={`button button--primary${size}`}>
           {t('landing.actions.projects')}
           <ArrowRight className="icon" aria-hidden="true" />
@@ -53,7 +52,7 @@ function StartActions({ large = false }: { large?: boolean }) {
     );
   }
   return (
-    <div className="ed-actions">
+    <div className="actions">
       <Link to={paths.register} viewTransition className={`button button--primary${size}`}>
         {t('landing.actions.register')}
         <ArrowRight className="icon" aria-hidden="true" />
@@ -65,45 +64,52 @@ function StartActions({ large = false }: { large?: boolean }) {
   );
 }
 
-type SectionName =
-  'how' | 'legend' | 'playground' | 'studio' | 'features' | 'ways' | 'access' | 'output';
+type HeadName = 'how' | 'legend' | 'playground' | 'features' | 'ways' | 'access' | 'output' | 'faq';
 
-/** A section's opening: a small kicker (with the chapter's number), the title and one sentence. */
-function SectionHead({ id, name, chapter }: { id: string; name: SectionName; chapter?: number }) {
+/**
+ * A section's opening, written on the desk: a handwritten kicker between two stars, the title in
+ * big round letters with a stroke drawn under it, and one sentence. `light` for the green mat.
+ */
+function DeskHead({
+  id,
+  name,
+  light = false,
+  level = 2,
+}: {
+  id: string;
+  name: HeadName;
+  light?: boolean;
+  level?: 2 | 3;
+}) {
   const { t } = useTranslation();
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
-    <div className="ed-head" data-reveal>
-      <p className="ed-kicker">
-        {chapter !== undefined && (
-          <span className="ed-no" aria-hidden="true">
-            {numbered(chapter)}
-          </span>
-        )}
-        {t(`landing.${name}.kicker`)}
-      </p>
-      <h2 id={id} className="ed-head__title">
+    <div className={light ? 'desk-head desk-head--light' : 'desk-head'} data-reveal>
+      <p className="desk-head__kicker hand">{t(`landing.${name}.kicker`)}</p>
+      <Heading id={id} className="desk-head__title">
         {t(`landing.${name}.title`)}
-      </h2>
-      <p className="ed-head__lead">{t(`landing.${name}.lead`)}</p>
+      </Heading>
+      <svg className="desk-head__stroke" viewBox="0 0 240 16" aria-hidden="true" focusable="false">
+        <path d="M4 10 C60 3 120 14 236 6" pathLength={1} />
+      </svg>
+      <p className="desk-head__lead">{t(`landing.${name}.lead`)}</p>
     </div>
   );
 }
 
-/** The three parts of the editor, where they are in the picture (its own pixels, 1024 × 572). */
-const studioParts = [
-  { key: 'layers', x: 77, y: 81 },
-  { key: 'canvas', x: 269, y: 81 },
-  { key: 'settings', x: 802, y: 81 },
-] as const;
+/** A strip of washi tape across the desk between two chapters. */
+function TapeBand({ tone }: { tone: 'coral' | 'gold' | 'green' | 'kraft' }) {
+  return <div className={`band band--${tone}`} aria-hidden="true" />;
+}
 
 const features = [
-  { key: 'voice', icon: AudioLines },
-  { key: 'pen', icon: PenLine },
-  { key: 'describe', icon: ScanText },
-  { key: 'photo', icon: Camera },
-  { key: 'blog', icon: Newspaper },
-  { key: 'ai', icon: Sparkles },
-  { key: 'publish', icon: Rocket },
+  { key: 'voice', image: art.microphone },
+  { key: 'pen', image: art.stylus },
+  { key: 'describe', image: art.headphones },
+  { key: 'photo', image: art.phone },
+  { key: 'blog', image: art.notebook },
+  { key: 'ai', image: art.robot },
+  { key: 'publish', image: art.envelope },
 ] as const;
 
 const ways = [
@@ -121,16 +127,23 @@ const accessFeatures = [
   { key: 'sites', icon: Accessibility },
 ] as const;
 
-const audiences = ['teachers', 'business', 'organisations', 'events', 'everyone'] as const;
+const audiences = [
+  { key: 'teachers', image: art.personTeacher },
+  { key: 'business', image: art.personBaker },
+  { key: 'organisations', image: art.personVolunteer },
+  { key: 'events', image: art.personOrganiser },
+  { key: 'everyone', image: art.personStudent },
+] as const;
 
-/** "Фиг. 2", "Фиг. 3": the number of a figure, then what it shows. */
-function Caption({ number, children }: { number: number; children: string }) {
-  const { t } = useTranslation();
+export const faqItems = ['html', 'keyboard', 'photo', 'ai', 'publish', 'open'] as const;
+
+/** A push pin, and – when the red thread is tied to it – the point on its head where it is. */
+function Pin({ index, tied = true }: { index: number; tied?: boolean }) {
   return (
-    <figcaption className="ed-caption">
-      <span className="ed-caption__no">{t('landing.figure', { number })}</span>
-      {children}
-    </figcaption>
+    <>
+      <img className="pin" src={pins[index % pins.length]} alt="" width={41} height={71} />
+      {tied && <span className="pin__knot" data-pin />}
+    </>
   );
 }
 
@@ -139,239 +152,250 @@ function Landing() {
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
   const rootRef = useRef<HTMLDivElement>(null);
+  const { still } = useLandingMotion();
   useDocumentTitle(t('landing.title'));
   useReveal(rootRef);
+  useOffscreenRest(rootRef);
 
   return (
-    <div ref={rootRef} className="landing">
-      <Blueprint titleId={id('hero')} actions={<StartActions large />} />
-
-      {/* 02 – the grid: from the paper into the dark, how a drawing becomes a page. */}
-      <div id={chapterId('grid')} className="ed-chapter">
-        <section aria-labelledby={id('how')}>
-          <div className="ed-band ed-band--paper">
-            <div className="ed-wrap">
-              <SectionHead id={id('how')} name="how" chapter={1} />
-            </div>
+    <div ref={rootRef} className="atelier" data-still={still || undefined}>
+      <PaperPlane />
+      <Hero
+        titleId={id('hero')}
+        actions={<StartActions large />}
+        tools={
+          <div className="hero__tools">
+            <MotionToggle />
           </div>
-          <figure className="ed-band ed-band--split">
-            <div className="ed-split">
-              <img
-                className="ed-split__image"
-                src={grid}
-                width={1024}
-                height={572}
-                alt={t('landing.how.alt')}
-              />
-            </div>
-            <div className="ed-wrap">
-              <Caption number={2}>{t('landing.how.figure')}</Caption>
-            </div>
-          </figure>
-          <div className="ed-band ed-band--dark">
-            <div className="ed-wrap">
-              <EngineSteps />
-            </div>
-          </div>
-        </section>
+        }
+      />
+      {/* Fixed to the screen, so outside the tilted sign; next in the Tab order after it. */}
+      <ChapterMenu />
 
-        <section className="ed-band ed-band--dark" aria-labelledby={id('legend')}>
-          <div className="ed-wrap">
-            <SectionHead id={id('legend')} name="legend" />
-            <ul className="ed-legend" data-reveal>
-              {sketchSymbols.map((kind, index) => (
-                <li key={kind} className="ed-legend__item" style={order(index)}>
-                  <SketchSymbol kind={kind} />
-                  <span className="ed-legend__name">{t(`landing.legend.items.${kind}.name`)}</span>
-                  <span className="ed-legend__how">{t(`landing.legend.items.${kind}.how`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+      <TapeBand tone="coral" />
 
-        <section className="ed-band ed-band--dark ed-playground" aria-labelledby={id('playground')}>
-          <div className="ed-wrap">
-            <SectionHead id={id('playground')} name="playground" />
-            <SketchPlayground />
-          </div>
-        </section>
-      </div>
+      <section
+        id={chapterId('how')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('how')}
+      >
+        <div className="wrap">
+          <HowItWorks
+            head={<DeskHead id={id('how')} name="how" light />}
+            legendHead={<DeskHead id={id('legend')} name="legend" light level={3} />}
+          />
+        </div>
+      </section>
 
-      {/* 03 – the studio, in the dark of a code editor. */}
-      <div id={chapterId('studio')} className="ed-chapter">
-        <section className="ed-band ed-band--dark" aria-labelledby={id('studio')}>
-          <div className="ed-wrap">
-            <SectionHead id={id('studio')} name="studio" chapter={2} />
-            <figure className="ed-figure ed-figure--studio">
-              <div className="ed-figure__frame">
-                <img src={studio} width={1024} height={572} alt={t('landing.studio.alt')} />
+      <section
+        id={chapterId('try')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter chapter--try"
+        aria-labelledby={id('playground')}
+      >
+        <div className="wrap">
+          <DeskHead id={id('playground')} name="playground" />
+          <SketchPlayground />
+        </div>
+      </section>
+
+      <TapeBand tone="gold" />
+
+      <section
+        id={chapterId('tools')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('features')}
+      >
+        <div className="wrap">
+          <DeskHead id={id('features')} name="features" />
+          <ul className="tools" data-reveal>
+            {features.map(({ key, image }, index) => (
+              <li key={key} className="tool" style={order(index)}>
+                <img className="tool__object" src={image} alt="" />
                 <svg
-                  className="ed-callouts"
-                  viewBox="0 0 1024 572"
+                  className="tool__string"
+                  viewBox="0 0 40 56"
                   aria-hidden="true"
                   focusable="false"
                 >
-                  {studioParts.map((part, index) => (
-                    <g
-                      key={part.key}
-                      className="ed-callout"
-                      transform={`translate(${part.x} ${part.y})`}
-                      style={order(index)}
-                    >
-                      <circle r="13" />
-                      <text y="5" textAnchor="middle">
-                        {index + 1}
-                      </text>
-                    </g>
-                  ))}
+                  <path d="M20 2 C6 18 34 34 20 54" />
                 </svg>
-              </div>
-              <Caption number={3}>{t('landing.studio.figure')}</Caption>
-            </figure>
-            <ol className="ed-parts" data-reveal>
-              {studioParts.map((part, index) => (
-                <li key={part.key} className="ed-part" style={order(index)}>
-                  <span className="ed-part__no" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3 className="ed-part__title">{t(`landing.studio.parts.${part.key}.title`)}</h3>
-                  <p className="ed-part__text">{t(`landing.studio.parts.${part.key}.text`)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+                <div className="tool__tag">
+                  <h3 className="tool__title">{t(`landing.features.${key}.title`)}</h3>
+                  <p className="tool__text">{t(`landing.features.${key}.text`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-        <section className="ed-band ed-band--dark" aria-labelledby={id('features')}>
-          <div className="ed-wrap">
-            <SectionHead id={id('features')} name="features" />
-            <ul className="ed-features" data-reveal>
-              {features.map(({ key, icon: Icon }, index) => (
-                <li key={key} className="ed-feature" style={order(index)}>
-                  <span className="ed-feature__top">
-                    <span className="ed-feature__no" aria-hidden="true">
-                      {numbered(index)}
-                    </span>
-                    <Icon className="icon ed-feature__icon" aria-hidden="true" />
-                  </span>
-                  <h3 className="ed-feature__title">{t(`landing.features.${key}.title`)}</h3>
-                  <p className="ed-feature__text">{t(`landing.features.${key}.text`)}</p>
+      <section data-chapter className="chapter chapter--ways" aria-labelledby={id('ways')}>
+        <div className="wrap">
+          <DeskHead id={id('ways')} name="ways" />
+          <ol className="ways" data-reveal>
+            {ways.map(({ key, icon: Icon }, index) => (
+              <li key={key} className="way card" style={order(index)}>
+                <img className="way__tape" src={washi[index]} alt="" width={1000} height={240} />
+                <span className="way__no" aria-hidden="true">
+                  {numbered(index)}
+                </span>
+                <Icon className="icon way__icon" aria-hidden="true" />
+                <h3 className="way__title">{t(`landing.ways.${key}.title`)}</h3>
+                <p className="way__text">{t(`landing.ways.${key}.text`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <TapeBand tone="green" />
+
+      <section
+        id={chapterId('everyone')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('access')}
+      >
+        <div className="wrap">
+          <CorkBoard className="board">
+            <div className="board__head paper">
+              <Pin index={0} tied={false} />
+              <p className="hand board__kicker">{t('landing.access.kicker')}</p>
+              <h2 id={id('access')} className="board__title">
+                {t('landing.access.title')}
+              </h2>
+              <p className="board__lead">{t('landing.access.lead')}</p>
+            </div>
+            <ul className="notes">
+              {accessFeatures.map(({ key, icon: Icon }, index) => (
+                <li key={key} className={`note note--${index % 4}`} style={order(index)}>
+                  <Pin index={index + 1} />
+                  <Icon className="icon note__icon" aria-hidden="true" />
+                  <p className="note__text">{t(`landing.access.items.${key}`)}</p>
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section className="ed-band ed-band--dark" aria-labelledby={id('ways')}>
-          <div className="ed-wrap">
-            <SectionHead id={id('ways')} name="ways" />
-            <ol className="ed-ways" data-reveal>
-              {ways.map(({ key, icon: Icon }, index) => (
-                <li key={key} className="ed-way" style={order(index)}>
-                  <span className="ed-way__no" aria-hidden="true">
-                    {numbered(index)}
-                  </span>
-                  <Icon className="icon ed-way__icon" aria-hidden="true" />
-                  <h3 className="ed-way__title">{t(`landing.ways.${key}.title`)}</h3>
-                  <p className="ed-way__text">{t(`landing.ways.${key}.text`)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="ed-band ed-band--dark" aria-labelledby={id('access')}>
-          <div className="ed-wrap ed-access-wrap">
-            <SectionHead id={id('access')} name="access" />
-            <div className="ed-access" data-reveal>
-              <ul className="ed-access__list">
-                {accessFeatures.map(({ key, icon: Icon }, index) => (
-                  <li key={key} style={order(index)}>
-                    <Icon className="icon" aria-hidden="true" />
-                    {t(`landing.access.items.${key}`)}
+            <div className="people">
+              <h3 className="people__title paper">{t('landing.who.title')}</h3>
+              <ul className="people__list">
+                {audiences.map(({ key, image }, index) => (
+                  <li key={key} className="person" style={order(index)}>
+                    <Pin index={index} />
+                    <img className="person__photo" src={image} alt="" width={208} height={222} />
+                    <span className="person__name">{t(`landing.who.items.${key}`)}</span>
                   </li>
                 ))}
               </ul>
-              <Link to={paths.accessibility} className="ed-link">
+            </div>
+            <p className="board__link card">
+              <Link to={paths.accessibility} className="link-arrow">
                 {t('statement.link')}
                 <ArrowRight className="icon" aria-hidden="true" />
               </Link>
+            </p>
+          </CorkBoard>
+        </div>
+      </section>
+
+      <section
+        id={chapterId('gallery')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter chapter--gallery"
+        aria-labelledby={id('output')}
+      >
+        <div className="wrap">
+          <div className="gallery-head">
+            <DeskHead id={id('output')} name="output" />
+            <div className="masterpiece">
+              <img src={art.monaLisa} alt="" width={379} height={404} />
+              <p className="hand masterpiece__note">{t('landing.output.masterpiece')}</p>
             </div>
           </div>
-        </section>
-      </div>
+          <TemplateGallery />
+        </div>
+      </section>
 
-      {/* 04 – the output: out of the dark onto the paper again, the sites and the way in. */}
-      <div id={chapterId('output')} className="ed-chapter">
-        <section aria-labelledby={id('output')}>
-          <div className="ed-band ed-band--dark ed-output-head">
-            <div className="ed-wrap">
-              <SectionHead id={id('output')} name="output" chapter={3} />
+      <TapeBand tone="kraft" />
+
+      <section
+        id={chapterId('faq')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('faq')}
+      >
+        <div className="wrap faq">
+          <div className="faq__side">
+            <DeskHead id={id('faq')} name="faq" />
+            <div className="faq__desk" aria-hidden="true">
+              <img className="faq__catalog" src={art.cardCatalog} alt="" width={741} height={664} />
+              <img className="faq__envelope" src={art.envelope} alt="" width={169} height={158} />
             </div>
           </div>
-          <div className="ed-band ed-band--dusk">
-            <div className="ed-wrap">
-              <TemplateGallery />
-            </div>
+          <div className="faq__cards">
+            {faqItems.map((key, index) => (
+              <details key={key} className={`faq-card faq-card--${index % 3}`}>
+                <summary className="faq-card__question">{t(`landing.faq.items.${key}.q`)}</summary>
+                <p className="faq-card__answer">{t(`landing.faq.items.${key}.a`)}</p>
+              </details>
+            ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="ed-band ed-band--paper ed-who" aria-labelledby={id('who')}>
-          <div className="ed-wrap">
-            <h2 id={id('who')} className="ed-who__title">
-              {t('landing.who.title')}
-            </h2>
-            <ol className="ed-who__list" data-reveal>
-              {audiences.map((key, index) => (
-                <li key={key} style={order(index)}>
-                  <span className="ed-who__no" aria-hidden="true">
-                    {numbered(index)}
-                  </span>
-                  {t(`landing.who.items.${key}`)}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="ed-band ed-band--paper ed-cta" aria-labelledby={id('cta')}>
-          <div className="ed-wrap" data-reveal>
-            <span className="ed-rule" aria-hidden="true" />
-            <h2 id={id('cta')} className="ed-cta__title">
+      <section data-chapter className="chapter finale" aria-labelledby={id('cta')}>
+        <div className="wrap finale__wrap">
+          <div className="finale__sheet paper" data-reveal>
+            <img className="tape tape--left" src={art.washiGreen} alt="" />
+            <img className="tape tape--right" src={art.washiCoral} alt="" />
+            <h2 id={id('cta')} className="finale__title">
               {t('landing.cta.title')}
             </h2>
-            <div className="ed-cta__end">
-              <p className="ed-cta__text">{t('landing.cta.text')}</p>
-              <StartActions large />
+            <p className="finale__text">{t('landing.cta.text')}</p>
+            <StartActions large />
+            <div className="stamp" aria-hidden="true">
+              <span className="stamp__mark">{t('landing.cta.stamp')}</span>
+              <img className="stamp__tool" src={art.stamp} alt="" width={128} height={119} />
             </div>
           </div>
-        </section>
+          <img className="finale__brush" src={art.paintBrush} alt="" width={492} height={481} />
+          <img className="finale__fine-brush" src={art.fineBrush} alt="" width={504} height={520} />
+        </div>
+      </section>
 
-        <footer className="ed-band ed-band--paper ed-footer">
-          <div className="ed-wrap">
-            <div className="ed-footer__inner">
-              <p>{t('landing.footer.licence')}</p>
-              <p>
-                <Link to={paths.accessibility}>{t('statement.link')}</Link>
-              </p>
-              <p>{t('landing.footer.copyright')}</p>
-            </div>
-          </div>
-        </footer>
-      </div>
+      <footer className="desk-footer">
+        <div className="wrap desk-footer__inner">
+          <p>{t('landing.footer.licence')}</p>
+          <p>
+            <Link to={paths.accessibility}>{t('statement.link')}</Link>
+          </p>
+          <p>{t('landing.footer.copyright')}</p>
+        </div>
+      </footer>
     </div>
   );
 }
 
 /**
- * The start page, set like an editorial: four chapters on one continuous canvas, from the paper
- * of a blueprint into the dark of the studio and back onto the paper. 01 the title and a drawn
- * page in which the studio outlines what it recognizes; 02 how a drawing becomes a page, the
- * symbols, and a sheet to try; 03 the studio and everything it does; 04 the five templates as
- * finished pages, who it is for and the way in. Motion is short and precise and only on the way
- * in; nothing moves for people who asked for less motion.
+ * The start page as a designer's desk you scroll along (the atelier): a sketchbook opens and a
+ * pencil draws a page that becomes a site; a cutting mat shows how; a sheet to try; the tools of
+ * the studio with paper tags; a cork board for accessibility and who it is for, its notes tied
+ * with a red thread; the templates drying on a line; questions on index cards; and a stamp at the
+ * end. A paper plane flies along as the page scrolls. Everything that moves stops for people who
+ * asked for less motion and with "Спри анимациите".
  */
 export function LandingPage() {
-  return <Landing />;
+  return (
+    <LandingMotionProvider>
+      <Landing />
+    </LandingMotionProvider>
+  );
 }

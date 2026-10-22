@@ -18,16 +18,14 @@ describe('start page', () => {
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
     expect(sections).toEqual([
-      'От линия до мрежа.',
-      'Нарисувайте символ – получете блок.',
+      'От скица до сайт в три стъпки.',
       'Опитайте сами.',
-      'Един редактор. Всеки начин на работа.',
       'Всичко, което ви трябва.',
       'Изберете как ви е най-удобно.',
       'Направено за всеки.',
       'Истински сайтове от първия ден.',
-      'За кого е',
-      'Започнете да създавате.',
+      'Имате въпрос?',
+      'Готови ли сте за първия си сайт?',
     ]);
 
     const hero = within(main).getByRole('region', { name: heroTitle });
@@ -36,52 +34,72 @@ describe('start page', () => {
       '/register',
     );
     expect(within(hero).getByRole('link', { name: 'Вход' })).toHaveAttribute('href', '/login');
-    expect(
-      within(hero).getByRole('img', {
-        name: 'Чертеж на уеб страница с размерни линии: меню, голяма снимка и мрежа от карти.',
-      }),
-    ).toBeInTheDocument();
+    expect(within(hero).getByRole('button', { name: 'Спри анимациите' })).toBeInTheDocument();
   });
 
-  it('has an index of the four chapters that leads to each of them', async () => {
-    renderApp('/');
+  it('opens a menu of the chapters and goes to the one chosen', async () => {
+    const { user } = renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
-    const index = screen.getByRole('navigation', { name: 'Съдържание' });
-    const links = within(index).getAllByRole('link');
+    const open = screen.getByRole('button', { name: 'Меню на страницата' });
+    await user.click(open);
+    const menu = screen.getByRole('dialog', { name: 'Съдържание' });
+    const links = within(menu).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
-      '01Чертежът',
-      '02Мрежата',
-      '03Студиото',
-      '04Резултатът',
+      '01Начало',
+      '02Как работи',
+      '03Опитайте сами',
+      '04Инструментите',
+      '05За всеки',
+      '06Галерията',
+      '07Въпроси',
     ]);
+    expect(links[0]).toHaveFocus();
     for (const link of links) {
-      const target = link.getAttribute('href')!.slice(1);
-      expect(document.getElementById(target)).toBeInTheDocument();
+      expect(document.getElementById(link.getAttribute('href')!.slice(1))).toBeInTheDocument();
     }
+
+    await user.click(within(menu).getByRole('link', { name: 'За всеки' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Направено за всеки.' })).toHaveFocus();
+
+    await user.click(open);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Затвори' }));
+    expect(open).toHaveFocus();
   });
 
-  it('tells how a drawing becomes a page, in three steps, and names every symbol in words', async () => {
+  it('tells how a drawing becomes a page, names every symbol and every promise', async () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
-    const how = screen.getByRole('region', { name: 'От линия до мрежа.' });
+    const how = screen.getByRole('region', { name: 'От скица до сайт в три стъпки.' });
+    const steps = within(how).getAllByRole('list')[0]!;
     expect(
-      within(within(how).getByRole('list')).getAllByRole('heading', { level: 3 }),
-    ).toHaveLength(3);
-    expect(within(how).getByText('Алгоритми $P и ShortStraw · 8 фигури')).toBeInTheDocument();
-    const legend = screen.getByRole('region', { name: 'Нарисувайте символ – получете блок.' });
-    expect(within(legend).getByRole('list')).toHaveTextContent(
+      within(steps)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['Рисувате', 'Разпознаваме', 'Подреждаме']);
+    expect(
+      within(how).getByRole('heading', { level: 3, name: 'Нарисувайте символ – получете блок.' }),
+    ).toBeInTheDocument();
+    expect(within(how).getAllByRole('list')[1]).toHaveTextContent(
       /Снимка.*Правоъгълник с хикс.*Текст.*Зигзагообразни линии/,
     );
+
+    const everyone = screen.getByRole('region', { name: 'Направено за всеки.' });
+    expect(within(everyone).getByText('Всичко работи само с клавиатура')).toBeInTheDocument();
+    expect(
+      within(everyone).getByRole('heading', { level: 3, name: 'За кого е' }),
+    ).toBeInTheDocument();
+    expect(within(everyone).getByText('Учители и ученици')).toBeInTheDocument();
   });
 
-  it('shows the five templates as pages, each named with its parts', async () => {
+  it('hangs the five templates on the line, each named with its parts', async () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
-    const output = screen.getByRole('region', { name: 'Истински сайтове от първия ден.' });
-    const figures = within(output).getAllByRole('figure');
+    const gallery = screen.getByRole('region', { name: 'Истински сайтове от първия ден.' });
+    const figures = within(gallery).getAllByRole('figure');
     expect(figures.map((figure) => within(figure).getByRole('strong').textContent)).toEqual([
       'Блог',
       'Портфолио',
@@ -90,6 +108,20 @@ describe('start page', () => {
       'Събитие',
     ]);
     expect(figures[0]).toHaveTextContent('Начало · Статии · За мен · Контакти');
+  });
+
+  it('answers the common questions on cards that open', async () => {
+    const { user } = renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: heroTitle });
+
+    const faq = screen.getByRole('region', { name: 'Имате въпрос?' });
+    const questions = within(faq).getAllByText(/\?$/, { selector: 'summary' });
+    expect(questions).toHaveLength(6);
+    const first = questions[0]!.closest('details')!;
+    expect(first).not.toHaveAttribute('open');
+    await user.click(questions[0]!);
+    expect(first).toHaveAttribute('open');
+    expect(within(first).getByText(/^Не\. Рисувате страницата/)).toBeVisible();
   });
 
   it('offers the projects instead of the login to people who are logged in', async () => {

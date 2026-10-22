@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { presets } from '../editor/theme/themes';
 import { templateIds, templates, type WizardTemplate } from '../wizard/buildSite';
-import { numbered } from './Blueprint';
+import { art } from './art';
+import { numbered } from './chapters';
 
 /** The names of a template's parts, as its sections are labelled: "Начало", "Статии", … */
 export function templateSections(template: WizardTemplate): string[] {
@@ -78,19 +79,21 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
 }
 
 /**
- * The five templates of the wizard as finished pages: each drawn from its own blocks, in its own
- * palette, with its name and parts in words. Nothing is invented – change a template and its
- * picture here changes with it.
+ * The five templates of the wizard as polaroids hung on a line with clothespins, like photos
+ * drying: each drawn from its own blocks, in its own palette, with its name written under it and
+ * its parts in words. Nothing is invented – change a template and its picture here changes with
+ * it. They sway a little on the line (not when the page should be still).
  */
 export function TemplateGallery() {
   const { t } = useTranslation();
   return (
-    <ul className="gallery" data-reveal>
+    <ul className="line" data-reveal>
       {templateIds.map((id, index) => {
         const template = templates[id];
         return (
-          <li key={id} className="gallery__item" style={{ '--i': index } as CSSProperties}>
-            <figure className="gallery__figure">
+          <li key={id} className="line__item" style={{ '--i': index } as CSSProperties}>
+            <img className="line__pin" src={art.clothespin} alt="" width={73} height={262} />
+            <figure className="polaroid">
               <span className="sheet" style={sheetStyle(template)} aria-hidden="true">
                 <span className="sheet__page">
                   {template.blocks.map((block) => (
@@ -98,12 +101,12 @@ export function TemplateGallery() {
                   ))}
                 </span>
               </span>
-              <figcaption className="gallery__caption">
-                <span className="gallery__no" aria-hidden="true">
+              <figcaption className="polaroid__caption">
+                <span className="polaroid__no" aria-hidden="true">
                   {numbered(index)}
                 </span>
-                <strong className="gallery__name">{t(`wizard.purposes.${id}.title`)}</strong>
-                <span className="gallery__parts">{templateSections(template).join(' · ')}</span>
+                <strong className="polaroid__name">{t(`wizard.purposes.${id}.title`)}</strong>
+                <span className="polaroid__parts">{templateSections(template).join(' · ')}</span>
               </figcaption>
             </figure>
           </li>
