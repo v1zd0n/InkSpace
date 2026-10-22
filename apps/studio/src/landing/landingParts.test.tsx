@@ -1,11 +1,12 @@
 import { createRecognizer } from '@ssb/sketch';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderApp } from '../test/renderApp';
 import { sunRays } from './ChildDrawings';
 import { DrawnTitle, scribble, wobble } from './HeroDrawing';
 import { isStill } from './motion';
+import { watchOffscreen } from './offscreen';
 import { layoutWord, letterGap, pencilLetters } from './pencilLetters';
 import { magneticOffset, magneticReach } from './pointerEffects';
 import { currentStep } from './ScrollStory';
@@ -153,6 +154,49 @@ describe('motion on the start page', () => {
     expect(magneticOffset(rect, 100, 25)).toEqual({ x: 0, y: 0 });
     expect(magneticOffset(rect, 200, 50)).toEqual({ x: magneticReach, y: magneticReach });
     expect(magneticOffset(rect, -500, 25)).toEqual({ x: -magneticReach, y: 0 });
+  });
+
+  it('lets endless motion rest in the parts off the screen, and takes the marks away after', () => {
+    let report: IntersectionObserverCallback = () => undefined;
+    const watched: Element[] = [];
+    let disconnected = false;
+    class FakeObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        report = callback;
+      }
+      observe(part: Element) {
+        watched.push(part);
+      }
+      disconnect() {
+        disconnected = true;
+      }
+    }
+    const top = document.createElement('section');
+    const bottom = document.createElement('section');
+    const stop = watchOffscreen(
+      [top, bottom],
+      FakeObserver as unknown as typeof IntersectionObserver,
+    );
+    expect(watched).toEqual([top, bottom]);
+
+    const seen = (target: Element, isIntersecting: boolean) =>
+      ({ target, isIntersecting }) as IntersectionObserverEntry;
+    report([seen(top, true), seen(bottom, false)], {} as IntersectionObserver);
+    expect(top).not.toHaveAttribute('data-offscreen');
+    expect(bottom).toHaveAttribute('data-offscreen');
+    report([seen(top, false), seen(bottom, true)], {} as IntersectionObserver);
+    expect(top).toHaveAttribute('data-offscreen');
+    expect(bottom).not.toHaveAttribute('data-offscreen');
+
+    stop();
+    expect(disconnected).toBe(true);
+    expect(top).not.toHaveAttribute('data-offscreen');
+    // A browser without IntersectionObserver keeps everything moving.
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const nothing = watchOffscreen([top]);
+    vi.unstubAllGlobals();
+    expect(nothing).not.toThrow();
+    expect(top).not.toHaveAttribute('data-offscreen');
   });
 });
 

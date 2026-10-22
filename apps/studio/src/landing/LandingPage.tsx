@@ -28,6 +28,7 @@ import { useSessionStore } from '../session/sessionStore';
 import { FeatureBento } from './FeatureBento';
 import { HeroDrawing } from './HeroDrawing';
 import { LandingMotionProvider, useLandingMotion } from './motion';
+import { useOffscreenRest } from './offscreen';
 import { usePointerEffects } from './pointerEffects';
 import { ScrollStory } from './ScrollStory';
 import { SketchPlayground } from './SketchPlayground';
@@ -137,6 +138,7 @@ function Landing() {
   const { still } = useLandingMotion();
   useDocumentTitle(t('landing.title'));
   usePointerEffects(rootRef, !still);
+  useOffscreenRest(rootRef);
 
   return (
     <div ref={rootRef} className="landing" data-still={still || undefined}>

@@ -309,6 +309,25 @@
   height: auto;
 }
 
+/* The pictures of their own laid over another: the sun's rays behind its face, the smoke above
+   the chimney (its place in the house's own units: x 180–220 of 280, y −40…40 of −44…256). */
+.hero-item > .drawing--sun-rays {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.hero-item > .drawing--sun {
+  position: relative;
+}
+
+.hero-item > .drawing--smoke {
+  position: absolute;
+  top: calc(4 / 300 * 100%);
+  left: calc(180 / 280 * 100%);
+  width: calc(40 / 280 * 100%);
+}
+
 .hero-item--sun {
   top: clamp(1.25rem, 4vw, 3rem);
   right: clamp(1.25rem, 6vw, 6rem);
@@ -404,47 +423,40 @@
 }
 
 /* Life in the drawing once it is drawn: the sun turns, clouds drift, the kite and the tree sway,
-   smoke rises, birds and the butterfly flap. */
-.sun__rays {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
+   smoke rises, birds and the butterfly flap. Each moves a whole picture, which the browser does
+   without drawing it again. */
+.drawing--sun-rays {
   animation: turn 40s linear 3s infinite;
 }
 
 .hero-item--cloud-one {
-  animation: drift 18s var(--ease-in-out) 3s infinite alternate;
+  animation: cloud-drift 18s var(--ease-in-out) 3s infinite alternate;
 }
 
 .hero-item--cloud-two {
-  animation: drift 22s var(--ease-in-out) 3s infinite alternate-reverse;
+  animation: cloud-drift 22s var(--ease-in-out) 3s infinite alternate-reverse;
 }
 
-.kite__body {
-  transform-box: view-box;
-  transform-origin: 50% 0%;
+.drawing--kite {
+  transform-origin: 50% 2%;
   animation: sway 5s var(--ease-in-out) 3s infinite alternate;
 }
 
-.tree__crown {
-  transform-box: view-box;
-  transform-origin: 50% 64%;
+.drawing--tree {
+  transform-origin: 50% 100%;
   animation: sway-small 6s var(--ease-in-out) 3s infinite alternate;
 }
 
-.house__smoke {
+.drawing--smoke {
   animation: smoke 4s var(--ease-in-out) 3.6s infinite;
 }
 
-.birds__flock {
+.drawing--birds {
   animation: flap 1.4s var(--ease-in-out) 3.4s infinite alternate;
-  transform-box: view-box;
-  transform-origin: 50% 50%;
 }
 
-.butterfly__wings {
+.drawing--butterfly {
   animation: flutter 0.6s var(--ease-in-out) 3.8s infinite alternate;
-  transform-box: view-box;
-  transform-origin: 50% 50%;
 }
 
 .drawing--sparkle {
@@ -457,7 +469,8 @@
   }
 }
 
-@keyframes drift {
+/* Not "drift": names of animations are shared by every page, and base.css has that one. */
+@keyframes cloud-drift {
   to {
     translate: 2.5rem 0.4rem;
   }
@@ -1610,14 +1623,14 @@
 /* Things that run on by themselves rest in place instead. */
 .landing[data-still]
   :is(
-    .sun__rays,
+    .drawing--sun-rays,
     .hero-item--cloud-one,
     .hero-item--cloud-two,
-    .kite__body,
-    .tree__crown,
-    .house__smoke,
-    .birds__flock,
-    .butterfly__wings,
+    .drawing--kite,
+    .drawing--tree,
+    .drawing--smoke,
+    .drawing--birds,
+    .drawing--butterfly,
     .drawing--sparkle,
     .bento-art--voice span,
     .bento-art__line,
@@ -1636,6 +1649,34 @@
     .landing-access li
   ) {
   animation: none !important;
+}
+
+/* Endless motion rests in the parts that are off the screen (offscreen.ts). */
+.landing
+  [data-offscreen]
+  :is(
+    .drawing--sun-rays,
+    .hero-item--cloud-one,
+    .hero-item--cloud-two,
+    .drawing--kite,
+    .drawing--tree,
+    .drawing--smoke,
+    .drawing--birds,
+    .drawing--butterfly,
+    .drawing--sparkle,
+    .bento-art--voice span,
+    .bento-art__line,
+    .bento-art__pencil,
+    .bento-art--describe span,
+    .bento-art__beam,
+    .bento-art--blog span,
+    .bento-art__caret,
+    .bento-art--ai span,
+    .bento-art__check,
+    .landing-marquee__track,
+    .landing-cta__halo
+  ) {
+  animation-play-state: paused;
 }
 
 .landing[data-still] .landing-marquee {

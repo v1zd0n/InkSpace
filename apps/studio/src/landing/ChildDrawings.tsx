@@ -6,6 +6,10 @@ import type { CSSProperties, ReactNode } from 'react';
  * Each outline is drawn like a crayon line (`.ink`, `stroke-dashoffset`) and coloured in with
  * crayon hatching (`.crayon`) after it, at its own time (`--d`, seconds). All of it is decoration,
  * hidden from screen readers.
+ *
+ * What keeps moving once drawn (the sun's rays, the kite, the birds, the butterfly, the tree, the
+ * smoke) is a whole `<svg>` of its own: the browser turns or moves the finished picture without
+ * drawing its rough crayon edges again for every frame.
  */
 
 /** Crayon colours, as a child's box of crayons has them. */
@@ -144,14 +148,23 @@ export function sunRays(count = 12): string {
   }).join(' ');
 }
 
+/** The sun: its rays turn slowly behind its face, so they are a picture of their own. */
 export function Sun() {
   const face =
     'M110 58 C140 56 162 80 161 110 C160 140 138 162 108 160 C80 159 58 137 59 108 C60 80 82 59 110 58 Z';
   return (
-    <Drawing className="drawing--sun" viewBox="0 0 220 220">
-      <g className="sun__rays">
+    <>
+      <Drawing className="drawing--sun-rays" viewBox="0 0 220 220">
         <Ink d={sunRays()} color="orange" delay={0.9} width={5} />
-      </g>
+      </Drawing>
+      <SunFace face={face} />
+    </>
+  );
+}
+
+function SunFace({ face }: { face: string }) {
+  return (
+    <Drawing className="drawing--sun" viewBox="0 0 220 220">
       <Crayon d={face} color="yellow" delay={1.3} />
       <Ink d={face} color="orange" delay={0.4} width={5} />
       <Ink d="M93 100 L94 101 M127 99 L128 100" color="graphite" delay={1.6} width={7} />
@@ -176,18 +189,16 @@ export function Kite() {
   const kite = 'M80 6 L132 64 L80 150 L28 64 Z';
   return (
     <Drawing className="drawing--kite" viewBox="0 0 160 270">
-      <g className="kite__body">
-        <Crayon d="M80 6 L132 64 L80 64 Z M28 64 L80 64 L80 150 Z" color="pink" delay={2.2} />
-        <Crayon d="M80 6 L80 64 L28 64 Z M80 64 L132 64 L80 150 Z" color="purple" delay={2.4} />
-        <Ink d={kite} color="purple" delay={1.4} />
-        <Ink d="M80 8 L80 148 M30 64 L130 64" color="purple" delay={1.9} width={3} />
-        <Ink
-          d="M80 150 C58 176 102 196 76 222 C60 240 86 252 70 266 M66 178 L80 168 M66 168 L80 178 M78 206 L92 196 M78 196 L92 206"
-          color="red"
-          delay={2.1}
-          width={3}
-        />
-      </g>
+      <Crayon d="M80 6 L132 64 L80 64 Z M28 64 L80 64 L80 150 Z" color="pink" delay={2.2} />
+      <Crayon d="M80 6 L80 64 L28 64 Z M80 64 L132 64 L80 150 Z" color="purple" delay={2.4} />
+      <Ink d={kite} color="purple" delay={1.4} />
+      <Ink d="M80 8 L80 148 M30 64 L130 64" color="purple" delay={1.9} width={3} />
+      <Ink
+        d="M80 150 C58 176 102 196 76 222 C60 240 86 252 70 266 M66 178 L80 168 M66 168 L80 178 M78 206 L92 196 M78 196 L92 206"
+        color="red"
+        delay={2.1}
+        width={3}
+      />
     </Drawing>
   );
 }
@@ -195,11 +206,9 @@ export function Kite() {
 export function Birds() {
   return (
     <Drawing className="drawing--birds" viewBox="0 0 170 70">
-      <g className="birds__flock">
-        <Ink d="M8 34 Q20 20 32 34 Q44 20 56 34" color="graphite" delay={2.6} width={3} />
-        <Ink d="M70 18 Q80 8 90 18 Q100 8 110 18" color="graphite" delay={2.8} width={3} />
-        <Ink d="M112 50 Q124 38 136 50 Q148 38 160 50" color="graphite" delay={3} width={3} />
-      </g>
+      <Ink d="M8 34 Q20 20 32 34 Q44 20 56 34" color="graphite" delay={2.6} width={3} />
+      <Ink d="M70 18 Q80 8 90 18 Q100 8 110 18" color="graphite" delay={2.8} width={3} />
+      <Ink d="M112 50 Q124 38 136 50 Q148 38 160 50" color="graphite" delay={3} width={3} />
     </Drawing>
   );
 }
@@ -209,10 +218,8 @@ export function Butterfly() {
     'M50 40 C34 10 8 14 12 34 C15 48 34 50 50 42 C66 50 85 48 88 34 C92 14 66 10 50 40 Z M50 44 C40 56 26 66 32 74 C40 80 48 64 50 50 C52 64 60 80 68 74 C74 66 60 56 50 44 Z';
   return (
     <Drawing className="drawing--butterfly" viewBox="0 0 100 84">
-      <g className="butterfly__wings">
-        <Crayon d={wings} color="orange" delay={3.4} />
-        <Ink d={wings} color="red" delay={2.8} width={3} />
-      </g>
+      <Crayon d={wings} color="orange" delay={3.4} />
+      <Ink d={wings} color="red" delay={2.8} width={3} />
       <Ink
         d="M50 22 L50 64 M50 24 C46 14 42 10 37 10 M50 24 C54 14 58 10 63 10"
         color="graphite"
@@ -246,19 +253,28 @@ export function Swirl({ color, delay }: { color: Crayon; delay: number }) {
   );
 }
 
+/** The house, and the smoke rising from its chimney as a picture of its own above it. */
 export function House() {
-  const walls = 'M46 114 L48 248 L234 246 L232 112 Z';
-  const roof = 'M22 118 L140 24 L258 116 Z';
   return (
-    <Drawing className="drawing--house" viewBox="0 -44 280 300">
-      <g className="house__smoke">
+    <>
+      <HouseItself />
+      <Drawing className="drawing--smoke" viewBox="180 -40 40 80">
         <Ink
           d="M199 34 C186 22 210 12 196 0 C186 -10 206 -20 198 -32"
           color="graphite"
           delay={2.6}
           width={3}
         />
-      </g>
+      </Drawing>
+    </>
+  );
+}
+
+function HouseItself() {
+  const walls = 'M46 114 L48 248 L234 246 L232 112 Z';
+  const roof = 'M22 118 L140 24 L258 116 Z';
+  return (
+    <Drawing className="drawing--house" viewBox="0 -44 280 300">
       <Crayon d="M186 76 L186 40 L212 40 L212 96 Z" color="red" delay={1.8} />
       <Ink d="M186 76 L186 40 L212 40 L212 96" color="brown" delay={1.2} />
       <Crayon d={walls} color="yellow" delay={1.7} />
@@ -309,21 +325,19 @@ export function Tree() {
     <Drawing className="drawing--tree" viewBox="0 0 240 320">
       <Crayon d={trunk} color="brown" delay={1.6} />
       <Ink d={`${trunk} M120 236 C106 224 98 214 94 202`} color="brown" delay={1} />
-      <g className="tree__crown">
-        <Crayon d={crown} color="green" delay={2} />
-        <Ink d={crown} color="leaf" delay={1.3} />
-        {apples.map(([x, y], index) => (
-          <circle
-            key={`${x}-${y}`}
-            className="apple"
-            cx={x}
-            cy={y}
-            r="9"
-            fill={crayons.red}
-            style={at(2.4 + index * 0.12)}
-          />
-        ))}
-      </g>
+      <Crayon d={crown} color="green" delay={2} />
+      <Ink d={crown} color="leaf" delay={1.3} />
+      {apples.map(([x, y], index) => (
+        <circle
+          key={`${x}-${y}`}
+          className="apple"
+          cx={x}
+          cy={y}
+          r="9"
+          fill={crayons.red}
+          style={at(2.4 + index * 0.12)}
+        />
+      ))}
     </Drawing>
   );
 }
