@@ -68,7 +68,12 @@ describe('the accessibility statement', () => {
 
     await user.clear(email);
     await user.click(screen.getByRole('button', { name: 'Изпрати' }));
-    expect(await screen.findByText('Благодарим! Съобщението е изпратено.')).toBeInTheDocument();
+    // On the page (the same words also reach the live region a moment later, for screen readers).
+    expect(
+      await screen.findByText('Благодарим! Съобщението е изпратено.', {
+        ignore: 'script, style, #ssb-live-polite',
+      }),
+    ).toBeInTheDocument();
     await waitFor(() => expect(liveText()).toBe('Благодарим! Съобщението е изпратено.'));
     expect(message).toHaveValue('');
     expect(mockDb.listFeedback()).toMatchObject([
