@@ -1,142 +1,74 @@
-# Pictures and films for the start page
+# Pictures for the start page
 
-The start page is one child's drawing on paper, light all the way down. Everything on it is drawn in
-SVG and CSS so it can draw itself; generated pictures add what code cannot: the real tooth of paper,
-the grain of wax crayon and real crayons lying on the sheet. These are the prompts for them.
+The start page is set like an editorial: four chapters on one continuous canvas, from the paper of
+a blueprint into the dark of the studio and back. Its pictures are in
+`apps/studio/src/landing/media/`; the page takes the colour of each band from the edges of its
+picture, so a picture only fits if its edges are flat and exactly the right colour.
+
+| File            | Chapter                   | Top edge  | Bottom edge | Sides                        |
+| --------------- | ------------------------- | --------- | ----------- | ---------------------------- |
+| `blueprint.jpg` | 01 – under the title      | `#F5F6F0` | `#F5F6F0`   | `#F5F6F0`                    |
+| `grid.jpg`      | 02 – from paper into dark | `#F5F6F0` | `#1C1C1C`   | paper, an edge, grey to dark |
+| `studio.jpg`    | 03 – the editor           | `#1C1C1C` | `#1C1C1C`   | `#1C1C1C`                    |
+
+`grid.jpg` turns from paper to dark halfway down (row 286 of 572): a thin light line, a dark line,
+then a grey (`#666665`) that darkens to `#1C1C1C` at the bottom. The colours beside it on wide
+screens are these edge colours (`.ed-split` in `landing.css`); a new version of the picture needs
+its edges sampled again and that gradient updated.
 
 ## How to generate
 
-- Write the prompts in English; generators follow English best. Never ask for words or letters in a
-  picture: generators garble them (Cyrillic most of all), and text belongs in the HTML.
-- Start every prompt with the shared style below, so the pictures look like one set. Keep the seed
-  (or a style reference) of the first picture you like and reuse it.
-- "Isolated" pictures: on a pure white background if the tool cannot make a transparent one; the
-  background is then removed before use. Shadows stay soft and close to the object.
-- Save as `.webp` (or `.png` when transparent) in `apps/studio/src/landing/media/` under the name
-  given. Largest side at most 2400 px; the page loads them only where they are used.
+- English prompts; no words or letters in the pictures (generators garble them, Cyrillic most of
+  all – text belongs in the HTML). The few labels in the current pictures are decoration.
+- 16:9, at least 2048 × 1152: the pictures are shown up to about 1200 px wide, twice that on sharp
+  screens. The current ones are 1024 wide and a little soft on large screens.
+- Flat edges with no vignette, no paper texture at the borders and no shadow, in exactly the
+  colours of the table. Check them before use (the edge rows of the picture).
 - Use a generator whose terms let you use the pictures in your own (GPL) project.
 
 Shared style:
 
-> Style: a real child's drawing, age 6 to 8, in wax crayons and soft graphite pencil on warm
-> off-white drawing paper. Visible crayon grain and paper tooth, uneven pressure, strokes that go
-> over the lines. Bright but soft colours: sunflower yellow #FFC93A, tangerine #FF8A3D, tomato red
-> #E5483A, bubblegum pink #F48FB1, lavender #9A7AD6, grass green #59AB45, sky blue #4F9FE3. Soft
-> natural daylight. No text, no letters, no numbers, no logos, no watermark.
+> Minimalist editorial technical illustration, flat vector look, thin precise 1px graphite lines,
+> generous negative space, strict grid. Accents used sparingly and flat: coral red #FF5A5A,
+> tangerine #FF8B5A, warm orange #FFA95A, golden yellow #FFD45A. No gradients, no glow, no 3D, no
+> shadows, no texture, no vignette, no text, no logos, no watermark.
 
-## 1. Paper and edges
+## Sharper versions of the three pictures
 
-**1.1 `paper.webp` – the sheet itself** (1:1, 2048 × 2048, seamless)
+**`blueprint.jpg`** – 2048 × 1144
 
-> Top-down macro scan of warm off-white cold-press drawing paper, colour #FFFAF2, fine cotton fibres
-> and a gentle paper tooth, perfectly even soft light, no shadows, no vignette, no folds, no marks.
-> Seamless tileable texture.
+> {Shared style} A pencil blueprint of a single web page in the centre, occupying the middle third
+> of the frame: a header bar with a small coral square, a wide hero box with an X, a row of colour
+> marks, a grid of six card boxes with X's. Thin dimension lines with small tick marks around it.
+> Background a perfectly flat off-white #F5F6F0 reaching every edge.
 
-Used as the background of the drawing at the top and of every section (instead of the generated
-noise it has now).
+**`grid.jpg`** – 2048 × 1144
 
-**1.2 `notebook.webp` – a school notebook page** (1:1, 2048 × 2048, seamless)
+> {Shared style} Left: loose hand-drawn wireframe sketches of web pages with arrows and notes.
+> Moving right they become precise layouts snapped onto column grids, with coral and orange
+> guide lines. The upper half is flat off-white #F5F6F0, the lower half flat charcoal #1C1C1C,
+> divided by one perfectly straight horizontal edge across the whole width; the lines continue
+> across the edge, light on the dark. Both colours reach the side edges unchanged.
 
-> Top-down scan of a page from a school squared notebook: fine light-blue grid of 5 mm squares on
-> warm white paper, soft paper fibres, very slightly uneven printing, even light, no shadows, no
-> margin line, no writing. Seamless tileable texture.
+**`studio.jpg`** – 2048 × 1144
 
-Used for the sheet of "Опитайте сами" and the steps of "Как работи".
+> {Shared style} A dark website editor seen straight on: a layers panel on the left with one row
+> selected in coral, the page in the middle as a wireframe with one coral button, a settings
+> panel on the right with small coral toggles. Thin dimension lines around the three panels.
+> Background a perfectly flat charcoal #1C1C1C reaching every edge.
 
-**1.3 `torn-edge.png` – a torn edge between sections** (8:1, 3200 × 400, transparent)
+## A fourth picture (optional)
 
-> A long horizontal strip of torn warm off-white drawing paper, photographed from above: the top edge
-> torn by hand, ragged, with loose white paper fibres and a thin lighter rim where the paper split;
-> the bottom edge straight. Isolated on transparent background, tiny soft shadow under the torn edge.
+Chapter 04 goes from the dark back onto the paper; now the five templates stand across that edge
+(drawn in CSS from the templates themselves). A picture could open the chapter instead:
 
-Each section starts with it, as if torn from the same pad.
+**`output.jpg`** – 2048 × 1144
 
-## 2. Crayon you can feel
+> {Shared style} The reverse of a transformation: a row of five finished, flat web pages in
+> different calm palettes rising out of a grid, seen straight on, crisp and evenly spaced. The
+> upper half is flat charcoal #1C1C1C, the lower half flat off-white #F5F6F0, divided by one
+> perfectly straight horizontal edge across the whole width. Both colours reach the side edges
+> unchanged.
 
-**2.1 `crayon-texture.webp` – the grain of a wax crayon** (1:1, 1024 × 1024, black and white)
-
-> A square patch coloured in fast with one black wax crayon on white paper, top-down scan: dense
-> diagonal strokes, small white gaps where the paper tooth shows through, slightly darker where
-> strokes overlap, edges of the patch rough. High contrast black and white only, no grey background.
-
-Laid over the coloured parts of the drawings (as a CSS mask), so the sun, the roof and the tree
-look coloured with real crayons instead of flat stripes.
-
-**2.2 `pencil-texture.webp` – graphite shading** (1:1, 1024 × 1024, black and white)
-
-> A square patch of soft graphite pencil shading on white drawing paper, top-down scan: even hatching
-> in one direction, the grain of the paper visible through it, a metallic sheen kept neutral grey.
-> High contrast, no background tone.
-
-For the shadows under the buttons and the frame of the sheet.
-
-## 3. Real things on the paper
-
-Put in the corners of the drawing at the top on wide screens, half off the sheet, as if lying on the
-desk where the drawing is made. Hidden on phones.
-
-**3.1 `crayons.png` – a handful of crayons** (3:2, transparent)
-
-> Top-down flat-lay photograph of five used wax crayons in yellow, red, blue, green and purple, paper
-> wrappers half torn, tips worn round, a few crayon shavings, lying loosely in a diagonal fan.
-> Product photography, soft window light from the top left, gentle realistic contact shadows, ultra
-> sharp, isolated on transparent background.
-
-**3.2 `pencil.png` – a pencil and an eraser** (3:2, transparent)
-
-> Top-down photograph of a yellow graphite pencil with a pink eraser on the end, freshly sharpened,
-> curled wooden shavings and graphite dust next to its tip, a small pink rubber eraser beside it
-> with a worn corner. Soft window light from the top left, gentle contact shadows, ultra sharp,
-> isolated on transparent background.
-
-**3.3 `paper-clip.png` and `tape.png` – holding the sheet** (1:1, transparent)
-
-> A single silver paper clip seen from above, slightly bent, soft shadow, isolated on transparent
-> background.
-
-> A torn piece of matte washi tape, pale yellow with tiny white dots, slightly translucent, ragged
-> torn ends, seen from above, soft shadow, isolated on transparent background.
-
-## 4. Stickers for the sections
-
-One picture per sticker, all with the same prompt and seed, changing only `{thing}`. Used next to the
-section headings and in the tiles, peeling slightly when the mouse is over them.
-
-`sticker-{thing}.png` (1:1, 1024 × 1024, transparent), things: `sun`, `rainbow`, `heart`, `star`,
-`rocket`, `paper-plane`, `pencil`, `light-bulb`, `speech-bubble`, `microphone`, `camera`, `smiley`.
-
-> A die-cut paper sticker of a child's wax crayon drawing of a {thing}, thick white sticker border
-> following its outline, the paper of the sticker slightly glossy, one corner lifting a little,
-> soft realistic drop shadow. Isolated on transparent background, centred, nothing else.
-
-## 5. Films
-
-Both silent, short, looping without a visible jump, 1080p or better, `.mp4` (H.264) plus a still of
-the first frame. They never carry text; the page says in words what they show.
-
-**5.1 `drawing-comes-alive.mp4` – between the top and "Как работи"** (16:9, 8–10 s)
-
-> Top-down macro shot on warm cream drawing paper. A child's hand with a yellow wax crayon finishes
-> a simple drawing of a web page: a box at the top, a box with an X inside it, three wavy lines, a
-> round button. The crayon lifts away. The drawn lines then gently peel up from the paper and fold
-> into a small paper-craft web page standing on the sheet: a coloured header strip, a picture
-> card, text lines, a round button, all made of cut paper with crayon texture. Stop-motion paper
-> craft feel, soft daylight from the left, shallow depth of field, slow cinematic push-in. Bright
-> soft colours: sunflower yellow, tangerine, tomato red, sky blue, grass green. No text, no logos, no
-> faces, the hand only up to the wrist.
-
-**5.2 `paper-world.mp4` – behind the call at the end** (16:9, 6–8 s, calm)
-
-> Slow sideways camera glide over a desk covered with children's crayon drawings on warm off-white
-> paper: suns, houses, trees, rainbows, kites. Paper cut-outs of these drawings stand up from the
-> sheets like a tiny pop-up book world and sway gently as if in a light breeze. Soft golden morning
-> light, very shallow depth of field, dreamy and warm, light colours only, nothing dark. Seamless
-> loop. No text, no logos, no people.
-
-## What happens to them
-
-When the files are in `apps/studio/src/landing/media/`, they are built into the next parts of the
-start page: paper and edges first (the whole page), then crayon textures over the drawings, the
-real things around the sheet, the stickers in the sections and the films. Every picture is
-decoration (empty `alt`); every film is muted, can be stopped and has a text saying what it shows.
-Nothing moves for people who asked for less motion.
+Put the files in `apps/studio/src/landing/media/` under these names; a picture replaced with the
+same name and edge colours needs nothing else changed.
