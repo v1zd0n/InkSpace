@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-22
+
+- CI fixes: two tests read what the screen reader hears before `announce()` had said it (it waits 50 ms), so they now wait for it. The start page was too heavy for a computer without a graphics card: everything that keeps moving in the drawing is now a picture of its own that the browser moves without drawing it again, the endless motion of parts off the screen rests, and the glow of the login pages is a gradient instead of a blur. Without a graphics card, the main thread of the start page went from 78 % busy to about 20 %, and the login page from 10–16 to about 50 frames a second. The browser tests check the start page with its drawing stopped.
+- Hard: CI has no graphics card, and a page that keeps moving takes the processor from axe; emulating it on Windows (one or two cores, no GPU, SwiftShader) showed which parts cost what, but each way of emulating gave different numbers, so the fixes had to help in every one of them.
+
 ## 2026-10-21
 
 - Start page, part 1 – the top as a child's drawing: the dark stage, the 3D scene, the film and every picture are gone, and the page is light all the way down. The title is written in pencil as you watch (single-stroke capitals of our own, each letter leaning and jumping a little) and coloured over with a crayon scribble; a handwritten motto, buttons drawn by hand, and around them a sun, clouds, a kite, a house and a tree drawn in crayon that then live on. Playfair Display and Caveat instead of Onest; three.js removed.

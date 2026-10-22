@@ -75,7 +75,7 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea, in the order o
 - "Опитайте сами" (`SketchPlayground.tsx`): a sheet to draw on with a mouse, finger or pen, or, without drawing, buttons that add the symbols; the studio's own recognizer (`sketchToPage`) makes a little site of it and says in words what it found. It starts with a sample; undo goes back a whole step.
 - Tiles with everything the studio does (`FeatureBento.tsx`), the three ways to start, the symbols of the sketch language, accessibility, who it is for (a moving band) and the call.
 - No pictures and no dark parts: everything is drawn in SVG and CSS. Titles in Playfair Display, notes in Caveat (both with Cyrillic), buttons drawn by hand with an offset shadow.
-- Effects: entrances that move position only (never the opacity of text), a light under the mouse on cards, buttons that lean towards it, page transitions where the browser has them. Everything stops for people who asked for less motion and with "Спри анимациите" (WCAG 2.2.2), which shows only while something moves.
+- Effects: entrances that move position only (never the opacity of text), a light under the mouse on cards, buttons that lean towards it, page transitions where the browser has them. Everything stops for people who asked for less motion and with "Спри анимациите" (WCAG 2.2.2), which shows only while something moves. What keeps moving is a whole picture the browser moves without drawing it again, and it rests in the parts that are off the screen (`offscreen.ts`).
 
 Its buttons lead to registration and login, or to the projects for people who are logged in. Every public page has "Вход" and "Създайте профил" in the header.
 
