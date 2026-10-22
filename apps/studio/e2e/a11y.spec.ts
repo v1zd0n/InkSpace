@@ -2,9 +2,13 @@ import { expect, test } from '@playwright/test';
 
 import { expectNoAxeViolations, logIn } from './helpers';
 
-/** Every route of the studio and the h1 it should show. */
+/**
+ * Every route of the studio and the h1 it should show. The start page is checked once its drawing
+ * is stopped with its own "Спри анимациите" button: in CI there is no graphics card, and a page
+ * that keeps moving leaves axe too little of the processor (its motion has tests of its own).
+ */
 const publicRoutes = [
-  { path: '/', heading: 'WEBSITE' },
+  { path: '/', heading: 'WEBSITE', stopMotion: true },
   { path: '/login', heading: 'Вход' },
   { path: '/register', heading: 'Създаване на профил' },
   { path: '/accessibility', heading: 'Декларация за достъпност' },
@@ -34,6 +38,7 @@ test.describe('axe scan of every route', () => {
     test(route.path, async ({ page }) => {
       await page.goto(route.path);
       await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible();
+      if (route.stopMotion) await page.getByRole('button', { name: 'Спри анимациите' }).click();
       await expectNoAxeViolations(page);
     });
   }
