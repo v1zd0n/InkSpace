@@ -19,14 +19,15 @@ Fonts sites can use (`packages/blocks/src/fonts.ts`). Every font has Cyrillic le
 
 ## Fonts of the studio itself
 
-| Font                      | Used for                             | Licence     | Source                                  |
-| ------------------------- | ------------------------------------ | ----------- | --------------------------------------- |
-| Inter Variable            | interface text                       | SIL OFL 1.1 | `@fontsource-variable/inter`            |
-| Manrope Variable          | headings, logo                       | SIL OFL 1.1 | `@fontsource-variable/manrope`          |
-| Andika                    | the "easier-to-read font" mode (A19) | SIL OFL 1.1 | `@fontsource/andika`                    |
-| Playfair Display Variable | headings of the start page           | SIL OFL 1.1 | `@fontsource-variable/playfair-display` |
+| Font               | Used for                             | Licence     | Source                           |
+| ------------------ | ------------------------------------ | ----------- | -------------------------------- |
+| Inter Variable     | interface text                       | SIL OFL 1.1 | `@fontsource-variable/inter`     |
+| Manrope Variable   | headings, logo                       | SIL OFL 1.1 | `@fontsource-variable/manrope`   |
+| Andika             | the "easier-to-read font" mode (A19) | SIL OFL 1.1 | `@fontsource/andika`             |
+| Unbounded Variable | headings of the start page           | SIL OFL 1.1 | `@fontsource-variable/unbounded` |
+| Caveat Variable    | handwritten notes of the start page  | SIL OFL 1.1 | `@fontsource-variable/caveat`    |
 
 - Both are variable fonts (one file per alphabet for every weight), imported in `apps/studio/src/main.tsx` and bundled by Vite.
 - Manrope has Bulgarian letter forms; the studio turns them off (`font-feature-settings: 'locl' 0`) so headings use the same common forms as the Inter text.
-- The start page is set like an editorial: its titles in Playfair Display, a high-contrast serif with Cyrillic (upright and italic), the rest in Manrope (with the common letter forms, as everywhere in the studio), numbers and small labels in the system's monospace font. Playfair is imported only by the start page (`src/landing/LandingPage.tsx`).
+- The start page is a designer's desk: its titles in Unbounded (round and bold), handwritten notes in Caveat, the rest in Manrope; all three have Cyrillic and are shown with the common letter forms, as everywhere in the studio (the page sets `'locl' 0` on everything, since a `font` shorthand would switch it back). Unbounded and Caveat are imported only by the start page (`src/landing/LandingPage.tsx`); with the easier-to-read font on, Andika replaces them.
 - Andika (SIL International) is made for people learning to read: letters that are hard to mix up (b/d, I/l), open shapes, Cyrillic included. The fonts known for dyslexia (OpenDyslexic, Lexend, Atkinson Hyperlegible) have no Cyrillic. Its regular and bold files are imported in `main.tsx` with `unicode-range`, so the browser downloads them only when the mode is on.
