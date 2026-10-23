@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-23
+
+- The rest of the studio on the same desk as the start page: every page lies on a sheet of paper (or, when it is one card – login, the wizard, "not found" – on that card) held by washi tape, with titles in Unbounded, notes in Caveat and the rest in Manrope, pill buttons with a graphite outline (the important one coral) and the site of the editor lying on the desk between its paper panels. No bar across the top anywhere outside the editor: the name on a paper label in one corner, the menu on a pad of sticky notes in the other, with who is logged in, the pages, the settings, the language and the way out. In high contrast the desk and the paper turn white.
+- Start page: the title is sized by the width of its sign, so it fits in every language; the things on the desk stand still; the coffee runs over the page from the corner of the sketchbook and a rag beside it wipes it (dragged over it, or pressed); the paper plane is three-dimensional, starts on the ruler at every width and, pressed, crumples into a ball that falls onto the footer and can be dragged and thrown (gravity, bounces and the speed of falling paper, `paperPhysics.ts`); the clothespins hold the polaroids the right way up.
+- Hard: the settings open as a dialog inside the menu's dialog, and React passes the inner one's Escape on to the outer one, so both closed – the menu now answers only its own. And the margin of the sheet collapsed through the desk around it, leaving a stripe of paper colour above it.
+
 ## 2026-10-22
 
 - Start page, redone as an atelier, after the way tamudatathon.com builds one world to scroll through: a designer's desk with a sketchbook that opens while a pencil draws a page and coffee spills beside it, a cutting mat for how it works, a sheet to try with pencils as buttons, the tools with paper tags, a cork board tied with a red thread, the templates as polaroids on a line, questions on index cards and a stamp at the end; a paper plane flies along with the scroll. The pictures were generated for it on magenta and cut out here into 40 WebP objects with one shadow, the desk and cork made seamless.

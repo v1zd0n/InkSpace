@@ -141,9 +141,12 @@ Pictures: `mascot-stamp`, `stamp`.
 
 ### Always on screen
 
-- Left top: a ribbon badge pinned to the page edge, „Достъпно · WCAG 2.2 AA“ (CSS).
-- Right top: a round coral **„Меню“** button like a big eraser, opening the list of chapters (a
-  real dialog: focus inside, Escape closes, focus returns).
+- Left top: the name on a paper label held by tape; the badge „WCAG 2.2 AA“ is a round stamp on
+  the corner of the sign (CSS).
+- Right top: the menu, a pad of yellow sticky notes with „Меню“ written on it (at the bottom right
+  on phones), opening a notebook sheet with the chapters, the pages, the settings and the language
+  (a real dialog: focus inside, Escape closes, focus returns). The same pad is on every page of the
+  studio outside the editor.
 - „Спри анимациите“ stays while anything sways or floats for more than 5 seconds (WCAG 2.2.2).
 
 ## Pictures to generate
@@ -310,6 +313,39 @@ this world (another style).
 > golden yellow with small white dots, deep green with a fine gold grid, plain kraft brown.
 > Isolated on a solid flat magenta #FF00FF background.
 
+### Round 2 – pictures the code already waits for
+
+Each one is drawn in code until its file is there (`picture()` in `art.ts`): save it on magenta in
+`images/`, and it is cut out like the others and replaces the drawing by itself.
+
+| #   | File              | What                                   | Size        | Background |
+| --- | ----------------- | -------------------------------------- | ----------- | ---------- |
+| R1  | `menu-pad.webp`   | a pad of yellow sticky notes, the menu | 1024 × 1024 | magenta    |
+| R2  | `rag.webp`        | a folded gingham kitchen rag           | 1024 × 1024 | magenta    |
+| R3  | `paper-ball.webp` | a crumpled ball of cream paper         | 1024 × 1024 | magenta    |
+
+**R1 – menu pad**
+
+> {Shared style} A square pad of golden yellow #FFD45A sticky notes seen from directly above, a
+> few sheets visible as thin layered edges along the bottom and right side, the bottom right corner
+> of the top sheet curling up slightly, a few faint graphite ruled lines on the lower half of the
+> top sheet and the upper half left empty for a word. Isolated on a solid flat magenta #FF00FF
+> background, short soft shadow.
+
+**R2 – rag**
+
+> {Shared style} A soft cotton kitchen rag with a blue and cream gingham check (pencil blue
+> #3B6FD8 on cream #FFF8EC), loosely folded in two with soft wrinkles and a frayed hem, seen from
+> directly above, wider than tall. Isolated on a solid flat magenta #FF00FF background, short soft
+> shadow.
+
+**R3 – paper ball**
+
+> {Shared style} A sheet of cream paper #FFF8EC crumpled into a round ball the size of a fist,
+> many sharp folds and facets with light and shadow, a few faint graphite pencil lines visible on
+> it, seen from directly above. Isolated on a solid flat magenta #FF00FF background, short soft
+> shadow.
+
 ## What is built in code, not pictures
 
 Text (always HTML, never in a picture), the cutting mat and its grid, paper sheets, tracing paper,
@@ -329,5 +365,8 @@ the whole page stays under about 2.5 MB of pictures.
   apart saved as files of their own), given the same soft shadow and saved as WebP; the desk and
   the cork made seamless (near their edges they show themselves shifted by half). 40 objects and
   3 textures, under 800 KB.
+- Round 2 (2026-10-23): the menu became a pad of sticky notes, the coffee got a rag and the paper
+  plane crumples into a ball of paper; all three are drawn in code until R1–R3 are made. The other
+  pages of the studio use the desk, the washi tape, the pins and the plane (for "not found").
 - A new or replaced picture keeps its file name; anything placed by its coordinates (the pages of
   the sketchbook, the screen of the tablet) is measured again (`landing.css` says where).
