@@ -43,7 +43,9 @@ describe('start page', () => {
 
     const open = screen.getByRole('button', { name: 'Меню на страницата' });
     await user.click(open);
-    const menu = screen.getByRole('dialog', { name: 'Съдържание' });
+    const menu = within(screen.getByRole('dialog', { name: 'Меню' })).getByRole('navigation', {
+      name: 'На тази страница',
+    });
     const links = within(menu).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
       '01Начало',
@@ -139,18 +141,32 @@ describe('start page', () => {
     expect(router.state.location.pathname).toBe('/projects');
   });
 
-  it('has login and registration links in the header of every public page', async () => {
+  it('reaches the login and the registration from the menu of every public page', async () => {
     const { user } = renderApp('/login');
     await screen.findByRole('heading', { level: 1, name: 'Вход' });
 
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Вход' })).toHaveAttribute(
+    expect(within(header).getByRole('link', { name: 'Sketch Site Builder' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    await user.click(within(header).getByRole('button', { name: 'Меню на страницата' }));
+    const menu = screen.getByRole('dialog', { name: 'Меню' });
+    // Only the start page has chapters to go to.
+    expect(
+      within(menu).queryByRole('navigation', { name: 'На тази страница' }),
+    ).not.toBeInTheDocument();
+    const pages = within(menu).getByRole('navigation', { name: 'Страници' });
+    expect(within(pages).getByRole('link', { name: 'Вход' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await user.click(within(header).getByRole('link', { name: 'Създайте профил' }));
+    expect(within(menu).getByLabelText('Език')).toBeInTheDocument();
+
+    await user.click(within(pages).getByRole('link', { name: 'Създайте профил' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Създаване на профил' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,349 @@
+/*
+ * The atelier: the look of a designer's desk that the public pages share (and the rest of the
+ * studio borrows from) – a birch desk, paper for everything that carries text, washi tape, and
+ * instead of a bar across the top the name on a paper label in one corner and the menu, a pad of
+ * sticky notes, in the other (layout/PublicLayout.tsx, layout/DeskMenu.tsx).
+ */
+
+:root {
+  --at-coral: #ff5a5a;
+  --at-coral-ink: #d9412f;
+  --at-tangerine: #ff8b5a;
+  --at-orange: #ffa95a;
+  --at-gold: #ffd45a;
+  --at-paper: #fff8ec;
+  --at-birch: #e9cfa6;
+  --at-mat: #1e5a46;
+  --at-graphite: #2a2522;
+  --at-muted: #5b4a3b;
+  --at-blue: #2f5bc4;
+  --at-twine: #8a6a4a;
+  --at-note: #ffe38a;
+  --at-display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
+  --at-hand: 'Caveat Variable', 'Comic Sans MS', cursive;
+  --at-sans: 'Manrope Variable', 'Inter Variable', system-ui, sans-serif;
+  --at-gutter: clamp(1rem, 4vw, 3rem);
+  --at-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --at-desk: var(--at-birch) url('../landing/media/atelier/desk.webp') 0 0 / 512px repeat;
+}
+
+/* The easier-to-read font of "Достъпност" wins over every font of the desk. */
+:root[data-font='readable'] {
+  --at-display: var(--font-display);
+  --at-hand: var(--font-sans);
+  --at-sans: var(--font-sans);
+}
+
+/* The public pages lie on the desk. */
+.public-layout {
+  background: var(--at-desk);
+}
+
+/* Whatever gets the focus scrolls clear of the pad of the menu, which stays in its corner. */
+html:has(.desk-pad) {
+  scroll-padding-top: 7rem;
+}
+
+/* No bar: the header only holds the name and the menu, each in its own corner. */
+.desk-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 0;
+}
+
+.desk-brand {
+  position: absolute;
+  top: 1rem;
+  left: clamp(1rem, 3vw, 2rem);
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.6rem;
+  color: var(--at-graphite);
+  text-decoration: none;
+  background: var(--at-paper);
+  border-radius: 4px;
+  box-shadow: 0 10px 18px -12px rgb(70 45 20 / 60%);
+  rotate: -2deg;
+}
+
+/* A strip of tape holding the label. */
+.desk-brand::before {
+  content: '';
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  width: 3.75rem;
+  height: 1rem;
+  background: repeating-linear-gradient(-45deg, #ff6b5e 0 6px, #ffd9cf 6px 9px);
+  opacity: 0.9;
+  translate: -50% 0;
+  rotate: 4deg;
+}
+
+.desk-brand:hover {
+  color: var(--at-graphite);
+}
+
+/* The menu: a pad of sticky notes in the corner, with "Меню" written on the top one. */
+.desk-pad {
+  position: fixed;
+  top: 0.9rem;
+  right: clamp(0.75rem, 2.5vw, 1.75rem);
+  z-index: 30;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0.6rem 0.7rem;
+  font: 700 1.65rem / 1 var(--at-hand);
+  color: var(--at-graphite);
+  cursor: pointer;
+  background: var(--at-note);
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    0 2px 0 #f2cf63,
+    0 4px 0 #ffe9a6,
+    0 6px 0 #f2cf63,
+    0 16px 22px -12px rgb(60 30 10 / 60%);
+  rotate: 3deg;
+  transition:
+    rotate 250ms var(--at-spring),
+    translate 250ms var(--at-spring);
+}
+
+/* The corner of the top note curls up a little. */
+.desk-pad::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.3rem;
+  height: 1.3rem;
+  background: linear-gradient(135deg, transparent 48%, rgb(0 0 0 / 10%) 50%, #fff3c4 52%);
+}
+
+.desk-pad__lines {
+  width: 100%;
+  height: 1.6rem;
+  margin-top: 0.45rem;
+  background: repeating-linear-gradient(transparent 0 0.42rem, rgb(42 37 34 / 35%) 0.42rem 0.5rem);
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+
+.desk-pad:hover {
+  rotate: -1deg;
+  translate: 0 -2px;
+}
+
+.desk-pad:focus-visible {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 4px var(--at-coral),
+    0 16px 22px -12px rgb(60 30 10 / 60%);
+}
+
+/* With its picture (menu-pad.webp) the pad is drawn by it. */
+.desk-pad--picture {
+  background: none;
+  box-shadow: none;
+}
+
+.desk-pad--picture::after,
+.desk-pad--picture .desk-pad__lines {
+  display: none;
+}
+
+.desk-pad__picture {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: contain;
+}
+
+.desk-pad__text {
+  position: relative;
+}
+
+/* The sheet the menu opens: a notebook page sliding in from the side. */
+.desk-menu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(25rem, 100vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--at-graphite);
+  background: transparent;
+  border: 0;
+}
+
+.desk-menu::backdrop {
+  background: rgb(42 37 34 / 40%);
+}
+
+.desk-menu[open] {
+  animation: sheet-in 350ms var(--at-spring);
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+.desk-menu__sheet {
+  position: relative;
+  min-height: 100%;
+  padding: 2rem 1.5rem 1.5rem 3.25rem;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 2.5rem,
+      rgb(255 90 90 / 45%) 2.5rem 2.6rem,
+      transparent 2.6rem
+    ),
+    repeating-linear-gradient(transparent 0 1.8rem, rgb(59 111 216 / 14%) 1.8rem 1.86rem),
+    var(--at-paper);
+  box-shadow: -18px 0 36px -18px rgb(30 20 10 / 55%);
+}
+
+/* The holes of the binding along its edge. */
+.desk-menu__sheet::before {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  left: 0.8rem;
+  width: 0.9rem;
+  background: radial-gradient(circle, rgb(42 37 34 / 75%) 0 0.32rem, transparent 0.36rem) 0 0 /
+    0.9rem 1.8rem repeat-y;
+}
+
+.desk-menu__title {
+  margin: 0 0 1.25rem;
+  font: 800 1.6rem var(--at-display);
+}
+
+.desk-menu__group {
+  margin-bottom: 1.5rem;
+}
+
+.desk-menu__heading {
+  margin: 0 0 0.35rem;
+  font: 700 1.4rem var(--at-hand);
+}
+
+.desk-menu__chapters,
+.desk-menu__pages {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-menu__chapters a,
+.desk-menu__pages a {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+  color: var(--at-graphite);
+  text-decoration: none;
+}
+
+.desk-menu__chapters a:hover,
+.desk-menu__pages a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--at-coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.desk-menu__pages a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--at-coral);
+  text-underline-offset: 0.25em;
+}
+
+.desk-menu__no {
+  font-size: 0.8rem;
+  color: var(--at-muted);
+}
+
+.desk-menu__settings {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+/* In the sheet the settings read like the pages above them: in words, also on a phone. */
+.desk-menu .display-button {
+  justify-content: flex-start;
+  min-height: 2.75rem;
+  padding-inline: 0;
+  font-weight: 700;
+  color: var(--at-graphite);
+}
+
+.desk-menu .display-button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--at-coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  background: none;
+}
+
+.desk-menu .display-button__text {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+.desk-menu__end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.desk-menu :is(a, button, select):focus-visible {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--at-coral);
+}
+
+@media (max-width: 40rem) {
+  html:has(.desk-pad) {
+    scroll-padding-top: 0;
+    scroll-padding-bottom: 6rem;
+  }
+
+  .desk-pad {
+    top: auto;
+    bottom: 0.9rem;
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.4rem;
+  }
+
+  .desk-pad__lines {
+    height: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-menu[open] {
+    animation: none;
+  }
+}

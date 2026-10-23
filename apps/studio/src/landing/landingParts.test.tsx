@@ -5,12 +5,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
 import { templates } from '../wizard/buildSite';
 import { chapterId, chapters, numbered } from './chapters';
+import { overlaps, wipe, wipeDistance } from './CoffeeCorner';
 import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
-import { pointerOffset } from './Hero';
 import { foundBoxes, howSteps } from './HowItWorks';
 import { isStill } from './motion';
 import { watchOffscreen } from './offscreen';
-import { flightProgress } from './PaperPlane';
+import {
+  advance,
+  atRest,
+  type Ball,
+  bounce,
+  gravity,
+  maxThrow,
+  type Room,
+  stepBall,
+  terminalSpeed,
+  throwSpeed,
+} from './paperPhysics';
+import { ballSize, flightProgress, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
 import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
 import {
@@ -179,18 +191,132 @@ describe('the desk of the start page', () => {
     expect(flightProgress(0, 800, 1000)).toBe(0);
   });
 
-  it('turns where the mouse is over the desk into −1…1 each way, for the parallax', () => {
-    const rect = { left: 100, top: 50, width: 400, height: 200 };
-    expect(pointerOffset(rect, 300, 150)).toEqual({ x: 0, y: 0 });
-    expect(pointerOffset(rect, 100, 50)).toEqual({ x: -1, y: -1 });
-    expect(pointerOffset(rect, 500, 250)).toEqual({ x: 1, y: 1 });
-    expect(pointerOffset(rect, 2000, -400)).toEqual({ x: 1, y: -1 });
+  it('lays the plane on the right end of the ruler, or nowhere when there is no ruler', () => {
+    const ruler = { right: 1050, top: 105, width: 330, height: 64 };
+    expect(planeStart(ruler, 0, 100)).toEqual({ x: 920, y: 127 });
+    // Measured further down the page: still where it lies on the page itself.
+    expect(planeStart({ ...ruler, top: -295 }, 400, 100)).toEqual({ x: 920, y: 127 });
+    expect(planeStart({ right: 0, top: 0, width: 0, height: 0 }, 0, 100)).toBeNull();
+  });
+
+  it('wipes the coffee away little by little, and all of it at the end', () => {
+    expect(wipe(1, 0)).toBe(1);
+    expect(wipe(1, wipeDistance / 2)).toBeCloseTo(0.5);
+    expect(wipe(0.5, wipeDistance / 2)).toBe(0);
+    // The last drops go at once, so it never stays almost clean.
+    expect(wipe(0.05, wipeDistance * 0.02)).toBe(0);
+  });
+
+  it('spills the coffee, wipes it with the rag (keyboard too) and spills it again', async () => {
+    const { user } = renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: heroTitle });
+
+    const rag = screen.getByRole('button', { name: 'Избършете разлятото кафе с парцала' });
+    // Nothing to wipe until the cup has tipped over.
+    expect(rag).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.animationEnd(document.querySelector('.coffee__puddle')!, { animationName: 'spill' });
+    expect(rag).not.toHaveAttribute('aria-disabled');
+
+    rag.focus();
+    await user.keyboard('{Enter}');
+    expect(rag).toHaveClass('rag--wiping');
+    fireEvent.animationEnd(rag, { animationName: 'rag-wipe' });
+    expect(rag).toHaveAccessibleName('Разлейте кафето отново');
+    await waitFor(() => expect(politeText()).toContain('Кафето е избърсано.'));
+
+    await user.keyboard(' ');
+    expect(rag).toHaveAccessibleName('Избършете разлятото кафе с парцала');
+    expect(rag).toHaveAttribute('aria-disabled', 'true');
+    expect(document.querySelector('.coffee')).toHaveAttribute('data-again');
+  });
+
+  it('crumples the paper plane into a ball that can be tossed, by keyboard too', async () => {
+    const { user } = renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: heroTitle });
+
+    const plane = screen.getByRole('button', { name: 'Смачкайте хартиеното самолетче' });
+    plane.focus();
+    await user.keyboard('{Enter}');
+    expect(plane).toHaveClass('plane--crumpling');
+    fireEvent.animationEnd(plane, { animationName: 'crumple' });
+
+    expect(
+      screen.queryByRole('button', { name: 'Смачкайте хартиеното самолетче' }),
+    ).not.toBeInTheDocument();
+    const ball = screen.getByRole('button', { name: 'Хартиено топче – подхвърлете го' });
+    expect(ball).toHaveFocus();
+    await waitFor(() =>
+      expect(politeText()).toContain('Самолетчето стана на топче и падна в края на страницата.'),
+    );
+    await user.keyboard('{Enter}');
+    expect(ball).toBeInTheDocument();
+  });
+
+  it('knows when the rag is over the puddle', () => {
+    const box = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, right: left + width, bottom: top + height }) as DOMRectReadOnly;
+    expect(overlaps(box(0, 0, 100, 100), box(50, 50, 100, 100))).toBe(true);
+    expect(overlaps(box(0, 0, 100, 100), box(100, 0, 50, 50))).toBe(false);
+    expect(overlaps(box(0, 0, 100, 100), box(20, 140, 50, 50))).toBe(false);
   });
 
   it('stops moving for less motion or the pause button', () => {
     expect(isStill(false, false)).toBe(false);
     expect(isStill(true, false)).toBe(true);
     expect(isStill(false, true)).toBe(true);
+  });
+});
+
+describe('the ball of paper', () => {
+  const room: Room = { left: 0, right: 1000, floor: 2000 };
+  const resting = (x: number): Ball => ({ x, y: 2000 - 50, vx: 0, vy: 0, angle: 0 });
+
+  it('falls faster and faster, but never faster than paper falls through the air', () => {
+    let ball: Ball = { x: 100, y: 0, vx: 0, vy: 0, angle: 0 };
+    ball = stepBall(ball, 0.1, room, 50);
+    expect(ball.vy).toBeCloseTo(gravity * 0.1);
+    expect(ball.y).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i += 1) ball = stepBall(ball, 0.05, { ...room, floor: 1e9 }, 50);
+    expect(ball.vy).toBe(terminalSpeed);
+  });
+
+  it('bounces back off the floor with less speed, and lies still at the end', () => {
+    const hit = stepBall({ x: 100, y: 1949, vx: 0, vy: 2000, angle: 0 }, 1 / 120, room, 50);
+    expect(hit.y).toBe(1950);
+    expect(hit.vy).toBeLessThan(0);
+    expect(-hit.vy).toBeLessThanOrEqual((2000 + gravity / 120) * bounce + 1e-6);
+
+    let ball: Ball = { x: 100, y: 0, vx: 300, vy: 0, angle: 0 };
+    for (let i = 0; i < 60; i += 1) ball = advance(ball, 0.1, room, 50);
+    expect(atRest(ball, room, 50)).toBe(true);
+    expect(ball.y).toBe(1950);
+    // It rolled a little to the right, and turned as it rolled.
+    expect(ball.x).toBeGreaterThan(100);
+    expect(ball.angle).toBeGreaterThan(0);
+  });
+
+  it('bounces off the sides of the page', () => {
+    const left = stepBall({ x: 2, y: 500, vx: -800, vy: 0, angle: 0 }, 0.05, room, 50);
+    expect(left.x).toBe(0);
+    expect(left.vx).toBeGreaterThan(0);
+    const right = stepBall({ x: 948, y: 500, vx: 800, vy: 0, angle: 0 }, 0.05, room, 50);
+    expect(right.x).toBe(950);
+    expect(right.vx).toBeLessThan(0);
+  });
+
+  it('never falls through the floor, even after a long, slow frame', () => {
+    const ball = advance({ x: 100, y: 1800, vx: 0, vy: 3000, angle: 0 }, 5, room, 50);
+    expect(ball.y).toBeLessThanOrEqual(1950);
+    expect(atRest(resting(100), room, 50)).toBe(true);
+    expect(atRest({ ...resting(100), vx: 20 }, room, 50)).toBe(false);
+    expect(atRest({ ...resting(100), y: 1700 }, room, 50)).toBe(false);
+  });
+
+  it('is thrown as fast as the pointer moved when let go, within limits', () => {
+    expect(throwSpeed(30, -60, 0.05)).toEqual({ vx: 600, vy: -1200 });
+    expect(throwSpeed(900, 0, 0.01)).toEqual({ vx: maxThrow, vy: 0 });
+    expect(throwSpeed(10, 10, 0)).toEqual({ vx: 0, vy: 0 });
+    expect(ballSize).toBeGreaterThanOrEqual(24);
   });
 });
 

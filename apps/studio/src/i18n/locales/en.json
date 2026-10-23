@@ -35,12 +35,6 @@
       "pause": "Stop the animations",
       "play": "Play the animations"
     },
-    "menu": {
-      "open": "Menu",
-      "label": "Menu of the page",
-      "title": "Contents",
-      "close": "Close"
-    },
     "chapters": {
       "start": "Start",
       "how": "How it works",
@@ -256,6 +250,18 @@
     "footer": {
       "licence": "Open source under the GPL v3 licence.",
       "copyright": "© 2026 Sketch Site Builder"
+    },
+    "coffee": {
+      "wipe": "Wipe the spilled coffee with the rag",
+      "spill": "Spill the coffee again",
+      "wiped": "The coffee is wiped up."
+    },
+    "plane": {
+      "crumple": "Crumple the paper plane",
+      "crumpled": "The plane is a ball of paper now and fell to the end of the page."
+    },
+    "ball": {
+      "toss": "Ball of paper – toss it"
     }
   },
   "auth": {
@@ -2357,6 +2363,18 @@
       "publishAsk": "Publish “{{title}}”? Say “yes” or “no”.",
       "notPublished": "All right, I do not publish.",
       "nothingToAnswer": "There is no question to answer."
+    }
+  },
+  "desk": {
+    "menu": {
+      "open": "Menu",
+      "label": "Menu of the page",
+      "title": "Menu",
+      "chapters": "On this page",
+      "pages": "Pages",
+      "home": "Start",
+      "settings": "Settings",
+      "close": "Close"
     }
   }
 }

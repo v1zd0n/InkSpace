@@ -1,0 +1,167 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, NavLink } from 'react-router';
+
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useFocusWrap } from '../components/useFocusWrap';
+import { DisplaySettingsButton } from '../display/DisplaySettings';
+import { picture } from '../landing/art';
+import { paths } from '../paths';
+import { useSessionStore } from '../session/sessionStore';
+
+/** A part of the page the menu can go to: the id of its element and its name. */
+export interface MenuChapter {
+  id: string;
+  label: string;
+}
+
+/**
+ * The menu of the public pages: a pad of sticky notes in the corner of the desk instead of a bar.
+ * It opens a sheet (a native modal dialog) with the chapters of the page, the pages, the way in,
+ * the accessibility settings and the language. Focus moves in and stays inside; Escape or
+ * "Затвори" return it to the pad; a chapter gets focus when chosen, so a screen reader says where
+ * the reader is; going to another page leaves focus to that page's heading.
+ */
+export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
+  const { t } = useTranslation();
+  const user = useSessionStore((state) => state.user);
+  const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const targetRef = useRef<string | null>(null);
+  const leavingRef = useRef(false);
+  const titleId = useId();
+  const pad = picture('menu-pad');
+  useFocusWrap(dialogRef, open);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('a, button')?.focus();
+    } else if (!open && dialog.open) {
+      dialog.close();
+      const target = targetRef.current ? document.getElementById(targetRef.current) : null;
+      if (target) target.focus();
+      else if (!leavingRef.current && openerRef.current?.isConnected) openerRef.current.focus();
+      targetRef.current = null;
+      leavingRef.current = false;
+      openerRef.current = null;
+    }
+  }, [open]);
+
+  /** Going to another page: close, and let that page put focus on its heading. */
+  const leave = () => {
+    leavingRef.current = true;
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={pad ? 'desk-pad desk-pad--picture' : 'desk-pad'}
+        aria-haspopup="dialog"
+        aria-label={t('desk.menu.label')}
+        onClick={() => setOpen(true)}
+      >
+        {pad && <img className="desk-pad__picture" src={pad} alt="" />}
+        <span className="desk-pad__text">{t('desk.menu.open')}</span>
+        <span className="desk-pad__lines" aria-hidden="true" />
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        className="desk-menu"
+        onCancel={(event) => {
+          // Escape in a dialog opened from the menu (the settings) closes only that dialog.
+          if (event.target !== event.currentTarget) return;
+          event.preventDefault();
+          setOpen(false);
+        }}
+      >
+        <div className="desk-menu__sheet">
+          <h2 id={titleId} className="desk-menu__title">
+            {t('desk.menu.title')}
+          </h2>
+
+          {chapters && (
+            <nav className="desk-menu__group" aria-label={t('desk.menu.chapters')}>
+              <h3 className="desk-menu__heading">{t('desk.menu.chapters')}</h3>
+              <ol className="desk-menu__chapters">
+                {chapters.map((chapter, index) => (
+                  <li key={chapter.id}>
+                    <a
+                      href={`#${chapter.id}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        targetRef.current = chapter.id;
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="desk-menu__no" aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {chapter.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          <nav className="desk-menu__group" aria-label={t('desk.menu.pages')}>
+            <h3 className="desk-menu__heading">{t('desk.menu.pages')}</h3>
+            <ul className="desk-menu__pages">
+              <li>
+                <NavLink to={paths.home} end onClick={leave}>
+                  {t('desk.menu.home')}
+                </NavLink>
+              </li>
+              {user ? (
+                <li>
+                  <Link to={paths.projects} onClick={leave}>
+                    {t('nav.projects')}
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <NavLink to={paths.login} onClick={leave}>
+                      {t('nav.login')}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to={paths.register} onClick={leave}>
+                      {t('nav.register')}
+                    </NavLink>
+                  </li>
+                </>
+              )}
+              <li>
+                <NavLink to={paths.accessibility} onClick={leave}>
+                  {t('statement.link')}
+                </NavLink>
+              </li>
+            </ul>
+          </nav>
+
+          <div className="desk-menu__group desk-menu__settings">
+            <h3 className="desk-menu__heading">{t('desk.menu.settings')}</h3>
+            <DisplaySettingsButton />
+            <LanguageSwitcher />
+          </div>
+
+          <div className="desk-menu__end">
+            <button type="button" className="button" onClick={() => setOpen(false)}>
+              {t('desk.menu.close')}
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

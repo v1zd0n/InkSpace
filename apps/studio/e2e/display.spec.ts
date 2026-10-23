@@ -73,11 +73,21 @@ test('the system wishes for less motion and more contrast are followed', async (
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
   await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-  await page.getByRole('button', { name: 'Достъпност' }).click();
+  // On the public pages the settings are in the menu (the pad of notes in the corner).
+  await page.getByRole('button', { name: 'Меню на страницата' }).click();
+  await page
+    .getByRole('dialog', { name: 'Меню' })
+    .getByRole('button', { name: 'Достъпност' })
+    .click();
   const motion = page.getByRole('switch', { name: 'Без движение' });
   await expect(motion).toBeChecked();
   await expect(motion).toBeDisabled();
   await expectNoAxeViolations(page);
+  // Escape closes the settings only: back in the menu they were opened from.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Настройки за достъпност' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Меню' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Достъпност' })).toBeFocused();
 });
 
 test('Windows high contrast (forced colours) keeps every state visible to axe', async ({

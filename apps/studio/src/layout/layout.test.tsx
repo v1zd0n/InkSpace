@@ -29,7 +29,9 @@ describe('layouts', () => {
     const { user } = renderApp('/login');
     await screen.findByRole('heading', { level: 1, name: 'Вход' });
 
-    await user.selectOptions(screen.getByLabelText('Език'), 'en');
+    await user.click(screen.getByRole('button', { name: 'Меню на страницата' }));
+    const menu = screen.getByRole('dialog', { name: 'Меню' });
+    await user.selectOptions(within(menu).getByLabelText('Език'), 'en');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();

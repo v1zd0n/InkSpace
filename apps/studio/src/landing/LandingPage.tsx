@@ -21,14 +21,13 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 import { art, pins, washi } from './art';
-import { ChapterMenu } from './ChapterMenu';
 import { chapterId, numbered } from './chapters';
 import { CorkBoard } from './CorkBoard';
 import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
 import { LandingMotionProvider, MotionToggle, useLandingMotion } from './motion';
 import { useOffscreenRest } from './offscreen';
-import { PaperPlane } from './PaperPlane';
+import { PaperFlight } from './PaperPlane';
 import { useReveal } from './reveal';
 import { SketchPlayground } from './SketchPlayground';
 import { TemplateGallery } from './TemplateGallery';
@@ -159,7 +158,6 @@ function Landing() {
 
   return (
     <div ref={rootRef} className="atelier" data-still={still || undefined}>
-      <PaperPlane />
       <Hero
         titleId={id('hero')}
         actions={<StartActions large />}
@@ -169,8 +167,8 @@ function Landing() {
           </div>
         }
       />
-      {/* Fixed to the screen, so outside the tilted sign; next in the Tab order after it. */}
-      <ChapterMenu />
+      {/* Over the whole page; in the Tab order after the way in. */}
+      <PaperFlight rootRef={rootRef} />
 
       <TapeBand tone="coral" />
 

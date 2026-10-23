@@ -9,6 +9,10 @@ const root = () => document.documentElement;
 
 async function openSettings(path = '/') {
   const result = renderApp(path);
+  // On the start page the settings are in its menu, the pad of notes in the corner.
+  if (path === '/') {
+    await result.user.click(await screen.findByRole('button', { name: 'Меню на страницата' }));
+  }
   const button = await screen.findByRole('button', { name: 'Достъпност' });
   await result.user.click(button);
   const dialog = screen.getByRole('dialog', { name: 'Настройки за достъпност' });
@@ -20,7 +24,7 @@ describe('the accessibility settings', () => {
     vi.restoreAllMocks();
   });
 
-  it('open from the header, turn modes on at once and close with Escape', async () => {
+  it('open from the menu, turn modes on at once and close with Escape', async () => {
     const { user, button, dialog } = await openSettings();
 
     const switches = within(dialog).getAllByRole('switch');
@@ -50,6 +54,8 @@ describe('the accessibility settings', () => {
     fireEvent(dialog, new Event('cancel', { cancelable: true }));
     expect(dialog).not.toHaveAttribute('open');
     expect(button).toHaveFocus();
+    // Only the settings closed: the menu they were opened from is still there.
+    expect(screen.getByRole('dialog', { name: 'Меню' })).toHaveAttribute('open');
   });
 
   it('go back to the usual with one button and close with "Готово"', async () => {

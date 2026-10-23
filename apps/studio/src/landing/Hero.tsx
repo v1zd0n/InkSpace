@@ -1,48 +1,14 @@
-import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeading } from '../components/PageHeading';
 import { art } from './art';
 import { chapterId } from './chapters';
-import { CoffeeSpill } from './CoffeeSpill';
+import { CoffeeCorner } from './CoffeeCorner';
 import { useLandingMotion } from './motion';
 import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
 
 const at = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
-const deep = (depth: number) => ({ '--depth': depth }) as CSSProperties;
-
-/** Where the pointer is over an area, from −1 to 1 each way, 0 in the middle. */
-export function pointerOffset(
-  rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
-  x: number,
-  y: number,
-): { x: number; y: number } {
-  const clamp = (value: number) => Math.max(-1, Math.min(1, value));
-  return {
-    x: clamp(((x - rect.left) / Math.max(rect.width, 1)) * 2 - 1),
-    y: clamp(((y - rect.top) / Math.max(rect.height, 1)) * 2 - 1),
-  };
-}
-
-/** The things on the desk shift a little with the mouse, the nearer ones more (parallax). */
-function useDeskParallax(area: RefObject<HTMLElement | null>, enabled: boolean) {
-  useEffect(() => {
-    const element = area.current;
-    if (!element || !enabled) return;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') return;
-      const offset = pointerOffset(element.getBoundingClientRect(), event.clientX, event.clientY);
-      element.style.setProperty('--px', offset.x.toFixed(3));
-      element.style.setProperty('--py', offset.y.toFixed(3));
-    };
-    element.addEventListener('pointermove', onMove, { passive: true });
-    return () => {
-      element.removeEventListener('pointermove', onMove);
-      element.style.removeProperty('--px');
-      element.style.removeProperty('--py');
-    };
-  }, [area, enabled]);
-}
 
 /**
  * The little site the sketch becomes, block by block as each is drawn. `delays` say when each
@@ -139,7 +105,7 @@ export function SketchDrawing({ still, labels = true }: { still: boolean; labels
  * Chapter 1: the open sketchbook on the desk. Its cover swings open; on the left page a pencil
  * draws a web page, on the right page the same page appears as a site. Beside it a paper sign
  * with the title and the way in, and around it the things of a designer's desk – a lamp, pencils,
- * an eraser, a sharpener, a ruler, and a cup of coffee that is about to tip over.
+ * an eraser, a sharpener, a ruler, and a cup of coffee that is about to tip over, with a rag.
  */
 export function Hero({
   titleId,
@@ -152,21 +118,13 @@ export function Hero({
 }) {
   const { t } = useTranslation();
   const { still } = useLandingMotion();
-  const heroRef = useRef<HTMLElement>(null);
-  useDeskParallax(heroRef, !still);
 
   return (
-    <section
-      ref={heroRef}
-      id={chapterId('start')}
-      data-chapter
-      className="hero"
-      aria-labelledby={titleId}
-    >
+    <section id={chapterId('start')} data-chapter className="hero" aria-labelledby={titleId}>
       <span className="hero__light" aria-hidden="true" />
-      <p className="ribbon">{t('landing.badge')}</p>
       <div className="hero__inner">
         <div className="hero__sign paper">
+          <p className="hero__stamp">{t('landing.badge')}</p>
           <img className="tape tape--left" src={art.washiCoral} alt="" />
           <img className="tape tape--right" src={art.washiGold} alt="" />
           <p className="hand hero__kicker">{t('landing.hero.kicker')}</p>
@@ -184,22 +142,8 @@ export function Hero({
         </div>
 
         <div className="hero__desk">
-          <img
-            className="prop prop--lamp"
-            src={art.lamp}
-            alt=""
-            width={264}
-            height={240}
-            style={deep(4)}
-          />
-          <img
-            className="prop prop--ruler"
-            src={art.ruler}
-            alt=""
-            width={452}
-            height={101}
-            style={deep(6)}
-          />
+          <img className="prop prop--lamp" src={art.lamp} alt="" width={264} height={240} />
+          <img className="prop prop--ruler" src={art.ruler} alt="" width={452} height={101} />
           <div className="sketchbook">
             <img
               className="sketchbook__spread"
@@ -220,14 +164,13 @@ export function Hero({
               </span>
             )}
           </div>
-          <CoffeeSpill />
+          <CoffeeCorner />
           <img
             className="prop prop--pencil-coral"
             src={art.pencilCoral}
             alt=""
             width={347}
             height={61}
-            style={deep(14)}
           />
           <img
             className="prop prop--pencil-blue"
@@ -235,23 +178,14 @@ export function Hero({
             alt=""
             width={347}
             height={62}
-            style={deep(10)}
           />
-          <img
-            className="prop prop--eraser"
-            src={art.eraser}
-            alt=""
-            width={126}
-            height={61}
-            style={deep(12)}
-          />
+          <img className="prop prop--eraser" src={art.eraser} alt="" width={126} height={61} />
           <img
             className="prop prop--sharpener"
             src={art.sharpener}
             alt=""
             width={148}
             height={95}
-            style={deep(9)}
           />
         </div>
       </div>
