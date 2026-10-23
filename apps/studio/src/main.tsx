@@ -1,5 +1,9 @@
+// The desk of every page: Unbounded for titles, Caveat for what is written by hand, Manrope for
+// the rest (docs/fonts.md).
+import '@fontsource-variable/caveat/index.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
+import '@fontsource-variable/unbounded/index.css';
 // The font of the "easier to read" mode (A19); its files load only when the mode is on.
 import '@fontsource/andika/400.css';
 import '@fontsource/andika/700.css';

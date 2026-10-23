@@ -1,6 +1,7 @@
+import { LogOut } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Form, NavLink } from 'react-router';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useFocusWrap } from '../components/useFocusWrap';
@@ -9,6 +10,16 @@ import { picture } from '../landing/art';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 
+/** Two letters for the avatar, e.g. "ДП" for "Демо потребител". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : [parts[0]];
+  return letters
+    .map((part) => part?.[0] ?? '')
+    .join('')
+    .toLocaleUpperCase();
+}
+
 /** A part of the page the menu can go to: the id of its element and its name. */
 export interface MenuChapter {
   id: string;
@@ -16,11 +27,12 @@ export interface MenuChapter {
 }
 
 /**
- * The menu of the public pages: a pad of sticky notes in the corner of the desk instead of a bar.
- * It opens a sheet (a native modal dialog) with the chapters of the page, the pages, the way in,
- * the accessibility settings and the language. Focus moves in and stays inside; Escape or
- * "Затвори" return it to the pad; a chapter gets focus when chosen, so a screen reader says where
- * the reader is; going to another page leaves focus to that page's heading.
+ * The menu of every page outside the editor: a pad of sticky notes in the corner of the desk
+ * instead of a bar. It opens a sheet (a native modal dialog) with who is logged in, the chapters
+ * of the page, the pages, the accessibility settings, the language and the way in or out. Focus
+ * moves in and stays inside; Escape or "Затвори" return it to the pad; a chapter gets focus when
+ * chosen, so a screen reader says where the reader is; going to another page leaves focus to that
+ * page's heading.
  */
 export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
   const { t } = useTranslation();
@@ -88,6 +100,15 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
             {t('desk.menu.title')}
           </h2>
 
+          {user && (
+            <p className="desk-menu__user">
+              <span className="avatar" aria-hidden="true">
+                {initials(user.name)}
+              </span>
+              {t('nav.signedInAs', { name: user.name })}
+            </p>
+          )}
+
           {chapters && (
             <nav className="desk-menu__group" aria-label={t('desk.menu.chapters')}>
               <h3 className="desk-menu__heading">{t('desk.menu.chapters')}</h3>
@@ -122,11 +143,18 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
                 </NavLink>
               </li>
               {user ? (
-                <li>
-                  <Link to={paths.projects} onClick={leave}>
-                    {t('nav.projects')}
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <NavLink to={paths.projects} end onClick={leave}>
+                      {t('nav.projects')}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to={paths.newSite} onClick={leave}>
+                      {t('nav.newSite')}
+                    </NavLink>
+                  </li>
+                </>
               ) : (
                 <>
                   <li>
@@ -156,6 +184,14 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
           </div>
 
           <div className="desk-menu__end">
+            {user && (
+              <Form method="post" action={paths.logout} onSubmit={leave}>
+                <button type="submit" className="button button--ghost">
+                  <LogOut className="icon" aria-hidden="true" />
+                  {t('nav.logout')}
+                </button>
+              </Form>
+            )}
             <button type="button" className="button" onClick={() => setOpen(false)}>
               {t('desk.menu.close')}
             </button>

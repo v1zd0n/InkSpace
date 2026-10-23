@@ -102,7 +102,9 @@ test.describe('axe scan of other states', () => {
   test('editor in English on a phone-sized screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await logIn(page);
+    await page.getByRole('button', { name: 'Меню на страницата' }).click();
     await page.getByLabel('Език', { exact: true }).selectOption('en');
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Close' }).click();
     await page.getByRole('link', { name: 'Edit “Моят блог”' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
     await expectNoAxeViolations(page);

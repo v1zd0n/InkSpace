@@ -1,6 +1,3 @@
-import '@fontsource-variable/caveat/index.css';
-import '@fontsource-variable/unbounded/index.css';
-
 import {
   Accessibility,
   ArrowRight,

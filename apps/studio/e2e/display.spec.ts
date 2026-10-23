@@ -42,7 +42,12 @@ for (const [name, preferences] of Object.entries(modes)) {
 
 test('the settings work by keyboard, apply at once and are remembered', async ({ page }) => {
   await logIn(page);
-  const open = page.getByRole('button', { name: 'Достъпност' });
+  // The settings are in the menu: the pad of notes in the corner.
+  await page.getByRole('button', { name: 'Меню на страницата' }).focus();
+  await page.keyboard.press('Enter');
+  const open = page
+    .getByRole('dialog', { name: 'Меню' })
+    .getByRole('button', { name: 'Достъпност' });
   await open.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Настройки за достъпност' });
@@ -64,6 +69,7 @@ test('the settings work by keyboard, apply at once and are remembered', async ({
   // Remembered in this browser after a reload.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-targets', 'large');
+  await page.getByRole('button', { name: 'Меню на страницата' }).click();
   const box = await page.getByRole('button', { name: 'Достъпност' }).boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
 });

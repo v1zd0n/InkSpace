@@ -1,7 +1,7 @@
 /*
  * The studio's design system, in order: tokens, base, components, page frames, pages, the start
- * page, the drawing canvas, the editor, the blog, and last the accessibility settings that adjust
- * them all.
+ * page, the drawing canvas, the editor, the blog, the desk that all of them lie on, and last the
+ * accessibility settings that adjust them all.
  */
 @import './tokens.css';
 @import './base.css';
@@ -13,4 +13,5 @@
 @import './sketch.css';
 @import './editor.css';
 @import './blog.css';
+@import './atelier-pages.css';
 @import './display.css';

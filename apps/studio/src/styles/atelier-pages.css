@@ -1,0 +1,862 @@
+/*
+ * The atelier for the rest of the studio: every page lies on the same birch desk as the start
+ * page. What carries text is paper – one large sheet for most pages, a card for the pages that are
+ * one card (login, the wizard, "not found") – held by washi tape. Titles are in Unbounded, notes
+ * in Caveat, the rest in Manrope; buttons are pills with a graphite outline and a hard shadow, the
+ * important one coral. Only the look changes: the accessibility settings (display.css, after this
+ * file) still win over all of it, and the sites people build keep their own look (they are in an
+ * iframe).
+ */
+
+/* ======================================== Tokens ======================================== */
+
+:root {
+  --font-display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
+  --font-sans:
+    'Manrope Variable', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-bg: var(--at-paper);
+  --color-surface: #fffdf8;
+  --color-surface-2: #fffaf1;
+  --color-text: var(--at-graphite);
+  --color-focus: var(--at-graphite);
+  --color-on-brand: var(--at-graphite);
+  --color-primary-soft: #ffe9df;
+  /* Paper has small corners; only buttons and tracks are round. */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --sheet-shadow:
+    0 1px 0 rgb(0 0 0 / 5%), 0 2px 6px rgb(70 45 20 / 10%), 0 30px 50px -30px rgb(70 45 20 / 60%);
+  --card-shadow: 0 1px 0 rgb(0 0 0 / 4%), 0 14px 26px -18px rgb(70 45 20 / 55%);
+  --washi-coral: url('../landing/media/atelier/washi-coral.webp');
+  --washi-gold: url('../landing/media/atelier/washi-gold.webp');
+  --washi-green: url('../landing/media/atelier/washi-green.webp');
+  --washi-kraft: url('../landing/media/atelier/washi-kraft.webp');
+}
+
+/* High contrast: the desk and the paper turn plain white, the notes black. */
+:root[data-contrast='high'] {
+  --at-desk: #ffffff;
+  --at-paper: #ffffff;
+  --at-muted: #1f1f1f;
+  --at-note: #ffe94d;
+}
+
+/* Manrope and Unbounded turn to Bulgarian letter forms under lang="bg"; the studio keeps the
+   common forms everywhere, also where a `font` shorthand resets the features. */
+body,
+body * {
+  font-feature-settings: 'locl' 0 !important;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-weight: 700;
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Small notes above titles are written by hand. Large text: 5.2:1 on the paper. */
+.eyebrow {
+  font-family: var(--at-hand);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.eyebrow .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+:focus-visible {
+  outline-color: var(--at-graphite);
+}
+
+/* ======================================== The desk and the sheet ======================================== */
+
+/* flow-root: the sheet's margins stay inside the desk instead of pushing it down. Tape and
+   tilted paper may reach over the edge of the desk, never past the side of the screen. */
+.app-layout,
+.public-layout {
+  display: flow-root;
+  overflow-x: clip;
+}
+
+.app-layout {
+  min-height: 100vh;
+  background: var(--at-desk);
+}
+
+/* The page: one large sheet of paper on the desk, held at the top by two strips of tape. */
+.app-layout__main,
+.public-layout__main:not(:has(.atelier, .auth, .status-page)) {
+  position: relative;
+  width: min(80rem, 100% - 2 * var(--at-gutter));
+  max-width: none;
+  margin: clamp(5.75rem, 8vw, 6.75rem) auto 4rem;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  background: var(--at-paper);
+  border-radius: 3px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.app-layout__main::before,
+.public-layout__main:not(:has(.atelier, .auth, .status-page))::before,
+.app-layout__main::after,
+.public-layout__main:not(:has(.atelier, .auth, .status-page))::after {
+  content: '';
+  position: absolute;
+  top: -0.9rem;
+  z-index: 1;
+  width: clamp(5rem, 9vw, 7rem);
+  height: 1.7rem;
+  background: var(--washi-coral) center / 100% 100% no-repeat;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.app-layout__main::before,
+.public-layout__main:not(:has(.atelier, .auth, .status-page))::before {
+  left: clamp(-1rem, -1.5vw, -0.5rem);
+  rotate: -14deg;
+}
+
+.app-layout__main::after,
+.public-layout__main:not(:has(.atelier, .auth, .status-page))::after {
+  right: clamp(-1rem, -1.5vw, -0.5rem);
+  background-image: var(--washi-gold);
+  rotate: 12deg;
+}
+
+/* The pages that are one card – the wizard, "not found", login – need no sheet under it. */
+.app-layout__main:has(> .wizard, > .status-page) {
+  width: min(56rem, 100% - 2 * var(--at-gutter));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.app-layout__main:has(> .wizard, > .status-page)::before,
+.app-layout__main:has(> .wizard, > .status-page)::after {
+  display: none;
+}
+
+.public-layout__main:has(.auth, .status-page) {
+  width: min(80rem, 100% - 2 * var(--at-gutter));
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(5.75rem, 8vw, 6.75rem) 0 4rem;
+}
+
+/* The page header on the sheet: a title in Unbounded with a coral pencil line under it. */
+.page-header {
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.page-header .page-heading,
+.app-layout__main > :is(div, section) > .page-heading {
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+}
+
+.page-header__lead {
+  color: var(--at-muted);
+}
+
+/* ======================================== Buttons ======================================== */
+
+.button {
+  font-weight: 700;
+  color: var(--at-graphite);
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--at-graphite);
+  transform: none;
+  transition:
+    translate 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.button:hover {
+  color: var(--at-graphite);
+  background: #ffffff;
+  border-color: var(--at-graphite);
+  box-shadow: 0 4px 0 var(--at-graphite);
+  transform: none;
+  translate: 0 -1px;
+}
+
+.button:active {
+  box-shadow: 0 1px 0 var(--at-graphite);
+  transform: none;
+  translate: 0 2px;
+}
+
+.button:focus-visible {
+  box-shadow:
+    0 3px 0 var(--at-graphite),
+    0 0 0 6px rgb(255 90 90 / 45%);
+}
+
+/* The important one: coral with graphite letters (4.8:1). */
+.button--primary,
+.button--primary:hover {
+  color: var(--at-graphite);
+  background: var(--at-coral);
+  border-color: var(--at-graphite);
+}
+
+.button--primary:hover {
+  background: var(--at-orange);
+  box-shadow: 0 4px 0 var(--at-graphite);
+}
+
+.button--ghost,
+.button--ghost:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  translate: none;
+}
+
+.button--ghost:hover {
+  background: rgb(42 37 34 / 7%);
+}
+
+.button--small {
+  border-width: 1.5px;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--at-graphite);
+}
+
+.button--small:hover {
+  box-shadow: 0 3px 0 var(--at-graphite);
+}
+
+.button--large {
+  border-radius: 999px;
+}
+
+/* Rows of small round tools (the text editor, the zoom) stay light. */
+.button--icon:not(.button--ghost, :disabled) {
+  border-width: 1.5px;
+  box-shadow: 0 2px 0 var(--at-graphite);
+}
+
+.button--icon:not(.button--ghost, :disabled):hover {
+  box-shadow: 0 3px 0 var(--at-graphite);
+}
+
+.button--danger,
+.button--danger:hover {
+  color: #ffffff;
+  background: var(--color-danger);
+  border-color: var(--at-graphite);
+}
+
+.button--danger:hover {
+  background: #8f1b12;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  color: var(--at-muted);
+  background: #f4ebdd;
+  border: 2px dashed rgb(42 37 34 / 35%);
+  box-shadow: none;
+  translate: none;
+}
+
+.button--ghost:disabled,
+.button--ghost[aria-disabled='true'] {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* ======================================== Links, tabs and choices ======================================== */
+
+.nav-link {
+  color: var(--at-muted);
+}
+
+.nav-link:hover {
+  color: var(--at-graphite);
+  background: rgb(42 37 34 / 6%);
+}
+
+/* The current page: bold graphite on a coral tint, with a coral pencil line (not only colour). */
+.nav-link[aria-current='page'] {
+  color: var(--at-graphite);
+  background: rgb(255 90 90 / 16%);
+}
+
+.nav-link[aria-current='page']::after {
+  height: 3px;
+  background: var(--at-coral-ink);
+}
+
+/* The tracks are rounded, not pills: they may wrap onto a second row. */
+.tabs__list,
+.segmented,
+.editor-topbar .project-nav .inline-list {
+  background: rgb(42 37 34 / 7%);
+  border-radius: 1.4rem;
+}
+
+.tabs__tab,
+.segmented__label {
+  color: var(--at-muted);
+  border-radius: 999px;
+}
+
+.tabs__tab[aria-selected='true'],
+.segmented__input:checked + .segmented__label {
+  color: var(--at-graphite);
+  background: #fffdf8;
+  box-shadow:
+    0 0 0 1.5px var(--at-graphite),
+    0 2px 0 1.5px var(--at-graphite);
+}
+
+/* Fields: white paper slips with a graphite edge. */
+.field__input,
+.language-switcher select {
+  background-color: #fffdf8;
+  border-radius: 0.625rem;
+}
+
+.field__input:focus-visible {
+  border-color: var(--at-graphite);
+  box-shadow: 0 0 0 4px rgb(255 90 90 / 35%);
+}
+
+.field__label {
+  font-weight: 700;
+}
+
+.badge {
+  color: var(--at-graphite);
+  background: rgb(42 37 34 / 7%);
+}
+
+.badge--brand {
+  color: var(--brand-800);
+  background: rgb(255 90 90 / 16%);
+}
+
+/* Dialogs are paper too. */
+.dialog {
+  background: var(--at-paper);
+  border: 0;
+  border-radius: 4px;
+  box-shadow:
+    0 2px 6px rgb(30 20 10 / 15%),
+    0 40px 70px -30px rgb(30 20 10 / 60%);
+}
+
+.dialog::backdrop {
+  background: rgb(42 37 34 / 45%);
+}
+
+.avatar {
+  color: var(--at-graphite);
+  box-shadow: 0 0 0 2px var(--at-graphite);
+}
+
+/* ======================================== The menu, once logged in ======================================== */
+
+.desk-menu__user {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin: -0.25rem 0 1.5rem;
+  font-weight: 700;
+}
+
+.desk-menu__end {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.desk-menu__end > :only-child {
+  margin-left: auto;
+}
+
+/* ======================================== Login and registration ======================================== */
+
+.auth {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  min-height: 0;
+  margin: 0;
+}
+
+/* The story: a paper sign on the desk, like the one on the start page. */
+.auth__story {
+  overflow: visible;
+  gap: 1.5rem;
+  padding: clamp(2rem, 4vw, 3rem);
+  color: var(--at-graphite);
+  background: var(--at-paper);
+  border-radius: 4px;
+  box-shadow: var(--card-shadow);
+  rotate: -1.2deg;
+  isolation: auto;
+}
+
+.auth__story::before,
+.auth__story::after {
+  top: -0.9rem;
+  z-index: 1;
+  width: 6.5rem;
+  height: 1.6rem;
+  border-radius: 0;
+  opacity: 0.92;
+  animation: none;
+}
+
+.auth__story::before {
+  left: -1.4rem;
+  background: var(--washi-coral) center / 100% 100% no-repeat;
+  rotate: -16deg;
+}
+
+.auth__story::after {
+  right: -1.4rem;
+  bottom: auto;
+  background: var(--washi-gold) center / 100% 100% no-repeat;
+  rotate: 14deg;
+}
+
+.auth__badge {
+  padding: 0;
+  font-family: var(--at-hand);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--at-graphite);
+  background: none;
+  border: 0;
+}
+
+.auth__headline {
+  color: var(--at-graphite);
+  font-size: clamp(1.75rem, 3vw, 2.6rem);
+}
+
+.auth__lead {
+  color: var(--at-muted);
+}
+
+.auth__features li {
+  color: var(--at-graphite);
+}
+
+.auth__feature-icon {
+  color: var(--at-graphite);
+  background: var(--at-note);
+  border: 2px solid var(--at-graphite);
+  border-radius: 50%;
+}
+
+/* The drawing in pencil on the paper, then the blocks of the site. */
+.sketch-art__frame {
+  fill: rgb(255 255 255 / 55%);
+  stroke: rgb(42 37 34 / 22%);
+}
+
+.sketch-art__stroke {
+  stroke: var(--at-graphite);
+  stroke-width: 2.5;
+}
+
+.sketch-art__block {
+  stroke: rgb(42 37 34 / 30%);
+  stroke-width: 1.5;
+}
+
+.auth__panel {
+  padding: 0;
+}
+
+/* The form: a sheet taped to the desk. */
+.auth-card {
+  position: relative;
+  background: #fffdf8;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  width: 7rem;
+  height: 1.7rem;
+  background: var(--washi-green) center / 100% 100% no-repeat;
+  opacity: 0.92;
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.auth-card .page-heading {
+  font-size: 1.9rem;
+}
+
+.auth-card__switch {
+  border-top: 2px dashed rgb(42 37 34 / 18%);
+}
+
+/* ======================================== "Not found" ======================================== */
+
+/* A card on the desk, and the paper plane that flew off with the page. */
+.status-page {
+  position: relative;
+  margin: 1rem auto;
+  padding: clamp(2rem, 5vw, 3.25rem);
+  background: var(--at-paper);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: var(--sheet-shadow);
+  rotate: -0.8deg;
+}
+
+.status-page::before {
+  content: '';
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  width: 7rem;
+  height: 1.7rem;
+  background: var(--washi-kraft) center / 100% 100% no-repeat;
+  translate: -50% 0;
+  rotate: 4deg;
+}
+
+.status-page::after {
+  content: '';
+  position: absolute;
+  top: -3.5rem;
+  right: -3rem;
+  width: 7rem;
+  aspect-ratio: 185 / 193;
+  background: url('../landing/media/atelier/plane.webp') center / contain no-repeat;
+  rotate: -12deg;
+  pointer-events: none;
+}
+
+.status-page__code {
+  font-size: clamp(4rem, 12vw, 6rem);
+  color: var(--at-graphite);
+  background: none;
+  -webkit-text-fill-color: currentcolor;
+  text-shadow: 4px 4px 0 var(--at-coral);
+}
+
+/* ======================================== The projects ======================================== */
+
+/* Each project is a card pinned to the sheet. */
+.project-card {
+  overflow: visible;
+  background: #fffdf8;
+  border: 1px solid rgb(42 37 34 / 12%);
+  border-radius: 6px;
+  box-shadow: var(--card-shadow);
+}
+
+.project-card:nth-child(3n + 1) {
+  rotate: -0.6deg;
+}
+
+.project-card:nth-child(3n + 2) {
+  rotate: 0.5deg;
+}
+
+.project-card:hover,
+.project-card:focus-within {
+  border-color: rgb(42 37 34 / 25%);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 4%),
+    0 24px 34px -20px rgb(70 45 20 / 65%);
+  rotate: 0deg;
+  transform: translateY(-3px);
+}
+
+.project-card:not(.project-card--new)::before {
+  content: '';
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  z-index: 2;
+  width: 1.4rem;
+  aspect-ratio: 41 / 71;
+  background: url('../landing/media/atelier/pin-coral.webp') center / contain no-repeat;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.project-card:nth-child(3n + 2)::before {
+  background-image: url('../landing/media/atelier/pin-blue.webp');
+}
+
+.project-card:nth-child(3n + 3)::before {
+  background-image: url('../landing/media/atelier/pin-gold.webp');
+}
+
+.project-thumb {
+  border-radius: 6px 6px 0 0;
+  border-bottom: 1px solid rgb(42 37 34 / 10%);
+}
+
+/* A new project: a blank sheet with a coral "+" sticker. */
+.project-card--new {
+  background:
+    repeating-linear-gradient(transparent 0 1.6rem, rgb(59 111 216 / 12%) 1.6rem 1.66rem), #fffdf8;
+  border: 2px dashed rgb(42 37 34 / 40%);
+  box-shadow: none;
+}
+
+.project-card--new:hover {
+  border-color: var(--at-graphite);
+}
+
+.project-card__plus {
+  color: var(--at-graphite);
+  background: var(--at-coral);
+  border: 2px solid var(--at-graphite);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--at-graphite);
+}
+
+.empty-projects {
+  color: var(--at-muted);
+}
+
+/* ======================================== The wizard ======================================== */
+
+.wizard__card {
+  position: relative;
+  background: var(--at-paper);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.wizard__card::before,
+.wizard__card::after {
+  content: '';
+  position: absolute;
+  top: -0.9rem;
+  width: clamp(5rem, 9vw, 7rem);
+  height: 1.7rem;
+  background: var(--washi-green) center / 100% 100% no-repeat;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.wizard__card::before {
+  left: -0.8rem;
+  rotate: -12deg;
+}
+
+.wizard__card::after {
+  right: -0.8rem;
+  background-image: var(--washi-coral);
+  rotate: 10deg;
+}
+
+.wizard__progress-bar,
+.wizard__progress-bar::-webkit-progress-bar {
+  background: rgb(42 37 34 / 10%);
+}
+
+.wizard__progress-bar {
+  height: 0.75rem;
+  border: 1.5px solid var(--at-graphite);
+}
+
+/* The choices are index cards; the chosen one is outlined and lifted, with a tick. */
+.choice-card__body {
+  background: #fffdf8;
+  border: 2px solid rgb(42 37 34 / 22%);
+  border-radius: 6px;
+}
+
+.choice-card__input:checked + .choice-card__body {
+  background: #fff3ea;
+  border-color: var(--at-graphite);
+  box-shadow: 0 4px 0 var(--at-graphite);
+}
+
+.choice-card__icon {
+  color: var(--at-graphite);
+  background: var(--at-note);
+  border: 2px solid var(--at-graphite);
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+/* ======================================== Management ======================================== */
+
+.manage-menu__link {
+  border-radius: 999px;
+}
+
+.manage-menu__link:hover {
+  background: rgb(42 37 34 / 6%);
+}
+
+.manage-menu__link[aria-current='page'] {
+  color: var(--at-graphite);
+  background: rgb(255 90 90 / 16%);
+  box-shadow: inset 4px 0 0 var(--at-coral-ink);
+}
+
+.manage-card,
+.manage-status,
+.lab-card {
+  background: #fffdf8;
+  border: 1px solid rgb(42 37 34 / 12%);
+  border-radius: 6px;
+  box-shadow: var(--card-shadow);
+}
+
+.manage-status[data-online='true'] {
+  background: #eaf7ee;
+}
+
+/* ======================================== The blog ======================================== */
+
+/* A category is a tag: its remove button is part of it, not a button of its own. */
+.post-categories__item {
+  background: #fff3c4;
+  border: 1.5px solid var(--at-graphite);
+}
+
+.post-categories__item .button,
+.post-categories__item .button:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  translate: none;
+}
+
+.post-categories__item .button:hover {
+  background: rgb(42 37 34 / 10%);
+}
+
+/* ======================================== The editor ======================================== */
+
+/* The editor fills the screen: a paper strip on top, paper panels at the sides, and the site in
+   the middle lying on the desk. */
+.editor-topbar {
+  background: var(--at-paper);
+  border-bottom: 0;
+  box-shadow: 0 10px 18px -14px rgb(70 45 20 / 55%);
+}
+
+.editor-topbar .project-nav .nav-link[aria-current='page'] {
+  background: #fffdf8;
+  box-shadow:
+    0 0 0 1.5px var(--at-graphite),
+    0 2px 0 1.5px var(--at-graphite);
+}
+
+.editor-panel {
+  background: #fffdf8;
+}
+
+.editor-panel--blocks,
+.editor-panel--settings {
+  border-color: rgb(42 37 34 / 10%);
+}
+
+.editor-panel__title {
+  font-family: var(--at-hand);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--at-graphite);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.editor-preview {
+  background: var(--at-desk);
+}
+
+.editor-preview__size {
+  color: var(--at-graphite);
+  background: var(--at-paper);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: var(--card-shadow);
+  rotate: -1deg;
+}
+
+.editor-preview__viewport {
+  border-radius: 4px;
+  box-shadow:
+    0 2px 6px rgb(70 45 20 / 15%),
+    0 30px 50px -28px rgb(70 45 20 / 65%);
+}
+
+/* ======================================== Smaller screens ======================================== */
+
+@media (max-width: 56rem) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .auth__story {
+    rotate: 0deg;
+  }
+
+  .status-page::after {
+    top: -2.75rem;
+    right: -0.5rem;
+    width: 5rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .app-layout__main,
+  .public-layout__main:not(:has(.atelier, .auth, .status-page)) {
+    width: calc(100% - 1.5rem);
+    margin-top: 5.25rem;
+    margin-bottom: 6.5rem;
+  }
+
+  .public-layout__main:has(.auth, .status-page) {
+    width: calc(100% - 1.5rem);
+    padding-top: 5.25rem;
+    padding-bottom: 6.5rem;
+  }
+
+  .project-card:nth-child(n) {
+    rotate: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card:hover,
+  .project-card:focus-within {
+    transform: none;
+  }
+}

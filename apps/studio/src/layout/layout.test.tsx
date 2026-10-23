@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { initials } from './AppLayout';
+import { initials } from './DeskMenu';
 
 describe('layouts', () => {
   it('make the skip link the first stop of the Tab key', async () => {
@@ -39,12 +39,17 @@ describe('layouts', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('show who is logged in', async () => {
+  it('show who is logged in, in the menu', async () => {
     loginAsDemo();
-    renderApp('/projects');
+    const { user } = renderApp('/projects');
 
     const header = await screen.findByRole('banner');
-    expect(within(header).getByText('Влезли сте като Демо потребител')).toBeInTheDocument();
+    await user.click(within(header).getByRole('button', { name: 'Меню на страницата' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Меню' })).getByText(
+        'Влезли сте като Демо потребител',
+      ),
+    ).toBeInTheDocument();
   });
 });
 
