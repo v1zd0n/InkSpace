@@ -11,7 +11,7 @@ import { demoAccount } from '../mocks/db';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 import { changeMarks } from './ImproveWithAi';
-import { drawnBlocks } from './SketchPage';
+import { drawnBlocks } from './SketchWorkspace';
 import { sketchPicture } from './sketchPicture';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';

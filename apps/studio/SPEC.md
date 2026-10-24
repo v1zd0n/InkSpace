@@ -53,8 +53,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/login`, `/register`    | Log in, create an account        | Guests only |
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
-| `/p/:projectId/edit`     | Editor                           | Logged in   |
-| `/p/:projectId/sketch`   | Drawing canvas (A10)             | Logged in   |
+| `/p/:projectId/edit`     | Editor (`?mode=sketch`: sketch)  | Logged in   |
+| `/p/:projectId/sketch`   | Leads to the editor's sketch     | Logged in   |
 | `/p/:projectId/preview`  | The site as visitors see it      | Logged in   |
 | `/p/:projectId/ready`    | End of the wizard (A16)          | Logged in   |
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
@@ -169,7 +169,7 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 
 ### Drawing canvas (A10)
 
-- `/p/:projectId/sketch` ("Скица" in the project tabs). The sheet is 1280 × 1800 sketch units (`@ssb/sketch`); at 100 % its width fits the board, zoom goes from 50 % to 400 % and keeps the middle of the view in place.
+- A mode of the editor: "Блокове" / "Скица" in its top bar (native radio buttons; the mode is kept in the address as `?mode=sketch`, and the old `/p/:projectId/sketch` leads there). The new mode is announced; the h1 becomes "Скица на „…“". In the sketch the tools are on the left, the sheet in the middle on the desk (it fills the height and scrolls), and the way to the page on the right; the page's history and the preview device leave the top bar, and Ctrl+Z undoes the drawing instead of the page. The sheet is 1280 × 1800 sketch units (`@ssb/sketch`); at 100 % its width fits the board, zoom goes from 50 % to 400 % and keeps the middle of the view in place.
 - Tools (native radio buttons): pencil, eraser (removes every line or shape it touches; one drag is one undo step), move (drag a shape, or its corner to resize) and hand (pan). Undo and redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), zoom buttons, "Цял лист", clear (after a confirmation, undoable).
 - Pointer Events for mouse, touch and pen; coalesced events give every point of fast movement. Each point is [x, y, time, pressure]: pens keep their pressure, mouse and touch get 0.5 and perfect-freehand simulates pressure from speed. `touch-action: none` on the sheet, so a finger draws instead of scrolling (the hand tool and the scroll bars pan).
 - "Изглаждане при треперене на ръката" averages each point with its neighbours and smooths harder; the choice is remembered in localStorage.
@@ -177,7 +177,7 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - Keyboard and screen readers: the shape palette adds a perfect shape under what is drawn so far and moves focus to it. Every palette shape on the sheet is a real button over the drawing, in reading order, named with what it is, where it is and its size ("Снимка, горе вляво, 560 на 360"). Arrow keys move it (10 units, 1 with Alt), Shift + arrows resize it, Delete removes it (focus goes to the next shape); every change is announced. A series of key presses on one shape is one undo step.
 - The board is a group named "Лист за рисуване" and described by the text summary under it ("На листа: 3 линии и 2 фигури. Фигури: Заглавие горе вляво; …"); the canvas itself is hidden from screen readers.
 - The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded, and saved right after every change ("Запазено в този браузър.").
-- "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" opens the editor, which replaces the page's blocks with them in one undoable step (`replaceOperations`) and announces it. Palette shapes always become blocks with confidence 1.
+- "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" replaces the page's blocks with them in one undoable step (`replaceOperations`), announces it and goes back to the blocks. Palette shapes always become blocks with confidence 1.
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 

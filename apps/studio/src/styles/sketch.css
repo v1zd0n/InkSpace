@@ -1,5 +1,85 @@
 /* The drawing canvas (A10): toolbar, the board with the sheet, the shape palette. */
 
+/* In the editor (its sketch mode): the tools on the left, the sheet in the middle filling the
+   height, the way to the page on the right; each column scrolls on its own. */
+.editor__workspace--sketch {
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr) minmax(16rem, 21rem);
+}
+
+.sketch-desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+.sketch-desk .sketch-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.sketch-desk .sketch-board {
+  height: 100%;
+}
+
+.sketch-desk .sketch-status {
+  flex: none;
+}
+
+/* The tools stacked in their panel: one tool per row. */
+.editor-panel--tools .sketch-toolbar {
+  position: static;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.editor-panel--tools .segmented {
+  display: grid;
+  border-radius: 1rem;
+}
+
+.editor-panel--tools .segmented__label {
+  width: 100%;
+}
+
+.editor-panel--tools .sketch-toolbar__clear {
+  margin-left: 0;
+}
+
+.editor-panel--tools .sketch-zoom {
+  flex-wrap: wrap;
+}
+
+.editor-panel--tools .sketch-zoom .button:last-child {
+  flex: 1 0 100%;
+}
+
+.editor-panel--sketch-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.editor-panel--sketch-side .sketch-convert {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.editor-panel--sketch-side .sketch-convert__help {
+  flex: none;
+}
+
 .sketch-page .project-nav {
   margin-bottom: var(--space-6);
 }

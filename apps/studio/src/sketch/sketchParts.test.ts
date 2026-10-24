@@ -15,7 +15,7 @@ import {
   toSketchPoint,
 } from './drawSketch';
 import { newSketchId, pointerKind, samplePoint, shapeKeyChange } from './SketchBoard';
-import { focusAfterRemove } from './SketchPage';
+import { focusAfterRemove } from './SketchWorkspace';
 import { createSketchStorage } from './sketchStorage';
 import { describeSketch, shapeLabel, shapePlacement } from './sketchTexts';
 

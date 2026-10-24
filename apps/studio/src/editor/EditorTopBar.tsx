@@ -9,17 +9,27 @@ import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { DescribeButton } from './describe/DescribeDialog';
 import { DeviceSwitch } from './DeviceSwitch';
+import type { EditorMode } from './editorMode';
 import { HistoryControls } from './HistoryControls';
+import { ModeSwitch } from './ModeSwitch';
 import { PublishButton } from './publish/PublishButton';
 import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
 
 interface EditorTopBarProps {
   projectId: string;
-  projectName: string;
+  /** The page's main heading: the project, or what is done to it in this mode. */
+  title: string;
+  mode: EditorMode;
+  onMode(mode: EditorMode): void;
 }
 
-export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
+/**
+ * The editor's bar: back to the projects, the title, the project's tabs, the mode (blocks,
+ * sketch, painting) and the tools. The page's history and preview device belong to the blocks;
+ * the sketch and the painting have their own in their tool panels.
+ */
+export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarProps) {
   const { t } = useTranslation();
 
   return (
@@ -35,17 +45,18 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
           <span className="editor-topbar__eyebrow" aria-hidden="true">
             {t('app.name')}
           </span>
-          <PageHeading className="editor-topbar__title">{projectName}</PageHeading>
+          <PageHeading className="editor-topbar__title">{title}</PageHeading>
         </div>
       </div>
       <ProjectNav projectId={projectId} />
+      <ModeSwitch mode={mode} onChange={onMode} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
         <DisplaySettingsButton compact />
         <DescribeButton />
         <VoiceButton />
-        <HistoryControls />
-        <DeviceSwitch />
+        {mode === 'blocks' && <HistoryControls />}
+        {mode === 'blocks' && <DeviceSwitch />}
         <PublishButton projectId={projectId} />
       </div>
     </header>

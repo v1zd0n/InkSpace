@@ -331,7 +331,6 @@
   "project": {
     "navLabel": "Project",
     "editor": "Editor",
-    "sketch": "Sketch",
     "manage": "Manage",
     "blog": "Blog"
   },
@@ -1070,6 +1069,15 @@
         "close": "Close",
         "noPage": "The page is still loading."
       }
+    },
+    "mode": {
+      "label": "Mode",
+      "blocks": "Blocks",
+      "sketch": "Sketch",
+      "announce": {
+        "blocks": "Blocks mode: arrange and set up the blocks of the page.",
+        "sketch": "Sketch mode: draw the page and turn it into blocks."
+      }
     }
   },
   "sketch": {
@@ -1080,7 +1088,7 @@
     "canvasLabel": "Drawing sheet",
     "convert": {
       "button": "Turn into a page",
-      "help": "The program recognizes the signs, arranges the blocks and opens the page in the editor.",
+      "help": "The program recognizes the signs, arranges the blocks and puts them on the page.",
       "nothing": "No blocks found in the sketch. See “How to draw” or add ready-made shapes.",
       "confirmTitle": "Build the page from the sketch?",
       "confirmText_one": "The sketch becomes {{count}} block and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
@@ -1292,6 +1300,10 @@
         "mainHeading": "The page has one main heading: the first one.",
         "none": "The draft follows the rules of a page; I suggest no changes."
       }
+    },
+    "panels": {
+      "tools": "Tools",
+      "page": "To the page"
     }
   },
   "templates": {

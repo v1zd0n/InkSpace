@@ -25,7 +25,6 @@ import { CollectPage } from './lab/CollectPage';
 import { LabelPage } from './lab/LabelPage';
 import { UsabilityPage } from './lab/UsabilityPage';
 import { ProjectsPage } from './projects/ProjectsPage';
-import { SketchPage } from './sketch/SketchPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { PreviewPage, previewLoader } from './preview/PreviewPage';
@@ -123,7 +122,11 @@ export const routes: RouteObject[] = [
               {
                 Component: AppLayout,
                 children: [
-                  { path: 'sketch', Component: SketchPage },
+                  // The sketch is a mode of the editor now; old links still lead to it.
+                  {
+                    path: 'sketch',
+                    loader: ({ params }) => redirect(paths.sketch(params.projectId ?? '')),
+                  },
                   { path: 'preview', Component: PreviewPage, loader: previewLoader },
                   { path: 'ready', Component: WizardReadyPage },
                   { path: 'blog', Component: BlogPage },

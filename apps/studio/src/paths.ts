@@ -15,7 +15,8 @@ export const paths = {
   /** Development only (A12). */
   templates: '/dev/templates',
   editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
-  sketch: (projectId: string) => generatePath('/p/:projectId/sketch', { projectId }),
+  /** The editor in its sketch mode (the old `/p/:projectId/sketch` leads there too). */
+  sketch: (projectId: string) => `${generatePath('/p/:projectId/edit', { projectId })}?mode=sketch`,
   preview: (projectId: string) => generatePath('/p/:projectId/preview', { projectId }),
   /** The end of the wizard for a project it just made. */
   wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),

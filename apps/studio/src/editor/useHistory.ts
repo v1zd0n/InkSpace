@@ -40,13 +40,14 @@ export function historyShortcut(
 
 /**
  * The undo and redo shortcuts anywhere in the editor, also in the settings fields (the step
- * undone is the editor's, e.g. a whole word typed). Not while a dialog is open.
+ * undone is the editor's, e.g. a whole word typed). Not while a dialog is open, and not while
+ * `enabled` is false (the sketch and the painting have histories of their own).
  */
-export function useHistoryShortcuts() {
+export function useHistoryShortcuts(enabled = true) {
   const { undo, redo } = useHistoryActions();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const action = historyShortcut(event);
-    if (!action || document.querySelector('dialog[open]')) return;
+    if (!enabled || !action || document.querySelector('dialog[open]')) return;
     event.preventDefault();
     if (action === 'undo') undo();
     else redo();

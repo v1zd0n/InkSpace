@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { useEditorStore } from '../editor/editorStore';
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { useSketchImport } from './sketchImport';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 const summary = () => document.querySelector('.sketch-summary')?.textContent ?? '';
@@ -87,19 +86,26 @@ describe('drawing canvas by keyboard', () => {
     );
   });
 
-  it('remembers the tremor setting and offers the sketch as a project tab', async () => {
-    const { user } = await openSketch();
+  it('remembers the tremor setting and is a mode of the editor', async () => {
+    const { user, router } = await openSketch();
     const tremor = screen.getByRole('switch', { name: 'Изглаждане при треперене на ръката' });
 
     await user.click(tremor);
 
     expect(tremor).toBeChecked();
     expect(window.localStorage.getItem('ssb.sketch.tremor')).toBe('on');
+    // The old address leads to the editor in its sketch mode.
+    expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
+    expect(router.state.location.search).toBe('?mode=sketch');
+    const modes = screen.getByRole('group', { name: 'Режим' });
+    expect(within(modes).getByRole('radio', { name: 'Скица' })).toBeChecked();
     const nav = screen.getByRole('navigation', { name: /проект/i });
-    expect(within(nav).getByRole('link', { name: 'Скица' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    expect(within(nav).queryByRole('link', { name: 'Скица' })).not.toBeInTheDocument();
+
+    await user.click(within(modes).getByRole('radio', { name: 'Блокове' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+    await waitFor(() => expect(liveText()).toMatch(/^Режим „Блокове“/));
   });
 
   it('turns the sketch into the page in the editor, and undo brings the old page back', async () => {
@@ -117,6 +123,7 @@ describe('drawing canvas by keyboard', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
+    expect(screen.getByRole('radio', { name: 'Блокове' })).toBeChecked();
     const tree = screen.getByRole('tree', { name: 'Слоеве на страницата' });
     await waitFor(() =>
       expect(
@@ -143,7 +150,8 @@ describe('drawing canvas by keyboard', () => {
     await user.click(screen.getByRole('button', { name: 'Превърни в страница' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Отказ' }));
-    expect(useSketchImport.getState().pending).toBeNull();
+    expect(useEditorStore.getState().page!.root.children[0]!.type).toBe('section');
+    expect(useEditorStore.getState().history.past).toHaveLength(0);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Скица на „Моят блог“' }),
     ).toBeInTheDocument();

@@ -797,8 +797,23 @@ h3 {
   letter-spacing: 0;
 }
 
-.editor-preview {
+.editor-preview,
+.sketch-desk {
   background: var(--at-desk);
+}
+
+/* What the sketch says and whether it is kept: on paper too. */
+.sketch-desk .sketch-summary {
+  background: var(--at-paper);
+  border: 0;
+  box-shadow: var(--card-shadow);
+}
+
+.sketch-desk .sketch-saved {
+  padding: 0.35rem 0.75rem;
+  background: var(--at-paper);
+  border-radius: 3px;
+  box-shadow: var(--card-shadow);
 }
 
 .editor-preview__size {

@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useProjectData } from '../projects/loaders';
-import { useSketchImportOnOpen } from '../sketch/sketchImport';
+import { SketchWorkspace } from '../sketch/SketchWorkspace';
+import { useEditorMode } from './editorMode';
 import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
@@ -14,31 +15,43 @@ import { useHistoryShortcuts } from './useHistory';
 import { useSelectionAnnouncements } from './useSelectionAnnouncements';
 import { VoiceController } from './voice/VoiceControl';
 
-/** The editor frame: top bar, blocks panel, page preview and settings panel. */
+/**
+ * The editor frame: the top bar and one of three workspaces – the blocks (blocks panel, page
+ * preview, settings panel), the sketch of the page, or the painting of pictures for it.
+ */
 export function EditorPage() {
   const { t } = useTranslation();
   const { project } = useProjectData();
-  useDocumentTitle(t('editor.documentTitle', { name: project.name }));
+  const [mode, setMode] = useEditorMode();
+  const title = mode === 'sketch' ? t('sketch.title', { name: project.name }) : project.name;
+  useDocumentTitle(
+    mode === 'sketch'
+      ? t('sketch.documentTitle', { name: project.name })
+      : t('editor.documentTitle', { name: project.name }),
+  );
   useSelectionAnnouncements();
-  useHistoryShortcuts();
+  useHistoryShortcuts(mode === 'blocks');
   useReviewShortcut();
   useDescribeShortcut();
   useAutosave();
-  useSketchImportOnOpen(project.id);
 
   return (
-    <div className="editor">
+    <div className="editor" data-mode={mode}>
       <VoiceController projectId={project.id} />
-      <EditorTopBar projectId={project.id} projectName={project.name} />
+      <EditorTopBar projectId={project.id} title={title} mode={mode} onMode={setMode} />
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
-      <MoveProvider>
-        <div className="editor__workspace">
-          <BlocksPanel />
-          <PreviewArea />
-          <SettingsPanel />
-        </div>
-      </MoveProvider>
+      {mode === 'sketch' ? (
+        <SketchWorkspace projectId={project.id} onBuilt={() => setMode('blocks')} />
+      ) : (
+        <MoveProvider>
+          <div className="editor__workspace">
+            <BlocksPanel />
+            <PreviewArea />
+            <SettingsPanel />
+          </div>
+        </MoveProvider>
+      )}
     </div>
   );
 }

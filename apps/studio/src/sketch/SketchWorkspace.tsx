@@ -18,6 +18,7 @@ import {
   startHistory,
   undo,
 } from '@ssb/sketch';
+import { Wand2 } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -27,27 +28,21 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { PageHeading } from '../components/PageHeading';
-import { useDocumentTitle } from '../components/useDocumentTitle';
+import { mainContentId } from '../components/SkipLink';
 import { historyShortcut } from '../editor/useHistory';
-import { ProjectNav } from '../layout/ProjectNav';
-import { paths } from '../paths';
-import { useProjectData } from '../projects/loaders';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
+import { colourByGlyph } from './drawSketch';
 import { ImproveWithAi } from './ImproveWithAi';
 import { PhotoImport } from './PhotoImport';
-import { ShapePalette } from './ShapePalette';
-import { SketchLegend } from './SketchLegend';
 import { recognizerWithSamples } from './recordedSamples';
+import { ShapePalette } from './ShapePalette';
 import { newSketchId, shapeKeyChange, SketchBoard, type SketchTool } from './SketchBoard';
-import { useSketchImport } from './sketchImport';
+import { applySketchPage, sketchBlockCount } from './sketchImport';
+import { SketchLegend } from './SketchLegend';
 import { sketchStorage } from './sketchStorage';
-import { colourByGlyph } from './drawSketch';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
 
@@ -71,39 +66,53 @@ export function focusAfterRemove(order: readonly string[], removed: string): str
   return order[index + 1] ?? order[index - 1] ?? null;
 }
 
+interface Pending {
+  blocks: Block[];
+  count: number;
+  ignored: number;
+}
+
 /**
- * The drawing canvas of a project (A10): draw with mouse, touch or pen, or place ready-made
- * shapes with the keyboard. The sketch is kept in the browser; A14 turns it into a page.
+ * The sketch mode of the editor (A10): the tools on the left, the sheet in the middle and the
+ * way to the page on the right. Draw with mouse, touch or pen, or place ready-made shapes with
+ * the keyboard; the sketch is kept in the browser. "Превърни в страница" asks first, then puts
+ * the page it becomes in the editor as one step to undo and goes back to the blocks.
  */
-export function SketchPage() {
+export function SketchWorkspace({
+  projectId,
+  onBuilt,
+}: {
+  projectId: string;
+  /** The page was built from the sketch: show it. */
+  onBuilt(): void;
+}) {
   const { t } = useTranslation();
-  const { project } = useProjectData();
-  useDocumentTitle(t('sketch.documentTitle', { name: project.name }));
   const [history, setHistory] = useState<SketchHistory | null>(null);
   const [tool, setTool] = useState<SketchTool>('pen');
   const [zoom, setZoom] = useState(1);
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
   const [confirmClear, setConfirmClear] = useState(false);
   const [showGroups, setShowGroups] = useState(false);
-  const [converted, setConverted] = useState<{ blocks: number; ignored: number } | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState('');
-  const navigate = useNavigate();
   const shapeElements = useRef(new Map<string, HTMLButtonElement>());
   const paletteRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | 'palette' | null>(null);
   const descriptionId = useId();
   const keysHelpId = useId();
   const canvasHeadingId = useId();
+  const toolsHeadingId = useId();
+  const pageHeadingId = useId();
 
   useEffect(() => {
     let cancelled = false;
-    void sketchStorage.load(project.id).then((sketch) => {
+    void sketchStorage.load(projectId).then((sketch) => {
       if (!cancelled) setHistory(startHistory(sketch));
     });
     return () => {
       cancelled = true;
     };
-  }, [project.id]);
+  }, [projectId]);
 
   // Saved right after every change (IndexedDB keeps the writes in order), so closing the tab
   // a moment later loses nothing.
@@ -111,8 +120,8 @@ export function SketchPage() {
   const [savedSketch, setSavedSketch] = useState<Sketch | null>(null);
   useEffect(() => {
     if (!present) return;
-    void sketchStorage.save(project.id, present).then(() => setSavedSketch(present));
-  }, [present, project.id]);
+    void sketchStorage.save(projectId, present).then(() => setSavedSketch(present));
+  }, [present, projectId]);
 
   const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
   // Debug view (A11): how the cleanup groups the strokes into symbols.
@@ -149,6 +158,7 @@ export function SketchPage() {
     [history, t],
   );
 
+  // Ctrl+Z here undoes the drawing, not the page (the editor's own shortcut is off meanwhile).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
@@ -163,21 +173,19 @@ export function SketchPage() {
 
   if (!history || !present || !summary) {
     return (
-      <div className="sketch-page">
-        <PageHeading>{t('sketch.title', { name: project.name })}</PageHeading>
+      <main id={mainContentId} tabIndex={-1} className="editor__workspace sketch-loading">
         <p role="status">{t('common.loading')}</p>
-      </div>
+      </main>
     );
   }
+
+  const empty = present.strokes.length === 0 && present.shapes.length === 0;
 
   /** Runs the whole pipeline on the sheet: what the page would be, without changing it yet. */
   const draft = () =>
     sketchToPage(present, { registry, recognizer: recognizerWithSamples(), tremor });
 
-  /**
-   * Keeps the page to make and asks before it replaces the page in the editor. `count`: the
-   * blocks the drawing became (not the columns and spacing the layout adds around them).
-   */
+  /** Keeps the page to make and asks before it replaces the page. */
   const offer = (blocks: Block[], count: number, ignored: number) => {
     if (blocks.length === 0) {
       const message = t('sketch.convert.nothing');
@@ -186,13 +194,18 @@ export function SketchPage() {
       return;
     }
     setNotice('');
-    useSketchImport.getState().queue(project.id, blocks);
-    setConverted({ blocks: count, ignored });
+    setPending({ blocks, count, ignored });
   };
 
   const convert = () => {
     const result = draft();
     offer(result.blocks, result.candidates.length, result.ignored.length);
+  };
+
+  const build = (blocks: Block[]) => {
+    if (!applySketchPage(blocks, t('sketch.convert.historyLabel'))) return;
+    announce(t('sketch.convert.done', { count: sketchBlockCount(blocks) }));
+    onBuilt();
   };
 
   const addShape = (kind: ShapeKind) => {
@@ -226,109 +239,112 @@ export function SketchPage() {
   };
 
   return (
-    <div className="sketch-page">
-      <div className="page-header">
-        <div className="page-header__text">
-          <PageHeading>{t('sketch.title', { name: project.name })}</PageHeading>
-          <p className="page-header__lead">{t('sketch.intro')}</p>
-        </div>
-      </div>
-      <ProjectNav projectId={project.id} />
+    <div className="editor__workspace editor__workspace--sketch">
+      <aside aria-labelledby={toolsHeadingId} className="editor-panel editor-panel--tools">
+        <h2 id={toolsHeadingId} className="editor-panel__title">
+          {t('sketch.panels.tools')}
+        </h2>
+        <SketchToolbar
+          tool={tool}
+          onTool={setTool}
+          canUndo={history.past.length > 0}
+          canRedo={history.future.length > 0}
+          onUndo={() => step('undo')}
+          onRedo={() => step('redo')}
+          zoom={zoom}
+          onZoom={setZoom}
+          tremor={tremor}
+          onTremor={setTremorAndRemember}
+          canClear={!empty}
+          onClear={() => setConfirmClear(true)}
+          showGroups={showGroups}
+          onShowGroups={setShowGroups}
+        />
+      </aside>
 
-      <div className="sketch-workspace">
-        <section aria-labelledby={canvasHeadingId} className="sketch-main">
-          <h2 id={canvasHeadingId} className="visually-hidden">
-            {t('sketch.canvasHeading')}
-          </h2>
-          <SketchToolbar
-            tool={tool}
-            onTool={setTool}
-            canUndo={history.past.length > 0}
-            canRedo={history.future.length > 0}
-            onUndo={() => step('undo')}
-            onRedo={() => step('redo')}
-            zoom={zoom}
-            onZoom={setZoom}
-            tremor={tremor}
-            onTremor={setTremorAndRemember}
-            canClear={present.strokes.length > 0 || present.shapes.length > 0}
-            onClear={() => setConfirmClear(true)}
-            showGroups={showGroups}
-            onShowGroups={setShowGroups}
-          />
-          <SketchBoard
-            sketch={present}
-            summary={summary}
-            tool={tool}
-            tremor={tremor}
-            zoom={zoom}
-            strokeColours={strokeColours}
-            descriptionId={descriptionId}
-            keysHelpId={keysHelpId}
-            onChange={change}
-            onShapeKey={onShapeKey}
-            shapeRef={(id, element) => {
-              if (element) shapeElements.current.set(id, element);
-              else shapeElements.current.delete(id);
-            }}
-          />
-          <div className="sketch-convert">
-            <button
-              type="button"
-              className="button button--primary button--large"
-              disabled={present.strokes.length === 0 && present.shapes.length === 0}
-              onClick={convert}
-            >
-              <Wand2 className="icon" aria-hidden="true" />
-              {t('sketch.convert.button')}
-            </button>
-            <p className="sketch-convert__help">{notice || t('sketch.convert.help')}</p>
-            <ImproveWithAi
-              projectId={project.id}
-              sketch={present}
-              disabled={present.strokes.length === 0 && present.shapes.length === 0}
-              makeDraft={() => draft().blocks}
-              onUse={(blocks) => offer(blocks, drawnBlocks(blocks), 0)}
-            />
-          </div>
-          <div className="sketch-status">
-            <p id={descriptionId} className="sketch-summary">
-              {describeSketch(t, summary)}
-              {glyphs && ` ${t('sketch.groups.summary', { count: glyphs.length })}`}
-            </p>
-            <p className="sketch-saved" data-saved={savedSketch === present}>
-              {t(savedSketch === present ? 'sketch.saved' : 'sketch.saving')}
-            </p>
-          </div>
-        </section>
-        <div className="sketch-side">
-          <PhotoImport projectId={project.id} sheet={present} onPlace={(next) => change(next)} />
-          <SketchLegend />
-          <div ref={paletteRef}>
-            <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
-          </div>
+      <main
+        id={mainContentId}
+        tabIndex={-1}
+        aria-labelledby={canvasHeadingId}
+        className="sketch-desk"
+      >
+        <h2 id={canvasHeadingId} className="visually-hidden">
+          {t('sketch.canvasHeading')}
+        </h2>
+        <SketchBoard
+          sketch={present}
+          summary={summary}
+          tool={tool}
+          tremor={tremor}
+          zoom={zoom}
+          strokeColours={strokeColours}
+          descriptionId={descriptionId}
+          keysHelpId={keysHelpId}
+          onChange={change}
+          onShapeKey={onShapeKey}
+          shapeRef={(id, element) => {
+            if (element) shapeElements.current.set(id, element);
+            else shapeElements.current.delete(id);
+          }}
+        />
+        <div className="sketch-status">
+          <p id={descriptionId} className="sketch-summary">
+            {describeSketch(t, summary)}
+            {glyphs && ` ${t('sketch.groups.summary', { count: glyphs.length })}`}
+          </p>
+          <p className="sketch-saved" data-saved={savedSketch === present}>
+            {t(savedSketch === present ? 'sketch.saved' : 'sketch.saving')}
+          </p>
         </div>
-      </div>
+      </main>
+
+      <aside aria-labelledby={pageHeadingId} className="editor-panel editor-panel--sketch-side">
+        <h2 id={pageHeadingId} className="editor-panel__title">
+          {t('sketch.panels.page')}
+        </h2>
+        <div className="sketch-convert">
+          <button
+            type="button"
+            className="button button--primary button--large"
+            disabled={empty}
+            onClick={convert}
+          >
+            <Wand2 className="icon" aria-hidden="true" />
+            {t('sketch.convert.button')}
+          </button>
+          <p className="sketch-convert__help">{notice || t('sketch.convert.help')}</p>
+          <ImproveWithAi
+            projectId={projectId}
+            sketch={present}
+            disabled={empty}
+            makeDraft={() => draft().blocks}
+            onUse={(blocks) => offer(blocks, drawnBlocks(blocks), 0)}
+          />
+        </div>
+        <PhotoImport projectId={projectId} sheet={present} onPlace={(next) => change(next)} />
+        <SketchLegend />
+        <div ref={paletteRef}>
+          <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
+        </div>
+      </aside>
 
       <ConfirmDialog
-        open={converted !== null}
+        open={pending !== null}
         title={t('sketch.convert.confirmTitle')}
         description={[
-          t('sketch.convert.confirmText', { count: converted?.blocks ?? 0 }),
-          converted?.ignored ? t('sketch.convert.ignored', { count: converted.ignored }) : '',
+          t('sketch.convert.confirmText', { count: pending?.count ?? 0 }),
+          pending?.ignored ? t('sketch.convert.ignored', { count: pending.ignored }) : '',
         ]
           .filter(Boolean)
           .join(' ')}
         confirmLabel={t('sketch.convert.confirm')}
         cancelLabel={t('common.cancel')}
         onConfirm={() => {
-          setConverted(null);
-          void navigate(paths.editor(project.id));
+          const blocks = pending?.blocks;
+          setPending(null);
+          if (blocks) build(blocks);
         }}
-        onCancel={() => {
-          setConverted(null);
-          useSketchImport.getState().take(project.id);
-        }}
+        onCancel={() => setPending(null)}
       />
       <ConfirmDialog
         open={confirmClear}
