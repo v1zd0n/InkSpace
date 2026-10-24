@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { type PaintOptions, type PaintTool, paintTools } from './PaintEngine';
 import { PaintGlyph } from './PaintGlyph';
 import { fontChoices, type FontChoice } from './paintFonts';
+import { toolPicture } from './toolArt';
 
 const toolIcons: Record<PaintTool, LucideIcon> = {
   brush: Paintbrush,
@@ -156,7 +157,15 @@ export function PaintTools(props: PaintToolsProps) {
   ].slice(0, 12);
   const usesColour = !['eraser', 'select', 'eyedropper'].includes(options.tool);
 
-  const icon = (Icon: LucideIcon) => <Icon className="icon" aria-hidden="true" />;
+  // A drawn picture of the tool when there is one, else its line icon.
+  const icon = (Icon: LucideIcon, picture: string) => {
+    const src = toolPicture(picture);
+    return src ? (
+      <img className="paint-choice__picture" src={src} alt="" />
+    ) : (
+      <Icon className="icon" aria-hidden="true" />
+    );
+  };
 
   return (
     <div className="paint-tools">
@@ -167,7 +176,7 @@ export function PaintTools(props: PaintToolsProps) {
         options={paintTools.map((tool) => ({
           id: tool,
           label: t(`paint.tools.${tool}`),
-          icon: icon(toolIcons[tool]),
+          icon: icon(toolIcons[tool], `tool-${tool}`),
         }))}
         value={options.tool}
         onChange={(tool) => onOptions({ tool: tool as PaintTool })}
@@ -179,7 +188,7 @@ export function PaintTools(props: PaintToolsProps) {
           options={brushStyles.map((style) => ({
             id: style,
             label: t(`paint.brush.${style}`),
-            icon: icon(brushIcons[style]),
+            icon: icon(brushIcons[style], `brush-${style}`),
           }))}
           value={options.brush}
           onChange={(brush) => onOptions({ brush: brush as PaintOptions['brush'] })}

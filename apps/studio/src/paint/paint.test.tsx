@@ -13,6 +13,7 @@ import { loginAsDemo, renderApp } from '../test/renderApp';
 import { createPaintingStorage, type Painting, paintingStorage } from './paintingStorage';
 import { paintingPoint } from './PaintStage';
 import { describePainting } from './paintTexts';
+import { toolPicture } from './toolArt';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 const description = () => document.querySelector('.paint-desk .sketch-summary')?.textContent ?? '';
@@ -188,6 +189,11 @@ describe('the paint mode', () => {
 });
 
 describe('parts of the paint mode', () => {
+  it('shows line icons until the drawn pictures of the tools are added', () => {
+    expect(toolPicture('tool-brush')).toBeUndefined();
+    expect(toolPicture('mode-paint')).toBeUndefined();
+  });
+
   it('turns a pointer position into a point of the painting', () => {
     expect(
       paintingPoint(
