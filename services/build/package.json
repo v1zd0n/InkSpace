@@ -7,6 +7,23 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "site": "tsx src/site-cli.ts"
+  },
+  "dependencies": {
+    "@fontsource/comfortaa": "^5.3.0",
+    "@fontsource/lora": "^5.3.0",
+    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/noto-sans": "^5.3.0",
+    "@fontsource/pt-sans": "^5.3.0",
+    "@fontsource/pt-serif": "^5.3.0",
+    "@ssb/blocks": "workspace:*",
+    "@ssb/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "html-validate": "^11.16.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.0.3"
   }
 }

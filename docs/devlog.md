@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-24
 
+- B6, the build: `services/build` turns a saved site into a folder of static files – one `index.html` per page from the same `renderDocument` as the preview, the theme's web fonts and the uploaded pictures the pages use – after checking the site with `@ssb/schema`. `pnpm --filter @ssb/build site --fixture smallBusiness <folder>` builds a sample.
+- Hard: knowing which pictures to copy without reading every block's props – the build looks for `/media/` addresses in the finished HTML, so new blocks with pictures work without changes here.
 - B5, picture uploads: `POST /api/projects/{id}/media` takes a JPEG, PNG, WebP or GIF up to 8 MB, reads its real type from the bytes, removes hidden data such as GPS, makes smaller WebP versions with sharp and keeps everything in the S3-compatible storage (RustFS locally); the pictures are served at `/media/<id>.<ext>`.
 - Hard: the S3 client could not reach RustFS from Windows – `localhost:9000` was answered by another program on the same port (a torrent client's web page); the default address is now `127.0.0.1`.
 
