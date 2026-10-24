@@ -1488,3 +1488,41 @@ ol.assistant__log {
     padding: var(--space-3) var(--space-4);
   }
 }
+
+/* Ready sections: a small drawing of each beside its name and description. */
+.section-template {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-3);
+  align-items: start;
+}
+
+.section-sketch {
+  display: block;
+  grid-row: span 2;
+  width: 100%;
+  height: auto;
+}
+
+.section-template .library__description {
+  font-size: var(--text-xs);
+}
+
+.section-sketch__frame {
+  fill: var(--color-surface);
+  stroke: var(--color-border-strong);
+  stroke-width: 0.6;
+}
+
+.section-sketch__ink {
+  fill: var(--color-text);
+}
+
+.section-sketch__soft {
+  fill: var(--gray-200);
+}
+
+.section-sketch__accent {
+  fill: var(--brand-red);
+}

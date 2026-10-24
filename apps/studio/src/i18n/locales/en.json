@@ -587,13 +587,19 @@
         "classic": "Classic",
         "highContrast": "High contrast",
         "calm": "Calm",
-        "nature": "Nature"
+        "nature": "Nature",
+        "bold": "Bold",
+        "elegant": "Elegant",
+        "night": "Night"
       },
       "presetDescriptions": {
         "classic": "Clear colours and the fonts of the device.",
         "highContrast": "Yellow and white on black, more space. For people with low vision.",
         "calm": "Soft colours and more space, without sharp contrasts.",
-        "nature": "Green and brown, with warmer fonts."
+        "nature": "Green and brown, with warmer fonts.",
+        "bold": "Coral and cream, strong headings and soft corners. It stands out.",
+        "elegant": "Burgundy and ivory, serif headings. For restaurants, hotels, studios.",
+        "night": "A dark background with warm accents. Modern and easy on the eyes at night."
       },
       "applied": "The theme “{{name}}” is applied.",
       "colours": "Colours",
@@ -1080,6 +1086,115 @@
         "paint": "Painting mode: paint pictures for the site – illustrations, logos, backgrounds."
       },
       "paint": "Painting"
+    },
+    "sections": {
+      "title": "Ready sections",
+      "help": "Whole parts of a site, laid out and coloured by the theme. Change the words and pictures – everything stays editable.",
+      "added": "Section “{{name}}” added. It is selected; its words wait for yours.",
+      "names": {
+        "hero": "Opening banner",
+        "features": "Features",
+        "services": "Services in cards",
+        "about": "About us",
+        "gallery": "Gallery",
+        "testimonials": "Testimonials",
+        "stats": "Numbers",
+        "faq": "Questions and answers",
+        "cta": "Call to action",
+        "contact": "Contact"
+      },
+      "descriptions": {
+        "hero": "A big heading on a dark band with two buttons – the first thing visitors see.",
+        "features": "Three features with icons on a light band.",
+        "services": "Three cards with a heading, text and a button.",
+        "about": "A picture beside a short story about you.",
+        "gallery": "A grid of pictures, each with a description.",
+        "testimonials": "Three reviews of clients in cards.",
+        "stats": "Big numbers on a band in the main colour.",
+        "faq": "Common questions that open.",
+        "cta": "A band in the main colour with a call and a button.",
+        "contact": "Phone, email and address beside a message form."
+      },
+      "content": {
+        "hero": {
+          "label": "Welcome",
+          "title": "We make things people love",
+          "lead": "One sentence that says who you are and how you help. Short, clear and in your own words.",
+          "primary": "Get in touch",
+          "secondary": "Learn more about us"
+        },
+        "features": {
+          "label": "Features",
+          "title": "Why choose us",
+          "lead": "Three reasons people come back to us.",
+          "item1": "With care",
+          "text1": "We do everything the way we would want it for ourselves.",
+          "item2": "On time",
+          "text2": "We promise a date and keep it – every time.",
+          "item3": "Guaranteed",
+          "text3": "If something is wrong, we fix it, no questions asked."
+        },
+        "services": {
+          "label": "Services",
+          "title": "What we offer",
+          "item1": "First service",
+          "text1": "Say briefly what the client gets and why they need it.",
+          "item2": "Second service",
+          "text2": "One more service with a sentence or two about it.",
+          "item3": "Third service",
+          "text3": "And the third – with a clear benefit for the person.",
+          "more": "Ask for an offer"
+        },
+        "about": {
+          "label": "About us",
+          "title": "About us",
+          "text": "Tell your story: when you started, what inspires you and how you are different. People buy from people.",
+          "more": "Write to us"
+        },
+        "gallery": {
+          "label": "Gallery",
+          "title": "Our work"
+        },
+        "testimonials": {
+          "label": "Testimonials",
+          "title": "What clients say",
+          "quote1": "Service you rarely find. I recommend them wholeheartedly!",
+          "author1": "Maria Ivanova",
+          "role1": "client since 2021",
+          "quote2": "Quick, precise and with a smile. I will be back.",
+          "author2": "George Petrov",
+          "role2": "client",
+          "quote3": "You can tell they love what they do.",
+          "author3": "Elena Dimitrova",
+          "role3": "regular client"
+        },
+        "stats": {
+          "label": "In numbers",
+          "items": "10+ | years of experience\n2500 | happy clients\n4.9 | average rating"
+        },
+        "faq": {
+          "label": "Questions",
+          "title": "Frequently asked questions",
+          "items": "How do I order? | Call or write to us – we answer within the day.\nHow long does it take? | Usually one to three days, depending on the order.\nHow can I pay? | In cash, by card or by bank transfer."
+        },
+        "cta": {
+          "label": "Call",
+          "title": "Ready to start?",
+          "text": "Tell us what you need – the first conversation is free.",
+          "button": "Get in touch"
+        },
+        "contact": {
+          "label": "Contact",
+          "title": "Write to us",
+          "text": "We answer every message within one working day.",
+          "phone": "Phone",
+          "phoneText": "+359 888 123 456",
+          "mail": "Email",
+          "mailText": "hello@example.com",
+          "place": "Address",
+          "placeText": "1 Example Street, Sofia"
+        }
+      }
     }
   },
   "sketch": {

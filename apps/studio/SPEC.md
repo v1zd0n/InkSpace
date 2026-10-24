@@ -160,10 +160,15 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - When saving meets a version conflict (another tab or person saved meanwhile), or kept offline changes belong to an older version, the editor shows "Страницата е променена другаде" (`src/editor/save/ConflictNotice.tsx`): "Запази моите промени върху новата версия" loads the latest version and re-applies the unsaved operations when they still fit and the page stays valid; "Отхвърли моите промени" (after a confirmation) continues from the latest version. Nothing is sent while the choice is open.
 - Dialogs keep Tab inside (`useFocusWrap`): after the last control focus goes back to the first.
 
+### Ready sections
+
+- "Добави блок" starts with "Готови секции" (`src/editor/library/sectionTemplates.ts`): an opening banner (a dark tall band with the main heading and two buttons), features with icons, services in cards, about us (a picture beside the story), a gallery, testimonials in cards, numbers on a band in the main colour, questions and answers, a call to action and contact (phone, email and address beside the form). Each is a button with a small drawing of the section, its name and a description; a click (or Enter) puts the whole section where a new section would go, as one insert (one undo step), selects it and says so.
+- They are built from the blocks like anything people make (sections with tones, heights and pictures, columns, cards, features, quotes, numbers, questions), with words in the studio's language to change. The banner takes the page's main heading only when the page has none; the about and contact sections take the addresses `#za-nas` and `#kontakti` only when no other section has them, and the other sections' buttons lead there.
+
 ### Theme editor (A9)
 
 - The settings panel has two tabs: "Блок" (the selected block) and "Тема на сайта" (`src/editor/theme/ThemePanel.tsx`).
-- Ready-made themes (`themes.ts`): classic (the default tokens), high contrast (yellow and white on black, AAA everywhere), calm (soft colours, more space) and nature. One click applies all tokens as one step; the current theme is a pressed button.
+- Ready-made themes (`themes.ts`): classic (the default tokens), bold (coral and cream, Montserrat, soft corners), elegant (burgundy and ivory, PT Serif headings, sharp corners), night (a dark background with warm accents), calm (soft colours, more space), nature, and high contrast (yellow and white on black, AAA everywhere). One click applies all tokens as one step; the current theme is a pressed button.
 - The five colours open the colour picker of A5 in a disclosure each, checked against the background (the background against the text). "Четимост на цветовете" lists every pair people read (text, primary, secondary and accent on the background, and the text of primary buttons) with its ratio in words.
 - Fonts: system fonts and six web fonts with Cyrillic (docs/fonts.md); spacing (four steps of the spacing unit) and corner radius (four sets), with "own" shown for values from elsewhere.
 - Every change is one `updateTokens` site operation (`@ssb/schema`) through `applySite()`: one undo step (a dragged colour too), autosaved to `POST /projects/{id}/site/operations` with the site version, and shown in the preview at once (the tokens become CSS custom properties).

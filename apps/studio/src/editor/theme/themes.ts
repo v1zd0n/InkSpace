@@ -1,7 +1,15 @@
 import { checkContrast, type ContrastCheck } from '@ssb/a11y';
 import { type ColorTokenName, defaultTokens, type DesignTokens } from '@ssb/schema';
 
-export const presetIds = ['classic', 'highContrast', 'calm', 'nature'] as const;
+export const presetIds = [
+  'classic',
+  'bold',
+  'elegant',
+  'night',
+  'calm',
+  'nature',
+  'highContrast',
+] as const;
 export type PresetId = (typeof presetIds)[number];
 
 /**
@@ -21,6 +29,42 @@ export const presets: Readonly<Record<PresetId, DesignTokens>> = {
     fonts: { heading: 'noto-sans', body: 'noto-sans' },
     spacing: { unit: 0.3 },
     radii: { sm: 2, md: 4, lg: 8 },
+  },
+  bold: {
+    colors: {
+      primary: '#c2352b',
+      secondary: '#1e5a46',
+      background: '#fffaf3',
+      text: '#1d1a17',
+      accent: '#8a4b08',
+    },
+    fonts: { heading: 'montserrat', body: 'noto-sans' },
+    spacing: { unit: 0.3 },
+    radii: { sm: 6, md: 14, lg: 28 },
+  },
+  elegant: {
+    colors: {
+      primary: '#7a2e3b',
+      secondary: '#36574a',
+      background: '#faf7f2',
+      text: '#22201d',
+      accent: '#7a4f12',
+    },
+    fonts: { heading: 'pt-serif', body: 'noto-sans' },
+    spacing: { unit: 0.3 },
+    radii: { sm: 2, md: 4, lg: 8 },
+  },
+  night: {
+    colors: {
+      primary: '#ffb45a',
+      secondary: '#7fd1c7',
+      background: '#14161c',
+      text: '#f2efe9',
+      accent: '#ff9b9b',
+    },
+    fonts: { heading: 'montserrat', body: 'noto-sans' },
+    spacing: { unit: 0.3 },
+    radii: { sm: 8, md: 14, lg: 24 },
   },
   calm: {
     colors: {

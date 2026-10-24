@@ -7,6 +7,7 @@ import { blockLabels } from '../blockLabels';
 import { useEditorStore } from '../editorStore';
 import { movedText } from '../move/moveTexts';
 import { insertPlace, libraryTypes, starterBlock } from './insertPlace';
+import { SectionLibrary } from './SectionLibrary';
 
 const categories: readonly BlockCategory[] = ['content', 'layout', 'structure'];
 
@@ -57,7 +58,7 @@ function LibraryItem({ type }: { type: string }) {
 }
 
 /**
- * The blocks people can add, grouped by kind. A click (or Enter) adds the block to the selected
+ * Ready sections first, then the blocks people can add, grouped by kind. A click (or Enter) adds the block to the selected
  * block or after it, as one insert operation (one undo step), selects it and says where it went.
  */
 export function BlockLibrary() {
@@ -67,6 +68,7 @@ export function BlockLibrary() {
   return (
     <div className="library">
       <p className="editor-panel__help">{t('editor.library.help')}</p>
+      <SectionLibrary />
       {categories.map((category) => {
         const inCategory = types.filter((type) => registry.get(type)?.category === category);
         if (!inCategory.length) return null;
