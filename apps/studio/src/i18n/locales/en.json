@@ -2406,7 +2406,10 @@
       "text": "Text",
       "select": "Select",
       "eyedropper": "Eyedropper",
-      "eraser": "Eraser"
+      "eraser": "Eraser",
+      "particles": "Particles",
+      "hand": "Hand",
+      "voice": "Voice"
     },
     "brushLegend": "Kind of brush",
     "brush": {
@@ -2483,7 +2486,7 @@
     },
     "keys": {
       "title": "Painting with the keyboard",
-      "help": "The arrow keys move the cursor (Shift: a big step, Alt: one pixel). Space lowers and raises the brush and the eraser: while lowered, the arrow keys paint. Enter acts where the cursor is: once for the bucket, the burst, the text and the eyedropper; twice – start and end – for a line, a shape and a selection. Escape cancels.",
+      "help": "The arrow keys move the cursor (Shift: a big step, Alt: one pixel). Space lowers and raises the brush, the eraser and the particles: while lowered, the arrow keys paint. Enter acts where the cursor is: once for the bucket, the burst, the text and the eyedropper; twice – start and end – for a line, a shape and a selection. The voice paints where the cursor is. Escape cancels.",
       "position": "{{x}}, {{y}} – {{where}}",
       "start": "Start: {{where}}. Go to the end and press Enter.",
       "done": {
@@ -2654,6 +2657,73 @@
       "purple": "purple",
       "pink": "pink",
       "brown": "brown"
+    },
+    "live": {
+      "title": "Camera and voice",
+      "intro": {
+        "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face gives it its colour and motion; an open hand lifts the pen.",
+        "hand": "Paint with the tip of your index finger in front of the camera. An open hand lifts the pen; close it to go on. It paints with the chosen brush.",
+        "voice": "Speak, sing or hum: your voice paints where the mouse, the cursor or your hand is. Louder is thicker; a lower tone is a warmer colour.",
+        "other": "The camera and the microphone are on."
+      },
+      "camera": {
+        "on": "Turn the camera on",
+        "off": "Turn the camera off",
+        "starting": "The camera is starting…",
+        "started": "The camera is on.",
+        "stopped": "The camera is off.",
+        "problem": {
+          "denied": "No permission for the camera.",
+          "no-device": "No camera found.",
+          "unavailable": "The camera cannot be used in this browser."
+        }
+      },
+      "microphone": {
+        "on": "Turn the microphone on",
+        "off": "Turn the microphone off",
+        "starting": "The microphone is starting…",
+        "started": "The microphone is on: speak to paint.",
+        "stopped": "The microphone is off.",
+        "problem": {
+          "denied": "No permission for the microphone.",
+          "no-device": "No microphone found.",
+          "unavailable": "The microphone cannot be used in this browser."
+        }
+      },
+      "handLabel": "Hand",
+      "moodLabel": "Mood",
+      "hand": {
+        "none": "not seen",
+        "seen": "I can see your hand.",
+        "lost": "I cannot see your hand."
+      },
+      "gesture": {
+        "none": "not seen",
+        "open": "open hand – the pen is up",
+        "fist": "fist – a tight swarm",
+        "peace": "peace sign – the swarm in two",
+        "point": "pointing – the swarm in a line",
+        "other": "painting"
+      },
+      "mood": {
+        "neutral": "calm",
+        "happy": "happy",
+        "sad": "sad",
+        "angry": "angry",
+        "surprised": "surprised",
+        "focused": "focused"
+      },
+      "moodNow": "Mood: {{mood}}.",
+      "pause": "Lift the pen",
+      "resume": "Lower the pen",
+      "smooth": "Smoothing for a shaky hand",
+      "voiceMode": "How the voice paints",
+      "voice": {
+        "paint": "A line while you speak",
+        "burst": "A burst on a loud sound"
+      },
+      "followMood": "The colour follows the mood",
+      "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent."
     }
   }
 }

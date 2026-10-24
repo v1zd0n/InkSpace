@@ -149,3 +149,14 @@ test.describe('at 320 px', () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test('the particle brush leaves a swarm where the mouse goes', async ({ page }) => {
+  await page.getByRole('radio', { name: 'Частици' }).check();
+  await expect(page.getByRole('region', { name: 'Камера и глас' })).toContainText(
+    'Рояк от частици',
+  );
+  await drag(page, [300, 300], [1200, 500]);
+  await expect(description(page)).toContainText('1 рояк от частици');
+  await page.keyboard.press('Control+z');
+  await expect(description(page)).toContainText('Още е празна.');
+});

@@ -446,3 +446,72 @@
   box-shadow: 0 0 0 5px rgb(255 90 90 / 55%);
   opacity: 1;
 }
+
+/* ---------------------------------------------------------------- the camera and the voice */
+
+.paint-live {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: #fff3c4;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px rgb(42 37 34 / 20%);
+}
+
+.paint-live__intro,
+.paint-live__privacy {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+}
+
+.paint-live__privacy {
+  font-size: var(--text-xs);
+}
+
+.paint-live__state {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.paint-live__seen {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  background: #fffdf8;
+  border: 1px solid rgb(42 37 34 / 12%);
+  border-radius: 0.6rem;
+}
+
+.paint-live__seen div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.paint-live__seen dt {
+  font-weight: 700;
+}
+
+.paint-live__seen dt::after {
+  content: ':';
+}
+
+.paint-live__seen dd {
+  margin: 0;
+}
+
+/* The camera's picture, mirrored like a mirror. */
+.paint-live__video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--at-graphite);
+  border-radius: 0.75rem;
+  box-shadow: var(--card-shadow);
+  scale: -1 1;
+}

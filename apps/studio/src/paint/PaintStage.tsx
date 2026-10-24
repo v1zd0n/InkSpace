@@ -108,7 +108,15 @@ export function PaintStage({
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (event.pointerId !== pointerId.current) return;
+    if (event.pointerId !== pointerId.current) {
+      // Not pressed: the voice tool still follows the pointer.
+      if (pointerId.current === null && event.pointerType === 'mouse') {
+        engine.hover(
+          paintingPoint(event, event.currentTarget.getBoundingClientRect(), { width, height }),
+        );
+      }
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     const events = event.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const each of events.length ? events : [event.nativeEvent]) {
@@ -173,7 +181,7 @@ export function PaintStage({
       onAnnounce(where(next));
       return;
     }
-    if (event.key === ' ' && (tool === 'brush' || tool === 'eraser')) {
+    if (event.key === ' ' && (tool === 'brush' || tool === 'eraser' || tool === 'particles')) {
       event.preventDefault();
       if (engine.raisePen(cursor)) {
         onAnnounce(t('paint.keys.penUp'));
@@ -205,7 +213,7 @@ export function PaintStage({
                 : 'paint.keys.done.line';
           onAnnounce(t(done ? doneKey : 'paint.keys.tooSmall'));
         }
-      } else if (tool !== 'brush' && tool !== 'eraser') {
+      } else if (!['brush', 'eraser', 'particles', 'hand', 'voice'].includes(tool)) {
         engine.press(cursor);
         engine.release(cursor);
       }
@@ -278,6 +286,9 @@ export function PaintStage({
           onPointerCancel={() => {
             pointerId.current = null;
             engine.cancelGesture();
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse' && pointerId.current === null) engine.hover(null);
           }}
         />
         {/* The keyboard's way onto the painting: a real control sitting on the cursor. */}

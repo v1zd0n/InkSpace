@@ -6,13 +6,30 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/.turbo/**', '**/node_modules/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.turbo/**',
+      '**/node_modules/**',
+      // MediaPipe's runtime, copied by apps/studio/scripts/vision-files.mjs.
+      'apps/studio/public/vision/**',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
     // Small Node scripts, e.g. code generation in packages/blocks/scripts.
     files: ['**/scripts/**/*.{js,mjs}'],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
+    languageOptions: {
+      globals: {
+        Buffer: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        URL: 'readonly',
+      },
+    },
   },
   {
     files: ['apps/studio/**/*.{jsx,tsx}'],

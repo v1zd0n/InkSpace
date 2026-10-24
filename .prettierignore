@@ -12,6 +12,9 @@ docs/accuracy/history.json
 # Test set files are written by programs (the studio's lab pages, services/vision/scripts).
 packages/sketch/test-set/*.json
 
+# MediaPipe's runtime and models for the paint mode (apps/studio/scripts/vision-files.mjs).
+apps/studio/public/vision
+
 # The vision service's Python environment and caches (services/vision/.gitignore).
 services/vision/.venv
 **/__pycache__

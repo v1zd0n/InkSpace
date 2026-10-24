@@ -45,8 +45,22 @@ export const paintTools = [
   'select',
   'eyedropper',
   'eraser',
+  'particles',
+  'hand',
+  'voice',
 ] as const;
 export type PaintTool = (typeof paintTools)[number];
+
+/** The tools that paint over time (the particles, the hand, the voice): they need a frame loop. */
+export const liveTools: ReadonlySet<PaintTool> = new Set(['particles', 'hand', 'voice']);
+
+/** What the live tools show over the painting and never paint: where they are aiming. */
+export interface LiveOverlay {
+  /** A ring where the hand or the voice is: filled while it paints. */
+  ring?: { point: Point; active: boolean; size: number };
+  /** The particles of the swarm. */
+  particles?: readonly Point[];
+}
 
 export interface PaintOptions {
   tool: PaintTool;
@@ -134,6 +148,9 @@ export class PaintEngine {
   penDown = false;
   /** The first point of a line, shape or selection made with the keyboard. */
   anchor: Point | null = null;
+  /** Where the pointer is over the painting, and whether it is pressed (for the live tools). */
+  pointer: { point: Point | null; down: boolean } = { point: null, down: false };
+  private overlay: LiveOverlay = {};
 
   private layer: HTMLCanvasElement;
   private layerCtx: CanvasRenderingContext2D;
@@ -273,6 +290,29 @@ export class PaintEngine {
       ctx.restore();
     }
 
+    if (this.overlay.particles?.length) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 37, 34, 0.35)';
+      const radius = 2.5 / this.scale;
+      for (const particle of this.overlay.particles) {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this.overlay.ring) {
+      const { point, active, size } = this.overlay.ring;
+      ctx.save();
+      ctx.lineWidth = line * 2;
+      ctx.strokeStyle = active ? '#d9412f' : '#2a2522';
+      ctx.fillStyle = active ? 'rgba(217, 65, 47, 0.18)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, Math.max(10 / this.scale, size), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     if (this.cursor) this.drawCursor(ctx, this.cursor, line);
   }
 
@@ -322,6 +362,36 @@ export class PaintEngine {
     ctx.restore();
   }
 
+  // ---------------------------------------------------------------- the live tools
+
+  /** The pointer moves over the painting without being pressed (the voice follows it). */
+  hover(point: Point | null): void {
+    this.pointer = { point, down: this.pointer.down };
+  }
+
+  /** What the live tools show over the painting. */
+  setOverlay(overlay: LiveOverlay): void {
+    this.overlay = overlay;
+    this.requestRender();
+  }
+
+  /** Paint from a live tool (mirrored too, with the symmetry on), not yet a step of the history. */
+  paintLive(ops: PaintOp[]): void {
+    this.paintOps(ops);
+    this.requestRender();
+  }
+
+  /** A stroke of the chosen brush between two points, from the hand. */
+  brushLive(from: Point, to: Point): void {
+    this.segment(from, to, 0.5);
+    this.requestRender();
+  }
+
+  /** What a live tool painted becomes one step of the history. */
+  commitLive(action: PaintAction): void {
+    this.commit(action);
+  }
+
   // ---------------------------------------------------------------- the keyboard
 
   /** Shows the keyboard's drawing cursor at a point, or hides it. */
@@ -340,14 +410,15 @@ export class PaintEngine {
   lowerPen(point: Point): void {
     this.penDown = true;
     this.cursor = point;
-    this.press(point);
+    // The particles paint by themselves where the cursor is (the live tools' loop).
+    if (!liveTools.has(this.options.tool)) this.press(point);
   }
 
   /** Raises the keyboard's pen; the stroke becomes a step of the history. */
   raisePen(point?: Point): boolean {
     if (!this.penDown) return false;
     this.penDown = false;
-    this.release(point);
+    if (!liveTools.has(this.options.tool)) this.release(point);
     this.requestRender();
     return true;
   }
@@ -461,6 +532,7 @@ export class PaintEngine {
   /** A press of the pointer (or Enter at the keyboard cursor) at a point of the painting. */
   press(point: Point, pressure = 0.5): void {
     const { tool, paint } = this.options;
+    this.pointer = { point, down: true };
     switch (tool) {
       case 'brush':
       case 'eraser':
@@ -493,6 +565,7 @@ export class PaintEngine {
   }
 
   move(point: Point, pressure = 0.5): void {
+    this.pointer = { point, down: this.pointer.down };
     const drag = this.drag;
     if (!drag) return;
     switch (drag.kind) {
@@ -519,6 +592,7 @@ export class PaintEngine {
   }
 
   release(point?: Point): void {
+    this.pointer = { point: point ?? this.pointer.point, down: false };
     const drag = this.drag;
     this.drag = null;
     if (!drag) return;

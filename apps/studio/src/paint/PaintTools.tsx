@@ -21,6 +21,9 @@ import {
   Type,
   Undo2,
   Zap,
+  Atom,
+  AudioLines,
+  Hand,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -41,6 +44,9 @@ const toolIcons: Record<PaintTool, LucideIcon> = {
   select: SquareDashedMousePointer,
   eyedropper: Pipette,
   eraser: Eraser,
+  particles: Atom,
+  hand: Hand,
+  voice: AudioLines,
 };
 
 const brushIcons: Record<(typeof brushStyles)[number], LucideIcon> = {
@@ -127,6 +133,8 @@ interface PaintToolsProps {
   onZoom(zoom: number): void;
   canClear: boolean;
   onClear(): void;
+  /** The settings of the live tools (camera and voice), right under the tools. */
+  live?: ReactNode;
 }
 
 /**
@@ -217,6 +225,7 @@ export function PaintTools(props: PaintToolsProps) {
           </div>
         </>
       )}
+      {props.live}
       {options.tool === 'text' && (
         <div className="field">
           <label htmlFor={fontId} className="field__label">

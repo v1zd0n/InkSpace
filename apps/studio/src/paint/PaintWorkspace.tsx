@@ -11,7 +11,9 @@ import { blockName } from '../editor/blockLabels';
 import { useEditorStore } from '../editor/editorStore';
 import { insertPlace } from '../editor/library/insertPlace';
 import { historyShortcut } from '../editor/useHistory';
-import { PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
+import { LivePanel } from './live/LivePanel';
+import { useLiveTools } from './live/useLiveTools';
+import { liveTools, PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
 import { fontFamilies, type FontChoice } from './paintFonts';
 import {
   entryOf,
@@ -136,6 +138,10 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   });
 
   useEffect(() => () => engine?.destroy(), [engine]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const live = useLiveTools(engine, options.tool, videoRef);
+  const liveInUse =
+    liveTools.has(options.tool) || live.camera !== 'off' || live.microphone !== 'off';
 
   // Open the project's latest painting, or start one.
   useEffect(() => {
@@ -424,6 +430,21 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           onZoom={setZoom}
           canClear={(state?.actions.length ?? 0) > 0}
           onClear={() => setConfirmClear(true)}
+          live={
+            liveInUse && (
+              <LivePanel tool={options.tool} live={live}>
+                {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
+                <video
+                  ref={videoRef}
+                  className="paint-live__video"
+                  hidden={live.camera !== 'on'}
+                  aria-hidden="true"
+                  muted
+                  playsInline
+                />
+              </LivePanel>
+            )
+          }
         />
         <details className="paint-keys">
           <summary>{t('paint.keys.title')}</summary>

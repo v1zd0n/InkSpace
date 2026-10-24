@@ -63,6 +63,9 @@ describe('the paint mode', () => {
       'select',
       'eyedropper',
       'eraser',
+      'particles',
+      'hand',
+      'voice',
     ]);
     expect(screen.getByRole('group', { name: 'Вид четка' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Неон' })).toBeInTheDocument();

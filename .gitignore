@@ -155,3 +155,6 @@ blob-report/
 
 # Block registry, generated from packages/blocks/src/blocks/
 packages/blocks/src/registry.gen.ts
+
+# The camera tools' runtime and models, put there by apps/studio/scripts/vision-files.mjs
+apps/studio/public/vision/

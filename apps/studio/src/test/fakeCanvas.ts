@@ -128,14 +128,17 @@ class FakeContext2D {
   getImageData(x: number, y: number, width: number, height: number) {
     this.sync();
     const out = new Uint8ClampedArray(width * height * 4);
+    // Row by row: whole rows at once keep a full-size painting quick in tests.
     for (let row = 0; row < height; row += 1) {
-      for (let column = 0; column < width; column += 1) {
-        const sx = x + column;
-        const sy = y + row;
-        if (sx < 0 || sy < 0 || sx >= this.width || sy >= this.height) continue;
-        const from = (sy * this.width + sx) * 4;
-        out.set(this.data.subarray(from, from + 4), (row * width + column) * 4);
-      }
+      const sy = y + row;
+      if (sy < 0 || sy >= this.height) continue;
+      const from = Math.max(0, x);
+      const to = Math.min(this.width, x + width);
+      if (to <= from) continue;
+      out.set(
+        this.data.subarray((sy * this.width + from) * 4, (sy * this.width + to) * 4),
+        (row * width + (from - x)) * 4,
+      );
     }
     return { data: out, width, height, colorSpace: 'srgb' };
   }
@@ -146,13 +149,18 @@ class FakeContext2D {
   ): void {
     this.sync();
     for (let row = 0; row < image.height; row += 1) {
-      for (let column = 0; column < image.width; column += 1) {
-        const tx = x + column;
-        const ty = y + row;
-        if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) continue;
-        const from = (row * image.width + column) * 4;
-        this.data.set(image.data.subarray(from, from + 4), (ty * this.width + tx) * 4);
-      }
+      const ty = y + row;
+      if (ty < 0 || ty >= this.height) continue;
+      const from = Math.max(0, x);
+      const to = Math.min(this.width, x + image.width);
+      if (to <= from) continue;
+      this.data.set(
+        image.data.subarray(
+          (row * image.width + (from - x)) * 4,
+          (row * image.width + (to - x)) * 4,
+        ),
+        (ty * this.width + from) * 4,
+      );
     }
   }
   drawImage(source: unknown, ...args: number[]): void {
