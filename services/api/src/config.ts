@@ -7,6 +7,14 @@ export interface Config {
   port: number;
   /** Session cookies only over HTTPS. On in production; local development uses plain HTTP. */
   secureCookies: boolean;
+  /** The S3-compatible file storage for uploads (RustFS in docker-compose.yml). */
+  storage: {
+    endpoint: string;
+    region: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucket: string;
+  };
 }
 
 /** The repository's .env (from .env.example), shared with docker compose. */
@@ -30,8 +38,17 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is not set. Copy .env.example to .env in the repository root.');
   }
+  const storage = {
+    // 127.0.0.1, not localhost: on Windows localhost may reach another program on port 9000.
+    endpoint: env.S3_ENDPOINT ?? 'http://127.0.0.1:9000',
+    region: env.S3_REGION ?? 'us-east-1',
+    accessKeyId: env.S3_ACCESS_KEY ?? '',
+    secretAccessKey: env.S3_SECRET_KEY ?? '', // gitleaks:allow (read from .env, not a secret)
+    bucket: env.S3_BUCKET ?? 'ssb-assets',
+  };
   return {
     databaseUrl,
+    storage,
     host: env.API_HOST ?? '127.0.0.1',
     port: Number(env.API_PORT ?? 3000),
     secureCookies: env.NODE_ENV === 'production',

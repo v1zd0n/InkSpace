@@ -2,14 +2,15 @@
 
 ## Purpose
 
-The Fastify REST API behind the studio. It manages users, sessions, projects, pages and page versions, stored in PostgreSQL through Drizzle. Every page change arrives as operations from `@ssb/schema` and is checked before it is saved.
+The Fastify REST API behind the studio. It manages users, sessions, projects, pages, page versions and uploaded pictures, stored in PostgreSQL through Drizzle and an S3-compatible file storage. Every page change arrives as operations from `@ssb/schema` and is checked before it is saved.
 
 ## Inputs
 
 - HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
 - The session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
 - Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
-- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`.
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`.
+- Pictures as `multipart/form-data` (field `file`).
 
 ## Outputs
 
@@ -26,14 +27,17 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 | `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor      |
 | `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer      |
 | `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
+| `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
+| `GET /media/{name}`                                        | A stored picture or version (public)               | –           |
 | `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –           |
 
-Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`).
+Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`).
 
 ## Depends on
 
 - `@ssb/schema`: `operationSchema`, `applyOps`, `validate`, `siteOperationSchema`, `applySiteOps`, `createPage`, `defaultTokens`, fixtures for the seed.
 - `@ssb/blocks`: the block `registry` for `validate()`.
+- @fastify/multipart, sharp (Apache-2.0; its libvips binaries are LGPL-3.0, which is GPL-compatible) and @aws-sdk/client-s3 (Apache-2.0) for pictures.
 - fastify, @fastify/cookie, fastify-type-provider-zod, @fastify/swagger, @fastify/swagger-ui, zod, drizzle-orm, pg, @node-rs/argon2 (all MIT or Apache-2.0); drizzle-kit and tsx for development.
 
 ## Rules
@@ -46,6 +50,8 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Session tokens are 32 random bytes; the database stores only their SHA-256, so a leaked database gives no working cookies. Sessions last 30 days; logout deletes the session.
 - Emails are stored trimmed and in lower case, so one address can register only once.
 - Field errors use the codes the studio translates: `required`, `invalid_email`, `too_short`, `too_long`.
+- Pictures: at most 8 MB; the type is read from the first bytes (JPEG, PNG, WebP, GIF), never from the name or the browser's type, so an SVG or HTML file is refused (415). JPEG, PNG and WebP are re-encoded with sharp: turned the right way up and without metadata (EXIF, GPS), so a photo never tells where it was taken. Smaller WebP versions 480, 960 and 1600 px wide are made when the picture is wider. GIFs are kept as they are (animations). Pictures over 50 megapixels are refused, so a small file cannot fill the memory.
+- Files are stored under `<id>.<ext>` and `<id>-<width>.webp` with random ids and served at `/media/<name>` with a one-year immutable cache and `nosniff`; any other name is 404.
 - The schema changes only through Drizzle migrations in `drizzle/` (`db:generate`, then commit).
 - Tests run against a real PostgreSQL database (`<name>_test`), never the development data.
 
@@ -53,11 +59,12 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 
 - Every endpoint above has tests through `app.inject` on the real test database: success, 400, 401, 403, 404 and 409 where they apply.
 - Saving refuses invalid operations and saves nothing; restoring gives back exactly the old page.
-- A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (publishing excepted until it is built).
+- Uploads: stored with versions, served back, wrong type 415, broken picture 400, too large 413, viewer 403, stranger 404, metadata removed.
+- A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (the endpoints of later tasks are listed in `src/openapi.test.ts`).
 - `db:seed` creates one test account per role (listed in README.md) and can run twice.
 
 ## Out of scope
 
-- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the AI assistant (`services/agent`), media uploads (B4).
+- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
 - Managing members through the API (inviting people, changing roles) and deleting projects or accounts: later tasks.
 - Rate limiting of login attempts: later, before the API is public.

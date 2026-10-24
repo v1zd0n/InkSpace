@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.js';
 import type { Database } from './db/client.js';
+import { memoryStorage } from './media/storage.js';
 import { useTestApp } from './test/helpers.js';
 
 describe('GET /api/health', () => {
@@ -17,7 +18,7 @@ describe('GET /api/health', () => {
     const brokenDb = {
       execute: () => Promise.reject(new Error('connection refused')),
     } as unknown as Database;
-    const app = await buildApp({ db: brokenDb, logger: false });
+    const app = await buildApp({ db: brokenDb, storage: memoryStorage(), logger: false });
     try {
       const response = await app.inject({ method: 'GET', url: '/api/health' });
       expect(response.statusCode).toBe(503);

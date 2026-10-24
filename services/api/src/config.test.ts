@@ -9,11 +9,36 @@ describe('loadConfig', () => {
       API_PORT: '4000',
       NODE_ENV: 'production',
     });
-    expect(config).toEqual({
+    expect(config).toMatchObject({
       databaseUrl: 'postgres://a:b@localhost:5432/ssb',
       host: '127.0.0.1',
       port: 4000,
       secureCookies: true,
+    });
+  });
+
+  it('reads the file storage settings, with the local RustFS as the default', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).storage).toEqual({
+      endpoint: 'http://127.0.0.1:9000',
+      region: 'us-east-1',
+      accessKeyId: '',
+      secretAccessKey: '',
+      bucket: 'ssb-assets',
+    });
+    const config = loadConfig({
+      DATABASE_URL: 'postgres://localhost/ssb',
+      S3_ENDPOINT: 'https://s3.example.com',
+      S3_REGION: 'eu-central-1',
+      S3_ACCESS_KEY: 'key',
+      S3_SECRET_KEY: 'secret',
+      S3_BUCKET: 'pictures',
+    });
+    expect(config.storage).toEqual({
+      endpoint: 'https://s3.example.com',
+      region: 'eu-central-1',
+      accessKeyId: 'key',
+      secretAccessKey: 'secret',
+      bucket: 'pictures',
     });
   });
 

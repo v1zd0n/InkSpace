@@ -124,3 +124,8 @@ One line per decision: date - decision - why.
 - 2026-10-20 - The nightly history lives on its own branch, accuracy-history - main gets no nightly commits, and its protection rules (pull requests, required checks) do not block the job.
 - 2026-10-20 - Collected drawings stay in the browser until they are downloaded, with an anonymous code and consent first - no server is needed for a session in a classroom, and nothing personal ever reaches the repository.
 - 2026-10-20 - Expected page blocks are typed as an indented outline - faster to label than a tree editor, and as accessible as any text field; the program's own reading can fill it as a start.
+- 2026-10-24 - Uploaded pictures live at `/media/<id>.<ext>`, served publicly by the API from the file storage - the same address the studio's mock already uses, random ids cannot be guessed, and the build copies them into the published site's `media/` folder.
+- 2026-10-24 - The type of an upload is read from its first bytes, never from its name or the browser's type - an SVG or HTML file renamed to .jpg could otherwise run scripts on the site.
+- 2026-10-24 - JPEG, PNG and WebP uploads are re-encoded without metadata; GIFs are kept as they are - a phone photo would otherwise publish where it was taken, and re-encoding a GIF would stop its animation.
+- 2026-10-24 - sharp (Apache-2.0, libvips LGPL-3.0) makes the smaller WebP versions (480, 960, 1600 px) - the standard fast image library for Node; LGPL is GPL-compatible.
+- 2026-10-24 - Upload tests keep files in memory; the S3 adapter is tested against a stand-in client and was tried by hand against the local RustFS - CI only runs PostgreSQL, and no test needs a real storage account.

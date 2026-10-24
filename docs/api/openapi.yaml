@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.12.0-draft
+  version: 0.13.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -2160,12 +2160,31 @@ components:
         id:
           type: string
         url:
+          description: '`/media/<id>.<ext>`; public, served by the API and copied into published sites.'
           type: string
         contentType:
+          description: Read from the file's bytes, not from its name.
           type: string
         size:
           type: integer
           minimum: 0
+        width:
+          type: integer
+        height:
+          type: integer
+        variants:
+          description: Smaller WebP versions (480, 960 and 1600 px wide, only those narrower than the picture; none for GIFs).
+          type: array
+          items:
+            type: object
+            required: [url, width, height]
+            properties:
+              url:
+                type: string
+              width:
+                type: integer
+              height:
+                type: integer
     AltTextRequest:
       type: object
       required: [image]

@@ -1,11 +1,13 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
+import { s3Storage } from './media/storage.js';
 
 // `pnpm --filter @ssb/api dev` (restarts on changes) or `start`.
 const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
-const app = await buildApp({ db: database.db, secureCookies: config.secureCookies });
+const storage = s3Storage(config.storage);
+const app = await buildApp({ db: database.db, storage, secureCookies: config.secureCookies });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

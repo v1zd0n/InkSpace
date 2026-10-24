@@ -7,6 +7,7 @@ import { buildApp } from '../app.js';
 import { loadConfig, testDatabaseUrl } from '../config.js';
 import { createDatabase, type Database } from '../db/client.js';
 import { resetDatabase } from '../db/reset.js';
+import { memoryStorage } from '../media/storage.js';
 import { sessionCookieName } from '../auth/sessions.js';
 
 export interface TestContext {
@@ -26,7 +27,7 @@ export function useTestApp(): TestContext {
     const database = createDatabase(testDatabaseUrl(loadConfig().databaseUrl));
     close = database.close;
     context.db = database.db;
-    context.app = await buildApp({ db: database.db, logger: false });
+    context.app = await buildApp({ db: database.db, storage: memoryStorage(), logger: false });
   });
 
   beforeEach(async () => {
