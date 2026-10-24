@@ -132,3 +132,5 @@ One line per decision: date - decision - why.
 - 2026-10-24 - The build is a library (`buildSite` → files in memory, `writeSite` → folder) with no database access - the API's publish endpoint loads the site and calls it, tests need no database, and every host adapter gets the same files.
 - 2026-10-24 - Published pages are `<slug>/index.html` with absolute `/fonts/` and `/media/` addresses - every static host serves `/za-nas` from that without rewrite rules, like the preview's addresses.
 - 2026-10-24 - The build ships the theme's web fonts from the Fontsource packages next to the pages - published sites load nothing from other servers (GDPR), the same rule as the studio.
+- 2026-10-24 - sitemap.xml and canonical addresses only when the build knows the site's public address - a sitemap with guessed addresses would send search engines to the wrong place; robots.txt and 404.html are always written.
+- 2026-10-24 - Structured data is one schema.org `WebPage` per page, part of a `WebSite` - true for every site we build; richer types (LocalBusiness, BlogPosting) need data the page format does not have yet.
