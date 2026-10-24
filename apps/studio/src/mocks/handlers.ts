@@ -57,6 +57,14 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** An address only the mock API answers: the studio asks it to know the mock is there. */
+export const mockProbePath = apiUrl('/__mock');
+
+/** Whether an answer is the mock API's own (and not, say, the dev server's page). */
+export function isMockAnswer(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && (body as { mock?: unknown }).mock === true;
+}
+
 export interface MockApiOptions {
   /** Response time: 'real' (100–400 ms, like a real server) in development, 0 in tests. */
   latency?: 'real' | number;
@@ -69,6 +77,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
   const pace = () => (latency === 0 ? Promise.resolve() : wait(40));
 
   return [
+    http.get(mockProbePath, () => HttpResponse.json({ mock: true })),
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
     ...describeHandlers(db, delay),

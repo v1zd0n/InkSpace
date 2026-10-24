@@ -20,9 +20,10 @@ import { createAppRouter } from './router';
 
 async function start() {
   // Until services/api is ready, development runs against the mock API (src/mocks).
+  let mock: 'ready' | 'bypassed' = 'ready';
   if (import.meta.env.DEV) {
     const { startMockApi } = await import('./mocks/browser');
-    await startMockApi();
+    mock = await startMockApi();
   }
   await restoreLanguage();
   // Accessibility settings before the first paint, so the page never flashes the other look.
@@ -34,6 +35,17 @@ async function start() {
   const root = document.getElementById('root');
   if (!root) {
     throw new Error('Root element #root not found');
+  }
+
+  if (mock === 'bypassed') {
+    // Development only: without the mock API every page would fail; say why and how to fix it.
+    const { MockApiProblem } = await import('./mocks/MockApiProblem');
+    createRoot(root).render(
+      <StrictMode>
+        <MockApiProblem />
+      </StrictMode>,
+    );
+    return;
   }
 
   createRoot(root).render(

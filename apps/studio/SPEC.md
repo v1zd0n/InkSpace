@@ -7,7 +7,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 ## Inputs
 
 - The API described in `docs/api/openapi.yaml`, through the typed client in `src/api`. The client is generated with `pnpm --filter @ssb/studio api:generate`.
-- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). Demo account: `demo@primer.bg` / `demo-parola`; its three projects use the fixture pages of `@ssb/schema/fixtures`. The mock applies and validates operations like the real API.
+- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). At start the studio asks the mock a question only it answers (`/api/__mock`): after a hard reload, which loads the page without the mock's service worker, it reloads once by itself; when DevTools bypass service workers it says so and how to fix it, instead of failing on every page. Demo account: `demo@primer.bg` / `demo-parola`; its three projects use the fixture pages of `@ssb/schema/fixtures`. The mock applies and validates operations like the real API.
 - Pages, tokens and site settings from the API are checked with `@ssb/schema` before use (`src/api/pages.ts`).
 - What people do: mouse, keyboard, touch and pen (voice later).
 
