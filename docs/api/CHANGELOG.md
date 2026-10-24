@@ -4,6 +4,16 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.13.0-draft (B5, picture uploads) - by B
+
+- `POST /projects/{projectId}/media` is built. `Media` gets optional `width`, `height` and
+  `variants` (smaller WebP versions, each `{ url, width, height }`); nothing that existed changed.
+- `url` is `/media/<id>.<ext>`, the same shape as the studio's mock. The API serves these files
+  publicly at `GET /media/<name>`; in development the studio's dev server needs to pass `/media`
+  to the API instead of answering it itself.
+- Uploading needs the `editor` role (viewer `403`); other answers as in 0.11.0, plus
+  `400 not_an_image` for a file that starts like a picture but cannot be read.
+
 ## 0.12.0-draft (B2–B4, the real API) - by B
 
 - `GET /projects/{projectId}/pages/{pageId}/versions` (`listPageVersions`): every saved version

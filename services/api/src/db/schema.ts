@@ -135,3 +135,26 @@ export const pageVersions = pgTable(
     }).onDelete('cascade'),
   ],
 );
+
+/** An uploaded picture. Its files are in the file storage under `fileName` and the variants. */
+export const media = pgTable(
+  'media',
+  {
+    id: uuid('id').primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** `<id>.<ext>`, also its address: /media/<fileName>. */
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    /** Bytes of the stored original. */
+    size: integer('size').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    /** The smaller WebP versions: address and size of each. */
+    variants: jsonb('variants').$type<{ url: string; width: number; height: number }[]>().notNull(),
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [index('media_project_id_index').on(table.projectId)],
+);

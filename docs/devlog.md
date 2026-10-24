@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-24
 
+- B5, picture uploads: `POST /api/projects/{id}/media` takes a JPEG, PNG, WebP or GIF up to 8 MB, reads its real type from the bytes, removes hidden data such as GPS, makes smaller WebP versions with sharp and keeps everything in the S3-compatible storage (RustFS locally); the pictures are served at `/media/<id>.<ext>`.
+- Hard: the S3 client could not reach RustFS from Windows – `localhost:9000` was answered by another program on the same port (a torrent client's web page); the default address is now `127.0.0.1`.
+
 - B2–B4, the API base: Fastify + Zod + Drizzle on PostgreSQL – accounts with argon2id and a session cookie, projects with roles (owner, editor, viewer), pages saved only as checked operations, version history and restore through inverse operations, OpenAPI generated from the Zod schemas, and a seed with one account per role. The branch waited two weeks, so it was brought up to date with main; the contract's versions and roles went into 0.12.0-draft next to A's new endpoints.
 - Hard: both sides had changed `docs/api/openapi.yaml`; the API's additions were put back by hand on top of A's version, and the endpoints that are not built yet are now an explicit list that a test keeps honest.
 

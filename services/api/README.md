@@ -1,6 +1,6 @@
 # @ssb/api
 
-The REST API behind the studio: accounts, projects, pages, page versions. Fastify + Zod +
+The REST API behind the studio: accounts, projects, pages, page versions, pictures. Fastify + Zod +
 Drizzle on PostgreSQL. What it does and its rules: [SPEC.md](SPEC.md).
 
 ## Test accounts
@@ -22,7 +22,7 @@ From the repository root, once:
 
 ```sh
 cp .env.example .env              # then change the passwords in .env
-docker compose up -d db           # PostgreSQL; `docker compose ps` shows it as healthy
+docker compose up -d db storage   # PostgreSQL and the file storage; `docker compose ps` shows them healthy
 pnpm --filter @ssb/api db:seed    # runs the migrations, then adds the test accounts
 ```
 
@@ -37,8 +37,25 @@ pnpm --filter @ssb/api dev        # http://127.0.0.1:3000/api, restarts on chang
 - Health check: http://127.0.0.1:3000/api/health
 
 Settings come from the root `.env` (variables already set in the environment win):
-`DATABASE_URL`, `API_HOST` (default `127.0.0.1`), `API_PORT` (default `3000`), and
-`NODE_ENV=production` for HTTPS-only cookies.
+`DATABASE_URL`, `API_HOST` (default `127.0.0.1`), `API_PORT` (default `3000`),
+`NODE_ENV=production` for HTTPS-only cookies, and the file storage: `S3_ENDPOINT` (default
+`http://127.0.0.1:9000`), `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` (default `ssb-assets`,
+created on the first upload), `S3_REGION` (default `us-east-1`).
+
+Use `127.0.0.1` rather than `localhost` in `S3_ENDPOINT`: on Windows, `localhost` can reach
+another program that also uses port 9000 (e.g. a torrent client's web page).
+
+## Try an upload
+
+Log in as the editor, then send a picture (`curl` keeps the session cookie in `cookies.txt`):
+
+```sh
+curl -c cookies.txt -H 'content-type: application/json'   -d '{"email":"editor@primer.bg","password":"editor-parola"}' http://127.0.0.1:3000/api/auth/login
+curl -b cookies.txt http://127.0.0.1:3000/api/projects          # copy the project id
+curl -b cookies.txt -F file=@photo.jpg http://127.0.0.1:3000/api/projects/<project id>/media
+```
+
+The answer has the picture's `url` (open `http://127.0.0.1:3000<url>`) and its smaller versions.
 
 ## Database
 
@@ -57,6 +74,7 @@ pnpm --filter @ssb/api test
 ```
 
 The tests use a real PostgreSQL database: `ssb_test` next to the development database `ssb`
-(the name from `DATABASE_URL` plus `_test`). It is created and migrated automatically before the
+(the name from `DATABASE_URL` plus `_test`). Uploaded files go to memory in the tests, so the
+file storage does not need to run. It is created and migrated automatically before the
 tests and emptied before every test; the development data is never touched. The database must be
 running (`docker compose up -d db`). Requests go through Fastify's `inject`, so no port is opened.

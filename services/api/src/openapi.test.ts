@@ -56,8 +56,6 @@ const notBuiltYet = [
   'delete /projects/{projectId}/posts/{postId}',
   'post /projects/{projectId}/posts/{postId}/publish',
   'post /projects/{projectId}/posts/{postId}/unpublish',
-  // Media uploads (B5)
-  'post /projects/{projectId}/media',
   // Feedback reports
   'post /feedback',
 ];

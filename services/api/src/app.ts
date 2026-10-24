@@ -18,6 +18,8 @@ import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
+import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
+import type { FileStorage } from './media/storage.js';
 import { healthSchema } from './schemas.js';
 
 declare module 'fastify' {
@@ -29,6 +31,8 @@ declare module 'fastify' {
 
 export interface AppOptions {
   db: Database;
+  /** Where uploaded pictures are kept: S3 in the server, memory in tests. */
+  storage: FileStorage;
   /** Send the session cookie only over HTTPS (production). */
   secureCookies?: boolean;
   logger?: boolean;
@@ -44,6 +48,7 @@ const statusCodes: Record<number, string> = {
 /** Builds the API. All routes are under /api, like in docs/api/openapi.yaml. */
 export async function buildApp({
   db,
+  storage,
   secureCookies = false,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
@@ -97,7 +102,7 @@ export async function buildApp({
       openapi: '3.1.0',
       info: {
         title: 'Sketch Site Builder API',
-        version: '0.4.0',
+        version: '0.13.0',
         description:
           'Generated from the Zod schemas in services/api/src/schemas.ts. The contract with ' +
           'the studio is docs/api/openapi.yaml; a test checks that every endpoint there exists.',
@@ -107,6 +112,7 @@ export async function buildApp({
         { name: 'auth', description: 'Accounts and the session.' },
         { name: 'projects', description: 'Sites a user builds. One project is one website.' },
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
+        { name: 'media', description: 'Pictures uploaded for a site.' },
       ],
       components: {
         securitySchemes: {
@@ -148,9 +154,13 @@ export async function buildApp({
       await api.register(authRoutes, { db, secureCookies });
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
+      await api.register(mediaRoutes, { db, storage });
     },
     { prefix: '/api' },
   );
+
+  // Pictures are public, like the sites that show them, and keep the studio's /media/ address.
+  await app.register(mediaFileRoutes, { storage });
 
   return app;
 }
