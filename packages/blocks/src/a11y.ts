@@ -22,6 +22,14 @@ export const a11yMessages = {
     'video-title':
       'Дайте заглавие на видеото, за да знаят и хората, които не го виждат, какво показва.',
     'video-url': 'Поставете адрес на видео от YouTube, Vimeo или видеофайл.',
+    'section-image-contrast':
+      'Текстът върху снимка се чете трудно. Изберете затъмняване или изсветляване на снимката.',
+    'quote-author': 'Напишете кой е казал думите.',
+    'gallery-alt': 'Опишете всяка снимка след „|“. Без описание: {{count}}.',
+    'gallery-empty': 'Галерията няма снимки. Добавете по една на ред: адрес | описание.',
+    'faq-empty': 'Няма въпроси. Добавете по един на ред: въпрос | отговор.',
+    'faq-answer': 'Въпроси без отговор: {{count}}. Напишете отговора след „|“.',
+    'stats-label': 'Напишете след всяко число какво брои: число | какво.',
   },
   en: {
     'page-one-h1': 'A page needs exactly one main heading (level 1). It has {{count}}.',
@@ -35,6 +43,14 @@ export const a11yMessages = {
     'navigation-links': 'The menu has no links. Add one per line: text | address.',
     'video-title': 'Give the video a title, so people who cannot see it know what it shows.',
     'video-url': 'Paste the address of a YouTube or Vimeo video, or of a video file.',
+    'section-image-contrast':
+      'Text over a picture is hard to read. Choose to darken or lighten the picture.',
+    'quote-author': 'Write who said the words.',
+    'gallery-alt': 'Describe each picture after “|”. Without a description: {{count}}.',
+    'gallery-empty': 'The gallery has no pictures. Add one per line: address | description.',
+    'faq-empty': 'There are no questions. Add one per line: question | answer.',
+    'faq-answer': 'Questions without an answer: {{count}}. Write the answer after “|”.',
+    'stats-label': 'Write after each number what it counts: number | what.',
   },
 } as const;
 export type A11yRuleId = keyof (typeof a11yMessages)['bg'];

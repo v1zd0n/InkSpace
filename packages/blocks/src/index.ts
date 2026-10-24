@@ -64,7 +64,13 @@ export {
   fontSubsets,
   type FontWeight,
 } from './fonts.js';
+export { cardVariants } from './blocks/card.js';
+export { type FaqItem, parseFaq } from './blocks/faq.js';
+export { type GalleryPicture, parseGallery } from './blocks/gallery.js';
 export { type MenuLink, parseMenuLinks } from './blocks/navigation.js';
+export { sectionHeights, sectionOverlays, sectionTones } from './blocks/section.js';
+export { parseStats, type Stat } from './blocks/stats.js';
+export { type IconId, iconIds, iconSvg } from './icons.js';
 export { type VideoSource, videoSource } from './blocks/video.js';
 export { escapeHtml, safeUrl } from './html.js';
 export { type BlockRegistry, createRegistry } from './registry.js';

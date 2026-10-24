@@ -386,6 +386,9 @@ importers:
       '@ssb/schema':
         specifier: workspace:*
         version: link:../schema
+      lucide:
+        specifier: 1.54.0
+        version: 1.54.0
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -2442,6 +2445,9 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  lucide@1.54.0:
+    resolution: {integrity: sha512-2N2brA+7NYLDlxG2QNcmGej5Qhw3pYMPN9MLktTNkQfs7Sk/2g2e8s0CUWibLz5lPVKMYesxm+k/ndDB7E1JjQ==}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -5372,6 +5378,8 @@ snapshots:
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.3.0
+
+  lucide@1.54.0: {}
 
   lz-string@1.5.0: {}
 

@@ -53,26 +53,35 @@ The studio builds the settings of a block from its definition, so a block needs 
 
 ## The first blocks
 
-| Block                | HTML                                                                                                                        | Allowed inside                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `page` (root)        | skip link, menu, `<main>`, then footers                                                                                     | navigation, section, columns, spacer, footer |
-| `section`            | `<section>` (a named region with a label)                                                                                   | content, columns, spacer                     |
-| `columns` / `column` | 12-column grid / one column                                                                                                 | column / content, columns, spacer            |
-| `heading`            | `<h1>`…`<h6>`                                                                                                               | –                                            |
-| `text`               | paragraphs `<p>`                                                                                                            | –                                            |
-| `image`              | `<figure>` with `<img>` and `<figcaption>`                                                                                  | –                                            |
-| `button`             | `<a>` styled as a button                                                                                                    | –                                            |
-| `spacer`             | empty `<div aria-hidden="true">`                                                                                            | –                                            |
-| `footer`             | `<footer>`                                                                                                                  | content, columns, spacer                     |
-| `navigation`         | `<header>` with a named `<nav>` and a list of links (one per line, "text \| address")                                       | –                                            |
-| `video`              | `<figure>` with a YouTube (nocookie) or Vimeo (dnt) player with a title, or `<video controls>`; a placeholder in the editor | –                                            |
-| `contact-form`       | `<form method="post">`: name, email, message with labels, types, autocomplete and "(задължително)" in words                 | –                                            |
+| Block                | HTML                                                                                                                        | Allowed inside                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `page` (root)        | skip link, menu, `<main>`, then footers                                                                                     | navigation, section, columns, spacer, footer                         |
+| `section`            | `<section>` (a named region with a label)                                                                                   | content, columns, spacer                                             |
+| `columns` / `column` | 12-column grid / one column                                                                                                 | column / content, columns, spacer                                    |
+| `heading`            | `<h1>`…`<h6>`                                                                                                               | –                                                                    |
+| `text`               | paragraphs `<p>`                                                                                                            | –                                                                    |
+| `image`              | `<figure>` with `<img>` and `<figcaption>`                                                                                  | –                                                                    |
+| `button`             | `<a>` styled as a button                                                                                                    | –                                                                    |
+| `spacer`             | empty `<div aria-hidden="true">`                                                                                            | –                                                                    |
+| `footer`             | `<footer>`                                                                                                                  | content, columns, spacer                                             |
+| `navigation`         | `<header>` with a named `<nav>` and a list of links (one per line, "text \| address")                                       | –                                                                    |
+| `video`              | `<figure>` with a YouTube (nocookie) or Vimeo (dnt) player with a title, or `<video controls>`; a placeholder in the editor | –                                                                    |
+| `contact-form`       | `<form method="post">`: name, email, message with labels, types, autocomplete and "(задължително)" in words                 | –                                                                    |
+| `card`               | `<div>` box: raised, outlined, tinted or plain; a first picture runs to its edges, a button sits at the bottom              | heading, text, image, button, feature, quote, stats, spacer, divider |
+| `feature`            | an icon (one of 36 from Lucide, inline SVG hidden from screen readers), a heading of level 2–4 and a sentence               | –                                                                    |
+| `quote`              | `<figure>` with `<blockquote>` (paragraphs) and `<figcaption>`: author, role, a round photo as decoration                   | –                                                                    |
+| `gallery`            | `<ul>` of described pictures ("address \| description" per line), 2–4 columns (2 on phones), square, wide, tall or natural  | –                                                                    |
+| `faq`                | native `<details>`/`<summary>` per question ("question \| answer" per line)                                                 | –                                                                    |
+| `stats`              | `<dl>`: big numbers with what they count ("number \| what" per line)                                                        | –                                                                    |
+| `divider`            | `<hr>`: line, dots, a short accent or a wave                                                                                | –                                                                    |
 
 ## Rules
 
 - The editor preview and the published site use the same `renderDocument` and `generateCss`, so the editor shows exactly what gets published. In editor mode every block also gets `data-block-id` and `data-block-type`; nothing else differs.
 - All user text is escaped; links and images only accept http(s), mailto, tel, site paths and #anchors. Unknown or invalid blocks render as a fixed comment that never repeats user data.
 - CSS: tokens become custom properties (`--color-primary`, `--space-4`, …); every block gets the classes `t-<type>` and `b-<id>`. Type styles have zero specificity (`:where`), so styles set on one block always win; the element defaults of the base styles (`a`, `p`, `img`, headings) are inside `:where` too, so they never beat a type style. Styles follow base → tablet → mobile, except column spans: phones stack columns unless a phone span is set. `hidden` uses non-overlapping media ranges.
+- A section can have a tone (`soft`, `brand`, `dark`: colours from the tokens, so text keeps its contrast; links and buttons inside turn round), a picture behind its content (a decorative `<img>`, darkened by default or lightened, a warning when it is neither) and a height (`tall`, `screen`: centred content, a bigger first heading and paragraph).
+- Icons: `iconIds` and `iconSvg(id)` – a fixed list, so a site can only name an icon, never send markup.
 - Accessibility rules so far: one h1 per page, no skipped heading levels, images need a description unless decorative, buttons need a working address and a label that says where they lead, text must not be empty.
 - Built-in texts of the published site (skip link, "opens in a new tab") follow the site language, not the studio language.
 

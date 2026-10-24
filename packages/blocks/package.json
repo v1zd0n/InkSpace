@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@ssb/schema": "workspace:*",
+    "lucide": "1.54.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

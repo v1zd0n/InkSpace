@@ -27,16 +27,23 @@ describe('the block registry', () => {
   it('finds every block in src/blocks/ by itself', () => {
     expect(registry.all().map((definition) => definition.type)).toEqual([
       'button',
+      'card',
       'column',
       'columns',
       'contact-form',
+      'divider',
+      'faq',
+      'feature',
       'footer',
+      'gallery',
       'heading',
       'image',
       'navigation',
       'page',
+      'quote',
       'section',
       'spacer',
+      'stats',
       'text',
       'video',
     ]);
@@ -45,14 +52,23 @@ describe('the block registry', () => {
   it('resolves categories in allowedChildren', () => {
     expect(registry.get('section')?.allowedChildren).toEqual([
       'button',
+      'card',
       'contact-form',
+      'divider',
+      'faq',
+      'feature',
+      'gallery',
       'heading',
       'image',
+      'quote',
+      'stats',
       'text',
       'video',
       'columns',
       'spacer',
     ]);
+    expect(registry.canContain('card', 'card')).toBe(false);
+    expect(registry.canContain('column', 'card')).toBe(true);
     expect(registry.canContain('columns', 'column')).toBe(true);
     expect(registry.canContain('section', 'column')).toBe(false);
     expect(registry.parentsOf('column')).toEqual(['columns']);

@@ -50,6 +50,9 @@ export default defineBlock({
     ':where(.t-button) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: var(--space-2) var(--space-6); border: 2px solid var(--color-primary); border-radius: var(--radius-md); font-weight: 700; text-decoration: none; }',
     ':where(.t-button--primary) { color: var(--color-background); background: var(--color-primary); }',
     ':where(.t-button--secondary) { color: var(--color-primary); background: transparent; }',
+    // Buttons one after the other stand in a row with room between them, and wrap on phones.
+    ':where(.t-button + .t-button) { margin-inline-start: var(--space-3); }',
+    ':where(.t-button) { margin-block: var(--space-1); }',
   ].join('\n'),
   a11y: [
     {

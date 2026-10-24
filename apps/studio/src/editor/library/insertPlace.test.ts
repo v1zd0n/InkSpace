@@ -96,14 +96,21 @@ describe('starterBlock', () => {
   it('offers every block people add themselves', () => {
     expect(libraryTypes(registry)).toEqual([
       'button',
+      'card',
       'columns',
       'contact-form',
+      'divider',
+      'faq',
+      'feature',
       'footer',
+      'gallery',
       'heading',
       'image',
       'navigation',
+      'quote',
       'section',
       'spacer',
+      'stats',
       'text',
       'video',
     ]);

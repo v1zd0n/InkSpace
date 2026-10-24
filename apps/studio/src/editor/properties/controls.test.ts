@@ -165,7 +165,16 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       newTab: 'switch',
       variant: 'select',
     });
-    expect(kinds('section')).toEqual({ label: 'text', anchor: 'text' });
+    expect(kinds('section')).toEqual({
+      label: 'text',
+      tone: 'select',
+      image: 'image',
+      overlay: 'select',
+      height: 'select',
+      anchor: 'text',
+    });
+    expect(kinds('gallery')).toMatchObject({ pictures: 'textarea', shape: 'select' });
+    expect(kinds('feature')).toMatchObject({ icon: 'select', title: 'text', level: 'number' });
   });
 
   it('gives every style property a control', () => {
