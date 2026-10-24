@@ -9,6 +9,7 @@ packages/
   schema/            # SHARED: page format (block tree), 5 operations + inverses, validation, design tokens
   blocks/            # SHARED: block library, defineBlock(), auto-registry, HTML renderers, CSS generator
   sketch/            # A: stroke cleanup, shape recognizer ($P, ShortStraw), meaning rules, layout inference (XY-cut)
+  paint/             # A: the paint mode's tools as drawing instructions, the bucket, selections, history, colours
   a11y/              # A: accessibility helpers (announce(), describePage())
   voice/             # A: voice command grammar and speech helpers
   content/           # B: blog/content model shared by api and build

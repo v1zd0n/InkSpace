@@ -253,6 +253,9 @@ importers:
       '@ssb/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
+      '@ssb/paint':
+        specifier: workspace:*
+        version: link:../../packages/paint
       '@ssb/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -392,6 +395,12 @@ importers:
         version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/content: {}
+
+  packages/paint:
+    devDependencies:
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/schema:
     dependencies:
