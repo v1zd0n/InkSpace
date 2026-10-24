@@ -2,28 +2,62 @@
 
 ## Purpose
 
-The Fastify REST API behind the studio. It manages users, projects, pages, versions and assets, stored in PostgreSQL through Drizzle.
+The Fastify REST API behind the studio. It manages users, sessions, projects, pages and page versions, stored in PostgreSQL through Drizzle. Every page change arrives as operations from `@ssb/schema` and is checked before it is saved.
 
 ## Inputs
 
-What it receives, with types.
+- HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
+- The session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
+- Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`.
 
 ## Outputs
 
-What it returns or produces.
+| Endpoint                                                   | What it does                                       | Role needed |
+| ---------------------------------------------------------- | -------------------------------------------------- | ----------- |
+| `GET /api/health`                                          | API and database up (200) or database down (503)   | –           |
+| `POST /api/auth/register`, `POST /api/auth/login`          | Create an account / log in; set the session cookie | –           |
+| `POST /api/auth/logout`, `GET /api/auth/me`                | End the session / the current user                 | logged in   |
+| `GET /api/projects`, `POST /api/projects`                  | The user's projects / a new one (creator = owner)  | logged in   |
+| `GET /api/projects/{projectId}`                            | One project, with the user's role                  | viewer      |
+| `GET /api/projects/{projectId}/site`                       | Settings, design tokens, page list                 | viewer      |
+| `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations          | editor      |
+| `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                             | viewer      |
+| `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor      |
+| `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer      |
+| `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
+| `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –           |
+
+Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`).
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema`: `operationSchema`, `applyOps`, `validate`, `siteOperationSchema`, `applySiteOps`, `createPage`, `defaultTokens`, fixtures for the seed.
+- `@ssb/blocks`: the block `registry` for `validate()`.
+- fastify, @fastify/cookie, fastify-type-provider-zod, @fastify/swagger, @fastify/swagger-ui, zod, drizzle-orm, pg, @node-rs/argon2 (all MIT or Apache-2.0); drizzle-kit and tsx for development.
 
 ## Rules
 
-Constraints and edge cases.
+- Pages change only through operations. A batch is applied with `applyOps`, the result is checked with `validate(page, registry)`, and it is saved all or nothing in one transaction. An operation that has the wrong shape, does not fit the page or breaks a block rule is answered with 400 `invalid_operations` and nothing changes.
+- Every batch must name the version it was made on (`baseVersion`). If the page changed since, the answer is 409 `version_conflict` with `currentVersion`. The page row is locked during a save, so two saves never interleave.
+- Every saved batch is a row in `page_versions` with its operations and their inverses. Restoring version N applies the inverses of every later version, newest first, which gives exactly the page of version N (the property `@ssb/schema` tests); the result is saved as a new version (`kind: restore`), so nothing is lost and a restore can itself be undone.
+- Roles per project: owner > editor > viewer. People who are not members get 404, never 403, so they cannot find out a project exists. A member whose role is too low gets 403.
+- Passwords are hashed with argon2id (OWASP minimum: 19 MiB, 2 passes). A wrong password and an unknown email get the same answer, and an unknown email is still checked against a dummy hash so both take the same time.
+- Session tokens are 32 random bytes; the database stores only their SHA-256, so a leaked database gives no working cookies. Sessions last 30 days; logout deletes the session.
+- Emails are stored trimmed and in lower case, so one address can register only once.
+- Field errors use the codes the studio translates: `required`, `invalid_email`, `too_short`, `too_long`.
+- The schema changes only through Drizzle migrations in `drizzle/` (`db:generate`, then commit).
+- Tests run against a real PostgreSQL database (`<name>_test`), never the development data.
 
 ## Done when
 
-Testable acceptance criteria.
+- Every endpoint above has tests through `app.inject` on the real test database: success, 400, 401, 403, 404 and 409 where they apply.
+- Saving refuses invalid operations and saves nothing; restoring gives back exactly the old page.
+- A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (publishing excepted until it is built).
+- `db:seed` creates one test account per role (listed in README.md) and can run twice.
 
 ## Out of scope
 
-What this package does NOT do.
+- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the AI assistant (`services/agent`), media uploads (B4).
+- Managing members through the API (inviting people, changing roles) and deleting projects or accounts: later tasks.
+- Rate limiting of login attempts: later, before the API is public.

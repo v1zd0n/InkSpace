@@ -4,6 +4,18 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.12.0-draft (B2–B4, the real API) - by B
+
+- `GET /projects/{projectId}/pages/{pageId}/versions` (`listPageVersions`): every saved version
+  of a page, newest first (`PageVersion { version, kind, operationCount, restoredFrom, createdAt,
+author }`).
+- `POST /projects/{projectId}/pages/{pageId}/versions/{version}/restore` (`restorePageVersion`,
+  body `{ baseVersion }`): brings an older page back as a new version; `400 already_current`.
+- Roles per project (`owner`, `editor`, `viewer`): `Project.role` is the current user's role, and
+  saving page or site operations as a viewer is `403 forbidden` (new `Forbidden` response).
+- `services/api` implements auth, projects, site, pages and versions; every other endpoint is
+  listed as "not built yet" in `services/api/src/openapi.test.ts`.
+
 ## 0.11.0-draft (A25, the blog editor) - needs review by B
 
 - Posts (B19): `GET/POST /projects/{projectId}/posts`, `GET/PUT/DELETE
