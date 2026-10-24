@@ -61,3 +61,24 @@ export {
 } from './canvasSize.js';
 export { bigCursorStep, cursorStep, moveCursor, regionOf } from './keyboard.js';
 export { type PaintAction, type PaintSummary, summarize, textOps, textSize } from './summary.js';
+export {
+  fingerPoint,
+  type Gesture,
+  gestureOf,
+  gestures,
+  type Mood,
+  moodColors,
+  moodFromFace,
+  moods,
+  silence,
+  smoothPoint,
+  type SoundLevels,
+  soundLevels,
+  steadyMood,
+  voiceBurst,
+  voiceLoud,
+  voiceQuiet,
+  voiceRearm,
+  voiceStroke,
+} from './live.js';
+export { moodMotion, type Particle, Swarm, type SwarmInput } from './swarm.js';
