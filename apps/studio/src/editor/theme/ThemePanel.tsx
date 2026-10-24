@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ColourPicker, formatRatio } from '../../components/colour/ColourPicker';
 import { useEditorStore } from '../editorStore';
+import { useSettledAnnouncer } from '../useSettledAnnouncer';
 import {
   checkPairs,
   contrastLevel,
@@ -117,6 +118,7 @@ export function ThemePanel() {
   const { t, i18n } = useTranslation();
   const tokens = useEditorStore((state) => state.site?.tokens);
   const applySite = useEditorStore((state) => state.applySite);
+  const sayChange = useSettledAnnouncer();
   const ids = {
     presets: useId(),
     colours: useId(),
@@ -132,6 +134,9 @@ export function ThemePanel() {
 
   const change = (patch: TokensPatch, label: string, group?: string) =>
     applySite([{ type: 'updateTokens', patch }], label, group === undefined ? {} : { group });
+  /** "Шрифт за заглавията на сайта: Lora." once a choice settles. */
+  const sayChoice = (field: string, value: string) =>
+    sayChange(t('editor.announce.themeChanged', { field, value }));
   const current = matchingPreset(tokens);
   const spacing = spacingOptions.find(({ unit }) => unit === tokens.spacing.unit);
   const radius = radiusOptions.find(
@@ -147,12 +152,14 @@ export function ThemePanel() {
         id={ids[part]}
         className="field__input"
         value={tokens.fonts[part]}
-        onChange={(event) =>
+        onChange={(event) => {
+          const font = [...systemFonts, ...webFonts].find(({ id }) => id === event.target.value);
           change(
             { fonts: { [part]: event.target.value } },
             t('editor.theme.history.font', { name: t(`editor.theme.fontFor.${part}`) }),
-          )
-        }
+          );
+          sayChoice(t(`editor.theme.fontFor.${part}`), font?.name ?? event.target.value);
+        }}
       >
         <optgroup label={t('editor.theme.fontGroups.system')}>
           {systemFonts.map((font) => (
@@ -205,13 +212,14 @@ export function ThemePanel() {
             key={name}
             name={name}
             tokens={tokens}
-            onChange={(hex) =>
+            onChange={(hex) => {
               change(
                 { colors: { [name]: hex } },
                 t('editor.theme.history.colour', { name: t(`editor.theme.colourNames.${name}`) }),
                 `tokens:colors.${name}`,
-              )
-            }
+              );
+              sayChoice(t(`editor.theme.colourNames.${name}`), hex);
+            }}
           />
         ))}
       </div>
@@ -260,8 +268,9 @@ export function ThemePanel() {
             value={spacing?.id ?? 'custom'}
             onChange={(event) => {
               const option = spacingOptions.find(({ id }) => id === event.target.value);
-              if (option)
-                change({ spacing: { unit: option.unit } }, t('editor.theme.history.spacing'));
+              if (!option) return;
+              change({ spacing: { unit: option.unit } }, t('editor.theme.history.spacing'));
+              sayChoice(t('editor.theme.spacing'), t(`editor.theme.spacingOptions.${option.id}`));
             }}
           >
             {spacingOptions.map(({ id }) => (
@@ -286,7 +295,9 @@ export function ThemePanel() {
             value={radius?.id ?? 'custom'}
             onChange={(event) => {
               const option = radiusOptions.find(({ id }) => id === event.target.value);
-              if (option) change({ radii: { ...option.radii } }, t('editor.theme.history.radius'));
+              if (!option) return;
+              change({ radii: { ...option.radii } }, t('editor.theme.history.radius'));
+              sayChoice(t('editor.theme.radius'), t(`editor.theme.radiusOptions.${option.id}`));
             }}
           >
             {radiusOptions.map(({ id }) => (

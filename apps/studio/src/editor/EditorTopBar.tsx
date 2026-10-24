@@ -1,25 +1,40 @@
-import { ArrowLeft, Rocket } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Logo } from '../components/Logo';
 import { PageHeading } from '../components/PageHeading';
+import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
+import { DescribeButton } from './describe/DescribeDialog';
 import { DeviceSwitch } from './DeviceSwitch';
+import type { EditorMode } from './editorMode';
 import { HistoryControls } from './HistoryControls';
+import { ModeSwitch } from './ModeSwitch';
+import { PublishButton } from './publish/PublishButton';
+import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
 
 interface EditorTopBarProps {
   projectId: string;
-  projectName: string;
+  /** The page's main heading: the project, or what is done to it in this mode. */
+  title: string;
+  mode: EditorMode;
+  onMode(mode: EditorMode): void;
 }
 
-export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
+/**
+ * The editor's bar: back to the projects, the title, the project's tabs, the mode (blocks,
+ * sketch, painting) and the tools. The page's history and preview device belong to the blocks;
+ * the sketch and the painting have their own in their tool panels.
+ */
+export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarProps) {
   const { t } = useTranslation();
 
   return (
-    <header className="editor-topbar">
+    // Named, so it differs from the header of the site in the preview (two banners otherwise).
+    <header className="editor-topbar" aria-label={t('editor.topBar')}>
       <div className="editor-topbar__start">
         <Link to={paths.projects} className="editor-topbar__back">
           <ArrowLeft className="icon" aria-hidden="true" />
@@ -30,19 +45,19 @@ export function EditorTopBar({ projectId, projectName }: EditorTopBarProps) {
           <span className="editor-topbar__eyebrow" aria-hidden="true">
             {t('app.name')}
           </span>
-          <PageHeading className="editor-topbar__title">{projectName}</PageHeading>
+          <PageHeading className="editor-topbar__title">{title}</PageHeading>
         </div>
       </div>
       <ProjectNav projectId={projectId} />
+      <ModeSwitch mode={mode} onChange={onMode} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
-        <HistoryControls />
-        <DeviceSwitch />
-        {/* Publishing arrives together with the compiler and hosting (B5, B7). */}
-        <button type="button" className="button button--primary" disabled>
-          <Rocket className="icon" aria-hidden="true" />
-          {t('editor.publish')}
-        </button>
+        <DisplaySettingsButton compact />
+        <DescribeButton />
+        <VoiceButton />
+        {mode === 'blocks' && <HistoryControls />}
+        {mode === 'blocks' && <DeviceSwitch />}
+        <PublishButton projectId={projectId} />
       </div>
     </header>
   );

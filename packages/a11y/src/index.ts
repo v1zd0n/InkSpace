@@ -14,3 +14,20 @@ export {
   fixContrast,
   relativeLuminance,
 } from './contrast.js';
+export {
+  type DescribableBlock,
+  type DescribableIssue,
+  type DescribablePage,
+  type DescribeLevel,
+  type DescribeOptions,
+  describePage,
+  describePageSentences,
+  type DescribeWords,
+  excerpt,
+  type IssueGroup,
+  naturalDescription,
+  type PageDescription,
+  pageFacts,
+  type PageFacts,
+  readingOrder,
+} from './describe.js';

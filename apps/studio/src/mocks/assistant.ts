@@ -1,0 +1,227 @@
+import { newBlock } from '@ssb/blocks';
+import { type Block, createBlockId, type Operation, type Page, walk } from '@ssb/schema';
+import { createUIMessageStream, createUIMessageStreamResponse } from 'ai';
+import { http, HttpResponse } from 'msw';
+import { z } from 'zod';
+
+import { type ApiErrorBody, apiUrl } from '../api/client';
+import type { AssistantMessage, Proposal } from '../editor/assistant/proposal';
+import type { MockDb } from './db';
+
+/**
+ * A stand-in for B's assistant (B14) in the mock API: it understands a few requests in Bulgarian
+ * and English by keywords and answers like the real agent will – text streamed in pieces and the
+ * changes as page operations in a `data-proposal` part. No AI and no network.
+ */
+
+type Language = 'bg' | 'en';
+
+export interface Reply {
+  text: string;
+  operations: Operation[];
+}
+
+const texts = {
+  bg: {
+    biggerText:
+      'Добре. Предлагам по-едър шрифт за текстовете на страницата, за да се четат по-лесно.',
+    biggerHeading: 'Добре. Предлагам по-голямо главно заглавие.',
+    contactForm:
+      'Добре. Предлагам нов раздел „Контакти“ с форма за контакт преди долната част на страницата. Съобщенията ще идват на имейла от „Управление“ → „Форми“.',
+    image:
+      'Добре. Предлагам място за снимка под главното заглавие. После сменете снимката и описанието ѝ в настройките.',
+    about: 'Добре. Предлагам раздел „За мен“ със заглавие и кратък текст, който после да допишете.',
+    removeFooter: 'Добре. Предлагам да махна долната част на страницата.',
+    nothing: 'На страницата няма такава част, затова не предлагам промяна.',
+    help: 'Мога да променя страницата по ваша молба. Опитайте например: „Направи текста по-голям“, „Добави форма за контакт“, „Добави снимка под заглавието“ или „Добави раздел За мен“.',
+    after: 'Вижте промените в прегледа и ги приемете или откажете.',
+    contactTitle: 'Пишете ми',
+    contactLabel: 'Контакти',
+    aboutTitle: 'За мен',
+    aboutText: 'Няколко изречения за вас: с какво се занимавате и какво ще намерят хората тук.',
+    imageAlt: 'Място за ваша снимка',
+  },
+  en: {
+    biggerText:
+      'Sure. I suggest a larger font for the texts of the page, so they are easier to read.',
+    biggerHeading: 'Sure. I suggest a larger main heading.',
+    contactForm:
+      'Sure. I suggest a new “Contact” section with a contact form before the footer. The messages go to the email set in Management → Forms.',
+    image:
+      'Sure. I suggest a place for a photo under the main heading. Then change the photo and its description in the settings.',
+    about:
+      'Sure. I suggest an “About me” section with a heading and a short text for you to finish.',
+    removeFooter: 'Sure. I suggest removing the footer.',
+    nothing: 'The page has no such part, so I suggest no change.',
+    help: 'I can change the page when you ask. Try for example: “Make the text bigger”, “Add a contact form”, “Add a photo under the heading” or “Add an About me section”.',
+    after: 'See the changes in the preview, then accept or discard them.',
+    contactTitle: 'Write to me',
+    contactLabel: 'Contact',
+    aboutTitle: 'About me',
+    aboutText: 'A few sentences about you: what you do and what people will find here.',
+    imageAlt: 'A place for your photo',
+  },
+} as const;
+
+function blocksOf(page: Page, test: (block: Block) => boolean): Block[] {
+  const found: Block[] = [];
+  walk(page.root, (block) => {
+    if (test(block)) found.push(block);
+  });
+  return found;
+}
+
+/** Where a new part of the page goes: at the end of the page, before the footer. */
+function beforeFooter(page: Page): { parentId: string; index: number } {
+  const footer = page.root.children.findIndex((child) => child.type === 'footer');
+  return { parentId: page.root.id, index: footer < 0 ? page.root.children.length : footer };
+}
+
+function section(label: string, anchor: string, children: Block[]): Block {
+  return newBlock('section', { props: { label, anchor }, children });
+}
+
+/** The answer of the stand-in assistant to one request. */
+export function planReply(page: Page, request: string, language: Language): Reply {
+  const say = texts[language];
+  const ask = request.toLocaleLowerCase(language);
+  const has = (pattern: RegExp) => pattern.test(ask);
+  const reply = (text: string, operations: Operation[]): Reply =>
+    operations.length
+      ? { text: `${text} ${say.after}`, operations }
+      : { text: say.nothing, operations };
+
+  if (has(/по-голям|по-едър|уголеми|bigger|larger/)) {
+    if (has(/заглав|heading|title/)) {
+      const heading = blocksOf(
+        page,
+        (block) => block.type === 'heading' && block.props.level === 1,
+      )[0];
+      return reply(
+        say.biggerHeading,
+        heading
+          ? [
+              {
+                type: 'updateStyle',
+                id: heading.id,
+                breakpoint: 'base',
+                patch: { fontSize: '3xl' },
+              },
+            ]
+          : [],
+      );
+    }
+    return reply(
+      say.biggerText,
+      blocksOf(page, (block) => block.type === 'text').map((block) => ({
+        type: 'updateStyle',
+        id: block.id,
+        breakpoint: 'base',
+        patch: { fontSize: 'lg' },
+      })),
+    );
+  }
+  if (has(/форм|form/)) {
+    const place = beforeFooter(page);
+    const block = section(say.contactLabel, language === 'bg' ? 'kontakti' : 'contact', [
+      newBlock('heading', { props: { text: say.contactTitle, level: 2 } }),
+      newBlock('contact-form'),
+    ]);
+    return reply(say.contactForm, [{ type: 'insert', ...place, block }]);
+  }
+  if (has(/снимк|картин|image|photo|picture/)) {
+    const title = blocksOf(page, (block) => block.type === 'heading' && block.props.level === 1)[0];
+    let place = { parentId: page.root.id, index: 0 };
+    walk(page.root, (block) => {
+      const at = title ? block.children.indexOf(title) : -1;
+      if (at >= 0) place = { parentId: block.id, index: at + 1 };
+    });
+    const image = newBlock('image', {
+      props: { src: '/media/your-photo.jpg', alt: say.imageAlt, decorative: false },
+    });
+    return reply(say.image, [{ type: 'insert', ...place, block: image }]);
+  }
+  if (has(/за мен|about/)) {
+    const block = section(say.aboutTitle, language === 'bg' ? 'za-men' : 'about', [
+      newBlock('heading', { props: { text: say.aboutTitle, level: 2 } }),
+      newBlock('text', { props: { text: say.aboutText } }),
+    ]);
+    return reply(say.about, [{ type: 'insert', ...beforeFooter(page), block }]);
+  }
+  if (has(/махни|изтрий|премахни|remove|delete/) && has(/колонтитул|долна(та)? част|footer/)) {
+    const footer = page.root.children.find((child) => child.type === 'footer');
+    return reply(say.removeFooter, footer ? [{ type: 'remove', id: footer.id }] : []);
+  }
+  return { text: say.help, operations: [] };
+}
+
+const requestSchema = z.object({
+  messages: z.array(z.object({ role: z.string(), parts: z.array(z.unknown()) })).min(1),
+  pageId: z.string().min(1),
+  language: z.enum(['bg', 'en']).catch('bg'),
+});
+
+/** The words of the last message people wrote. */
+function lastRequest(messages: z.infer<typeof requestSchema>['messages']): string {
+  const last = messages.findLast((message) => message.role === 'user');
+  return (last?.parts ?? [])
+    .map((part) => {
+      const value = part as { type?: unknown; text?: unknown };
+      return value.type === 'text' && typeof value.text === 'string' ? value.text : '';
+    })
+    .join(' ');
+}
+
+function errorResponse(status: number, code: string) {
+  const body: ApiErrorBody = { code, message: `Mock API error: ${code}` };
+  return HttpResponse.json(body, { status });
+}
+
+/**
+ * `POST /projects/{projectId}/assistant/chat` (docs/api/openapi.yaml 0.6.0): the AI SDK's UI
+ * message stream. `pace` waits between the streamed words (none in tests).
+ */
+export function assistantHandlers(db: MockDb, pace: () => Promise<unknown>) {
+  return [
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/assistant/chat'),
+      async ({ params, request }) => {
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const parsed = requestSchema.safeParse(await request.json().catch(() => ({})));
+        if (!parsed.success) return errorResponse(400, 'validation_failed');
+        const stored = db.getPage(user.id, params.projectId, parsed.data.pageId);
+        if (!stored) return errorResponse(404, 'not_found');
+
+        const { text, operations } = planReply(
+          stored.page,
+          lastRequest(parsed.data.messages),
+          parsed.data.language,
+        );
+        const proposal: Proposal | null = operations.length
+          ? {
+              id: createBlockId(),
+              pageId: stored.page.id,
+              baseVersion: stored.version,
+              operations,
+            }
+          : null;
+
+        const stream = createUIMessageStream<AssistantMessage>({
+          execute: async ({ writer }) => {
+            writer.write({ type: 'start' });
+            writer.write({ type: 'text-start', id: 'answer' });
+            for (const word of text.split(/(?<= )/)) {
+              await pace();
+              writer.write({ type: 'text-delta', id: 'answer', delta: word });
+            }
+            writer.write({ type: 'text-end', id: 'answer' });
+            if (proposal) writer.write({ type: 'data-proposal', id: proposal.id, data: proposal });
+            writer.write({ type: 'finish' });
+          },
+        });
+        return createUIMessageStreamResponse({ stream });
+      },
+    ),
+  ];
+}

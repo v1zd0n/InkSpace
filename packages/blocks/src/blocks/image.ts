@@ -43,7 +43,11 @@ export default defineBlock({
       check: (block) => (block.props.src.trim() ? null : { severity: 'warning' }),
     },
   ],
-  sketch: [{ shape: 'rectangle', contains: 'x', score: 0.95 }],
+  sketch: [
+    { shape: 'rectangle', contains: 'x', score: 0.95 },
+    // A small circle: a round photo of a person (avatar) or an icon.
+    { shape: 'circle', size: 'small', score: 0.6 },
+  ],
   docs: {
     purpose: 'A photo or picture, with a short description for people who cannot see it.',
     whenToUse:

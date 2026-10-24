@@ -64,7 +64,10 @@ export function geometryScores(
   features: GlyphFeatures,
   strokes: readonly (readonly Point[])[],
 ): Record<PrimitiveKind, number> {
-  const { closedness, circleFit, aspect, segments, angles, straightness, directions } = features;
+  const { closedness, circleFit, aspect, segments, angles, straightness, directions, wiggles } =
+    features;
+  // A line does not go up and down; a zigzag does, many times, however flat it is.
+  const wavy = within(wiggles, 3, 200, 2);
   const closed = within(closedness, 0, 0.12, 0.2);
   const open = 1 - closed;
   const allStraight = straightness.length > 0 && straightness.every((value) => value > 0.92);
@@ -95,7 +98,7 @@ export function geometryScores(
     features.strokes === 4 && allStraight ? closed * within(segments, 4, 4, 2) : 0;
 
   return {
-    line: one * within(straightness[0] ?? 0, 0.95, 1, 0.15),
+    line: one * within(straightness[0] ?? 0, 0.95, 1, 0.15) * (1 - wavy),
     rectangle: Math.max(
       one * closed * within(segments, 4, 4, 2) * (0.5 + 0.5 * rightAngles),
       rectangleFromSides,
@@ -103,7 +106,11 @@ export function geometryScores(
     triangle: closed * within(segments, 3, 3, 1.5) * (features.strokes <= 3 ? 1 : 0.5),
     circle: closed * within(circleFit, 0, 0.1, 0.25) * (features.strokes <= 2 ? 1 : 0.5),
     x: xScore,
-    zigzag: one * open * within(segments, 4, 60, 3) * sharp * within(aspect, 1.5, 100, 1.5),
+    zigzag:
+      one *
+      open *
+      within(aspect, 1.5, 100, 1.5) *
+      Math.max(within(segments, 4, 60, 3) * sharp, wavy),
     check: one * open * within(segments, 2, 2, 1) * within(mean(angles), 30, 120, 30),
     hamburger: hamburgerScore,
   };

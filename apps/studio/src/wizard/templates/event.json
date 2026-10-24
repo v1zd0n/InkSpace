@@ -1,0 +1,181 @@
+{
+  "id": "event",
+  "palette": "highContrast",
+  "sections": ["programme", "place"],
+  "blocks": [
+    {
+      "id": "menu",
+      "type": "navigation",
+      "props": {
+        "brand": "{{name}}",
+        "links": "Начало | #main\nПрограма | #programa\nМясто | #myasto\nЗаписване | #kontakti"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "hero",
+      "type": "section",
+      "props": {
+        "label": "Начало"
+      },
+      "style": {
+        "base": {
+          "textAlign": "center"
+        }
+      },
+      "children": [
+        {
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "photo",
+          "type": "image",
+          "props": {
+            "src": "",
+            "alt": "",
+            "decorative": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Запишете се",
+            "href": "#kontakti",
+            "newTab": false,
+            "variant": "primary"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "programme",
+      "type": "section",
+      "props": {
+        "label": "Програма",
+        "anchor": "programa"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "programme-title",
+          "type": "heading",
+          "props": {
+            "text": "Програма",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "programme-text",
+          "type": "text",
+          "props": {
+            "text": "10:00 – Откриване\n11:00 – Първа част\n13:00 – Обяд\n14:00 – Втора част\n17:00 – Закриване"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "type": "section",
+      "props": {
+        "label": "Място",
+        "anchor": "myasto"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "place-title",
+          "type": "heading",
+          "props": {
+            "text": "Къде и кога",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "place-text",
+          "type": "text",
+          "props": {
+            "text": "Дата: ден, месец и година\nМясто: зала, адрес и как се стига дотам"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "section",
+      "props": {
+        "label": "Контакти",
+        "anchor": "kontakti"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "contact-title",
+          "type": "heading",
+          "props": {
+            "text": "Запишете се",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-text",
+          "type": "text",
+          "props": {
+            "text": "Попълнете формата и ще ви изпратим потвърждение."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-form",
+          "type": "contact-form",
+          "props": {
+            "submitLabel": "Запиши ме"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "props": {
+        "text": "© {{year}} {{name}}"
+      },
+      "style": {},
+      "children": []
+    }
+  ]
+}

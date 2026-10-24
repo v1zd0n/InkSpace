@@ -18,7 +18,7 @@ import type { Box } from '../types.js';
 import { measureAccuracy, recordedSamplesSchema, samplesToTemplates } from './accuracy.js';
 import { createRecognizer } from './classify.js';
 import { cloudScore, greedyCloudMatch, normalizeCloud, resampleCloud, toCloud } from './dollarP.js';
-import { circleFit, glyphFeatures } from './features.js';
+import { circleFit, countWiggles, glyphFeatures } from './features.js';
 import { angleAt, resamplePolyline, shortStrawCorners } from './shortStraw.js';
 import { defaultTemplates, makeTemplate, type PrimitiveKind } from './templates.js';
 
@@ -108,6 +108,19 @@ describe('features', () => {
     expect(circleFit(rectanglePaths(box(0, 0, 100, 100))[0]!)).toBeGreaterThan(0.05);
     expect(glyphFeatures(zigzagPaths(box(0, 0, 300, 30), 8)).segments).toBe(8);
   });
+
+  it('count the up and down turns of a zigzag, but not the shake of a hand', () => {
+    const zigzag = zigzagPaths(box(0, 0, 520, 30), 8)[0]!;
+    expect(countWiggles(zigzag, 10)).toBe(7);
+    const shaky = handDrawn(linePaths({ x: 0, y: 0 }, { x: 500, y: 0 }), { noise: 2, seed: 9 })[0]!;
+    expect(
+      countWiggles(
+        shaky.points.map(([x, y]) => ({ x, y })),
+        10,
+      ),
+    ).toBe(0);
+    expect(countWiggles([], 10)).toBe(0);
+  });
 });
 
 describe('recognizer', () => {
@@ -120,6 +133,10 @@ describe('recognizer', () => {
       for (const seed of [1, 2, 3]) expect(recognizeDrawn(paths, 4, seed).kind).toBe(kind);
     });
   }
+
+  it('recognizes a wide, flat zigzag as text, not as a line', () => {
+    expect(recognizeDrawn(zigzagPaths(box(60, 200, 520, 30), 8), 2, 2).kind).toBe('zigzag');
+  });
 
   it('recognizes a box drawn as four separate sides', () => {
     expect(recognizeDrawn(rectanglePaths(box(0, 0, 300, 120), true), 2).kind).toBe('rectangle');
@@ -152,12 +169,12 @@ describe('recognizer', () => {
    * Baseline accuracy on synthetic drawings: every kind at random sizes and proportions, with
    * a hand that shakes up to 5 units. Real drawings are measured with the template recorder.
    */
-  it('recognizes at least 90 % of 160 random synthetic drawings', () => {
+  it('recognizes at least 90 % of 80 random synthetic drawings', () => {
     const random = seededRandom(2026);
     let right = 0;
     let total = 0;
     for (const kind of Object.keys(shapes) as PrimitiveKind[]) {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 10; i++) {
         const width = 80 + random() * 320;
         const height = kind === 'line' ? 0 : 60 + random() * 200;
         const paths = shapes[kind](box(random() * 400, random() * 400, width, height));

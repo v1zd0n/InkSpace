@@ -1,5 +1,12 @@
+// The desk of every page: Unbounded for titles, Caveat for what is written by hand, Manrope for
+// the rest (docs/fonts.md).
+import '@fontsource-variable/caveat/index.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
+import '@fontsource-variable/unbounded/index.css';
+// The font of the "easier to read" mode (A19); its files load only when the mode is on.
+import '@fontsource/andika/400.css';
+import '@fontsource/andika/700.css';
 import './styles/index.css';
 
 import { prepareAnnouncer } from '@ssb/a11y';
@@ -7,22 +14,38 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 
+import { followSystemPreferences, useDisplayStore } from './display/displayStore';
 import { restoreLanguage } from './i18n';
 import { createAppRouter } from './router';
 
 async function start() {
   // Until services/api is ready, development runs against the mock API (src/mocks).
+  let mock: 'ready' | 'bypassed' = 'ready';
   if (import.meta.env.DEV) {
     const { startMockApi } = await import('./mocks/browser');
-    await startMockApi();
+    mock = await startMockApi();
   }
   await restoreLanguage();
+  // Accessibility settings before the first paint, so the page never flashes the other look.
+  useDisplayStore.getState().restore();
+  followSystemPreferences();
   // Live regions must exist before the first announcement, or screen readers miss it.
   prepareAnnouncer();
 
   const root = document.getElementById('root');
   if (!root) {
     throw new Error('Root element #root not found');
+  }
+
+  if (mock === 'bypassed') {
+    // Development only: without the mock API every page would fail; say why and how to fix it.
+    const { MockApiProblem } = await import('./mocks/MockApiProblem');
+    createRoot(root).render(
+      <StrictMode>
+        <MockApiProblem />
+      </StrictMode>,
+    );
+    return;
   }
 
   createRoot(root).render(

@@ -3,7 +3,10 @@ import { NavLink } from 'react-router';
 
 import { paths } from '../paths';
 
-/** Switches between the editor, the sketch and the management tab of one project. */
+/**
+ * Switches between the editor, the blog and the management tab of one project. The sketch and
+ * the painting are modes of the editor.
+ */
 export function ProjectNav({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
 
@@ -16,8 +19,8 @@ export function ProjectNav({ projectId }: { projectId: string }) {
           </NavLink>
         </li>
         <li>
-          <NavLink to={paths.sketch(projectId)} className="nav-link">
-            {t('project.sketch')}
+          <NavLink to={paths.blog(projectId)} className="nav-link">
+            {t('project.blog')}
           </NavLink>
         </li>
         <li>

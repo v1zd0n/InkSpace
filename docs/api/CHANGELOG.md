@@ -1,7 +1,156 @@
 # API contract changes
 
 What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each change before
-`services/api` implements it; the studio's mock implements every change already.
+`services/api` implements it; the studio's mock implements every change already. What the AI
+endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
+
+## 0.12.0-draft (B2–B4, the real API) - by B
+
+- `GET /projects/{projectId}/pages/{pageId}/versions` (`listPageVersions`): every saved version
+  of a page, newest first (`PageVersion { version, kind, operationCount, restoredFrom, createdAt,
+author }`).
+- `POST /projects/{projectId}/pages/{pageId}/versions/{version}/restore` (`restorePageVersion`,
+  body `{ baseVersion }`): brings an older page back as a new version; `400 already_current`.
+- Roles per project (`owner`, `editor`, `viewer`): `Project.role` is the current user's role, and
+  saving page or site operations as a viewer is `403 forbidden` (new `Forbidden` response).
+- `services/api` implements auth, projects, site, pages and versions; every other endpoint is
+  listed as "not built yet" in `services/api/src/openapi.test.ts`.
+
+## 0.11.0-draft (A25, the blog editor) - needs review by B
+
+- Posts (B19): `GET/POST /projects/{projectId}/posts`, `GET/PUT/DELETE
+/projects/{projectId}/posts/{postId}`, `POST …/publish` (now, or scheduled with `at`) and
+  `POST …/unpublish`. `Post` is a `PostSummary { id, title, slug, status, categories, publishAt,
+publishedAt, updatedAt }` with `body`, `excerpt`, `version` and `createdAt`; saving needs
+  `baseVersion` (`409 version_conflict` otherwise), like pages.
+- `PostBody` is the ProseMirror document the studio's TipTap editor writes: paragraphs, headings
+  2–3, lists, quotes, images with `alt`, bold, italic, links. The build service renders it.
+- `POST /projects/{projectId}/media` (multipart `file`, JPEG/PNG/WebP/GIF up to 8 MB) → `Media
+{ id, url, contentType, size }`.
+- AI helpers (B22): `POST …/assistant/alt-text` suggests a picture's description (the author
+  confirms it), `POST …/assistant/clean-text` adds punctuation to dictated text; the studio
+  refuses a cleaned text whose words are not exactly the dictated ones.
+- Questions for B:
+  - Who publishes scheduled posts on time: a job in the API, or the runtime service?
+  - Should a published post's edits wait for "Публикувай" again (as now), or go online at once?
+
+- New endpoint `POST /projects/{projectId}/sketch/improve` (`improveSketch`): the optional
+  improvement of a page drafted from a drawing. Request `SketchImproveRequest { image, draft,
+blocks, language }` – a PNG of the sheet (SVG from the accuracy report), the pipeline's draft
+  as page blocks, and the block catalogue `SketchBlockInfo { type, purpose, whenToUse,
+allowedChildren }`. Answer `SketchImprovement { blocks, notes }`; `503 ai_unavailable`.
+- The studio refuses any answer that is not a valid page (format, block types, props, allowed
+  children, unique ids, at most 300 blocks) and shows the differences before anything changes.
+- The accuracy report measures every page with and without the improvement
+  (`pnpm --filter @ssb/sketch evaluate --ai-url <this endpoint>`); until the model answers, the
+  numbers come from stand-in rules (`standInImprovement` of packages/sketch), and the mock
+  answers with them too.
+- Questions for B:
+  - Which model reads the picture best for this, and what does a request cost? A drawing is a
+    PNG of 640 × 900 px.
+  - Should the model also return its confidence per block, so the studio can mark unsure
+    blocks for "Did you mean…?" (A15)?
+
+- New endpoint `POST /projects/{projectId}/sketch/photo` (`readSketchPhoto`), multipart with
+  the photo in `file`. The API passes it on to the vision service (`services/vision`,
+  `POST /photo`, same form) and returns its answer `PhotoSketch { sketch, sheet, marks }`:
+  `sketch` is a `Sketch` of packages/sketch with pen strokes only, `sheet` says whether (and
+  where) the edges of the sheet were found. `400 validation_failed` / `not_an_image`,
+  `413 too_large` (12 MB), `415 unsupported_type` (JPEG, PNG, WebP), `503 vision_unavailable`.
+- The photo is never stored. The studio checks the sketch with `sketchSchema` before it uses it.
+- Questions for B:
+  - Docker Compose already has the service (profile `vision`, port 8000, image built from
+    `services/vision`); can the API reach it as `http://vision:8000` and the deploy run it
+    next to the API?
+  - Rate limit per user: reading takes about a second of CPU per photo.
+
+## 0.8.0-draft (A24, "describe my page") - needs review by B
+
+- New endpoint `POST /projects/{projectId}/assistant/describe` (`rewriteDescription`): the
+  optional rewrite of a page description in more natural words. Request
+  `DescriptionRewriteRequest { text, language, level }` (the description the studio made),
+  answer `200 DescriptionRewrite { text }`, `400 validation_failed`, `503 assistant_unavailable`.
+- The description itself never needs the API: the studio makes it from the page, offline. The
+  rewrite may only change the wording – the same facts in the same order, nothing added – and the
+  studio keeps the plain description when the answer is empty, fails or is far longer.
+- Questions for B:
+  - Can this use the same model and limits as the assistant chat, with a system prompt like
+    "Rewrite this description of a web page for a blind person in plain Bulgarian. Keep every
+    fact and the order; add nothing"?
+  - Should the answer stream (it can be long for a detailed description), or is one JSON answer
+    enough? The studio shows the plain description while it waits.
+
+## 0.7.0-draft (A19, accessibility) - needs review by B
+
+- New endpoint `POST /feedback` without a session (`security: []`): a report about an
+  accessibility problem from the form of the accessibility statement (`/accessibility`).
+  `FeedbackRequest` `{ kind: 'accessibility', message, page, assistiveTech, email }` (only `kind`
+  and `message` must have content; `email` is `null` when the person wants no answer),
+  `201 FeedbackReceipt { id, receivedAt }`, `400 validation_failed`.
+- Questions for B:
+  - Where should reports go: a table the team reads in an admin page, an email to the team, or
+    both? The statement promises an answer within 10 working days when an email is given.
+  - Rate limiting: the form is public, so the API should limit reports per address (and maybe
+    ask for a simple, accessible check – never a picture CAPTCHA).
+
+- New endpoint `POST /projects/{projectId}/assistant/chat` for the agent (B14). The request is
+  what the AI SDK's `useChat` sends (`id`, `messages`, `trigger`, `messageId`) plus `pageId`,
+  `pageVersion` and `language` (`AssistantChatRequest`). The answer is the AI SDK UI message
+  stream (server-sent events): text parts, then at most one `data-proposal` part with an
+  `AssistantProposal` `{ id, pageId, baseVersion, operations }`, where `operations` are page
+  operations from `@ssb/schema`. The agent does not change the page; the studio shows the
+  proposal, and when people accept it, saves the operations through the normal page operations
+  endpoint (one undo step). `503 assistant_unavailable` when the model is down.
+- On the server, `streamText(...).toUIMessageStreamResponse()` or `createUIMessageStream` with
+  `writer.write({ type: 'data-proposal', data })` gives exactly this format; the studio's mock
+  (`apps/studio/src/mocks/assistant.ts`) builds its answers the same way.
+- Questions for B:
+  - The studio validates every proposal with `operationSchema` and the blocks' rules before it
+    shows it. Should the agent also run `checkOp` before sending, and retry the model when a
+    proposal does not fit?
+  - Should the agent see the whole page in each request (the studio sends only `pageId` now), or
+    load it itself with the user's session?
+  - Site changes (colours, fonts): a second part `data-site-proposal` with `SiteOperation`s
+    later?
+
+- Forms: `GET /projects/{projectId}/forms` (`FormList`: the recipient and every contact form of
+  the site with its page and number of messages) and
+  `GET /projects/{projectId}/forms/{formId}/submissions` (newest first).
+- Publishing: `GET /projects/{projectId}/publications` (newest first, `current` marks the one
+  online) and `POST …/publications/{publicationId}/restore` (puts an earlier one online again; the
+  history stays). `POST …/publish` now also adds a publication.
+- Search texts: `PUT /projects/{projectId}/pages/{pageId}/seo` with `{ baseVersion, seo }`
+  (checked with `seoSchema` of `@ssb/schema`), `200 { version }`, `409 version_conflict` like page
+  operations.
+- Domain: `GET`, `PUT` (`{ name }`) and `DELETE /projects/{projectId}/domain`, and
+  `POST …/domain/check`. `DomainState` has the site's own `address` and `custom`
+  (`{ name, status: pending | active, records: DnsRecord[] }`).
+- Visitors: `GET /projects/{projectId}/analytics?days=30` (1–365): visits per day, per page and
+  the total; no cookies, no IP addresses.
+- Team: `GET …/team` (members with roles owner / editor / viewer, open invitations),
+  `POST …/team/invitations`, `DELETE …/team/invitations/{invitationId}`,
+  `PATCH` and `DELETE …/team/members/{memberId}`.
+- Advanced: `GET` and `POST …/api-keys` (the answer to `POST` holds the whole key once),
+  `DELETE …/api-keys/{keyId}`; `GET` and `POST …/webhooks` (https address and events
+  `published`, `form-submitted`), `DELETE …/webhooks/{webhookId}`.
+- Feature modules: `GET …/modules` and `PATCH …/modules/{moduleId}` with `{ enabled }`.
+- Questions for B:
+  - Search texts are page data, and page data changes through operations. `@ssb/schema` has no
+    operation for `page.seo` yet, so this draft uses its own endpoint with the page version. Would
+    you rather add an `updateSeo` operation (with its inverse) and drop the endpoint? The studio
+    would then save it like any page change, with undo.
+  - Who may do what: should viewers see the form messages (they may contain personal data)?
+  - Domain checks: the mock answers `active` on the second check. Will the real check run in the
+    background (and send a webhook), or only when people press "Провери"?
+  - Analytics: is one number per day and per page enough for B13, or should we add referrers?
+
+- New endpoints `GET` and `PUT /projects/{projectId}/forms/settings` with `FormSettings`
+  `{ recipient: string | null }`: the email address that receives the messages of the site's
+  contact forms. The wizard sets it when people choose a contact form; the Management tab (A17)
+  changes it. `400 validation_failed` when `recipient` is not an email address.
+- Questions for B:
+  - Should the forms service (B11) confirm the address (an email with a link) before sending
+    messages to it? The studio can show "waiting for confirmation" if the API says so.
 
 ## 0.3.0-draft (A9, theme editor) - needs review by B
 

@@ -5,17 +5,51 @@ import { defineConfig } from 'vitest/config';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 
-/** During `vite dev` only: pictures for /media/* (the sample pages use them) until B4 exists. */
+/**
+ * During `vite dev` only: pictures for /media/* until B4 exists. Pictures uploaded through the
+ * mock API (paintings, photos of posts) are kept here in memory, so the sandboxed preview can
+ * show them by a short address; every other name gets a stand-in landscape (the sample pages).
+ */
 function mockMedia(): Plugin {
+  const uploads = new Map<string, { type: string; bytes: Buffer }>();
+  const extensions: Record<string, string> = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  };
   return {
     name: 'ssb-mock-media',
     apply: 'serve',
     configureServer(server) {
+      server.middlewares.use('/__mock-media', (request, response) => {
+        const type = request.headers['content-type'] ?? '';
+        const extension = extensions[type];
+        if (request.method !== 'POST' || !extension) {
+          response.statusCode = 400;
+          response.end();
+          return;
+        }
+        const chunks: Buffer[] = [];
+        request.on('data', (chunk: Buffer) => chunks.push(chunk));
+        request.on('end', () => {
+          const name = `upload-${uploads.size + 1}-${Date.now().toString(36)}.${extension}`;
+          uploads.set(name, { type, bytes: Buffer.concat(chunks) });
+          response.setHeader('content-type', 'application/json');
+          response.end(JSON.stringify({ url: `/media/${name}` }));
+        });
+      });
       server.middlewares.use('/media', (request, response) => {
         const name = mediaFileName(request.url ?? '');
         if (!name) {
           response.statusCode = 404;
           response.end();
+          return;
+        }
+        const upload = uploads.get(name);
+        if (upload) {
+          response.setHeader('content-type', upload.type);
+          response.end(upload.bytes);
           return;
         }
         response.setHeader('content-type', 'image/svg+xml');
@@ -34,7 +68,9 @@ export default defineConfig({
   ],
   server: {
     // Transform the entry and the mock API before the first request, so a cold start is quick.
-    warmup: { clientFiles: ['./src/main.tsx', './src/mocks/browser.ts'] },
+    warmup: {
+      clientFiles: ['./src/main.tsx', './src/mocks/browser.ts', './src/editor/EditorPage.tsx'],
+    },
   },
   test: {
     // Like a browser, happy-dom prints failed requests ("GET … 401 (Unauthorized)"); many tests

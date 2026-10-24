@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { CircleHelp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -19,6 +20,7 @@ import { type Step, stepPlace } from '../move/moves';
 import { problemText } from '../move/moveTexts';
 import { useBlockDrag, useBlockDrop } from '../move/MoveProvider';
 import { useMoveBlock } from '../move/useMoveBlock';
+import { isUncertain } from '../review/uncertain';
 import { layerLabel, visibleRows } from './layerRows';
 
 /** The layer name people can type is kept as short as the page format allows. */
@@ -114,15 +116,19 @@ function TreeItem({
   register,
   children,
 }: TreeItemProps) {
+  const { t } = useTranslation();
   const hasChildren = block.children.length > 0;
   const drag = useBlockDrag(`tree:${block.id}`, block.id, !rename);
+  // An unsure block says so in its name; the badge only shows it.
+  const unsure = isUncertain(block);
   const drop = useBlockDrop(`tree:${block.id}`, block.id);
 
   return (
     <div
       ref={(element) => register(block.id, element)}
       role="treeitem"
-      aria-labelledby={labelId}
+      aria-labelledby={unsure ? undefined : labelId}
+      aria-label={unsure ? `${label}, ${t('editor.review.badge')}` : undefined}
       aria-level={level}
       aria-posinset={posInSet}
       aria-setsize={setSize}
@@ -152,11 +158,23 @@ function TreeItem({
         {rename ?? (
           <span id={labelId} className="tree__label">
             {label}
+            {unsure && <UncertainBadge />}
           </span>
         )}
       </div>
       {expanded && <div role="group">{children}</div>}
     </div>
+  );
+}
+
+/** "Unsure" next to a block the recognizer was not sure about: an icon and a word, not a colour. */
+function UncertainBadge() {
+  const { t } = useTranslation();
+  return (
+    <span className="tree__uncertain" aria-hidden="true">
+      <CircleHelp className="icon" />
+      {t('editor.review.badge')}
+    </span>
   );
 }
 
@@ -401,6 +419,8 @@ export function LayersTree() {
         role="tree"
         aria-label={t('editor.layers.label')}
         tabIndex={-1}
+        // Focus lost from a removed item goes to the tree's current item.
+        data-focus-fallback
         className="tree"
         onKeyDown={onKeyDown}
         onClick={onClick}

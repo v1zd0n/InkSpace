@@ -22,6 +22,46 @@ export interface GlyphFeatures {
   straightness: number[];
   /** The direction of each straight stroke in degrees: 0 is horizontal, 90 is vertical. */
   directions: number[];
+  /**
+   * How many times the drawing turns from going up to going down (or back) by a clear amount:
+   * many for a zigzag, none for a line, however flat the zigzag is.
+   */
+  wiggles: number;
+}
+
+/**
+ * Up–down turns of a polyline, with hysteresis: a turn counts only after the line has moved at
+ * least `swing` the other way, so the shake of a hand is not counted.
+ */
+export function countWiggles(points: readonly Point[], swing: number): number {
+  const first = points[0];
+  if (!first) return 0;
+  let turns = 0;
+  // 0 until the line has clearly moved, then 1 while it goes down the page, -1 while it goes up.
+  let direction = 0;
+  let extreme = first.y;
+  for (const { y } of points) {
+    if (direction === 0) {
+      if (Math.abs(y - extreme) >= swing) {
+        direction = y > extreme ? 1 : -1;
+        extreme = y;
+      }
+    } else if (direction === 1) {
+      if (y > extreme) extreme = y;
+      else if (extreme - y >= swing) {
+        turns += 1;
+        direction = -1;
+        extreme = y;
+      }
+    } else if (y < extreme) {
+      extreme = y;
+    } else if (y - extreme >= swing) {
+      turns += 1;
+      direction = 1;
+      extreme = y;
+    }
+  }
+  return turns;
 }
 
 function pathLength(points: readonly Point[]): number {
@@ -101,5 +141,9 @@ export function glyphFeatures(strokes: readonly (readonly Point[])[]): GlyphFeat
     angles,
     straightness,
     directions,
+    wiggles: strokes.reduce(
+      (sum, stroke) => sum + countWiggles(stroke, Math.max(6, box.width * 0.025)),
+      0,
+    ),
   };
 }

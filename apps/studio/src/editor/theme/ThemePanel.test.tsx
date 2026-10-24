@@ -95,6 +95,8 @@ describe('ThemePanel', () => {
     expect(tokens().spacing.unit).toBe(0.3);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Заобляне на ъглите' }), 'Силно');
     expect(tokens().radii).toEqual({ sm: 8, md: 16, lg: 24 });
+    // Quick choices one after another: only the last one is said.
+    await waitFor(() => expect(liveText()).toBe('Заобляне на ъглите на сайта: Силно.'));
     expect(store().history.past.map((step) => step.label)).toEqual([
       'промяна на „Шрифт за заглавията“',
       'промяна на разстоянията',

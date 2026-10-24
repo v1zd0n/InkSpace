@@ -6,6 +6,9 @@ describe('paths', () => {
   it('builds project paths', () => {
     expect(paths.editor('demo-blog')).toBe('/p/demo-blog/edit');
     expect(paths.manage('demo-blog')).toBe('/p/demo-blog/manage');
+    expect(paths.managePanel('demo-blog', 'forms')).toBe('/p/demo-blog/manage/forms');
+    expect(paths.blog('demo-blog')).toBe('/p/demo-blog/blog');
+    expect(paths.post('demo-blog', 'post-stadium')).toBe('/p/demo-blog/blog/post-stadium');
   });
 
   it('encodes unusual project ids', () => {

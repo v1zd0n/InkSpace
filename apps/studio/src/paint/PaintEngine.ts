@@ -1,0 +1,873 @@
+import {
+  applyOps,
+  type Box,
+  boxBetween,
+  brushSegment,
+  type BrushStyle,
+  burstOps,
+  clampBox,
+  type DragMode,
+  dragBox,
+  eraserSegment,
+  floodFill,
+  grabAt,
+  handlesOf,
+  hexToRgb,
+  historyBudget,
+  type LineKind,
+  lineOps,
+  mirrorOps,
+  type Paint,
+  type PaintAction,
+  type PaintOp,
+  placePasted,
+  type Point,
+  pressureSize,
+  pushSnapshot,
+  redoSnapshot,
+  rgbToHex,
+  type ShapeKind,
+  shapeOps,
+  type Snapshots,
+  startSnapshots,
+  textOps,
+  undoSnapshot,
+} from '@ssb/paint';
+
+/** The tools that work with a mouse, a finger, a pen or the keyboard. */
+export const paintTools = [
+  'brush',
+  'line',
+  'shape',
+  'burst',
+  'fill',
+  'text',
+  'select',
+  'eyedropper',
+  'eraser',
+  'particles',
+  'hand',
+  'voice',
+] as const;
+export type PaintTool = (typeof paintTools)[number];
+
+/** The tools that paint over time (the particles, the hand, the voice): they need a frame loop. */
+export const liveTools: ReadonlySet<PaintTool> = new Set(['particles', 'hand', 'voice']);
+
+/** What the live tools show over the painting and never paint: where they are aiming. */
+export interface LiveOverlay {
+  /** A ring where the hand or the voice is: filled while it paints. */
+  ring?: { point: Point; active: boolean; size: number };
+  /** The particles of the swarm. */
+  particles?: readonly Point[];
+}
+
+export interface PaintOptions {
+  tool: PaintTool;
+  brush: BrushStyle;
+  line: LineKind;
+  shape: ShapeKind;
+  filled: boolean;
+  paint: Paint;
+  /** Every mark is painted again mirrored across the vertical middle. */
+  symmetry: boolean;
+  /** CSS font family of the text tool. */
+  font: string;
+}
+
+/** A painting at one moment: its pixels and what was done to it. */
+interface Snapshot {
+  image: ImageData;
+  actions: PaintAction[];
+}
+
+/** A piece lifted off the painting (or a pasted picture) that floats until it is placed. */
+interface Floating {
+  image: HTMLCanvasElement;
+  box: Box;
+  /** Where it was lifted from (it goes back there when cancelled); null for a pasted picture. */
+  origin: Box | null;
+}
+
+type Drag =
+  | { kind: 'stroke'; last: Point; drawn: boolean }
+  | { kind: 'two-point'; start: Point; end: Point }
+  | { kind: 'marquee'; start: Point; end: Point }
+  | { kind: 'floating'; mode: DragMode; start: Point; box: Box };
+
+/** What the workspace shows of the painting. */
+export interface PaintState {
+  canUndo: boolean;
+  canRedo: boolean;
+  actions: readonly PaintAction[];
+  width: number;
+  height: number;
+}
+
+export interface PaintEvents {
+  /** The history, the size or the painting's actions changed. */
+  change(state: PaintState): void;
+  /** The eyedropper picked a colour. */
+  pick(color: string): void;
+  /** The text tool asks for words to write at a point. */
+  askText(point: Point): void;
+  /** A piece started or stopped floating. */
+  floating(active: boolean): void;
+}
+
+const handleReach = 10;
+const checker = 16;
+
+function canvas(width: number, height: number): HTMLCanvasElement {
+  const element = document.createElement('canvas');
+  element.width = width;
+  element.height = height;
+  return element;
+}
+
+function context(element: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = element.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('No 2D canvas');
+  return ctx;
+}
+
+/**
+ * The painting behind the paint mode: a layer of pixels with its history, the tools that paint
+ * on it, and a view canvas that shows the layer over its background with what is being drawn
+ * (the line before it is let go, the selection, the keyboard cursor). The view is drawn only
+ * when something changes, never in a loop.
+ */
+export class PaintEngine {
+  width: number;
+  height: number;
+  background: string;
+  options: PaintOptions;
+  /** The keyboard's drawing cursor, when the keyboard is in use. */
+  cursor: Point | null = null;
+  /** The keyboard holds the pen down: moving the cursor paints. */
+  penDown = false;
+  /** The first point of a line, shape or selection made with the keyboard. */
+  anchor: Point | null = null;
+  /** Where the pointer is over the painting, and whether it is pressed (for the live tools). */
+  pointer: { point: Point | null; down: boolean } = { point: null, down: false };
+  private overlay: LiveOverlay = {};
+
+  private layer: HTMLCanvasElement;
+  private layerCtx: CanvasRenderingContext2D;
+  private view: HTMLCanvasElement | null = null;
+  private history: Snapshots<Snapshot>;
+  private drag: Drag | null = null;
+  private floatingPiece: Floating | null = null;
+  private frame = 0;
+  private scale = 1;
+  private strokeAction: PaintAction | null = null;
+  private random: () => number;
+
+  constructor(
+    width: number,
+    height: number,
+    background: string,
+    options: PaintOptions,
+    private events: PaintEvents,
+    random: () => number = Math.random,
+  ) {
+    this.width = width;
+    this.height = height;
+    this.background = background;
+    this.options = options;
+    this.random = random;
+    this.layer = canvas(width, height);
+    this.layerCtx = context(this.layer);
+    this.history = startSnapshots(this.snapshot([]));
+  }
+
+  // ---------------------------------------------------------------- view
+
+  attach(view: HTMLCanvasElement | null): void {
+    this.view = view;
+    if (view) {
+      view.width = this.width;
+      view.height = this.height;
+    }
+    this.requestRender();
+  }
+
+  /** How many screen pixels a painting pixel takes, so the overlays keep their thickness. */
+  setDisplayScale(scale: number): void {
+    this.scale = scale > 0 ? scale : 1;
+    this.requestRender();
+  }
+
+  setOptions(options: PaintOptions): void {
+    const toolChanged = options.tool !== this.options.tool;
+    this.options = options;
+    if (toolChanged) {
+      if (this.floatingPiece && options.tool !== 'select') this.commitFloating();
+      this.anchor = null;
+      this.penDown = false;
+    }
+    this.requestRender();
+  }
+
+  setBackground(background: string): void {
+    this.background = background;
+    this.requestRender();
+  }
+
+  requestRender(): void {
+    if (this.frame || typeof requestAnimationFrame === 'undefined') {
+      if (typeof requestAnimationFrame === 'undefined') this.render();
+      return;
+    }
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.render();
+    });
+  }
+
+  destroy(): void {
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.view = null;
+  }
+
+  private drawBackground(ctx: CanvasRenderingContext2D, forView: boolean): void {
+    if (this.background !== 'transparent') {
+      ctx.fillStyle = this.background;
+      ctx.fillRect(0, 0, this.width, this.height);
+    } else if (forView) {
+      // A light chequer shows that the picture has no background.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.fillStyle = '#ece6dc';
+      for (let y = 0; y < this.height; y += checker) {
+        for (let x = (y / checker) % 2 ? checker : 0; x < this.width; x += checker * 2) {
+          ctx.fillRect(x, y, checker, checker);
+        }
+      }
+    }
+  }
+
+  render(): void {
+    const view = this.view;
+    const ctx = view?.getContext('2d');
+    if (!view || !ctx) return;
+    ctx.clearRect(0, 0, this.width, this.height);
+    this.drawBackground(ctx, true);
+    ctx.drawImage(this.layer, 0, 0);
+    const line = 1.5 / this.scale;
+
+    // What is being drawn and is not on the layer yet.
+    if (this.drag?.kind === 'two-point') this.previewTwoPoint(ctx, this.drag.start, this.drag.end);
+    if (
+      this.anchor &&
+      this.cursor &&
+      (this.options.tool === 'line' || this.options.tool === 'shape')
+    ) {
+      this.previewTwoPoint(ctx, this.anchor, this.cursor);
+    }
+    const marquee =
+      this.drag?.kind === 'marquee'
+        ? boxBetween(this.drag.start, this.drag.end)
+        : this.anchor && this.cursor && this.options.tool === 'select' && !this.floatingPiece
+          ? boxBetween(this.anchor, this.cursor)
+          : null;
+    if (marquee) this.outline(ctx, marquee, line);
+
+    if (this.floatingPiece) {
+      const { image, box } = this.floatingPiece;
+      ctx.drawImage(image, box.x, box.y, box.width, box.height);
+      this.outline(ctx, box, line);
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#2a2522';
+      ctx.lineWidth = line;
+      const half = 5 / this.scale;
+      for (const handle of Object.values(handlesOf(box))) {
+        ctx.fillRect(handle.x - half, handle.y - half, half * 2, half * 2);
+        ctx.strokeRect(handle.x - half, handle.y - half, half * 2, half * 2);
+      }
+      ctx.restore();
+    }
+
+    if (this.overlay.particles?.length) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 37, 34, 0.35)';
+      const radius = 2.5 / this.scale;
+      for (const particle of this.overlay.particles) {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this.overlay.ring) {
+      const { point, active, size } = this.overlay.ring;
+      ctx.save();
+      ctx.lineWidth = line * 2;
+      ctx.strokeStyle = active ? '#d9412f' : '#2a2522';
+      ctx.fillStyle = active ? 'rgba(217, 65, 47, 0.18)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, Math.max(10 / this.scale, size), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (this.cursor) this.drawCursor(ctx, this.cursor, line);
+  }
+
+  private previewTwoPoint(ctx: CanvasRenderingContext2D, start: Point, end: Point): void {
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    applyOps(ctx, this.twoPointOps(start, end));
+    ctx.restore();
+  }
+
+  private outline(ctx: CanvasRenderingContext2D, box: Box, line: number): void {
+    ctx.save();
+    ctx.lineWidth = line;
+    ctx.setLineDash([6 / this.scale, 4 / this.scale]);
+    ctx.strokeStyle = '#2a2522';
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+    ctx.lineDashOffset = 5 / this.scale;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+    ctx.restore();
+  }
+
+  /** A crosshair with a ring the size of the tool: coral while the keyboard paints. */
+  private drawCursor(ctx: CanvasRenderingContext2D, point: Point, line: number): void {
+    const arm = 14 / this.scale;
+    ctx.save();
+    ctx.lineWidth = line * 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(point.x - arm, point.y);
+    ctx.lineTo(point.x + arm, point.y);
+    ctx.moveTo(point.x, point.y - arm);
+    ctx.lineTo(point.x, point.y + arm);
+    ctx.stroke();
+    ctx.lineWidth = line;
+    ctx.strokeStyle = this.penDown ? '#d9412f' : '#2a2522';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(
+      point.x,
+      point.y,
+      Math.max(4 / this.scale, this.options.paint.size / 2),
+      0,
+      Math.PI * 2,
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------- the live tools
+
+  /** The pointer moves over the painting without being pressed (the voice follows it). */
+  hover(point: Point | null): void {
+    this.pointer = { point, down: this.pointer.down };
+  }
+
+  /** What the live tools show over the painting. */
+  setOverlay(overlay: LiveOverlay): void {
+    this.overlay = overlay;
+    this.requestRender();
+  }
+
+  /** Paint from a live tool (mirrored too, with the symmetry on), not yet a step of the history. */
+  paintLive(ops: PaintOp[]): void {
+    this.paintOps(ops);
+    this.requestRender();
+  }
+
+  /** A stroke of the chosen brush between two points, from the hand. */
+  brushLive(from: Point, to: Point): void {
+    this.segment(from, to, 0.5);
+    this.requestRender();
+  }
+
+  /** What a live tool painted becomes one step of the history. */
+  commitLive(action: PaintAction): void {
+    this.commit(action);
+  }
+
+  // ---------------------------------------------------------------- the keyboard
+
+  /** Shows the keyboard's drawing cursor at a point, or hides it. */
+  setCursor(point: Point | null): void {
+    this.cursor = point;
+    this.requestRender();
+  }
+
+  /** Marks (or forgets) the first point of a line, shape or selection made with the keyboard. */
+  setAnchor(point: Point | null): void {
+    this.anchor = point;
+    this.requestRender();
+  }
+
+  /** Lowers the keyboard's pen at a point: moving the cursor paints until it is raised. */
+  lowerPen(point: Point): void {
+    this.penDown = true;
+    this.cursor = point;
+    // The particles paint by themselves where the cursor is (the live tools' loop).
+    if (!liveTools.has(this.options.tool)) this.press(point);
+  }
+
+  /** Raises the keyboard's pen; the stroke becomes a step of the history. */
+  raisePen(point?: Point): boolean {
+    if (!this.penDown) return false;
+    this.penDown = false;
+    if (!liveTools.has(this.options.tool)) this.release(point);
+    this.requestRender();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- history
+
+  private snapshot(actions: PaintAction[]): Snapshot {
+    return { image: this.layerCtx.getImageData(0, 0, this.width, this.height), actions };
+  }
+
+  get actions(): readonly PaintAction[] {
+    return this.history.present.actions;
+  }
+
+  get canUndo(): boolean {
+    return this.history.past.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.history.future.length > 0;
+  }
+
+  private notify(): void {
+    this.events.change({
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+      actions: this.actions,
+      width: this.width,
+      height: this.height,
+    });
+  }
+
+  /** Keeps what is on the layer as a step of the history, with what was done. */
+  private commit(action: PaintAction | null): void {
+    const actions = action ? [...this.actions, action] : [...this.actions];
+    this.history = pushSnapshot(
+      this.history,
+      this.snapshot(actions),
+      (snapshot) => snapshot.image.data.byteLength,
+      historyBudget,
+    );
+    this.notify();
+    this.requestRender();
+  }
+
+  private restore(snapshot: Snapshot): void {
+    if (snapshot.image.width !== this.width || snapshot.image.height !== this.height) {
+      this.setSize(snapshot.image.width, snapshot.image.height);
+    }
+    this.layerCtx.putImageData(snapshot.image, 0, 0);
+  }
+
+  undo(): boolean {
+    this.cancelGesture();
+    if (!this.canUndo) return false;
+    this.history = undoSnapshot(this.history);
+    this.restore(this.history.present);
+    this.notify();
+    this.requestRender();
+    return true;
+  }
+
+  redo(): boolean {
+    this.cancelGesture();
+    if (!this.canRedo) return false;
+    this.history = redoSnapshot(this.history);
+    this.restore(this.history.present);
+    this.notify();
+    this.requestRender();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- painting
+
+  private paintOps(ops: PaintOp[]): void {
+    applyOps(this.layerCtx, ops);
+    if (this.options.symmetry) applyOps(this.layerCtx, mirrorOps(ops, this.width));
+  }
+
+  private twoPointOps(start: Point, end: Point): PaintOp[] {
+    const { tool, line, shape, filled, paint } = this.options;
+    return tool === 'shape'
+      ? shapeOps(shape, start, end, paint, filled)
+      : lineOps(line, start, end, paint);
+  }
+
+  private segment(from: Point, to: Point, pressure: number): void {
+    const { tool, brush, paint } = this.options;
+    if (tool === 'eraser') {
+      this.paintOps(eraserSegment(from, to, paint.size));
+      return;
+    }
+    this.paintOps(
+      brushSegment(
+        brush,
+        from,
+        to,
+        { ...paint, size: pressureSize(paint.size, pressure) },
+        this.random,
+      ),
+    );
+  }
+
+  private strokeActionNow(): PaintAction {
+    const { tool, brush, paint } = this.options;
+    return tool === 'eraser'
+      ? { tool: 'erase' }
+      : { tool: 'brush', style: brush, color: paint.color };
+  }
+
+  /** A press of the pointer (or Enter at the keyboard cursor) at a point of the painting. */
+  press(point: Point, pressure = 0.5): void {
+    const { tool, paint } = this.options;
+    this.pointer = { point, down: true };
+    switch (tool) {
+      case 'brush':
+      case 'eraser':
+        this.drag = { kind: 'stroke', last: point, drawn: true };
+        this.strokeAction = this.strokeActionNow();
+        this.segment(point, point, pressure);
+        this.requestRender();
+        break;
+      case 'line':
+      case 'shape':
+        this.drag = { kind: 'two-point', start: point, end: point };
+        break;
+      case 'burst':
+        this.paintOps(burstOps(point, paint, this.random));
+        this.commit({ tool: 'burst', color: paint.color });
+        break;
+      case 'fill':
+        this.fillAt(point);
+        break;
+      case 'eyedropper':
+        this.events.pick(this.colorAt(point));
+        break;
+      case 'text':
+        this.events.askText(point);
+        break;
+      case 'select':
+        this.pressSelect(point);
+        break;
+    }
+  }
+
+  move(point: Point, pressure = 0.5): void {
+    this.pointer = { point, down: this.pointer.down };
+    const drag = this.drag;
+    if (!drag) return;
+    switch (drag.kind) {
+      case 'stroke':
+        this.segment(drag.last, point, pressure);
+        drag.last = point;
+        break;
+      case 'two-point':
+      case 'marquee':
+        drag.end = point;
+        break;
+      case 'floating':
+        if (this.floatingPiece) {
+          this.floatingPiece.box = dragBox(
+            drag.box,
+            drag.mode,
+            point.x - drag.start.x,
+            point.y - drag.start.y,
+          );
+        }
+        break;
+    }
+    this.requestRender();
+  }
+
+  release(point?: Point): void {
+    this.pointer = { point: point ?? this.pointer.point, down: false };
+    const drag = this.drag;
+    this.drag = null;
+    if (!drag) return;
+    switch (drag.kind) {
+      case 'stroke':
+        this.commit(this.strokeAction);
+        this.strokeAction = null;
+        break;
+      case 'two-point':
+        this.drawTwoPoint(drag.start, point ?? drag.end);
+        break;
+      case 'marquee':
+        this.lift(boxBetween(drag.start, point ?? drag.end));
+        break;
+      case 'floating':
+        this.requestRender();
+        break;
+    }
+  }
+
+  /** Stops what the pointer was doing without keeping it (e.g. the pointer was cancelled). */
+  cancelGesture(): void {
+    if (this.drag?.kind === 'stroke') this.commit(this.strokeAction);
+    this.drag = null;
+    this.strokeAction = null;
+    this.requestRender();
+  }
+
+  /** A line or shape from one point to the other, kept when it is more than a click. */
+  drawTwoPoint(start: Point, end: Point): boolean {
+    const { tool, line, shape, filled, paint } = this.options;
+    if (Math.hypot(end.x - start.x, end.y - start.y) < 2) {
+      this.requestRender();
+      return false;
+    }
+    this.paintOps(this.twoPointOps(start, end));
+    this.commit(
+      tool === 'shape'
+        ? { tool: 'shape', kind: shape, color: paint.color, filled }
+        : { tool: 'line', kind: line, color: paint.color },
+    );
+    return true;
+  }
+
+  fillAt(point: Point): number {
+    const image = this.layerCtx.getImageData(0, 0, this.width, this.height);
+    const rgb = hexToRgb(this.options.paint.color);
+    const alpha = Math.round(this.options.paint.opacity * 255);
+    let filled = floodFill(image, point.x, point.y, rgb, undefined, alpha);
+    if (this.options.symmetry)
+      filled += floodFill(image, this.width - point.x, point.y, rgb, undefined, alpha);
+    if (filled === 0) return 0;
+    this.layerCtx.putImageData(image, 0, 0);
+    this.commit({ tool: 'fill', color: this.options.paint.color });
+    return filled;
+  }
+
+  /** The colour seen at a point: the painting over its background. */
+  colorAt(point: Point): string {
+    const x = Math.min(this.width - 1, Math.max(0, Math.floor(point.x)));
+    const y = Math.min(this.height - 1, Math.max(0, Math.floor(point.y)));
+    const [r = 0, g = 0, b = 0, a = 0] = this.layerCtx.getImageData(x, y, 1, 1).data;
+    const under = hexToRgb(this.background === 'transparent' ? '#ffffff' : this.background);
+    const alpha = a / 255;
+    return rgbToHex({
+      r: r * alpha + under.r * (1 - alpha),
+      g: g * alpha + under.g * (1 - alpha),
+      b: b * alpha + under.b * (1 - alpha),
+    });
+  }
+
+  /** Writes text with its top left corner at a point. */
+  writeText(point: Point, text: string): boolean {
+    const ops = textOps(point, text, this.options.paint, this.options.font);
+    if (ops.length === 0) return false;
+    this.paintOps(ops);
+    this.commit({ tool: 'text', text: text.trim(), color: this.options.paint.color });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- selection
+
+  get hasFloating(): boolean {
+    return this.floatingPiece !== null;
+  }
+
+  get floatingBox(): Box | null {
+    return this.floatingPiece ? { ...this.floatingPiece.box } : null;
+  }
+
+  private pressSelect(point: Point): void {
+    if (this.floatingPiece) {
+      const mode = grabAt(this.floatingPiece.box, point, handleReach / this.scale);
+      if (mode) {
+        this.drag = { kind: 'floating', mode, start: point, box: { ...this.floatingPiece.box } };
+        return;
+      }
+      this.commitFloating();
+    }
+    this.drag = { kind: 'marquee', start: point, end: point };
+  }
+
+  /** Lifts an area of the painting so it can be moved, resized, copied or deleted. */
+  lift(area: Box): boolean {
+    const box = clampBox(area, this.width, this.height);
+    if (box.width < 4 || box.height < 4) {
+      this.requestRender();
+      return false;
+    }
+    const image = canvas(box.width, box.height);
+    context(image).putImageData(
+      this.layerCtx.getImageData(box.x, box.y, box.width, box.height),
+      0,
+      0,
+    );
+    this.layerCtx.clearRect(box.x, box.y, box.width, box.height);
+    this.floatingPiece = { image, box: { ...box }, origin: box };
+    this.events.floating(true);
+    this.commit(null);
+    return true;
+  }
+
+  /** A picture (a file, the clipboard, a copied piece) floating in the middle of the painting. */
+  pastePicture(source: CanvasImageSource, width: number, height: number): void {
+    if (this.floatingPiece) this.commitFloating();
+    const image = canvas(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+    context(image).drawImage(source, 0, 0, image.width, image.height);
+    this.floatingPiece = { image, box: placePasted({ width, height }, this), origin: null };
+    this.events.floating(true);
+    this.requestRender();
+  }
+
+  /** Puts the floating piece down where it is. */
+  commitFloating(): boolean {
+    const piece = this.floatingPiece;
+    if (!piece) return false;
+    this.floatingPiece = null;
+    const { image, box } = piece;
+    this.layerCtx.drawImage(image, box.x, box.y, box.width, box.height);
+    this.events.floating(false);
+    this.commit(piece.origin ? null : { tool: 'picture' });
+    return true;
+  }
+
+  /** Puts a lifted piece back where it was; a pasted picture is dropped. */
+  cancelFloating(): boolean {
+    const piece = this.floatingPiece;
+    if (!piece) return false;
+    this.floatingPiece = null;
+    this.events.floating(false);
+    if (piece.origin) {
+      const { image, origin } = piece;
+      this.layerCtx.drawImage(image, origin.x, origin.y, origin.width, origin.height);
+      this.commit(null);
+    } else {
+      this.requestRender();
+    }
+    return true;
+  }
+
+  /** Drops the floating piece (for a lifted one: the area stays empty). */
+  deleteFloating(): boolean {
+    if (!this.floatingPiece) return false;
+    this.floatingPiece = null;
+    this.events.floating(false);
+    this.requestRender();
+    return true;
+  }
+
+  /** Moves or resizes the floating piece by (dx, dy). */
+  nudgeFloating(dx: number, dy: number, resize: boolean): Box | null {
+    const piece = this.floatingPiece;
+    if (!piece) return null;
+    piece.box = dragBox(piece.box, resize ? 'se' : 'move', dx, dy);
+    this.requestRender();
+    return { ...piece.box };
+  }
+
+  /** The floating piece as a PNG, for the clipboard. */
+  floatingBlob(): Promise<Blob | null> {
+    const piece = this.floatingPiece;
+    if (!piece) return Promise.resolve(null);
+    const out = canvas(
+      Math.max(1, Math.round(piece.box.width)),
+      Math.max(1, Math.round(piece.box.height)),
+    );
+    context(out).drawImage(piece.image, 0, 0, out.width, out.height);
+    return new Promise((resolve) => out.toBlob(resolve, 'image/png'));
+  }
+
+  // ---------------------------------------------------------------- the whole painting
+
+  private setSize(width: number, height: number): void {
+    const keep = this.layerCtx.getImageData(
+      0,
+      0,
+      Math.min(width, this.width),
+      Math.min(height, this.height),
+    );
+    this.width = width;
+    this.height = height;
+    this.layer.width = width;
+    this.layer.height = height;
+    this.layerCtx = context(this.layer);
+    this.layerCtx.putImageData(keep, 0, 0);
+    if (this.view) {
+      this.view.width = width;
+      this.view.height = height;
+    }
+  }
+
+  /** A new size for the painting; what is painted stays at the top left. One step to undo. */
+  resize(width: number, height: number): void {
+    if (this.floatingPiece) this.commitFloating();
+    if (width === this.width && height === this.height) return;
+    this.setSize(width, height);
+    this.cursor = this.cursor && {
+      x: Math.min(this.cursor.x, width),
+      y: Math.min(this.cursor.y, height),
+    };
+    this.commit(null);
+  }
+
+  /** Paints the whole painting over; one step to undo. */
+  clear(): void {
+    this.floatingPiece = null;
+    this.events.floating(false);
+    this.layerCtx.clearRect(0, 0, this.width, this.height);
+    this.commit({ tool: 'erase' });
+  }
+
+  /** Opens a saved painting: its picture and its actions, as a new start of the history. */
+  load(
+    image: CanvasImageSource | null,
+    actions: PaintAction[],
+    width: number,
+    height: number,
+  ): void {
+    this.floatingPiece = null;
+    this.drag = null;
+    this.setSize(width, height);
+    this.layerCtx.clearRect(0, 0, width, height);
+    if (image) this.layerCtx.drawImage(image, 0, 0, width, height);
+    this.history = startSnapshots(this.snapshot(actions));
+    this.notify();
+    this.requestRender();
+  }
+
+  /** The painting as a file: over its background, or transparent where it has none. */
+  toBlob(
+    type: 'image/png' | 'image/webp' | 'image/jpeg' = 'image/png',
+    withBackground = true,
+  ): Promise<Blob | null> {
+    const out = canvas(this.width, this.height);
+    const ctx = context(out);
+    if (withBackground) this.drawBackground(ctx, false);
+    ctx.drawImage(this.layer, 0, 0);
+    if (this.floatingPiece) {
+      const { image, box } = this.floatingPiece;
+      ctx.drawImage(image, box.x, box.y, box.width, box.height);
+    }
+    return new Promise((resolve) => out.toBlob(resolve, type, 0.92));
+  }
+
+  /** The layer alone as PNG (for keeping the painting), and whether anything is on it. */
+  layerBlob(): Promise<Blob | null> {
+    return new Promise((resolve) => this.layer.toBlob(resolve, 'image/png'));
+  }
+
+  /** The painting as pixels over its background (for its main colours). */
+  pixels(): ImageData {
+    const out = canvas(this.width, this.height);
+    const ctx = context(out);
+    this.drawBackground(ctx, false);
+    ctx.drawImage(this.layer, 0, 0);
+    return ctx.getImageData(0, 0, this.width, this.height);
+  }
+}

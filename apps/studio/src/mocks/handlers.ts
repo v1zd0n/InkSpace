@@ -4,11 +4,29 @@ import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
+import { assistantHandlers } from './assistant';
+import { blogHandlers } from './blogHandlers';
 import type { MockDb } from './db';
+import { describeHandlers } from './describe';
+import { improveHandlers } from './improve';
+import { manageHandlers } from './manageHandlers';
+import { photoHandlers } from './photo';
 
 const saveRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
   operations: z.array(operationSchema).min(1).max(500),
+});
+
+const formSettingsSchema = z.object({
+  recipient: z.union([z.email().max(254), z.null()]),
+});
+
+const feedbackSchema = z.object({
+  kind: z.literal('accessibility'),
+  message: z.string().trim().min(1).max(2000),
+  page: z.string().trim().max(300).nullable().catch(null),
+  assistiveTech: z.string().trim().max(200).nullable().catch(null),
+  email: z.union([z.email().max(254), z.null()]),
 });
 
 const saveSiteRequestSchema = z.object({
@@ -39,6 +57,14 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** An address only the mock API answers: the studio asks it to know the mock is there. */
+export const mockProbePath = apiUrl('/__mock');
+
+/** Whether an answer is the mock API's own (and not, say, the dev server's page). */
+export function isMockAnswer(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && (body as { mock?: unknown }).mock === true;
+}
+
 export interface MockApiOptions {
   /** Response time: 'real' (100–400 ms, like a real server) in development, 0 in tests. */
   latency?: 'real' | number;
@@ -47,8 +73,30 @@ export interface MockApiOptions {
 /** MSW handlers that behave like the API described in docs/api/openapi.yaml. */
 export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions = {}) {
   const delay = () => (latency === 0 ? Promise.resolve() : wait(latency));
+  // The assistant's answer comes word by word, like a real model's.
+  const pace = () => (latency === 0 ? Promise.resolve() : wait(40));
 
   return [
+    http.get(mockProbePath, () => HttpResponse.json({ mock: true })),
+    ...manageHandlers(db, delay),
+    ...assistantHandlers(db, pace),
+    ...describeHandlers(db, delay),
+    ...photoHandlers(db, delay),
+    ...improveHandlers(db, delay),
+    ...blogHandlers(db, delay),
+
+    // Anyone may report an accessibility problem, logged in or not.
+    http.post(apiUrl('/feedback'), async ({ request }) => {
+      await delay();
+      const body = feedbackSchema.safeParse(await readObject(request));
+      if (!body.success) return errorResponse(400, 'validation_failed');
+      const { id, receivedAt } = db.addFeedback({
+        ...body.data,
+        page: body.data.page || null,
+        assistiveTech: body.data.assistiveTech || null,
+      });
+      return HttpResponse.json({ id, receivedAt }, { status: 201 });
+    }),
     http.post(apiUrl('/auth/register'), async ({ request }) => {
       await delay();
       const body = await readObject(request);
@@ -197,6 +245,32 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
           );
         }
         return errorResponse(400, 'invalid_operations');
+      },
+    ),
+
+    http.get<{ projectId: string }>(
+      apiUrl('/projects/:projectId/forms/settings'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const settings = db.getFormSettings(user.id, params.projectId);
+        return settings ? HttpResponse.json(settings) : errorResponse(404, 'not_found');
+      },
+    ),
+
+    http.put<{ projectId: string }>(
+      apiUrl('/projects/:projectId/forms/settings'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const body = await readObject(request);
+        const parsed = formSettingsSchema.safeParse(body);
+        if (!parsed.success)
+          return errorResponse(400, 'validation_failed', { recipient: 'invalid' });
+        const settings = db.saveFormSettings(user.id, params.projectId, parsed.data.recipient);
+        return settings ? HttpResponse.json(settings) : errorResponse(404, 'not_found');
       },
     ),
 

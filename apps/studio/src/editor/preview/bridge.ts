@@ -52,6 +52,10 @@ export type StudioMessage =
       type: 'highlight';
       selected: OverlayTarget | null;
       hovered: OverlayTarget | null;
+      /** Blocks the recognizer was unsure about, outlined until people check them (A15). */
+      uncertain?: OverlayTarget[];
+      /** Blocks an assistant's proposal adds or changes, outlined until it is accepted (A18). */
+      proposed?: OverlayTarget[];
       /** Scroll the selected block into view (when it was selected outside the preview). */
       reveal: boolean;
     };
@@ -110,6 +114,13 @@ export function previewBridge(
   const accent = '#1d4ed8';
   let selected: OverlayTarget | null = null;
   let hovered: OverlayTarget | null = null;
+  let uncertain: OverlayTarget[] = [];
+  let proposed: OverlayTarget[] = [];
+  let lastProposed = '';
+  // Amber with white text (4.8:1), dashed, with a label in words: never colour alone.
+  const unsure = '#a8530a';
+  // Green with white text (5.0:1), solid, also with a label in words.
+  const proposal = '#15803d';
   let lastHover: string | null = null;
   let layoutPending = false;
 
@@ -192,9 +203,54 @@ export function previewBridge(
     }
   };
 
+  /** Outlines with a label for a group of blocks: unsure ones or ones a proposal changes. */
+  const drawMarks = (
+    kind: 'uncertain' | 'proposed',
+    targets: OverlayTarget[],
+    colour: string,
+    line: string,
+  ) => {
+    for (const old of doc.querySelectorAll(`.ssb-overlay-${kind}`)) old.remove();
+    for (const target of targets) {
+      const element = find(target.id);
+      if (!element || target.id === selected?.id) continue;
+      const rect = element.getBoundingClientRect();
+      const box = doc.createElement('div');
+      box.className = `ssb-overlay-${kind}`;
+      box.setAttribute('aria-hidden', 'true');
+      Object.assign(box.style, {
+        position: 'absolute',
+        zIndex: '2147483646',
+        pointerEvents: 'none',
+        boxSizing: 'border-box',
+        border: `2px ${line} ${colour}`,
+        top: `${rect.top + win.scrollY}px`,
+        left: `${rect.left + win.scrollX}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+      });
+      const label = doc.createElement('span');
+      label.textContent = target.label;
+      Object.assign(label.style, {
+        position: 'absolute',
+        right: '-2px',
+        top: '-2px',
+        padding: '2px 6px',
+        font: '600 12px/1.4 system-ui, sans-serif',
+        color: '#ffffff',
+        background: colour,
+        whiteSpace: 'nowrap',
+      });
+      box.append(label);
+      doc.body.append(box);
+    }
+  };
+
   const draw = () => {
     place('hovered', hovered && hovered.id !== selected?.id ? hovered : null);
     place('selected', selected);
+    drawMarks('uncertain', uncertain, unsure, 'dashed');
+    drawMarks('proposed', proposed, proposal, 'solid');
   };
 
   // At most one layout message per frame, however many scroll events come.
@@ -245,8 +301,16 @@ export function previewBridge(
     } else if (message.type === 'highlight') {
       selected = message.selected;
       hovered = message.hovered;
+      uncertain = Array.isArray(message.uncertain) ? message.uncertain : [];
+      proposed = Array.isArray(message.proposed) ? message.proposed : [];
       draw();
       if (message.reveal && selected) find(selected.id)?.scrollIntoView({ block: 'nearest' });
+      // A new proposal: show its first change.
+      const proposedKey = proposed.map((target) => target.id).join(' ');
+      if (proposedKey && proposedKey !== lastProposed && proposed[0]) {
+        find(proposed[0].id)?.scrollIntoView({ block: 'center' });
+      }
+      lastProposed = proposedKey;
     }
   });
 

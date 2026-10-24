@@ -29,7 +29,7 @@
 
 - Vitest for unit tests in every package (`vitest run`).
 - Studio: Vitest in happy-dom with Testing Library and MSW (the same mock API as `pnpm dev`).
-- Studio browser tests: Playwright + @axe-core/playwright, `pnpm --filter @ssb/studio e2e` (once before: `pnpm --filter @ssb/studio exec playwright install chromium`). Added to CI in A19.
+- Studio browser tests: Playwright + @axe-core/playwright, `pnpm --filter @ssb/studio e2e` (once before: `pnpm --filter @ssb/studio exec playwright install chromium`). On a slow computer add `--workers=1`. In CI since A19 (job "Browser tests with axe"): every screen and dialog with axe, in every accessibility mode, the keyboard-only flows, reflow at 320 px.
 - Later: fast-check (A8).
 
 ## Git hooks (lefthook)
@@ -41,7 +41,8 @@
 ## CI (GitHub Actions)
 
 - `.github/workflows/ci.yml`: on pull_request and push to main; concurrency group per ref with cancel-in-progress; timeout 15 min; Node 24 with the pnpm cache; `pnpm install --frozen-lockfile`; `pnpm format:check`; `pnpm turbo lint typecheck test build`.
-- Second job: gitleaks on full history (`fetch-depth: 0`, gitleaks/gitleaks-action@v2 with GITHUB_TOKEN).
+- Second job, "Browser tests with axe": installs Chromium with `playwright install --with-deps chromium` and runs `pnpm --filter @ssb/studio e2e` against the dev server with the mock API (timeout 30 min, one retry on CI); on failure the traces and screenshots are kept as the `playwright-results` artifact for 7 days.
+- Third job: gitleaks on full history (`fetch-depth: 0`, gitleaks/gitleaks-action@v2 with GITHUB_TOKEN).
 - `.github/dependabot.yml`: weekly, ecosystems npm and github-actions, group minor+patch updates.
 - `.github/pull_request_template.md`: What changed / How tested / Accessibility checked / Screenshots.
 - `.github/CODEOWNERS`: from docs/layout.md owners.

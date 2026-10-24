@@ -1,0 +1,277 @@
+{
+  "id": "portfolio",
+  "palette": "calm",
+  "sections": ["works", "skills"],
+  "blocks": [
+    {
+      "id": "menu",
+      "type": "navigation",
+      "props": {
+        "brand": "{{name}}",
+        "links": "Начало | #main\nПроекти | #proekti\nУмения | #umenia\nКонтакти | #kontakti"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "hero",
+      "type": "section",
+      "props": {
+        "label": "Начало"
+      },
+      "style": {
+        "base": {
+          "textAlign": "center"
+        }
+      },
+      "children": [
+        {
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "photo",
+          "type": "image",
+          "props": {
+            "src": "",
+            "alt": "",
+            "decorative": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Вижте проектите",
+            "href": "#proekti",
+            "newTab": false,
+            "variant": "primary"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "works",
+      "type": "section",
+      "props": {
+        "label": "Проекти",
+        "anchor": "proekti"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "works-title",
+          "type": "heading",
+          "props": {
+            "text": "Избрани проекти",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "works-row",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            }
+          },
+          "children": [
+            {
+              "id": "works-row-1",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "work-1-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Първи проект",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "work-1-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Какво направихте и какво се получи."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "works-row-2",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "work-2-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Втори проект",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "work-2-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Кой беше клиентът или каква беше целта."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "works-row-3",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "work-3-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Трети проект",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "work-3-text",
+                  "type": "text",
+                  "props": {
+                    "text": "С какво се гордеете в него."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "type": "section",
+      "props": {
+        "label": "Умения",
+        "anchor": "umenia"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "skills-title",
+          "type": "heading",
+          "props": {
+            "text": "С какво мога да помогна",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "skills-text",
+          "type": "text",
+          "props": {
+            "text": "Изброете уменията си, по едно на ред.\n\nНапример: дизайн, снимки, писане на текстове."
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "section",
+      "props": {
+        "label": "Контакти",
+        "anchor": "kontakti"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "contact-title",
+          "type": "heading",
+          "props": {
+            "text": "Да работим заедно",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-text",
+          "type": "text",
+          "props": {
+            "text": "Разкажете ми за вашата идея."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-form",
+          "type": "contact-form",
+          "props": {
+            "submitLabel": "Изпрати"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "props": {
+        "text": "© {{year}} {{name}}"
+      },
+      "style": {},
+      "children": []
+    }
+  ]
+}

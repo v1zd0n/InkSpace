@@ -183,30 +183,42 @@
   isolation: isolate;
 }
 
-/* Soft moving colour behind the story */
+/* Soft moving colour behind the story: the softness is in the gradient, not a blur filter, so
+   moving it costs nothing even without a graphics card. */
 .auth__story::before,
 .auth__story::after {
   content: '';
   position: absolute;
   z-index: -1;
-  width: 38rem;
-  height: 38rem;
+  width: 50rem;
+  height: 50rem;
   border-radius: 50%;
-  filter: blur(70px);
   opacity: 0.7;
   animation: drift 16s var(--ease-in-out) infinite alternate;
 }
 
 .auth__story::before {
-  top: -12rem;
-  left: -10rem;
-  background: radial-gradient(circle, var(--brand-red), transparent 65%);
+  top: -18rem;
+  left: -16rem;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--brand-red) 75%, transparent),
+    color-mix(in srgb, var(--brand-red) 42%, transparent) 32%,
+    color-mix(in srgb, var(--brand-red) 14%, transparent) 64%,
+    transparent
+  );
 }
 
 .auth__story::after {
-  right: -14rem;
-  bottom: -14rem;
-  background: radial-gradient(circle, var(--brand-amber), transparent 65%);
+  right: -20rem;
+  bottom: -20rem;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--brand-amber) 75%, transparent),
+    color-mix(in srgb, var(--brand-amber) 42%, transparent) 32%,
+    color-mix(in srgb, var(--brand-amber) 14%, transparent) 64%,
+    transparent
+  );
   animation-delay: -6s;
 }
 
@@ -376,20 +388,15 @@
     padding: var(--space-2) var(--space-4);
   }
 
+  /* The tools may take two rows on phones rather than run off the screen (WCAG 1.4.10). */
   .app-header__end {
     flex: 1 1 100%;
-    flex-wrap: nowrap;
     justify-content: space-between;
     margin-left: 0;
   }
 
   .app-header__end > form {
     margin-left: auto;
-  }
-
-  /* Language, login and "create an account" may take two rows on phones. */
-  .app-header__end--public {
-    flex-wrap: wrap;
   }
 
   .public-layout__main,
@@ -465,4 +472,16 @@
 
 .status-page p:not(.status-page__code) {
   color: var(--color-muted);
+}
+
+/* Development only: why the mock API does not answer (mocks/MockApiProblem.tsx). */
+.mock-problem__steps {
+  max-width: 28rem;
+  margin: 0 auto var(--space-6);
+  padding-left: var(--space-6);
+  text-align: left;
+}
+
+.mock-problem__steps li + li {
+  margin-top: var(--space-2);
 }

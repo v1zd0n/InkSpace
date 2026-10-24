@@ -10,6 +10,9 @@ interface TabsProps {
   /** id of the visible or hidden heading that names the tab list. */
   labelledBy: string;
   tabs: readonly [Tab, ...Tab[]];
+  /** The open tab, when something outside also opens tabs (e.g. a voice command). */
+  activeId?: string;
+  onActiveChange?(id: string): void;
 }
 
 /**
@@ -17,9 +20,14 @@ interface TabsProps {
  * Left/Right arrows move between tabs (wrapping around), Home/End jump to the first/last tab.
  * Moving to a tab also shows its panel.
  */
-export function Tabs({ labelledBy, tabs }: TabsProps) {
+export function Tabs({ labelledBy, tabs, activeId: controlledId, onActiveChange }: TabsProps) {
   const baseId = useId();
-  const [activeId, setActiveId] = useState(tabs[0].id);
+  const [ownId, setOwnId] = useState(tabs[0].id);
+  const activeId = controlledId ?? ownId;
+  const setActiveId = (id: string) => {
+    setOwnId(id);
+    onActiveChange?.(id);
+  };
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
 
   function activate(index: number) {

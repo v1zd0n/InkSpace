@@ -16,6 +16,8 @@ import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
 import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
+import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
+import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 
 /**
  * In-memory stand-in for services/api, used by the MSW handlers in development and tests
@@ -37,16 +39,35 @@ interface StoredProject extends Project {
   /** Grows with every saved batch of site operations (design tokens). */
   siteVersion: number;
   pages: StoredPage[];
+  /** Where form messages go (missing in data saved before forms existed). */
+  forms?: { recipient: string | null };
+  /** The Management tab's data (A17); filled in on first use. */
+  manage?: ManageData;
+  /** The blog's posts and pictures (A25); filled in on first use. */
+  blog?: BlogData;
 }
 
 /** Bumped whenever the shape changes, so data saved by an older studio is replaced. */
-const formatVersion = 3;
+const formatVersion = 4;
+
+/** A report sent with the form of the accessibility statement (`POST /feedback`). */
+export interface StoredFeedback {
+  id: string;
+  receivedAt: string;
+  kind: 'accessibility';
+  message: string;
+  page: string | null;
+  assistiveTech: string | null;
+  email: string | null;
+}
 
 interface MockData {
   formatVersion: number;
   users: StoredUser[];
   projects: StoredProject[];
   sessionUserId: string | null;
+  /** Older saved data has none yet. */
+  feedback?: StoredFeedback[];
 }
 
 /** Ready-made account for trying the studio with `pnpm dev`. */
@@ -80,17 +101,36 @@ function demoProject(
   };
 }
 
+/** The demo blog has been published three times and has a second person on its team. */
+function demoBlogManagement(): ManageData {
+  const url = 'https://demo-blog.example';
+  return {
+    ...emptyManageData(),
+    publications: [
+      { id: 'pub-3', publishedAt: '2026-10-08T12:35:00.000Z', url },
+      { id: 'pub-2', publishedAt: '2026-09-20T12:10:00.000Z', url },
+      { id: 'pub-1', publishedAt: '2026-09-02T12:00:00.000Z', url },
+    ],
+    currentPublication: 'pub-3',
+    members: [{ id: 'user-ivan', name: 'Иван Петров', email: 'ivan@primer.bg', role: 'editor' }],
+  };
+}
+
 // Dates are around midday UTC, so they show the same day in every time zone.
 function seed(): MockData {
   return {
     formatVersion,
     users: [{ id: 'user-demo', ...demoAccount }],
     projects: [
-      demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
-        createdAt: '2026-09-01T12:00:00.000Z',
-        updatedAt: '2026-10-08T12:30:00.000Z',
-        publishedAt: '2026-10-08T12:35:00.000Z',
-      }),
+      {
+        ...demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
+          createdAt: '2026-09-01T12:00:00.000Z',
+          updatedAt: '2026-10-08T12:30:00.000Z',
+          publishedAt: '2026-10-08T12:35:00.000Z',
+        }),
+        manage: demoBlogManagement(),
+        blog: demoBlogPosts(),
+      },
       demoProject('demo-bakery', 'Пекарна „Слънце“', fixtures.smallBusiness, {
         createdAt: '2026-09-15T12:00:00.000Z',
         updatedAt: '2026-10-05T12:00:00.000Z',
@@ -154,7 +194,7 @@ export type SaveResult =
   | { ok: false; reason: 'version_conflict'; currentVersion: number }
   | { ok: false; reason: 'invalid_operations'; message: string };
 
-export interface MockDb {
+export interface MockDb extends ManageDb, BlogDb {
   reset(): void;
   findUserByEmail(email: string): User | undefined;
   checkCredentials(email: string, password: string): User | undefined;
@@ -181,6 +221,15 @@ export interface MockDb {
     operations: SiteOperation[],
   ): SaveResult;
   publish(userId: string, projectId: string): PublishResult | undefined;
+  getFormSettings(userId: string, projectId: string): { recipient: string | null } | undefined;
+  saveFormSettings(
+    userId: string,
+    projectId: string,
+    recipient: string | null,
+  ): { recipient: string | null } | undefined;
+  /** Keeps a report about an accessibility problem; anyone may send one. */
+  addFeedback(report: Omit<StoredFeedback, 'id' | 'receivedAt'>): StoredFeedback;
+  listFeedback(): StoredFeedback[];
 }
 
 /** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
@@ -199,7 +248,17 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
   const ownProject = (userId: string, projectId: string) =>
     data.projects.find((project) => project.id === projectId && project.ownerId === userId);
 
+  const manage = manageMethods(
+    ownProject,
+    (userId) => data.users.find((user) => user.id === userId),
+    () => save(),
+  );
+
+  const blog = blogMethods(ownProject, () => save());
+
   const db: MockDb = {
+    ...manage,
+    ...blog,
     reset() {
       data = seed();
       save();
@@ -357,7 +416,37 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       project.publishedAt = new Date().toISOString();
       project.url = `https://${project.id}.example`;
       save();
-      return { publishedAt: project.publishedAt, url: project.url };
+      const result = { publishedAt: project.publishedAt, url: project.url };
+      manage.recordPublication(userId, projectId, result);
+      return result;
+    },
+
+    getFormSettings(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      return project && { recipient: project.forms?.recipient ?? null };
+    },
+
+    saveFormSettings(userId, projectId, recipient) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      project.forms = { ...project.forms, recipient };
+      save();
+      return { recipient };
+    },
+
+    addFeedback(report) {
+      const stored: StoredFeedback = {
+        ...report,
+        id: `feedback-${(data.feedback?.length ?? 0) + 1}`,
+        receivedAt: new Date().toISOString(),
+      };
+      data.feedback = [...(data.feedback ?? []), stored];
+      save();
+      return stored;
+    },
+
+    listFeedback() {
+      return [...(data.feedback ?? [])];
     },
   };
 

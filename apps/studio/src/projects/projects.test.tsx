@@ -42,11 +42,14 @@ describe('project list', () => {
     await waitFor(() => expect(heading).toHaveFocus());
   });
 
-  it('marks the current page in the main menu', async () => {
+  it('marks the current page in the menu', async () => {
     loginAsDemo();
-    renderApp('/projects');
+    const { user } = renderApp('/projects');
 
-    const menu = await screen.findByRole('navigation', { name: 'Основно меню' });
+    await user.click(await screen.findByRole('button', { name: 'Меню на страницата' }));
+    const menu = within(screen.getByRole('dialog', { name: 'Меню' })).getByRole('navigation', {
+      name: 'Страници',
+    });
     expect(within(menu).getByRole('link', { name: 'Моите проекти' })).toHaveAttribute(
       'aria-current',
       'page',

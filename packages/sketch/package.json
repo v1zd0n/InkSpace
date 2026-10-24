@@ -9,13 +9,18 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "evaluate": "tsx scripts/evaluate.ts",
+    "export-pages": "tsx scripts/export-pages.ts"
   },
   "dependencies": {
+    "@ssb/blocks": "workspace:*",
+    "@ssb/schema": "workspace:*",
     "perfect-freehand": "^1.2.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "tsx": "^4.23.15",
     "vitest": "^5.0.3"
   }
 }

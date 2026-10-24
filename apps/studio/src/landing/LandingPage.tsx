@@ -2,32 +2,36 @@ import {
   Accessibility,
   ArrowRight,
   AudioLines,
-  Check,
   Contrast,
   Hand,
   Keyboard,
   ListChecks,
   MessageCircle,
   PenLine,
-  Rocket,
-  ScanSearch,
   Shapes,
-  Sparkles,
 } from 'lucide-react';
-import { type CSSProperties, useId } from 'react';
+import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { PageHeading } from '../components/PageHeading';
-import { SketchSymbol, sketchSymbols } from '../components/SketchSymbol';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
-import { HeroDemo } from './HeroDemo';
+import { art, pins, washi } from './art';
+import { chapterId, numbered } from './chapters';
+import { CorkBoard } from './CorkBoard';
+import { Hero } from './Hero';
+import { HowItWorks } from './HowItWorks';
+import { LandingMotionProvider, MotionToggle, useLandingMotion } from './motion';
+import { useOffscreenRest } from './offscreen';
+import { PaperFlight } from './PaperPlane';
+import { useReveal } from './reveal';
+import { SketchPlayground } from './SketchPlayground';
+import { TemplateGallery } from './TemplateGallery';
 
 const order = (index: number) => ({ '--i': index }) as CSSProperties;
 
-/** The two ways in: create an account and log in, or, when logged in, the projects. */
+/** The way in: create an account and log in, or, when logged in, the projects. */
 function StartActions({ large = false }: { large?: boolean }) {
   const { t } = useTranslation();
   const user = useSessionStore((state) => state.user);
@@ -35,8 +39,8 @@ function StartActions({ large = false }: { large?: boolean }) {
 
   if (user) {
     return (
-      <div className="landing-actions">
-        <Link to={paths.projects} className={`button button--primary${size}`}>
+      <div className="actions">
+        <Link to={paths.projects} viewTransition className={`button button--primary${size}`}>
           {t('landing.actions.projects')}
           <ArrowRight className="icon" aria-hidden="true" />
         </Link>
@@ -44,35 +48,64 @@ function StartActions({ large = false }: { large?: boolean }) {
     );
   }
   return (
-    <div className="landing-actions">
-      <Link to={paths.register} className={`button button--primary${size}`}>
+    <div className="actions">
+      <Link to={paths.register} viewTransition className={`button button--primary${size}`}>
         {t('landing.actions.register')}
         <ArrowRight className="icon" aria-hidden="true" />
       </Link>
-      <Link to={paths.login} className={`button${size}`}>
+      <Link to={paths.login} viewTransition className={`button${size}`}>
         {t('landing.actions.login')}
       </Link>
     </div>
   );
 }
 
-function SectionHeader({ id, name }: { id: string; name: 'how' | 'ways' | 'legend' | 'access' }) {
+type HeadName = 'how' | 'legend' | 'playground' | 'features' | 'ways' | 'access' | 'output' | 'faq';
+
+/**
+ * A section's opening, written on the desk: a handwritten kicker between two stars, the title in
+ * big round letters with a stroke drawn under it, and one sentence. `light` for the green mat.
+ */
+function DeskHead({
+  id,
+  name,
+  light = false,
+  level = 2,
+}: {
+  id: string;
+  name: HeadName;
+  light?: boolean;
+  level?: 2 | 3;
+}) {
   const { t } = useTranslation();
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
-    <div className="landing-section__header">
-      <p className="eyebrow">{t(`landing.${name}.eyebrow`)}</p>
-      <h2 id={id} className="landing-section__title">
+    <div className={light ? 'desk-head desk-head--light' : 'desk-head'} data-reveal>
+      <p className="desk-head__kicker hand">{t(`landing.${name}.kicker`)}</p>
+      <Heading id={id} className="desk-head__title">
         {t(`landing.${name}.title`)}
-      </h2>
-      <p className="landing-section__lead">{t(`landing.${name}.lead`)}</p>
+      </Heading>
+      <svg className="desk-head__stroke" viewBox="0 0 240 16" aria-hidden="true" focusable="false">
+        <path d="M4 10 C60 3 120 14 236 6" pathLength={1} />
+      </svg>
+      <p className="desk-head__lead">{t(`landing.${name}.lead`)}</p>
     </div>
   );
 }
 
-const steps = [
-  { key: 'draw', icon: PenLine },
-  { key: 'recognize', icon: ScanSearch },
-  { key: 'publish', icon: Rocket },
+/** A strip of washi tape across the desk between two chapters. */
+function TapeBand({ tone }: { tone: 'coral' | 'gold' | 'green' | 'kraft' }) {
+  return <div className={`band band--${tone}`} aria-hidden="true" />;
+}
+
+const features = [
+  { key: 'voice', image: art.microphone },
+  { key: 'pen', image: art.stylus },
+  { key: 'describe', image: art.headphones },
+  { key: 'photo', image: art.phone },
+  { key: 'blog', image: art.notebook },
+  { key: 'ai', image: art.robot },
+  { key: 'publish', image: art.envelope },
 ] as const;
 
 const ways = [
@@ -90,134 +123,274 @@ const accessFeatures = [
   { key: 'sites', icon: Accessibility },
 ] as const;
 
-const heroPoints = ['noCode', 'minutes', 'access'] as const;
+const audiences = [
+  { key: 'teachers', image: art.personTeacher },
+  { key: 'business', image: art.personBaker },
+  { key: 'organisations', image: art.personVolunteer },
+  { key: 'events', image: art.personOrganiser },
+  { key: 'everyone', image: art.personStudent },
+] as const;
 
-const audiences = ['teachers', 'business', 'organisations', 'events', 'everyone'] as const;
+export const faqItems = ['html', 'keyboard', 'photo', 'ai', 'publish', 'open'] as const;
 
-/**
- * The start page: what Sketch Site Builder is and how it works, with the way in (create an
- * account or log in). Everyone can open it; logged-in people get a link to their projects.
- */
-export function LandingPage() {
+/** A push pin, and – when the red thread is tied to it – the point on its head where it is. */
+function Pin({ index, tied = true }: { index: number; tied?: boolean }) {
+  return (
+    <>
+      <img className="pin" src={pins[index % pins.length]} alt="" width={41} height={71} />
+      {tied && <span className="pin__knot" data-pin />}
+    </>
+  );
+}
+
+function Landing() {
   const { t } = useTranslation();
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { still } = useLandingMotion();
   useDocumentTitle(t('landing.title'));
+  useReveal(rootRef);
+  useOffscreenRest(rootRef);
 
   return (
-    <div className="landing">
-      <section className="landing-hero" aria-labelledby={id('hero')}>
-        <div className="landing-hero__text enter">
-          <p className="landing-badge">
-            <Sparkles className="icon" aria-hidden="true" />
-            {t('landing.hero.badge')}
-          </p>
-          <div id={id('hero')}>
-            <PageHeading className="landing-hero__title">
-              {t('landing.hero.title')}{' '}
-              <span className="gradient-text">{t('landing.hero.titleAccent')}</span>
-            </PageHeading>
+    <div ref={rootRef} className="atelier" data-still={still || undefined}>
+      <Hero
+        titleId={id('hero')}
+        actions={<StartActions large />}
+        tools={
+          <div className="hero__tools">
+            <MotionToggle />
           </div>
-          <p className="landing-hero__lead">{t('landing.hero.lead')}</p>
-          <StartActions large />
-          <ul className="landing-hero__points">
-            {heroPoints.map((key) => (
-              <li key={key}>
-                <Check className="icon" aria-hidden="true" />
-                {t(`landing.hero.points.${key}`)}
+        }
+      />
+      {/* Over the whole page; in the Tab order after the way in. */}
+      <PaperFlight rootRef={rootRef} />
+
+      <TapeBand tone="coral" />
+
+      <section
+        id={chapterId('how')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('how')}
+      >
+        <div className="wrap">
+          <HowItWorks
+            head={<DeskHead id={id('how')} name="how" light />}
+            legendHead={<DeskHead id={id('legend')} name="legend" light level={3} />}
+          />
+        </div>
+      </section>
+
+      <section
+        id={chapterId('try')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter chapter--try"
+        aria-labelledby={id('playground')}
+      >
+        <div className="wrap">
+          <DeskHead id={id('playground')} name="playground" />
+          <SketchPlayground />
+        </div>
+      </section>
+
+      <TapeBand tone="gold" />
+
+      <section
+        id={chapterId('tools')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('features')}
+      >
+        <div className="wrap">
+          <DeskHead id={id('features')} name="features" />
+          <ul className="tools" data-reveal>
+            {features.map(({ key, image }, index) => (
+              <li key={key} className="tool" style={order(index)}>
+                <img className="tool__object" src={image} alt="" />
+                <svg
+                  className="tool__string"
+                  viewBox="0 0 40 56"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M20 2 C6 18 34 34 20 54" />
+                </svg>
+                <div className="tool__tag">
+                  <h3 className="tool__title">{t(`landing.features.${key}.title`)}</h3>
+                  <p className="tool__text">{t(`landing.features.${key}.text`)}</p>
+                </div>
               </li>
             ))}
           </ul>
         </div>
-        <HeroDemo />
       </section>
 
-      <section className="landing-section reveal" aria-labelledby={id('how')}>
-        <SectionHeader id={id('how')} name="how" />
-        <ol className="landing-steps">
-          {steps.map(({ key, icon: Icon }, index) => (
-            <li key={key} className="landing-card landing-step" style={order(index)}>
-              <span className="landing-card__icon">
-                <Icon className="icon" aria-hidden="true" />
-              </span>
-              <h3 className="landing-card__title">{t(`landing.how.steps.${key}.title`)}</h3>
-              <p className="landing-card__text">{t(`landing.how.steps.${key}.text`)}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="landing-section landing-section--tinted" aria-labelledby={id('ways')}>
-        <div className="landing-section__inner reveal">
-          <SectionHeader id={id('ways')} name="ways" />
-          <ul className="landing-ways">
+      <section data-chapter className="chapter chapter--ways" aria-labelledby={id('ways')}>
+        <div className="wrap">
+          <DeskHead id={id('ways')} name="ways" />
+          <ol className="ways" data-reveal>
             {ways.map(({ key, icon: Icon }, index) => (
-              <li key={key} className="landing-card landing-way" style={order(index)}>
-                <span className="landing-card__icon landing-card__icon--brand">
-                  <Icon className="icon" aria-hidden="true" />
+              <li key={key} className="way card" style={order(index)}>
+                <img className="way__tape" src={washi[index]} alt="" width={1000} height={240} />
+                <span className="way__no" aria-hidden="true">
+                  {numbered(index)}
                 </span>
-                <h3 className="landing-card__title">{t(`landing.ways.${key}.title`)}</h3>
-                <p className="landing-card__text">{t(`landing.ways.${key}.text`)}</p>
+                <Icon className="icon way__icon" aria-hidden="true" />
+                <h3 className="way__title">{t(`landing.ways.${key}.title`)}</h3>
+                <p className="way__text">{t(`landing.ways.${key}.text`)}</p>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </section>
 
-      <section className="landing-section reveal" aria-labelledby={id('legend')}>
-        <SectionHeader id={id('legend')} name="legend" />
-        <ul className="landing-legend">
-          {sketchSymbols.map((kind) => (
-            <li key={kind} className="landing-legend__item">
-              <SketchSymbol kind={kind} />
-              <span className="landing-legend__name">{t(`landing.legend.items.${kind}.name`)}</span>
-              <span className="landing-legend__how">{t(`landing.legend.items.${kind}.how`)}</span>
-            </li>
-          ))}
-        </ul>
+      <TapeBand tone="green" />
+
+      <section
+        id={chapterId('everyone')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('access')}
+      >
+        <div className="wrap">
+          <CorkBoard className="board">
+            <div className="board__head paper">
+              <Pin index={0} tied={false} />
+              <p className="hand board__kicker">{t('landing.access.kicker')}</p>
+              <h2 id={id('access')} className="board__title">
+                {t('landing.access.title')}
+              </h2>
+              <p className="board__lead">{t('landing.access.lead')}</p>
+            </div>
+            <ul className="notes">
+              {accessFeatures.map(({ key, icon: Icon }, index) => (
+                <li key={key} className={`note note--${index % 4}`} style={order(index)}>
+                  <Pin index={index + 1} />
+                  <Icon className="icon note__icon" aria-hidden="true" />
+                  <p className="note__text">{t(`landing.access.items.${key}`)}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="people">
+              <h3 className="people__title paper">{t('landing.who.title')}</h3>
+              <ul className="people__list">
+                {audiences.map(({ key, image }, index) => (
+                  <li key={key} className="person" style={order(index)}>
+                    <Pin index={index} />
+                    <img className="person__photo" src={image} alt="" width={208} height={222} />
+                    <span className="person__name">{t(`landing.who.items.${key}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="board__link card">
+              <Link to={paths.accessibility} className="link-arrow">
+                {t('statement.link')}
+                <ArrowRight className="icon" aria-hidden="true" />
+              </Link>
+            </p>
+          </CorkBoard>
+        </div>
       </section>
 
-      <section className="landing-section landing-section--dark" aria-labelledby={id('access')}>
-        <div className="landing-section__inner reveal">
-          <SectionHeader id={id('access')} name="access" />
-          <ul className="landing-access">
-            {accessFeatures.map(({ key, icon: Icon }) => (
-              <li key={key}>
-                <span className="landing-access__icon">
-                  <Icon className="icon" aria-hidden="true" />
-                </span>
-                {t(`landing.access.items.${key}`)}
-              </li>
+      <section
+        id={chapterId('gallery')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter chapter--gallery"
+        aria-labelledby={id('output')}
+      >
+        <div className="wrap">
+          <div className="gallery-head">
+            <DeskHead id={id('output')} name="output" />
+            <div className="masterpiece">
+              <img src={art.monaLisa} alt="" width={379} height={404} />
+              <p className="hand masterpiece__note">{t('landing.output.masterpiece')}</p>
+            </div>
+          </div>
+          <TemplateGallery />
+        </div>
+      </section>
+
+      <TapeBand tone="kraft" />
+
+      <section
+        id={chapterId('faq')}
+        tabIndex={-1}
+        data-chapter
+        className="chapter"
+        aria-labelledby={id('faq')}
+      >
+        <div className="wrap faq">
+          <div className="faq__side">
+            <DeskHead id={id('faq')} name="faq" />
+            <div className="faq__desk" aria-hidden="true">
+              <img className="faq__catalog" src={art.cardCatalog} alt="" width={741} height={664} />
+              <img className="faq__envelope" src={art.envelope} alt="" width={169} height={158} />
+            </div>
+          </div>
+          <div className="faq__cards">
+            {faqItems.map((key, index) => (
+              <details key={key} className={`faq-card faq-card--${index % 3}`}>
+                <summary className="faq-card__question">{t(`landing.faq.items.${key}.q`)}</summary>
+                <p className="faq-card__answer">{t(`landing.faq.items.${key}.a`)}</p>
+              </details>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
 
-      <section className="landing-section reveal" aria-labelledby={id('who')}>
-        <div className="landing-section__header">
-          <h2 id={id('who')} className="landing-section__title">
-            {t('landing.who.title')}
-          </h2>
+      <section data-chapter className="chapter finale" aria-labelledby={id('cta')}>
+        <div className="wrap finale__wrap">
+          <div className="finale__sheet paper" data-reveal>
+            <img className="tape tape--left" src={art.washiGreen} alt="" />
+            <img className="tape tape--right" src={art.washiCoral} alt="" />
+            <h2 id={id('cta')} className="finale__title">
+              {t('landing.cta.title')}
+            </h2>
+            <p className="finale__text">{t('landing.cta.text')}</p>
+            <StartActions large />
+            <div className="stamp" aria-hidden="true">
+              <span className="stamp__mark">{t('landing.cta.stamp')}</span>
+              <img className="stamp__tool" src={art.stamp} alt="" width={128} height={119} />
+            </div>
+          </div>
+          <img className="finale__brush" src={art.paintBrush} alt="" width={492} height={481} />
+          <img className="finale__fine-brush" src={art.fineBrush} alt="" width={504} height={520} />
         </div>
-        <ul className="landing-who">
-          {audiences.map((key) => (
-            <li key={key}>{t(`landing.who.items.${key}`)}</li>
-          ))}
-        </ul>
       </section>
 
-      <section className="landing-cta reveal" aria-labelledby={id('cta')}>
-        <h2 id={id('cta')} className="landing-cta__title">
-          {t('landing.cta.title')}
-        </h2>
-        <p className="landing-cta__text">{t('landing.cta.text')}</p>
-        <StartActions large />
-      </section>
-
-      <footer className="landing-footer">
-        <p>{t('landing.footer.licence')}</p>
-        <p>{t('landing.footer.copyright')}</p>
+      <footer className="desk-footer">
+        <div className="wrap desk-footer__inner">
+          <p>{t('landing.footer.licence')}</p>
+          <p>
+            <Link to={paths.accessibility}>{t('statement.link')}</Link>
+          </p>
+          <p>{t('landing.footer.copyright')}</p>
+        </div>
       </footer>
     </div>
+  );
+}
+
+/**
+ * The start page as a designer's desk you scroll along (the atelier): a sketchbook opens and a
+ * pencil draws a page that becomes a site; a cutting mat shows how; a sheet to try; the tools of
+ * the studio with paper tags; a cork board for accessibility and who it is for, its notes tied
+ * with a red thread; the templates drying on a line; questions on index cards; and a stamp at the
+ * end. A paper plane flies along as the page scrolls. Everything that moves stops for people who
+ * asked for less motion and with "Спри анимациите".
+ */
+export function LandingPage() {
+  return (
+    <LandingMotionProvider>
+      <Landing />
+    </LandingMotionProvider>
   );
 }

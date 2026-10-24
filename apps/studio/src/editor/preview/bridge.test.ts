@@ -1,6 +1,6 @@
 import { registry, renderPage } from '@ssb/blocks';
 import { fixtures } from '@ssb/schema/fixtures';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { parsePreviewMessage, previewBridge } from './bridge';
 
@@ -88,6 +88,43 @@ describe('previewBridge (inside the preview frame)', () => {
     send({ source: 'ssb-studio', type: 'highlight', selected: null, hovered: null, reveal: false });
     expect(selected?.style.display).toBe('none');
     expect(hovered?.style.display).toBe('none');
+  });
+
+  it('outlines the blocks of a proposal and shows the first one once', () => {
+    const { send } = setup();
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .mockImplementation(() => undefined);
+    const scrolled = () =>
+      scroll.mock.contexts.map((element) => (element as HTMLElement).dataset.blockId);
+    const highlight = (proposed: { id: string; label: string }[]) =>
+      send({
+        source: 'ssb-studio',
+        type: 'highlight',
+        selected: null,
+        hovered: null,
+        proposed,
+        reveal: false,
+      });
+
+    highlight([
+      { id: 'hero-photo', label: 'Ново: Снимка' },
+      { id: 'hero-title', label: 'Промяна: Заглавие' },
+    ]);
+    const marks = [...document.querySelectorAll('.ssb-overlay-proposed')];
+    expect(marks.map((mark) => mark.textContent)).toEqual(['Ново: Снимка', 'Промяна: Заглавие']);
+    expect(marks.every((mark) => mark.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(scrolled()).toEqual(['hero-photo']);
+
+    // The same proposal again (e.g. after a hover) does not scroll; no proposal clears the marks.
+    highlight([
+      { id: 'hero-photo', label: 'Ново: Снимка' },
+      { id: 'hero-title', label: 'Промяна: Заглавие' },
+    ]);
+    expect(scrolled()).toEqual(['hero-photo']);
+    highlight([]);
+    expect(document.querySelectorAll('.ssb-overlay-proposed')).toHaveLength(0);
+    scroll.mockRestore();
   });
 
   it('reports where every block is, once per frame', async () => {

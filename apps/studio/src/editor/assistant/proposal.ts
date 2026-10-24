@@ -1,0 +1,139 @@
+import { registry } from '@ssb/blocks';
+import {
+  applyOp,
+  type Block,
+  checkOp,
+  findBlock,
+  type Operation,
+  operationSchema,
+  type Page,
+} from '@ssb/schema';
+import type { UIMessage } from 'ai';
+import type { TFunction } from 'i18next';
+import { z } from 'zod';
+
+import { blockLabels, blockTypeName } from '../blockLabels';
+import { layerLabel } from '../layers/layerRows';
+
+/**
+ * Changes the assistant proposes for one page (B14): page operations from @ssb/schema and the
+ * page version they were made for. They arrive as a `data-proposal` part of an answer.
+ */
+export const proposalSchema = z.object({
+  id: z.string().min(1),
+  pageId: z.string().min(1),
+  baseVersion: z.number().int().min(0),
+  operations: z.array(operationSchema).min(1),
+});
+export type Proposal = z.infer<typeof proposalSchema>;
+
+/** A message of the chat; assistant answers may carry a proposal. */
+export type AssistantMessage = UIMessage<never, { proposal: Proposal }>;
+
+/** The text of a message, and its proposal if it has one. */
+export function messageContent(message: AssistantMessage): {
+  text: string;
+  proposal: Proposal | null;
+} {
+  let text = '';
+  let proposal: Proposal | null = null;
+  for (const part of message.parts) {
+    if (part.type === 'text') text += part.text;
+    else if (part.type === 'data-proposal') proposal = part.data;
+  }
+  return { text: text.trim(), proposal };
+}
+
+/** The proposal applied to a copy of the page, and the blocks it adds or changes. */
+export interface ProposalPreview {
+  page: Page;
+  /** Blocks to mark in the preview: added, moved or changed ones (removed ones are gone). */
+  changed: string[];
+}
+
+/**
+ * Applies the proposal to a copy of the page, checking every operation against the blocks'
+ * rules like a change made by hand. Null when it no longer fits the page (e.g. a block it
+ * changes was removed meanwhile). The open page itself never changes here.
+ */
+export function previewProposal(page: Page, ops: readonly Operation[]): ProposalPreview | null {
+  let current = page;
+  const changed: string[] = [];
+  for (const op of ops) {
+    if (checkOp(current, op, registry)) return null;
+    current = applyOp(current, op).page;
+    const id = op.type === 'insert' ? op.block.id : op.type === 'remove' ? null : op.id;
+    if (id && !changed.includes(id)) changed.push(id);
+  }
+  return { page: current, changed: changed.filter((id) => findBlock(current, id)) };
+}
+
+/** "„Заглавие, ниво 1: Блогът на Мария“" – a block as the layers tree names it, in quotes. */
+function quoted(block: Block, language: string, t: TFunction): string {
+  return t('editor.assistant.quoted', { name: layerLabel(block, language, t) });
+}
+
+/** Where a block is in `page`: under the block before it, or at the start of its parent. */
+function placeText(page: Page, blockId: string, language: string, t: TFunction): string {
+  const found = findBlock(page, blockId);
+  const parent = found?.ancestors.at(-1);
+  if (!found || !parent) return '';
+  const before = parent.children[parent.children.indexOf(found.block) - 1];
+  if (before) return t('editor.assistant.place.after', { name: quoted(before, language, t) });
+  if (parent.id === page.root.id) return t('editor.assistant.place.pageStart');
+  return t('editor.assistant.place.startOf', { name: quoted(parent, language, t) });
+}
+
+function describeOperation(
+  before: Page,
+  after: Page,
+  op: Operation,
+  language: string,
+  t: TFunction,
+): string {
+  if (op.type === 'insert') {
+    return t('editor.assistant.ops.insert', {
+      type: blockTypeName(op.block.type, language),
+      place: placeText(after, op.block.id, language, t),
+    });
+  }
+  const block = findBlock(before, op.id)?.block;
+  const name = block ? quoted(block, language, t) : op.id;
+  switch (op.type) {
+    case 'remove':
+      return t('editor.assistant.ops.remove', { name });
+    case 'move':
+      return t('editor.assistant.ops.move', { name, place: placeText(after, op.id, language, t) });
+    case 'updateProps': {
+      const labels = block ? blockLabels(block.type, language)?.props : undefined;
+      const fields = Object.keys(op.patch).map((key) => labels?.[key]?.label ?? key);
+      return t('editor.assistant.ops.updateProps', {
+        name,
+        fields: new Intl.ListFormat(language, { type: 'conjunction' }).format(fields),
+      });
+    }
+    case 'updateStyle':
+      return t(`editor.assistant.ops.updateStyle.${op.breakpoint}`, { name });
+    case 'updateMeta':
+      return t('editor.assistant.ops.updateMeta', { name });
+  }
+}
+
+/**
+ * The proposal in plain words, one sentence per operation, e.g. "Ще добави „Снимка“ под
+ * „Заглавие, ниво 1: Блогът на Мария“." Call it only for a proposal that fits the page.
+ */
+export function describeProposal(
+  page: Page,
+  ops: readonly Operation[],
+  language: string,
+  t: TFunction,
+): string[] {
+  let current = page;
+  return ops.map((op) => {
+    const next = applyOp(current, op).page;
+    const sentence = describeOperation(current, next, op, language, t);
+    current = next;
+    return sentence;
+  });
+}

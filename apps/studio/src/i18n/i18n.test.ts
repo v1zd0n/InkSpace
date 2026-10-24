@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultLanguage, i18n, isLanguage, readSavedLanguage, setLanguage } from './index';
+import {
+  defaultLanguage,
+  i18n,
+  isLanguage,
+  isPlainLanguage,
+  readSavedLanguage,
+  setLanguage,
+  setPlainLanguage,
+} from './index';
 import bg from './locales/bg.json';
 import en from './locales/en.json';
+import bgPlain from './locales/plain/bg.json';
+import enPlain from './locales/plain/en.json';
 
 /** Flattens nested translations into `[key, text]` pairs, e.g. `['auth.login.title', 'Вход']`. */
 function entries(value: object, prefix = ''): [string, string][] {
@@ -36,6 +46,42 @@ describe('translations', () => {
     for (const [key, text] of entries(bg)) {
       expect(placeholders(english.get(key) ?? ''), key).toEqual(placeholders(text));
     }
+  });
+});
+
+describe('plain-language texts', () => {
+  it('replace usual texts only, in both languages', () => {
+    const usual = new Set(entries(bg).map(([key]) => key));
+    const bgKeys = entries(bgPlain).map(([key]) => key);
+    expect(bgKeys.length).toBeGreaterThan(50);
+    for (const key of bgKeys) expect(usual.has(key), key).toBe(true);
+    expect(
+      entries(enPlain)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(bgKeys.sort());
+  });
+
+  it('keep the placeholders of the usual texts and are never empty', () => {
+    for (const [plain, usual] of [
+      [bgPlain, bg],
+      [enPlain, en],
+    ] as const) {
+      const usualTexts = new Map(entries(usual));
+      for (const [key, text] of entries(plain)) {
+        expect(text.trim(), key).not.toBe('');
+        expect(placeholders(text), key).toEqual(placeholders(usualTexts.get(key) ?? ''));
+      }
+    }
+  });
+
+  it('are used while plain language is on', () => {
+    setPlainLanguage(true);
+    expect(isPlainLanguage()).toBe(true);
+    expect(i18n.t('editor.publish')).toBe('Пусни сайта в интернет');
+    expect(i18n.t('auth.login.title')).toBe('Вход');
+    setPlainLanguage(false);
+    expect(i18n.t('editor.publish')).toBe('Публикувай');
   });
 });
 

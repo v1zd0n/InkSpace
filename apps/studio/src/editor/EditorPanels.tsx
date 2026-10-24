@@ -4,6 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
+import { AssistantPanel } from './assistant/AssistantPanel';
+import { useShownProposal } from './assistant/useShownProposal';
+import { VoicePanel } from './voice/VoiceControl';
+import { useSettingsTab } from './voice/voiceStore';
 import { blockName } from './blockLabels';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
@@ -12,6 +16,7 @@ import { MoveControls } from './move/MoveControls';
 import { PreviewFrame } from './preview/PreviewFrame';
 import { previewScale, useElementSize } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
+import { ReviewBox, UncertainNotice } from './review/Review';
 import { ThemePanel } from './theme/ThemePanel';
 
 /** Left panel: the layers tree (A3) and the block library. */
@@ -21,8 +26,12 @@ export function BlocksPanel() {
   const hasBlocks = useEditorStore((state) => (state.page?.root.children.length ?? 0) > 0);
 
   return (
-    <aside aria-labelledby={headingId} className="editor-panel editor-panel--blocks">
-      <h2 id={headingId} className="editor-panel__title">
+    <aside
+      aria-labelledby={headingId}
+      className="editor-panel editor-panel--blocks"
+      data-focus-fallback
+    >
+      <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
         {t('editor.blocksPanel')}
       </h2>
       <Tabs
@@ -33,6 +42,7 @@ export function BlocksPanel() {
             label: t('editor.tabs.layers'),
             content: hasBlocks ? (
               <>
+                <UncertainNotice />
                 <MoveControls />
                 <LayersTree />
                 <p className="editor-panel__help">{t('editor.layers.help')}</p>
@@ -67,6 +77,7 @@ export function PreviewArea() {
   const height = deviceHeights[device];
   const available = useElementSize(areaRef);
   const scale = previewScale(available.width, width, available.height, height);
+  const proposal = useShownProposal(page);
 
   return (
     <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
@@ -80,6 +91,7 @@ export function PreviewArea() {
           percent: Math.round(scale * 100),
         })}
       </p>
+      {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div
           className="editor-preview__viewport"
@@ -97,7 +109,11 @@ export function PreviewArea() {
             }
           >
             {page && site ? (
-              <PreviewFrame page={page} site={site} />
+              <PreviewFrame
+                page={proposal?.page ?? page}
+                site={site}
+                proposed={proposal?.changed}
+              />
             ) : (
               <p className="empty-state">{t('editor.previewEmpty')}</p>
             )}
@@ -108,21 +124,32 @@ export function PreviewArea() {
   );
 }
 
-/** Right panel: settings of the selected block (A4) and the theme of the whole site (A9). */
+/**
+ * Right panel: settings of the selected block (A4), the theme of the whole site (A9), the
+ * assistant (A18) and voice control (A20).
+ */
 export function SettingsPanel() {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const page = useEditorStore((state) => state.page);
   const selectedId = useEditorStore((state) => state.selectedBlockId);
   const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
+  const tab = useSettingsTab((state) => state.tab);
+  const setTab = useSettingsTab((state) => state.setTab);
 
   return (
-    <aside aria-labelledby={headingId} className="editor-panel editor-panel--settings">
-      <h2 id={headingId} className="editor-panel__title">
+    <aside
+      aria-labelledby={headingId}
+      className="editor-panel editor-panel--settings"
+      data-focus-fallback
+    >
+      <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
         {t('editor.settings')}
       </h2>
       <Tabs
         labelledBy={headingId}
+        activeId={tab}
+        onActiveChange={setTab}
         tabs={[
           {
             id: 'block',
@@ -132,6 +159,7 @@ export function SettingsPanel() {
                 <p className="properties__selected">
                   {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
                 </p>
+                <ReviewBox key={`review-${selected.id}`} block={selected} />
                 {/* A fresh panel per block, so nothing typed for one block shows on another. */}
                 <PropertiesPanel key={selected.id} block={selected} />
               </>
@@ -140,6 +168,12 @@ export function SettingsPanel() {
             ),
           },
           { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
+          {
+            id: 'assistant',
+            label: t('editor.settingsTabs.assistant'),
+            content: <AssistantPanel />,
+          },
+          { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
         ]}
       />
     </aside>

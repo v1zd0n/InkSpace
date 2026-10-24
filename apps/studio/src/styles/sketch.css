@@ -1,5 +1,82 @@
 /* The drawing canvas (A10): toolbar, the board with the sheet, the shape palette. */
 
+/* In the editor (its sketch mode): the tools on the left, the sheet in the middle filling the
+   height, the way to the page on the right (the editor's own three columns); each column scrolls
+   on its own. */
+.sketch-desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+.sketch-desk .sketch-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.sketch-desk .sketch-board {
+  height: 100%;
+}
+
+.sketch-desk .sketch-status {
+  flex: none;
+}
+
+/* The tools stacked in their panel: one tool per row. */
+.editor-panel--tools .sketch-toolbar {
+  position: static;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.editor-panel--tools .segmented {
+  display: grid;
+  border-radius: 1rem;
+}
+
+.editor-panel--tools .segmented__label {
+  width: 100%;
+}
+
+.editor-panel--tools .sketch-toolbar__clear {
+  margin-left: 0;
+}
+
+.editor-panel--tools .sketch-zoom {
+  flex-wrap: wrap;
+}
+
+.editor-panel--tools .sketch-zoom .button:last-child {
+  flex: 1 0 100%;
+}
+
+.editor-panel--sketch-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.editor-panel--sketch-side .sketch-convert {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.editor-panel--sketch-side .sketch-convert__help {
+  flex: none;
+}
+
 .sketch-page .project-nav {
   margin-bottom: var(--space-6);
 }
@@ -165,6 +242,24 @@
   opacity: 1;
 }
 
+/* The way from the sketch to the page */
+.sketch-convert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--gradient-soft);
+  border: 1px solid var(--brand-100);
+  border-radius: var(--radius-xl);
+}
+
+.sketch-convert__help {
+  flex: 1 1 18rem;
+  margin: 0;
+  color: var(--color-muted);
+}
+
 .sketch-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -193,10 +288,108 @@
   border-radius: var(--radius-lg);
 }
 
-/* Shape palette */
-.sketch-palette {
+/* The side column: the legend over the shape palette, staying in view while scrolling. */
+.sketch-side {
   position: sticky;
   top: calc(4.25rem + var(--space-2));
+  display: grid;
+  gap: var(--space-4);
+  /* With the legend open it may be taller than the screen: it scrolls on its own. */
+  max-height: calc(100vh - 4.25rem - var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* "How to draw": a disclosure with every symbol the meaning rules know. */
+.sketch-legend {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.sketch-legend__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: var(--space-3) var(--space-5);
+  font-weight: 700;
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+}
+
+.sketch-legend__summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sketch-legend__intro {
+  margin: 0;
+  padding: 0 var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.sketch-legend__list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 24rem;
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  overflow: auto;
+  list-style: none;
+}
+
+.sketch-legend__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sketch-legend__symbol {
+  flex: none;
+  width: 4rem;
+  height: 2.75rem;
+  background-color: var(--brand-25);
+  background-image: radial-gradient(circle at 1px 1px, var(--gray-200) 1px, transparent 0);
+  background-size: 8px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.sketch-legend__symbol path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch-legend__symbol .sketch-legend__thick {
+  stroke-width: 6;
+}
+
+.sketch-legend__symbol .sketch-legend__page {
+  stroke: var(--gray-300);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.sketch-legend__words {
+  display: grid;
+  font-size: var(--text-sm);
+}
+
+.sketch-legend__drawing {
+  font-weight: 600;
+}
+
+.sketch-legend__block {
+  color: var(--brand-800);
+}
+
+/* Shape palette */
+.sketch-palette {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-5);
@@ -289,11 +482,12 @@
 }
 
 @media (max-width: 64rem) {
+  /* minmax(0, …): one wide item must not make the column wider than the screen. */
   .sketch-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .sketch-palette {
+  .sketch-side {
     position: static;
   }
 
@@ -390,4 +584,206 @@
   .template-recorder__grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- "Рисувате на хартия?": a photo of a drawing on paper (A22) ---------- */
+.photo-import {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.photo-import__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.photo-import__intro {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.photo-import .button {
+  justify-self: start;
+}
+
+/* The dialog itself scrolls, so arrow keys from any of its buttons reach everything. */
+.photo-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.photo-dialog__tips-title {
+  margin: var(--space-4) 0 var(--space-1);
+  font-weight: 700;
+}
+
+.photo-dialog__tips {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.photo-dialog__pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.photo-dialog__pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.photo-dialog__photo,
+.photo-dialog__strokes {
+  width: 100%;
+  max-height: 20rem;
+  object-fit: contain;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.photo-dialog__strokes {
+  aspect-ratio: 1280 / 1800;
+  background: var(--color-surface);
+}
+
+.photo-dialog__strokes polyline {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.photo-dialog__status {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+
+.photo-dialog__outcome {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.photo-dialog__summary {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.photo-dialog__problem {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.photo-dialog__mode {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.photo-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+}
+
+.photo-dialog__close {
+  margin-top: var(--space-3);
+}
+
+/* ---------- "Подобри с изкуствен интелект" (A23) ---------- */
+/* The dialog itself scrolls, so arrow keys from any of its buttons reach everything. */
+.improve-dialog {
+  width: min(48rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.improve-dialog__status {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+
+.improve-dialog__outcome {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.improve-dialog__changes,
+.improve-dialog__notes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.improve-dialog__why {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-base);
+}
+
+.improve-dialog__outlines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.improve-outline {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.improve-outline h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.improve-outline ol {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* Changed and new blocks: bold, and the word in brackets – never colour alone. */
+.improve-outline__item--changed,
+.improve-outline__item--added {
+  font-weight: 700;
+}
+
+.improve-outline__mark {
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.improve-dialog__problem {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.improve-dialog__close {
+  margin-top: var(--space-3);
 }

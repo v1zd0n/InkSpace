@@ -7,7 +7,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 ## Inputs
 
 - The API described in `docs/api/openapi.yaml`, through the typed client in `src/api`. The client is generated with `pnpm --filter @ssb/studio api:generate`.
-- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). Demo account: `demo@primer.bg` / `demo-parola`; its three projects use the fixture pages of `@ssb/schema/fixtures`. The mock applies and validates operations like the real API.
+- Until `services/api` is ready, `pnpm dev` and the tests use the mock API in `src/mocks` (MSW). At start the studio asks the mock a question only it answers (`/api/__mock`): after a hard reload, which loads the page without the mock's service worker, it reloads once by itself; when DevTools bypass service workers it says so and how to fix it, instead of failing on every page. Demo account: `demo@primer.bg` / `demo-parola`; its three projects use the fixture pages of `@ssb/schema/fixtures`. The mock applies and validates operations like the real API.
 - Pages, tokens and site settings from the API are checked with `@ssb/schema` before use (`src/api/pages.ts`).
 - What people do: mouse, keyboard, touch and pen (voice later).
 
@@ -20,7 +20,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
-- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md).
+- `@ssb/paint` (the tools of the paint mode as drawing instructions).
+- React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md), TipTap 3 (the post editor; its packages move together, one version for all).
 
 ## Structure
 
@@ -33,8 +34,10 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
 | `src/auth`       | Login and registration pages, form checks                                                               |
 | `src/projects`   | Project list and the project loaders                                                                    |
-| `src/manage`     | Management tab (A17 adds the panels)                                                                    |
+| `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
 | `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
+| `src/paint`      | The paint mode of the editor: the painting engine, tools, dialogs, storage of the paintings             |
+| `src/blog`       | The blog (A25): the list of posts, the post editor, its dialogs, dictation and voice commands           |
 | `src/landing`    | The start page                                                                                          |
 | `src/wizard`     | Guided wizard (A16)                                                                                     |
 | `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
@@ -48,18 +51,39 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | Path                     | Page                             | Who         |
 | ------------------------ | -------------------------------- | ----------- |
 | `/`                      | Start page: the idea, the way in | Everyone    |
+| `/accessibility`         | Accessibility statement, reports | Everyone    |
 | `/login`, `/register`    | Log in, create an account        | Guests only |
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
-| `/p/:projectId/edit`     | Editor                           | Logged in   |
-| `/p/:projectId/sketch`   | Drawing canvas (A10)             | Logged in   |
+| `/p/:projectId/edit`     | Editor (`?mode=sketch`: sketch)  | Logged in   |
+| `/p/:projectId/sketch`   | Leads to the editor's sketch     | Logged in   |
+| `/p/:projectId/preview`  | The site as visitors see it      | Logged in   |
+| `/p/:projectId/ready`    | End of the wizard (A16)          | Logged in   |
 | `/dev/templates`         | Template recorder (`pnpm dev`)   | Logged in   |
-| `/p/:projectId/manage/*` | Management tab (A17 adds parts)  | Logged in   |
+| `/lab/collect`           | Collecting drawings (A21)        | Logged in   |
+| `/lab/label`             | Labelling drawings (A21)         | Logged in   |
+| `/lab/session`           | User testing sessions            | Logged in   |
+| `/p/:projectId/manage/*` | Management tab and its panels    | Logged in   |
+| `/p/:projectId/blog`     | The blog's posts (A25)           | Logged in   |
+| `/p/:projectId/blog/:id` | Writing a post (A25)             | Logged in   |
 | Anything else            | "Page not found"                 | Everyone    |
 
 Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
 
-The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works in three steps, the three ways to start (sketch, questions, assistant), the symbols of the sketch language, accessibility and who it is for. Its buttons lead to registration and login, or to the projects for people who are logged in. Every public page has "Вход" and "Създайте профил" in the header.
+The start page (`src/landing/LandingPage.tsx`) is a designer's desk you scroll along (the atelier): one birch desk under everything, and on it the objects of each chapter, cut out of generated pictures with one soft shadow (`src/landing/media/atelier`, `art.ts`). Text always stands on paper or the light desk, never on cork; titles in Unbounded, handwritten notes in Caveat, the rest in Manrope (all with the common letter forms; the easier-to-read font of "Достъпност" replaces them all). docs/landing/atelier.md has the plan and the picture prompts.
+
+- The sketchbook (`Hero.tsx`): its cover swings open; on the left page a pencil draws a web page stroke by stroke (`sketch.ts`, SVG `animateMotion`) and the studio's labels appear; on the right page the same page appears as a little site. Beside it a paper sign with the title (sized by the sign's width, so it fits in every language) and the way in; around it a lamp, a ruler, pencils, an eraser and a sharpener, standing still, and on the top right corner of the sketchbook a cup of coffee that tips over and runs down the page (`CoffeeCorner.tsx`). A rag beside it wipes the coffee when dragged over it, or by itself when pressed (keyboard too), and once clean spills the cup again.
+- How it works (`HowItWorks.tsx`), on a green cutting mat: the same sketch drawn, recognized under tracing paper with its boxes named, and laid out on a tablet, joined by drawn arrows, each with an index card; the sketch language as index cards.
+- "Опитайте сами" (`SketchPlayground.tsx`): a sheet of squared paper to draw on with a mouse, finger or pen, or, without drawing, pencil-shaped buttons that add the symbols; the studio's own recognizer (`sketchToPage`) makes a little site of it on a tablet and says in words what it found.
+- The tools: everything the studio does as objects with paper tags; the three ways to start as index cards.
+- A cork board (`CorkBoard.tsx`): accessibility on sticky notes and who it is for on photo stickers, pinned and tied with one red thread that runs row by row like a snake, along the pins and down the sides, never over text, and sways.
+- The gallery: the five templates of the wizard as polaroids on a line with clothespins, drawn from their own blocks in their own palettes (`TemplateGallery.tsx`), beside a framed Mona Lisa; the questions as index cards that open (`details`); the call on a sheet that gets stamped "Готово!".
+- Always there: a paper plane in three dimensions (two wings and a keel, banking into its turns) that starts on the ruler and flies over the page as it is scrolled (`PaperPlane.tsx`, CSS scroll timelines, or the scroll position where the browser has none). Pressed, it crumples into a ball of paper that falls onto the footer; the ball can be dragged and thrown, or pressed to toss it (`paperPhysics.ts`: gravity, bounces off the sides and the floor, the speed of falling paper). The menu has the chapters of the page at its top (choosing one moves focus to it).
+- Motion: entrances move position only (text is never faded, `reveal.ts`); the notes and polaroids sway, so "Спри анимациите" stops everything (WCAG 2.2.2), and the endless motion rests in chapters off the screen (`offscreen.ts`). With less motion nothing moves: the sketch is simply drawn and the cup stands.
+
+Its buttons lead to registration and login, or to the projects for people who are logged in.
+
+Every page outside the editor lies on the same desk (`styles/atelier.css`, `styles/atelier-pages.css`): the page on a sheet of paper, or on its one card (login, the wizard, "not found"), held by washi tape; titles in Unbounded, notes in Caveat, the rest in Manrope; pill buttons with a graphite outline, the important one coral with graphite letters (4.8:1). Text always stands on paper. There is no bar across the top: the name lies on a paper label in one corner (to the start page, or to the projects once logged in) and the menu is a pad of sticky notes in the other (`layout/DeskMenu.tsx`, at the bottom on phones). It opens a modal dialog – a notebook sheet – with who is logged in, the chapters of the page, the pages ("Вход" and "Създайте профил", or "Моите проекти" and "Нов сайт"), "Достъпност", the language and "Изход". The editor keeps its own bar, on a paper strip, and shows the site on the desk. In high contrast the desk and the paper are plain white.
 
 ## Rules
 
@@ -147,15 +171,135 @@ The start page (`src/landing/LandingPage.tsx`) explains the idea: how it works i
 
 ### Drawing canvas (A10)
 
-- `/p/:projectId/sketch` ("Скица" in the project tabs). The sheet is 1280 × 1800 sketch units (`@ssb/sketch`); at 100 % its width fits the board, zoom goes from 50 % to 400 % and keeps the middle of the view in place.
+- A mode of the editor: "Блокове" / "Скица" in its top bar (native radio buttons; the mode is kept in the address as `?mode=sketch`, and the old `/p/:projectId/sketch` leads there). The new mode is announced; the h1 becomes "Скица на „…“". In the sketch the tools are on the left, the sheet in the middle on the desk (it fills the height and scrolls), and the way to the page on the right; the page's history and the preview device leave the top bar, and Ctrl+Z undoes the drawing instead of the page. The sheet is 1280 × 1800 sketch units (`@ssb/sketch`); at 100 % its width fits the board, zoom goes from 50 % to 400 % and keeps the middle of the view in place.
 - Tools (native radio buttons): pencil, eraser (removes every line or shape it touches; one drag is one undo step), move (drag a shape, or its corner to resize) and hand (pan). Undo and redo (also Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), zoom buttons, "Цял лист", clear (after a confirmation, undoable).
 - Pointer Events for mouse, touch and pen; coalesced events give every point of fast movement. Each point is [x, y, time, pressure]: pens keep their pressure, mouse and touch get 0.5 and perfect-freehand simulates pressure from speed. `touch-action: none` on the sheet, so a finger draws instead of scrolling (the hand tool and the scroll bars pan).
 - "Изглаждане при треперене на ръката" averages each point with its neighbours and smooths harder; the choice is remembered in localStorage.
 - The board scrolls; the canvas lies over its visible part only, so it stays small at any zoom, and is redrawn on every change and scroll (`drawSketch`).
 - Keyboard and screen readers: the shape palette adds a perfect shape under what is drawn so far and moves focus to it. Every palette shape on the sheet is a real button over the drawing, in reading order, named with what it is, where it is and its size ("Снимка, горе вляво, 560 на 360"). Arrow keys move it (10 units, 1 with Alt), Shift + arrows resize it, Delete removes it (focus goes to the next shape); every change is announced. A series of key presses on one shape is one undo step.
 - The board is a group named "Лист за рисуване" and described by the text summary under it ("На листа: 3 линии и 2 фигури. Фигури: Заглавие горе вляво; …"); the canvas itself is hidden from screen readers.
-- The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded, and saved right after every change ("Запазено в този браузър."). "Превърни в страница" comes with A14.
+- The sketch is kept per project in IndexedDB (`ssb-sketches`), checked with `sketchSchema` when loaded, and saved right after every change ("Запазено в този браузър.").
+- "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" replaces the page's blocks with them in one undoable step (`replaceOperations`), announces it and goes back to the blocks. Palette shapes always become blocks with confidence 1.
+- "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Paint mode
+
+- The third mode of the editor ("Рисунка", `?mode=paint`, `src/paint`): paint pictures for the site – illustrations, logos, backgrounds, icons – and put them on the page. The tools are on the left, the painting lies on the desk in the middle, the way to the site on the right.
+- Nine tools (native radio buttons with names): brush (seven brushes: soft brush, pen, pencil, marker, calligraphy, spray, neon), line (straight, wave, dashed, arrow, zigzag), shape (circle, rectangle, triangle, star, hexagon, pentagon, diamond, heart, arrow; outlined or filled), burst, bucket, text (typed or dictated, in four fonts), select, eyedropper and eraser. Colour (the picker and swatches: the site's theme colours first), size, opacity, mirror painting, undo and redo (also Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y; up to 160 MB of steps), zoom and clear (after a confirmation, undoable).
+- `PaintEngine` keeps the painted layer and its history and draws the view only when something changes: the layer over its background (or a light chequer when it has none), the line or shape before it is let go, the selection with its eight handles and the keyboard's cursor. Pointer Events with every coalesced point and the pen's pressure; `touch-action: none` on the painting.
+- Selections: drag a box to lift a piece; drag it or its handles, or use the arrow keys (Shift + arrows resize); "Сложи", "Копирай", "Изрежи", "Изтрий", "Откажи" in a strip over the painting, and Enter, Escape, Delete, Ctrl+C, Ctrl+X. Pictures come in by "Добави снимка", by pasting (Ctrl+V; a copied piece too) and float until they are placed.
+- The keyboard paints too: "Курсор за рисуване" is a real button on the painting; the arrow keys move it (Shift a big step, Alt one pixel) and its place is announced ("820, 460 – в средата"); Space lowers and raises the brush and the eraser (the arrow keys paint meanwhile); Enter acts where the cursor is – once for the bucket, the burst, the text and the eyedropper, twice (start, end) for a line, a shape and a selection; Escape cancels.
+- What is on the painting is said in words (the cursor's description and the text under the painting, `describePainting`): "Рисунка 1600 на 900, бял фон. На нея: 2 щриха; 1 кръг, 2 звезди; текст „Добре дошли!“. Цветове: червено, синьо."
+- Three live tools paint over time (`src/paint/live`): "Частици" (a swarm around the pressed pointer, the keyboard cursor with Space, or the hand), "Ръка" (the index finger in front of the camera paints with the chosen brush; an open hand lifts the pen, "Вдигни писеца" too; smoothing for a shaky hand) and "Глас" (a voice paints where the hand, the pointer or the cursor is – louder is thicker, a lower tone warmer –, or bursts on a loud sound). The mood read from the face colours the particles and the voice ("Цветът следва настроението"). Each stroke, swarm or burst is one step of the history.
+- "Камера и глас" under the tools turns the camera and the microphone on and off (buttons with `aria-pressed`), says their state and problems in words (no permission, no device, not in this browser), what the camera sees ("Ръка: юмрук", "Настроение: радост") and announces the hand coming and going. The camera's picture is a mirror for the eyes only. The picture and the sound stay in the browser.
+- MediaPipe (`@mediapipe/tasks-vision`, Apache-2.0) loads only when the camera is turned on. Its runtime and the hand and face models are served by the studio from `/vision` (`scripts/vision-files.mjs` copies the WebAssembly from the package and downloads the models once, checked against their SHA-256, before `vite` and `vite build`; without them the camera says it is not available).
+- Paintings are kept per project in IndexedDB (`ssb-paintings`: a list and every painting with its layer as PNG and its actions), a moment after every change ("Запазено в този браузър."); several per project, each with a name, a size (presets from a large picture to an icon) and a background (a colour, or none for logos and icons), opened, started and deleted (after a confirmation) in the side panel; "Изтегли" saves the PNG.
+- "Сложи в сайта" uploads the painting (`POST /projects/{id}/media`; WebP, or PNG without a background) and asks for its description – required unless "Само за украса" – with "Предложи описание" (AI, `POST /assistant/alt-text`, given the site's name and the painting's description). It goes into the selected picture block (or the one it went into before) with one `updateProps`, or in as a new picture with one `insert` (where "Добави блок" would put it); one step to undo, selected and announced. Afterwards the button reads "Обнови в сайта".
+- Under `vite dev` the dev server keeps uploaded pictures in memory and answers them under `/media/…`, so pages hold short addresses and the sandboxed preview can show them (tests keep data URLs).
+
+### Blog editor (A25)
+
+- "Блог" in the project navigation lists the posts as a table (each title is the row header and a link): the state in words with its date ("Насрочена за 1 март 2027 г. в 10:00", "Публикувана на …", "Чернова" – never colour alone), the categories and the last change. Radio buttons show one state at a time and say how many posts are shown. "Нова публикация" starts a draft and opens it; deleting asks first, and focus goes to the post in its place. API draft 0.11.0; the mock keeps posts with versions and publishes a scheduled post when its time comes.
+- The post editor (TipTap, loaded only on its page) has the title, the text, and a formatting toolbar: a WAI-ARIA toolbar with one Tab stop, the arrow keys, Home and End between its buttons, `aria-pressed` on the styles that are on where the cursor is and `aria-keyshortcuts` on every one (heading and subheading, bold, italic, lists, quote, link, picture, undo and redo, then voice command, dictation and the punctuation clean-up). The text is a `textbox` with the word count and the keys in its description; a list of the keys is under it.
+- Links: Ctrl+K or the toolbar opens a dialog for the address (checked: web pages, email, phone, the site's own paths; "primer.bg" becomes "https://primer.bg"), with words of its own when nothing is selected. The selection is taken from the browser when Ctrl+K is pressed, so quick fingers and voice software that press keys link the right words; what the dialog changes is fixed when it opens.
+- Pictures: "Снимка" opens a dialog with "Избери снимка" (photos go to at most 1600 px), the description – required unless the switch "only decoration" is on –, "Предложи описание" (AI, `POST /assistant/alt-text`; the author reads and corrects it) and "Сложи снимката"; the cursor then goes on below the picture. On a selected picture the same button changes its description. A post with a picture without a description cannot be published: "Публикувай" opens that picture's dialog instead and says why.
+- Saving: by itself 1.5 s after the last change, at once with Ctrl+S, on top of the version it was loaded at. A newer version elsewhere is a conflict, never overwritten: "Запази моята версия" or "Зареди другата версия". Without a connection it waits and saves when the connection is back. Screen readers hear problems (a conflict at once) and when saving works again, not every "Записано". Leaving with unsaved changes asks first.
+- Publishing: now, or at a date and time in the future ("Насрочи…"), back to a draft, or the scheduled time cancelled; the preview shows the post as a page of its own in a frame without scripts. Categories (up to 10, offered from the blog's other posts), a short description and the post's address, which follows the title until it is written by hand and stays once the post has been online.
+- Dictation (the browser's speech recognition, continuous until "спри диктовката"): punctuation said aloud ("запетая", "точка", "въпросителен знак", "отвори кавички", "тире"), "нов ред", "нов абзац", a capital after the end of a sentence, a space where the text needs one; each phrase is announced. "Подреди пунктуацията" (AI, `POST /assistant/clean-text`) tidies the paragraph or the selection – only when the answer has exactly the author's words, else nothing changes.
+- Voice commands (Alt+M or the toolbar button; `postGrammar` of @ssb/voice): "диктувай", "заглавие", "подзаглавие", "обикновен текст", "удебели", "курсив", "списък", "номериран списък", "цитат", "добави снимка", "предложи описание", "сложи снимката", "преглед", "запази", "публикувай" (asks, then "да" or "не"), "отмени", "повтори", "затвори", "помощ". While a dialog is open only its commands work. The answers are announced and, with "Отговаряй с глас", said aloud – never while dictating, when the microphone would write them.
+
+### Improve with AI (A23)
+
+- Next to "Превърни в страница", "Подобри с изкуствен интелект" (optional, off without a connection, with a sentence on what it does) opens a modal dialog. The studio drafts the page with its pipeline, draws the sheet as a PNG (half size, `sketchPicture`; SVG where no canvas can draw) and sends both, with the block catalogue, to `POST /projects/{id}/sketch/improve` (API draft 0.10.0).
+- The answer goes through `checkImprovement` of @ssb/sketch: anything that is not a valid page is refused as a whole and said in words ("…не отговаря на правилата на блоковете… Нищо не е променено.").
+- A valid answer shows as "Предложение" (focus moves to it): how many changes, each in words ("Блок 2: „Текст“ става „Заглавие“."), why (the model's notes), and the two outlines side by side, "Вашата чернова" and "С поправките", with changed and new blocks bold and marked in words. "Приеми поправките" or "Остави черновата" then asks, like "Превърни в страница", before the page is replaced.
+- Problems (the model not available, no connection) are said with "Опитай пак" and "Остави черновата"; Escape closes and focus returns to the button. The mock answers with the stand-in rules and their notes.
+
+### Photo of a paper sketch (A22)
+
+- In the side column of the sketch page, "Рисувате на хартия?" opens a modal dialog: tips for the photo (the whole sheet from above, in good light, on a darker table; a dark pen; the legend's signs), "Снимай с камерата" (on touch screens: `capture="environment"`) and "Избери снимка" (JPEG, PNG, WebP). The file inputs are hidden behind real buttons, so Tab and screen readers meet only the buttons.
+- The browser turns the photo the right way up and makes it at most 2400 px a side as a JPEG (`preparePhoto`, `src/api/photo.ts`), then sends it to `POST /projects/{id}/sketch/photo` (API draft 0.9.0); the answer is checked with `sketchSchema`. While it reads, "Разчитам рисунката…" is a status; then focus goes to "Какво намерих": the photo, the strokes found (a picture hidden from screen readers) and the same in words ("Намерих листа и 20 знака на него." and the sheet's description).
+- "Сложи на листа" puts the strokes on the sheet in one step to undo, with new ids; when the sheet already has a drawing, two radio buttons choose "Замени я със снимката" or "Добави снимката към нея". From there it is a drawing like any other: correct it and "Превърни в страница".
+- Problems are said in words with a heading that takes focus: the wrong kind of file, over 12 MB, not a photo, the service not available, no connection; "Опитай пак" sends the same photo again where that can help.
+- The mock API forwards photos to the real service when `VITE_VISION_URL` is set (services/vision/README.md), else it answers the sample blog drawing.
+
+### "Опиши страницата" (A24)
+
+- `describePage()` of `@ssb/a11y` decides what a description says, in reading order and without AI; `src/editor/describe/describePage.ts` gives it the words from the translations (`editor.describe.*`), so it works offline, in Bulgarian and English. The summary says the page's parts ("секция „Начало“", "меню с 3 връзки: …"), how many blocks of each kind it has, its main heading and what to fix (from the blocks' accessibility rules: images without a description, buttons that lead nowhere, skipped heading levels, …). "Подробно" adds every part: "Част 2 от 3: секция „Последни статии“. В нея първо има …, после 3 колони една до друга – колона 1: …".
+- Every block type has its own words (an image by its description, a button by where it leads – email, phone, a section, another site –, a menu with its links, columns column by column, blocks that do not show on every screen); a type without words of its own says its name and what it shows.
+- Alt+O anywhere in the editor, or "Опиши страницата" in the top bar (`aria-keyshortcuts`), opens a modal dialog: "Кратко" / "Подробно" (radio buttons, remembered), the text (the dialog's accessible description, so a screen reader reads it on opening), "Прочети на глас" / "Спри четенето" (the system's voice, in parts of up to 200 characters, `src/editor/describe/readAloud.ts`), "Копирай", and two switches kept in `localStorage` (`ssb.describe`): "По-естествен език (с изкуствен интелект)" and "Чети на глас веднага щом се отвори".
+- With "По-естествен език" the studio sends its description to `POST /projects/{id}/assistant/describe` (API draft 0.8.0) and shows the answer in paragraphs with a note that the AI wrote it. The plain description stays when the AI fails, says nothing or is far longer, and offline; each text is asked for once.
+- A changed description (another level, the rewrite) is announced, or read aloud when people were listening; the voice commands "опиши страницата" and "опиши подробно" say it too.
+
+### Sketch test set (A21)
+
+- `/lab/collect`: collecting drawings from people for the accuracy report. Nothing starts without the consent (anonymous code such as p482, drawings stay on the device until downloaded, any drawing can be skipped, stopping keeps nothing); an optional "my hand sometimes shakes". Then 18 tasks, one per screen with focus on its heading: every shape of the recognizer twice on a small pad, and two pages from a description (a blog home page, two columns) on a whole sheet. The finished session is kept in IndexedDB (`ssb-lab`) and can be downloaded as a test set file.
+- `/lab/label`: every drawing of the sessions in this browser and of loaded files, one at a time, with a picture of it (described in words), what the recognizer sees and, for shapes, the kind to confirm or "remove"; for pages, the expected blocks as an outline (one block per line, two spaces per level, checked against the block types) that "Попълни с това, което вижда програмата" can fill. Only checked drawings go into the downloaded file for `packages/sketch/test-set/`.
+- The report itself is made by `pnpm --filter @ssb/sketch evaluate` (docs/accuracy).
+
+### User testing (Phase 3)
+
+- `/lab/session`: the facilitator's page (docs/user-testing). A session per participant (anonymous code, assistive technology, device); for each of the five tasks a timer (a `role="timer"` that is not read out every second, a start/stop button with `aria-pressed`; the time comes from timestamps, so it stays right when the tab sleeps), buttons that count errors and requests for help (each says the new count), the outcome and notes; the SUS questionnaire as ten groups of radio buttons with the score (0–100) and a word for it once all are answered; quotes. Saved sessions (localStorage `ssb.lab.usability`) are a table with the plan's measures – median time to a first site, errors and requests for help per participant, mean SUS – and download as CSV for docs/user-testing/results.md.
+
+### Voice control (A20)
+
+- A microphone button in the editor's top bar (only where the browser recognizes speech): a tap or Enter listens for one phrase, holding it (mouse, finger, Space) listens until it is let go; holding Alt+M anywhere in the editor does the same. It is pressed (`aria-pressed`) while listening.
+- The "Глас" tab of the settings panel: what was heard and the answer, "Слушай постоянно (без ръце)" (continuous listening that starts again when the browser ends it, until "спри да слушаш"), "Отговаряй с глас", a field for typed commands (the same commands without a microphone or in Firefox and Safari) and the table of commands.
+- `VoiceController` (in the editor page) listens with `@ssb/voice` in the studio's language (bg-BG or en-US), parses up to three guesses of the recognizer and runs the command with `runVoiceCommand` (`src/editor/voice/voiceCommands.ts`): 27 commands through the same operations as the mouse and keyboard (add, delete, move, text size, colours with a contrast warning, alignment, bold, undo, redo, selection in reading order or by kind, describing the page or the block, the preview device, save, publish, help). Publishing asks first and needs "да". Words that are no command go to the assistant (its tab opens), or the answer says how to ask for help.
+- Every answer is announced (new selections are already said by the selection announcer) and, with "Отговаряй с глас", spoken with the system's voice for the language when there is one.
+- "опиши страницата" says the short description of the page and "опиши подробно" every part (A24, below).
+
+### Accessibility pass (A19)
+
+- Accessibility settings (`src/display`): "Достъпност" in every header opens a modal dialog with five switches: large buttons and text (root text 18 px, targets of at least 48 px, bigger switches and checkboxes), high contrast (black on white, black borders, selected items black on yellow), an easier-to-read font (Andika, SIL OFL, with Cyrillic, and more space between letters, words and lines), no motion, and plain language. Each is a data attribute on `<html>` (`data-targets`, `data-contrast`, `data-font`, `data-motion`) styled in `styles/display.css`; the choices are kept in `localStorage` (`ssb.display`) and applied before the first paint. The system's `prefers-contrast: more` and `prefers-reduced-motion: reduce` turn the matching modes on too (shown as on and locked, with the reason).
+- Plain language (`src/i18n/locales/plain`): simpler texts for about 90 keys (jargon such as layers, inherited values, SEO, DNS, webhooks), laid over the usual texts while the mode is on; a test keeps their keys and placeholders in step with the usual texts.
+- Every settled choice in the block settings and the theme is said in words after 0.5 s ("„Подравняване“ на „Заглавие“: В средата."), so arrowing through a list says only the last choice; typing is not announced.
+- Focus that would be lost goes to the part it was in (`components/focusRescue.ts`): parts marked `data-focus-fallback` (the layers tree, the editor panels, the management panels, the assistant) get focus back on their current item or heading when the focused element disappears (undo, a removed row, a dialog whose opener is gone); elsewhere focus goes to `<main>`.
+- "Публикувай" in the editor saves what is not saved, then publishes; the result (the address, or why nothing went online and a retry) is a dialog. The button stays focusable while it works (`aria-disabled`).
+- The editor's top bar is a named banner ("Лента на редактора"), so it differs from the header of the site in the preview.
+- `/accessibility` (everyone): the accessibility statement – aim, status, known gaps and their alternatives, the settings, the editor's keys, how it is checked – with a form to report a problem (`POST /feedback`, API draft 0.7.0).
+- Layout fixes found by the reflow tests: header tools, segmented controls, buttons and card grids wrap at 320 px and with large text.
+
+### Assistant (A18)
+
+- A third tab "Асистент" in the settings panel. People write a request (Enter sends, Shift+Enter is a new line) or press one of four suggestions ("Направи текста по-голям", "Добави форма за контакт", "Добави снимка под заглавието", "Добави раздел „За мен“").
+- The chat uses the AI SDK's `useChat` with `DefaultChatTransport` against `POST /projects/{id}/assistant/chat` (API draft 0.6.0), sending the open page's id and version and the studio's language. Answers stream in word by word.
+- The finished messages are a `role="log"`; an answer still streaming is shown next to it but hidden from screen readers, so they hear each answer once, whole, instead of every word. "Асистентът пише…" is a status while it works, with "Спри".
+- A proposal (`data-proposal` part: page operations and the page version) is checked with `operationSchema` and the blocks' rules (`checkOp`) and shown three ways: in the preview the page shows the proposal with each added or changed block outlined in green and labelled "Предложено: …" (solid line, words, not colour alone), a note above the preview says so, and in the message a list in plain words ("Ще добави „Снимка“ под „Заглавие, ниво 1: Блогът на Мария“.").
+- "Приеми" applies the operations through the editor store as one undo step and moves focus to "Отмени", which undoes just that step while it is the last one (Ctrl+Z works too). "Откажи" drops it; the page never changed. A proposal that no longer fits the page (e.g. its block was deleted meanwhile) says so and cannot be applied.
+- Offline (browser events) and failures (any error answer) are said in an alert; failures offer "Опитай отново". Sending is off while offline; the editor itself never depends on the assistant.
+- The mock (`src/mocks/assistant.ts`) stands in for B's agent: a few requests in Bulgarian and English found by keywords, answered with the same stream format and real operations.
+
+### Management tab (A17)
+
+- `/p/:id/manage` has a menu of panels at the side (a `nav` "Части на управлението", the open one with `aria-current="page"`; on phones it wraps above the panel) and the open panel with its own `h2` and tab title ("Екип – Моят блог – управление"). Each panel has its own address: `/p/:id/manage/forms`, `…/publishing`, `…/seo`, `…/domain`, `…/visitors`, `…/team`, `…/modules`, `…/advanced`.
+- The panel slot (`src/manage/panels.ts`): every panel registers with an id, a translated name, an icon, a component, a place in the menu and, for a feature module (B9), the module's id. The menu and the routes are made from the slot, so a module adds its panel without touching the tab; a module panel shows only while its module is on (the "Модули" panel switches modules).
+- Overview: online or not (an icon and words, never colour alone), the address, when it was last published, "Редактирай", "Преглед", "Публикувай" and how many form messages there are.
+- Forms: the email that receives the messages (checked, saved with `PUT …/forms/settings`) and, for each contact form, its messages in a table with a caption, a search field with a live "Показани: 1 от 3." and "Изтегли като CSV" (UTF-8 with a byte order mark, so spreadsheet programs read Cyrillic).
+- Publishing: where the site goes (its own address; other targets later), "Публикувай сега" and the history as a table; an earlier version comes back after a confirmation dialog.
+- Search and sharing: title, description and sharing image of the home page with a counter under each field ("15 от 70 знака", "С 2 знака повече от 160"; saving waits until the texts fit), "keep out of search engines", and a preview of the search result. Saved with the page's version, so a change from another tab is not overwritten.
+- Domain: the site's own address, and three steps to an own domain (`<ol>` with `aria-current="step"`): write the domain, add the DNS records (a table with a copy button per value), check; then "Сайтът работи на …" and removing it after a confirmation.
+- Visitors: 7, 30 or 90 days; a bar chart (`role="img"` with a sentence: total, busiest day) and the same numbers as a table under "Покажи като таблица"; the most visited pages. Counted without cookies or IP addresses.
+- Team: people with their roles (a select for each one but the owner), removing after a confirmation, invitations by email with a role, cancelling an invitation.
+- Advanced: API keys (the whole key is shown once in an alert with a copy button, then only its last letters), webhooks (https address and events), connected services marked "Скоро".
+- Every change is announced (`announce()`); loading says "Зареждане…" and a failure says so in an alert. Data comes from `src/api/manage.ts`; the mock (`src/mocks/manage.ts`) answers with sample messages, a publication history, domain checks that succeed on the second try and visits drawn from the project id.
+
+### Guided wizard (A16)
+
+- `/new`: one question per screen, "Стъпка 3 от 7" with a progress bar, "Назад" on every step (the first one leads back to the projects), no time limits. Questions: what the site is for (blog, portfolio, small business, organisation, event, personal page – big radio cards), its name, a few sentences, an optional photo (address and description; the description is required with a photo), one of the four accessible palettes of the theme editor, the template's optional sections (checkboxes), a contact form (yes/no and the email that receives the messages). A last screen shows every answer with "Промени".
+- Each new step puts focus on its question; a problem is shown under its field, tied to it with `aria-describedby`, and focus goes to the field. Answers stay in `sessionStorage` until the site is made, so a reload loses nothing.
+- Five templates in `src/wizard/templates/*.json` (blog, portfolio – also for a personal page, small business, organisation, event): pages in the page format with `{{name}}`, `{{about}}` and `{{year}}`, checked with `blockSchema` when loaded. `buildBlocks()` makes the same page for the same answers: the sections left out disappear with their menu links, the texts are filled in, the photo goes to the top with its description (or the photo block goes), and every block is marked `source: 'wizard'`.
+- `createSite()` creates the project, puts the blocks on its home page with operations (`replaceOperations`), sets the palette with an `updateTokens` site operation and saves the form recipient (`PUT /projects/{id}/forms/settings`), then opens `/p/:id/ready`: "Сайтът ви е готов" with "Преглед", "Редактирай" and "Публикувай" (which shows the address).
+- `/p/:id/preview` renders the home page with `renderDocument` in publish mode (the same HTML visitors get) in an iframe that runs no scripts, with the theme's fonts inlined.
+
+### "Did you mean…?" (A15)
+
+- A block is unsure when it came from a sketch (`meta.source: 'sketch'`) with `meta.confidence` below 0.6 (`src/editor/review/uncertain.ts`). Palette shapes always have confidence 1.
+- Marked three ways, never by colour alone: in the layers tree an icon and the word "несигурно" (the item's name ends in ", несигурно"); in the preview a dashed outline with a label "? Снимка – проверете"; above the tree "N блока от скицата чакат проверка." with "Към следващия".
+- F8 goes to the next unsure block and Shift+F8 to the previous one (also the button, `aria-keyshortcuts="F8"`): the block is selected, announced ("Несигурен блок 2 от 3: Снимка.") and focus moves to its review box.
+- The review box in the settings panel says what the block was read as and how sure the program was, with "Да, това е „…“" (removes the doubt with `updateMeta`) and "Не, това е „…“" for each alternative that fits where the block is (its parent may hold it and it may hold the block's children). Changing the type removes the block and inserts a new one with the same id in the same place, keeping the props both types share (like a text) and the children: one undo step. Afterwards focus goes on to the next unsure block, or to the block in the tree.
+- Logging people's choices to grow the test set (optional in the plan) is left for later, with consent.
 
 ### Template recorder (A12)
 
@@ -222,6 +366,60 @@ A9 Theme editor:
 
 - Changing the primary colour changes every block that uses it: primary buttons, the text and border of secondary buttons (Playwright).
 - A preset applies in one click and undoes in one step; every preset passes AA on every colour pair (unit test); a web font loads in the preview and the theme is still there after a reload.
+
+A25 Blog editor:
+
+- Unit tests: addresses from titles (the Transliteration Act, "България"), dictation with spoken punctuation, the words a clean-up may not change, the text of a post, categories, links, the mock API (versions, conflicts, scheduling, pictures, the AI stand-ins), the post editor's helpers on a real TipTap editor (formatting, pictures and the cursor below them, links, the browser's selection, pictures without a description), saving and its announcements, the voice commands; the list and the editor as whole pages (publishing and scheduling, pictures with a suggested description, decorative pictures, a picture opened to be described before publishing, links, categories, the preview, the clean-up and its refusal, both ways out of a conflict, dictation, voice commands with the button and with Alt+M).
+- Playwright: a post written, illustrated and published by keyboard alone and by voice alone, scheduling by keyboard, axe on the list, the editor and every dialog, no sideways scrolling at 320 px; both blog pages in the axe scan of every route.
+
+A23 Improve with AI:
+
+- Unit tests (packages/sketch): the catalogue, every kind of refused answer, the differences of two outlines, the stand-in rules, the SVG; the evaluation with the stand-in and with a broken model (every answer refused, the drafts kept).
+- Unit tests (studio): the whole dialog – a proposal accepted and the page built in the editor, no changes, a refused answer, the model not available and asking again, Escape and focus – the API client against the mock, the marks of the outline, the count of blocks, the SVG picture.
+- Playwright: by keyboard with axe on the proposal, the page built from it, Escape, 320 px.
+
+A22 Photo of a paper sketch:
+
+- Unit tests: preparing the photo (as it is where the browser cannot decode it, upright and at most 2400 px), the API client against the mock (401, 404, 413, 415, an answer that is not a sketch, forwarding to the service and the service not there), the dialog (tips, choosing a photo, the outcome with focus, placing in one undo step, replacing or adding, problems with a retry, Escape), placing and naming problems.
+- Playwright: the whole way by keyboard (the button, the file chooser, the outcome, "Сложи на листа", focus back, the page made from it) with axe on the choice and the outcome; no sideways scrolling at 320 px.
+- The vision service itself: pytest in services/vision and its image in CI.
+
+A24 "Опиши страницата":
+
+- Unit tests: the description engine with test words (packages/a11y); the studio's words for every block type in both languages, the summary and the parts of the sample blog, issues, empty parts, visibility, where buttons lead, the fallback for unknown types; the dialog (Alt+O, levels remembered, read aloud and stop, no voice, read on opening, the AI rewrite, failure and offline, copy); reading aloud (newest reading wins); the mock rewrite and its API.
+- Playwright: Alt+O, short and detailed with axe, the arrow keys between the levels, read aloud and stop with a stand-in voice, the AI rewrite with axe, focus back on the button, no sideways scrolling at 320 px; "опиши подробно" by voice.
+- With a blind user: docs/a11y-test-protocol.md, step 5.
+
+User testing:
+
+- Unit tests: the SUS score (also the textbook values 0, 50, 100), its words, durations, the running timer, median and mean, the summary, the CSV, storage; the whole session in the page (a timed task, counted errors, the SUS, saving). Playwright: axe on the page with a running session, reflow at 320 px.
+
+A21 Sketch test set:
+
+- Playwright: a box drawn with the mouse is saved, the session downloaded, labelled and downloaded as a test set file; axe on both pages; reflow at 320 px.
+- Unit tests: tasks, anonymous ids, IndexedDB storage, labels applied and removed drawings left out, consent first, skipping to the end, loading files (and refusing other files), the outline check and filling it from the program.
+
+A20 Voice control:
+
+- Playwright with a stand-in for speech recognition: 24 spoken commands in a row, each with its answer (more than the 20 the plan asks for); the voice button by keyboard (Space held, Enter once); Alt+M held; the Voice tab with axe.
+- Unit tests: the parser with misheard words in both languages (packages/voice), every command in the editor, the controller with a fake recognizer (tap, Alt+M, hands-free restart, no microphone, typed commands without speech, the assistant for other words), `describePage`.
+- Manual check on at least two systems and browsers: docs/voice.md.
+
+A19 Accessibility pass:
+
+- Playwright: axe on every route (now with the statement, the wizard's end, a second project and the template recorder) and on the delete, move, publish and settings dialogs; axe in each accessibility mode and in forced colours; the whole flow wizard → edit → publish → form messages with the keyboard alone (Tab to every control); reflow at 320 px on every page, also with large text; settings by keyboard, remembered after a reload; system wishes followed.
+- Unit tests: preferences (storage, broken values, attributes), the store (apply, plain language, system wishes), the dialog, plain texts (keys, placeholders), the settled announcer, focus rescue, publishing (save first, failure, offline), the statement and its form.
+- CI runs the browser tests ("Browser tests with axe"); the manual protocol is docs/a11y-test-protocol.md.
+
+A18 Assistant:
+
+- By keyboard only: open the tab, write a request, see the proposal in the preview and in words, accept it, undo it (Playwright, with axe on the open proposal and the offline state).
+- The words for every kind of operation, the checks of a proposal, the mock's answers, accepting, discarding, a proposal that no longer fits, failure with retry and offline are unit-tested.
+
+A17 Management tab:
+
+- Every panel opens from the menu and has no axe violations (Playwright); the domain steps, the confirmation dialog and the menu work by keyboard only.
+- The panel slot shows a module's panel only while the module is on; filtering the messages, the CSV file, the character counters, the domain steps and the busiest day are unit-tested; every panel's main flow is tested against the mock API.
 
 ## Out of scope
 

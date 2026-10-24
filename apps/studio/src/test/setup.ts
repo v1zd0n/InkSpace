@@ -3,14 +3,20 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { useDisplayStore } from '../display/displayStore';
+import { useAssistantStore } from '../editor/assistant/assistantStore';
+import { useDescribeStore } from '../editor/describe/describeStore';
+import { useReadAloud } from '../editor/describe/readAloud';
 import { useEditorStore } from '../editor/editorStore';
+import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
 import { useSessionStore } from '../session/sessionStore';
 import { mockDb, server } from './server';
 
-// findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer.
-configure({ asyncUtilTimeout: 5000 });
+// findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer,
+// and much longer when typecheck and lint run at the same time (as in CI).
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeAll(() => {
   // A request without a mock handler fails the test instead of reaching the network.
@@ -21,10 +27,16 @@ afterEach(async () => {
   cleanup();
   server.resetHandlers();
   mockDb.reset();
+  useDisplayStore.getState().reset();
   window.localStorage.clear();
   useSessionStore.getState().reset();
   autosaver.stop();
   useEditorStore.getState().reset();
+  useAssistantStore.getState().reset();
+  useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
+  useReadAloud.setState({ speaking: false, noVoice: false });
+  useSettingsTab.setState({ tab: 'block' });
+  useVoiceStore.setState({ heard: null, reply: null, interim: '', problem: null, speakBack: true });
   useSaveStatus.setState({ status: 'saved', conflicts: [] });
   await i18n.changeLanguage('bg');
 });

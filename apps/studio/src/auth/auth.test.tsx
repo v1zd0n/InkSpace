@@ -130,12 +130,15 @@ describe('logout', () => {
     loginAsDemo();
     const { router, user } = renderApp('/projects');
 
-    await user.click(await screen.findByRole('button', { name: 'Изход' }));
+    await user.click(await screen.findByRole('button', { name: 'Меню на страницата' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Меню' })).getByRole('button', { name: 'Изход' }),
+    );
 
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Нарисувайте сайта си. Ние ще го построим.',
+        name: 'Нарисувайте сайта. Ние ще го построим.',
       }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');

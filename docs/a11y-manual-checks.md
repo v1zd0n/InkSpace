@@ -34,6 +34,30 @@ and write the date and what you found in docs/devlog.md.
 8. Theme: the ready-made themes are buttons that say whether they are on ("натиснат"); the list of
    colour pairs is read with ratios in words.
 
+## Accessibility settings (A19)
+
+9. "Достъпност" in every header (an icon with a hidden name in the editor) opens a dialog: focus
+   on the first switch, each switch read with its name, state and what it does; Escape closes it
+   and focus is back on the button. Each change is said ("„Висок контраст“ е включено.").
+10. Turn on each mode and look at the projects, the editor and a management panel: large targets
+    (nothing cut off, tabs wrap), high contrast, the easier-to-read font (Andika), no motion,
+    plain language (texts change at once, also in an open editor).
+11. Windows: Settings → Accessibility → Contrast themes. Selected tabs, tree rows and menu items
+    stay visible; switches show as checkboxes.
+12. Zoom the browser to 400 % (or a 320 px wide window): no sideways scrolling outside the preview
+    and the drawing sheet.
+
+## After actions (A19)
+
+13. Choose an option in the settings (size, alignment, colour): after a moment you hear what was
+    chosen. Typing in a field is not announced (the screen reader reads it back itself).
+14. Add a block, focus it in the tree, press Ctrl+Z: focus stays in the tree. In Management →
+    Team remove a person: focus goes to the panel heading "Екип".
+15. "Публикувай" in the editor: you hear "Публикувам…", then a dialog with the address of the
+    site has focus on the address.
+
+The full protocol with every step and a results table is in docs/a11y-test-protocol.md.
+
 ## Touch
 
 - On a tablet, hold a row of the layers tree for a moment, then drag it: the drop place shows as a

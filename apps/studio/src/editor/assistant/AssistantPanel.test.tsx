@@ -1,0 +1,166 @@
+import { findBlock } from '@ssb/schema';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { apiUrl } from '../../api/client';
+import { loginAsDemo, renderApp } from '../../test/renderApp';
+import { server } from '../../test/server';
+import { useEditorStore } from '../editorStore';
+import { useAssistantStore } from './assistantStore';
+import { type AssistantMessage, messageContent } from './proposal';
+
+const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
+
+/** The editor of the demo blog with the Assistant tab open. */
+async function openAssistant() {
+  loginAsDemo();
+  const { user } = renderApp('/p/demo-blog/edit');
+  await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+  await user.click(screen.getByRole('tab', { name: 'Асистент' }));
+  return { user, log: screen.getByRole('log', { name: 'Разговор с асистента' }) };
+}
+
+const sectionsOf = () => useEditorStore.getState().page?.root.children.map((child) => child.type);
+
+describe('messageContent', () => {
+  it('joins the text parts and finds the proposal', () => {
+    const proposal = {
+      id: 'p1',
+      pageId: 'home',
+      baseVersion: 1,
+      operations: [{ type: 'remove' as const, id: 'footer' }],
+    };
+    const message: AssistantMessage = {
+      id: 'm1',
+      role: 'assistant',
+      parts: [
+        { type: 'text', text: 'Добре. ' },
+        { type: 'data-proposal', id: 'p1', data: proposal },
+        { type: 'text', text: 'Вижте прегледа.' },
+      ],
+    };
+    expect(messageContent(message)).toEqual({ text: 'Добре. Вижте прегледа.', proposal });
+  });
+});
+
+describe('the assistant panel', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('proposes a change, shows it in the preview and accepts it as one undo step', async () => {
+    const { user, log } = await openAssistant();
+    expect(screen.getByText(/Още няма разговор/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Добави форма за контакт' }));
+
+    const proposal = await within(log).findByRole('region', { name: 'Предложена промяна' });
+    expect(within(log).getByText('Добави форма за контакт')).toBeInTheDocument();
+    expect(within(log).getByText(/Предлагам нов раздел „Контакти“/)).toBeInTheDocument();
+    expect(within(proposal).getByRole('listitem')).toHaveTextContent(
+      'Ще добави „Секция“ под „Секция: Последни статии“.',
+    );
+    // The preview shows the proposal; the page itself has not changed yet.
+    expect(screen.getByText(/Прегледът показва предложението на асистента/)).toBeInTheDocument();
+    expect(sectionsOf()).toEqual(['section', 'section', 'footer']);
+
+    await user.click(within(proposal).getByRole('button', { name: 'Приеми' }));
+    expect(sectionsOf()).toEqual(['section', 'section', 'section', 'footer']);
+    expect(useEditorStore.getState().history.past).toHaveLength(1);
+    expect(within(proposal).getByText('Приложено.')).toBeInTheDocument();
+    const undo = within(proposal).getByRole('button', { name: 'Отмени' });
+    expect(undo).toHaveFocus();
+    expect(screen.queryByText(/Прегледът показва предложението/)).toBeNull();
+    await waitFor(() => expect(liveText()).toMatch(/^Промяната е приложена\./));
+
+    await user.click(undo);
+    expect(sectionsOf()).toEqual(['section', 'section', 'footer']);
+    expect(within(proposal).getByText('Отменено.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Вашата молба' })).toHaveFocus();
+  });
+
+  it('sends a written request with Enter and discards the proposal', async () => {
+    const { user, log } = await openAssistant();
+    const input = screen.getByRole('textbox', { name: 'Вашата молба' });
+
+    await user.type(input, 'Махни долната част{Enter}');
+    expect(input).toHaveValue('');
+    const proposal = await within(log).findByRole('region', { name: 'Предложена промяна' });
+    expect(within(proposal).getByRole('listitem')).toHaveTextContent(
+      'Ще махне „Долна част: © 2026 Мария Петрова“.',
+    );
+
+    await user.click(within(proposal).getByRole('button', { name: 'Откажи' }));
+    expect(within(proposal).getByText('Отказано.')).toBeInTheDocument();
+    expect(sectionsOf()).toEqual(['section', 'section', 'footer']);
+    expect(useEditorStore.getState().history.past).toHaveLength(0);
+    expect(useAssistantStore.getState().shown).toBeNull();
+    expect(input).toHaveFocus();
+  });
+
+  it('keeps a new line with Shift+Enter and asks for words before sending', async () => {
+    const { user, log } = await openAssistant();
+    const input = screen.getByRole('textbox', { name: 'Вашата молба' });
+
+    await user.click(screen.getByRole('button', { name: 'Изпрати' }));
+    expect(screen.getByText('Напишете какво да промени асистентът.')).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(input, 'Здравей{Shift>}{Enter}{/Shift}какво можеш?');
+    expect(input).toHaveValue('Здравей\nкакво можеш?');
+    await user.keyboard('{Enter}');
+    expect(await within(log).findByText(/Мога да променя страницата/)).toBeInTheDocument();
+    expect(within(log).queryByRole('region')).toBeNull();
+  });
+
+  it('says when the assistant fails and tries again on request', async () => {
+    let calls = 0;
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ code: 'assistant_unavailable', message: 'down' }, { status: 503 })
+          : undefined;
+      }),
+    );
+    const { user, log } = await openAssistant();
+
+    await user.click(screen.getByRole('button', { name: 'Направи текста по-голям' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Асистентът не отговори. Редакторът работи и без него');
+
+    await user.click(within(alert).getByRole('button', { name: 'Опитай отново' }));
+    expect(await within(log).findByText(/по-едър шрифт/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says it is offline and does not send', async () => {
+    const { user } = await openAssistant();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Няма връзка с интернет');
+    expect(screen.getByRole('button', { name: 'Изпрати' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Добави форма за контакт' })).toBeDisabled();
+    // The editor itself still works.
+    await user.click(screen.getByRole('tab', { name: 'Блок' }));
+    expect(screen.getByRole('tab', { name: 'Блок' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('marks a proposal that no longer fits the page', async () => {
+    const { user, log } = await openAssistant();
+    await user.click(screen.getByRole('button', { name: 'Добави снимка под заглавието' }));
+    const proposal = await within(log).findByRole('region', { name: 'Предложена промяна' });
+
+    // Meanwhile the heading under which the photo should go is deleted.
+    act(() => {
+      useEditorStore.getState().apply([{ type: 'remove', id: 'hero' }], 'изтриване');
+    });
+    await user.click(within(proposal).getByRole('button', { name: 'Приеми' }));
+    expect(within(proposal).getByText(/вече не пасва/)).toBeInTheDocument();
+    expect(findBlock(useEditorStore.getState().page!, 'hero')).toBeUndefined();
+  });
+});

@@ -1,0 +1,307 @@
+{
+  "id": "business",
+  "palette": "classic",
+  "sections": ["services", "about", "hours"],
+  "blocks": [
+    {
+      "id": "menu",
+      "type": "navigation",
+      "props": {
+        "brand": "{{name}}",
+        "links": "Начало | #main\nУслуги | #uslugi\nЗа нас | #za-nas\nРаботно време | #rabotno-vreme\nКонтакти | #kontakti"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "hero",
+      "type": "section",
+      "props": {
+        "label": "Начало"
+      },
+      "style": {
+        "base": {
+          "textAlign": "center"
+        }
+      },
+      "children": [
+        {
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "photo",
+          "type": "image",
+          "props": {
+            "src": "",
+            "alt": "",
+            "decorative": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Свържете се с нас",
+            "href": "#kontakti",
+            "newTab": false,
+            "variant": "primary"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "type": "section",
+      "props": {
+        "label": "Услуги",
+        "anchor": "uslugi"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "services-title",
+          "type": "heading",
+          "props": {
+            "text": "Какво предлагаме",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "services-row",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            }
+          },
+          "children": [
+            {
+              "id": "services-row-1",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "service-1-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Първа услуга",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "service-1-text",
+                  "type": "text",
+                  "props": {
+                    "text": "С какво помагате на клиентите си."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "services-row-2",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "service-2-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Втора услуга",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "service-2-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Какво ви отличава от другите."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "services-row-3",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                }
+              },
+              "children": [
+                {
+                  "id": "service-3-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Трета услуга",
+                    "level": 3
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "service-3-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Цени или как се поръчва."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "type": "section",
+      "props": {
+        "label": "За нас",
+        "anchor": "za-nas"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "about-title",
+          "type": "heading",
+          "props": {
+            "text": "За нас",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "about-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "hours",
+      "type": "section",
+      "props": {
+        "label": "Работно време",
+        "anchor": "rabotno-vreme"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "hours-title",
+          "type": "heading",
+          "props": {
+            "text": "Работно време и адрес",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hours-text",
+          "type": "text",
+          "props": {
+            "text": "Понеделник – петък: 9:00 – 18:00\nСъбота: 10:00 – 14:00\n\nАдрес: град, улица и номер"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "section",
+      "props": {
+        "label": "Контакти",
+        "anchor": "kontakti"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "contact-title",
+          "type": "heading",
+          "props": {
+            "text": "Свържете се с нас",
+            "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-text",
+          "type": "text",
+          "props": {
+            "text": "Пишете ни и ще ви отговорим в рамките на един работен ден."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "contact-form",
+          "type": "contact-form",
+          "props": {
+            "submitLabel": "Изпрати"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "footer",
+      "type": "footer",
+      "props": {
+        "text": "© {{year}} {{name}}"
+      },
+      "style": {},
+      "children": []
+    }
+  ]
+}

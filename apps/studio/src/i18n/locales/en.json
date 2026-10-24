@@ -30,57 +30,58 @@
       "login": "Log in",
       "projects": "Go to my projects"
     },
+    "badge": "WCAG 2.2 AA",
+    "motion": {
+      "pause": "Stop the animations",
+      "play": "Play the animations"
+    },
+    "chapters": {
+      "start": "Start",
+      "how": "How it works",
+      "try": "Try it yourself",
+      "tools": "The tools",
+      "everyone": "For everyone",
+      "gallery": "The gallery",
+      "faq": "Questions"
+    },
     "hero": {
-      "badge": "Accessible website builder",
-      "title": "Draw your site.",
-      "titleAccent": "We build it.",
-      "lead": "Sketch the page with a mouse, a finger or the keyboard – or just answer a few questions. Sketch Site Builder turns your idea into a real, fast and accessible site that you edit and publish yourself.",
-      "points": {
-        "noCode": "No coding",
-        "minutes": "A site in minutes",
-        "access": "Meets WCAG 2.2 AA"
-      }
+      "kicker": "An accessible website builder",
+      "titleLead": "Draw the site.",
+      "titleTail": "We’ll build it.",
+      "lead": "Sketch the page with a mouse, a finger or the keyboard. The studio recognizes every shape, lays it out and gives you a real, accessible site that you edit and publish yourself."
     },
     "how": {
-      "eyebrow": "How it works",
-      "title": "From sketch to site in three steps",
-      "lead": "You do not need to know what HTML is. You only need an idea.",
+      "kicker": "How it works",
+      "title": "From sketch to site in three steps.",
+      "lead": "You do not need to know HTML. One sketch goes through three places on the desk – and comes out as a page.",
+      "labels": {
+        "heading": "Heading",
+        "image": "Image",
+        "text": "Text",
+        "button": "Button"
+      },
       "steps": {
         "draw": {
-          "title": "Draw",
-          "text": "Draw the page as you would on paper: a box with an X is a picture, a zigzag is text, a small box is a button."
+          "title": "You draw",
+          "text": "A box with an X is a picture, a zigzag is text, a small box is a button. With a mouse, a finger or a pen – or with ready shapes from the keyboard.",
+          "spec": "Mouse · finger · pen · keyboard"
         },
         "recognize": {
-          "title": "We recognize it",
-          "text": "The program recognizes every shape, arranges the blocks in rows and columns and picks colours and spacing that go together."
+          "title": "We recognize",
+          "text": "Every line is smoothed and compared with samples, and its corners are counted. So the studio knows which shape it is and how sure it is.",
+          "spec": "$P and ShortStraw algorithms"
         },
-        "publish": {
-          "title": "Edit and publish",
-          "text": "Change the texts, pictures and colours in the editor and publish in one click. The site looks good on phones too."
+        "layout": {
+          "title": "We lay it out",
+          "text": "Shapes become blocks, the blocks take their place in rows and columns, and their widths on a 12-column grid. Ready to edit.",
+          "spec": "XY-cut · 12-column grid"
         }
       }
     },
-    "ways": {
-      "eyebrow": "Three ways to start",
-      "title": "Pick what suits you",
-      "lead": "Every way leads to the same editor, so you can mix them.",
-      "sketch": {
-        "title": "Sketch",
-        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
-      },
-      "wizard": {
-        "title": "A few questions",
-        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
-      },
-      "assistant": {
-        "title": "Assistant",
-        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
-      }
-    },
     "legend": {
-      "eyebrow": "The language of sketches",
-      "title": "Draw a symbol – get a block",
-      "lead": "A few simple signs are enough for a whole page.",
+      "kicker": "The language of the sketch",
+      "title": "Draw a symbol – get a block.",
+      "lead": "Six simple signs are enough for a whole page.",
       "items": {
         "image": {
           "name": "Picture",
@@ -108,17 +109,90 @@
         }
       }
     },
+    "playground": {
+      "kicker": "Your turn",
+      "title": "Try it yourself.",
+      "lead": "Draw something on the sheet – the studio’s own program recognizes it at once. No account, nothing to install.",
+      "sheet": "Sheet to draw on",
+      "help": "Draw with a mouse, a finger or a pen: a line for a heading, a box with a cross for a picture, a zigzag for text, a small box for a button. Without drawing, the buttons below add the symbols.",
+      "tools": "Add symbols",
+      "add": {
+        "heading": "Heading",
+        "image": "Picture",
+        "text": "Text",
+        "button": "Button",
+        "menu": "Menu"
+      },
+      "undo": "Undo the last",
+      "clear": "Clear the sheet",
+      "full": "The sheet is full. Clear it or undo the last symbol.",
+      "result": "What the program recognized",
+      "found_one": "The program recognized {{count}} block: {{blocks}}.",
+      "found_other": "The program recognized {{count}} blocks: {{blocks}}.",
+      "nothing": "Nothing recognized yet. Draw a symbol or press a button.",
+      "sample": "Sample sketch"
+    },
+    "features": {
+      "kicker": "The tools",
+      "title": "Everything you need.",
+      "lead": "From the first line to the published site – with a keyboard, the voice, a mouse or a pen.",
+      "voice": {
+        "title": "Command it by voice",
+        "text": "Say “add a heading” or “make the background blue” – and see it at once."
+      },
+      "pen": {
+        "title": "Draw as on paper",
+        "text": "A pen, a finger or a mouse. A shaking hand is smoothed out, and ready-made shapes are always at hand."
+      },
+      "describe": {
+        "title": "Hear your page",
+        "text": "Alt+O describes the whole page in words and reads it aloud."
+      },
+      "photo": {
+        "title": "Photograph a paper drawing",
+        "text": "Draw on a sheet, take a photo with your phone – the sketch comes into the studio."
+      },
+      "blog": {
+        "title": "A blog you write by voice",
+        "text": "Dictate with spoken punctuation, add pictures with a description and publish at a set time."
+      },
+      "ai": {
+        "title": "AI that leaves the decision to you",
+        "text": "It improves the sketch, suggests picture descriptions, tidies punctuation – and nothing changes without your “yes”."
+      },
+      "publish": {
+        "title": "Publish in one press",
+        "text": "The site goes online checked against WCAG 2.2 AA – fast and accessible on every screen."
+      }
+    },
+    "ways": {
+      "kicker": "Three ways to start",
+      "title": "Choose what suits you.",
+      "lead": "Every way leads to the same editor, so you can mix them.",
+      "sketch": {
+        "title": "Sketch",
+        "text": "Draw with a mouse, a finger or a pen. If drawing is hard, place ready-made shapes with the keyboard alone."
+      },
+      "wizard": {
+        "title": "A few questions",
+        "text": "Say what the site is for, what it is called and what you want in it – and get a finished site from a template."
+      },
+      "assistant": {
+        "title": "Assistant",
+        "text": "Describe the change in words: \"Make the text bigger\" or \"Add a contact form\". You see the change before you accept it."
+      }
+    },
     "access": {
-      "eyebrow": "Accessibility first",
-      "title": "Made for everyone",
-      "lead": "The platform works for people who do not see well, cannot use a mouse or have shaky hands. The same goes for the sites they make.",
+      "kicker": "For everyone",
+      "title": "Made for everyone.",
+      "lead": "The studio works for people who do not see well, cannot use a mouse or have shaking hands. The same goes for the sites they make.",
       "items": {
         "keyboard": "Everything works with the keyboard alone",
         "screenReader": "Screen readers say what is happening",
         "tremor": "Smoother lines for shaky hands",
         "shapes": "Ready-made shapes for people who cannot draw",
         "contrast": "High-contrast themes and readable fonts",
-        "sites": "Published sites meet WCAG 2.2 AA"
+        "sites": "Published sites are checked against WCAG 2.2 AA"
       }
     },
     "who": {
@@ -131,13 +205,63 @@
         "everyone": "Anyone who wants a site without coding"
       }
     },
+    "output": {
+      "kicker": "The gallery",
+      "title": "Real sites from day one.",
+      "lead": "Five ready templates, each with its own palette. Every part is a real block – the same one you will edit and publish.",
+      "masterpiece": "Every masterpiece starts with a sketch."
+    },
+    "faq": {
+      "kicker": "Questions",
+      "title": "Got a question?",
+      "lead": "Answers to the most common ones – one index card each.",
+      "items": {
+        "html": {
+          "q": "Do I need to know HTML?",
+          "a": "No. You draw the page, answer a few questions or say in words what you want – the studio makes the site. Then you can change everything in the editor, without code."
+        },
+        "keyboard": {
+          "q": "Can I work with only a keyboard or a screen reader?",
+          "a": "Yes. Every part of the studio works with a keyboard and tells the screen reader what happens. Instead of drawing, you can place ready shapes with the keyboard or give voice commands."
+        },
+        "photo": {
+          "q": "Can I photograph a drawing on paper?",
+          "a": "Yes. Draw the page on paper with a dark pen, photograph it from above with your phone, and the studio recognizes the shapes as if you had drawn on the screen."
+        },
+        "ai": {
+          "q": "What is the AI for?",
+          "a": "Only to help, and only if you want it: it improves a recognized sketch, suggests descriptions of pictures, tidies punctuation and answers in the assistant. Every change waits for your “yes”."
+        },
+        "publish": {
+          "q": "Where will my site be published?",
+          "a": "At an address the studio gives you, or on your own domain – the steps are in “Management”. Sites are checked against WCAG 2.2 AA."
+        },
+        "open": {
+          "q": "Is it open source?",
+          "a": "Yes. Sketch Site Builder is open source under the GPL v3 licence."
+        }
+      }
+    },
     "cta": {
       "title": "Ready for your first site?",
-      "text": "Create an account and draw your home page right now."
+      "text": "Create an account and draw your first page right now – nothing to install.",
+      "stamp": "Done!"
     },
     "footer": {
       "licence": "Open source under the GPL v3 licence.",
       "copyright": "© 2026 Sketch Site Builder"
+    },
+    "coffee": {
+      "wipe": "Wipe the spilled coffee with the rag",
+      "spill": "Spill the coffee again",
+      "wiped": "The coffee is wiped up."
+    },
+    "plane": {
+      "crumple": "Crumple the paper plane",
+      "crumpled": "The plane is a ball of paper now and fell to the end of the page."
+    },
+    "ball": {
+      "toss": "Ball of paper – toss it"
     }
   },
   "auth": {
@@ -207,8 +331,8 @@
   "project": {
     "navLabel": "Project",
     "editor": "Editor",
-    "sketch": "Sketch",
-    "manage": "Manage"
+    "manage": "Manage",
+    "blog": "Blog"
   },
   "editor": {
     "documentTitle": "{{name}} – editor",
@@ -248,7 +372,11 @@
       "selected": "Selected: {{label}}",
       "deleted": "Deleted: {{label}}",
       "renamed": "Renamed to “{{name}}”",
-      "nameRemoved": "The name was removed"
+      "nameRemoved": "The name was removed",
+      "changed": "“{{field}}” of “{{block}}”: {{value}}.",
+      "themeChanged": "{{field}} of the site: {{value}}.",
+      "on": "on",
+      "off": "off"
     },
     "history": {
       "delete": "deleting “{{label}}”",
@@ -448,7 +576,9 @@
     },
     "settingsTabs": {
       "block": "Block",
-      "theme": "Site theme"
+      "theme": "Site theme",
+      "assistant": "Assistant",
+      "voice": "Voice"
     },
     "theme": {
       "presets": "Ready-made themes",
@@ -553,6 +683,403 @@
       "kept": "Your changes are on the new version and are being saved.",
       "discarded": "Your changes are discarded. You see the last saved version.",
       "cannotKeep": "Your changes do not fit the new version, for example because a block was deleted. You can discard them and continue from the new version."
+    },
+    "review": {
+      "badge": "unsure",
+      "previewLabel": "? {{name}} – check it",
+      "waiting_one": "{{count}} block from the sketch is waiting for a check.",
+      "waiting_other": "{{count}} blocks from the sketch are waiting for a check.",
+      "next": "Go to the next one",
+      "none": "No unsure blocks.",
+      "jumped": "Unsure block {{position}} of {{count}}: {{name}}.",
+      "title": "Did you mean…?",
+      "text": "The program read this block as “{{name}}”, but it is only {{percent}} % sure.",
+      "confirm": "Yes, it is “{{name}}”",
+      "instead": "No, it is “{{name}}”",
+      "confirmed": "Confirmed: “{{name}}”.",
+      "replaced": "“{{name}}” was changed to “{{other}}”.",
+      "historyConfirm": "confirming “{{name}}”",
+      "historyReplace": "changing “{{name}}” to “{{other}}”"
+    },
+    "assistant": {
+      "tab": "Assistant",
+      "name": "Assistant",
+      "you": "You",
+      "intro": "Say in words what the assistant should change. You will see the changes in the preview before you accept them.",
+      "empty": "No conversation yet. Write a request or choose one of the suggestions.",
+      "log": "Conversation with the assistant",
+      "thinking": "The assistant is writing…",
+      "offline": "No internet connection. The assistant will be back when the connection is; the editor works without it.",
+      "error": "The assistant did not answer. The editor works without it – you can try again.",
+      "retry": "Try again",
+      "suggestionsLabel": "Suggested requests",
+      "suggestions": {
+        "biggerText": "Make the text bigger",
+        "contactForm": "Add a contact form",
+        "image": "Add a photo under the heading",
+        "about": "Add an “About me” section"
+      },
+      "inputLabel": "Your request",
+      "inputHint": "Enter sends, Shift+Enter starts a new line.",
+      "emptyRequest": "Write what the assistant should change.",
+      "send": "Send",
+      "stop": "Stop",
+      "proposalTitle_one": "Proposed change",
+      "proposalTitle_other": "Proposed changes ({{count}})",
+      "accept": "Accept",
+      "discard": "Discard",
+      "undo": "Undo",
+      "showInPreview": "Show in the preview",
+      "shownAgain": "The preview shows the proposal.",
+      "accepted_one": "The change is applied. You can take it back with Undo or Ctrl+Z.",
+      "accepted_other": "The changes are applied. You can take them back with Undo or Ctrl+Z.",
+      "acceptedState": "Applied.",
+      "discarded": "The proposal is discarded. The page is as it was.",
+      "discardedState": "Discarded.",
+      "undoneState": "Undone.",
+      "stale": "The page changed and this proposal no longer fits. Ask the assistant again.",
+      "stepLabel": "the assistant’s changes",
+      "previewNote": "The preview shows the assistant’s proposal. Accept or discard it in the Assistant panel.",
+      "previewLabel": "Proposed: {{name}}",
+      "quoted": "“{{name}}”",
+      "place": {
+        "after": "under {{name}}",
+        "pageStart": "at the start of the page",
+        "startOf": "at the start of {{name}}"
+      },
+      "ops": {
+        "insert": "Will add “{{type}}” {{place}}.",
+        "remove": "Will remove {{name}}.",
+        "move": "Will move {{name}} {{place}}.",
+        "updateProps": "Will change the {{fields}} of {{name}}.",
+        "updateStyle": {
+          "base": "Will change the look of {{name}}.",
+          "tablet": "Will change the look of {{name}} on tablets.",
+          "mobile": "Will change the look of {{name}} on phones."
+        },
+        "updateMeta": "Will change the editor notes of {{name}}."
+      }
+    },
+    "publishing": {
+      "working": "Publishing…",
+      "doneTitle": "The site is published",
+      "doneText": "People can now see it at this address:",
+      "newTab": "(opens in a new tab)",
+      "toManage": "Go to management",
+      "close": "Done",
+      "failedTitle": "The site is not published",
+      "failedText": "Publishing failed. Check the connection and try again.",
+      "unsaved": {
+        "offline": "There is no connection, so the changes are not saved and the site is not published. Try again when the connection is back.",
+        "conflict": "The page was changed elsewhere. First decide what happens to your changes, then publish.",
+        "other": "The changes could not be saved, so the site is not published. Try again in a moment."
+      },
+      "retry": "Try again",
+      "announceDone": "The site is published at {{url}}.",
+      "announceFailed": "The site is not published."
+    },
+    "topBar": "Editor bar",
+    "voice": {
+      "tab": "Voice",
+      "button": "Voice command",
+      "buttonListening": "Listening – say a command",
+      "shortcut": "Hold Alt+M while you speak, or press the button and say a command.",
+      "intro": "Control the editor with your voice. Press “Voice command” (or hold Alt+M) and say, for example, “add a heading”.",
+      "listening": "Listening…",
+      "ready": "Ready for a command.",
+      "unsupported": "This browser does not recognize speech. Voice commands work in Chrome and Edge; here you can type them.",
+      "errors": {
+        "not-allowed": "I have no access to the microphone. Allow it with the icon next to the page address.",
+        "no-speech": "I heard nothing. Try again.",
+        "network": "Speech recognition in this browser needs an internet connection.",
+        "other": "The microphone stopped. Try again."
+      },
+      "heard": "Heard: “{{text}}”",
+      "handsFree": "Listen all the time (hands-free)",
+      "handsFreeHelp": "The studio listens until you say “stop listening” or turn this off.",
+      "speakBack": "Answer aloud",
+      "speakBackHelp": "Says the answer aloud. If you use a screen reader you can turn it off – the reader says the same.",
+      "typed": "Type a command",
+      "typedHint": "For example “add a heading” or “next block”. Works without a microphone too.",
+      "run": "Run",
+      "commandsTitle": "What you can say",
+      "commandsCaption": "Voice commands and what they do",
+      "say": "Say",
+      "does": "What it does",
+      "commands": {
+        "add": {
+          "say": "add a heading, insert a picture",
+          "does": "Adds a block into the selected one or after it"
+        },
+        "delete": {
+          "say": "delete, remove the picture",
+          "does": "Deletes the selected block"
+        },
+        "moveUp": {
+          "say": "move up",
+          "does": "Moves the selected block one place up"
+        },
+        "moveDown": {
+          "say": "move down",
+          "does": "Moves the selected block one place down"
+        },
+        "bigger": {
+          "say": "make the text bigger",
+          "does": "Makes the text of the selected block bigger"
+        },
+        "smaller": {
+          "say": "make the text smaller",
+          "does": "Makes the text of the selected block smaller"
+        },
+        "colour": {
+          "say": "make it blue, change colour to red",
+          "does": "Changes the text colour"
+        },
+        "background": {
+          "say": "make the background yellow",
+          "does": "Changes the background colour"
+        },
+        "align": {
+          "say": "center, align left",
+          "does": "Aligns the text"
+        },
+        "bold": {
+          "say": "bold",
+          "does": "Makes the letters bold"
+        },
+        "undo": {
+          "say": "undo",
+          "does": "Undoes the last change"
+        },
+        "redo": {
+          "say": "redo",
+          "does": "Redoes the undone change"
+        },
+        "next": {
+          "say": "next block",
+          "does": "Selects the next block"
+        },
+        "previous": {
+          "say": "previous block, go back",
+          "does": "Selects the previous block"
+        },
+        "first": {
+          "say": "first block",
+          "does": "Selects the first block"
+        },
+        "last": {
+          "say": "last block",
+          "does": "Selects the last block"
+        },
+        "select": {
+          "say": "go to the heading, select the picture",
+          "does": "Selects the next block of that kind"
+        },
+        "describePage": {
+          "say": "describe the page",
+          "does": "Says in short what is on the page"
+        },
+        "describeDetailed": {
+          "say": "describe in detail",
+          "does": "Says every part of the page, one by one"
+        },
+        "describeSelected": {
+          "say": "where am I, read the text",
+          "does": "Says which block is selected and where"
+        },
+        "device": {
+          "say": "show on phone",
+          "does": "Changes the view: computer, tablet or phone"
+        },
+        "save": {
+          "say": "save",
+          "does": "Saves everything now"
+        },
+        "publish": {
+          "say": "publish",
+          "does": "Publishes the site after asking"
+        },
+        "confirm": {
+          "say": "yes",
+          "does": "Answers yes to a question"
+        },
+        "cancel": {
+          "say": "no",
+          "does": "Answers no to a question"
+        },
+        "help": {
+          "say": "help",
+          "does": "Says what you can say"
+        },
+        "stopListening": {
+          "say": "stop listening",
+          "does": "Stops listening all the time"
+        }
+      },
+      "deleted": "Deleted: {{label}}. Say “undo” if it was a mistake.",
+      "noTextSize": "“{{block}}” has no text size. Select a text, a heading or a button.",
+      "biggest": "The text is already the biggest.",
+      "smallest": "The text is already the smallest.",
+      "noColour": "“{{block}}” has no “{{field}}” setting.",
+      "noStyle": "“{{block}}” has no “{{field}}” setting.",
+      "lowContrast": "Careful: the text is hard to read ({{ratio}}:1).",
+      "whichColour": "Which colour? Say, for example, “make it blue”.",
+      "selectFirst": "Select a block first – say, for example, “first block” or “go to the heading”.",
+      "unknownBlock": "I do not know such a block. Say, for example, “add a heading” or “add a picture”.",
+      "noSuchBlock": "The page has no “{{name}}”.",
+      "atEnd": "This is the last block.",
+      "atStart": "This is the first block.",
+      "device": "View: {{device}}.",
+      "confirmPublish": "Shall I publish the site? Say “yes” or “no”.",
+      "cancelled": "All right, cancelled.",
+      "nothingToConfirm": "There is nothing to confirm.",
+      "helpSpoken": "You can say, for example: add a heading, delete, move up, make the text bigger, make it blue, undo, next block, describe the page, publish. The whole list is in the Voice tab.",
+      "stopped": "I stopped listening.",
+      "askingAssistant": "That is not a command, so I am asking the assistant: “{{heard}}”.",
+      "notUnderstood": "I did not understand “{{heard}}”. Say “help” to hear what I can do.",
+      "noPage": "The page is still loading."
+    },
+    "describe": {
+      "empty": "The page “{{title}}” is empty.",
+      "parts_one": "The page “{{title}}” has {{count}} part: {{parts}}.",
+      "parts_other": "The page “{{title}}” has {{count}} parts: {{parts}}.",
+      "contains": "It has {{counts}}.",
+      "mainHeading": "The main heading is “{{text}}”.",
+      "noMainHeading": "The page has no main heading (level 1).",
+      "toFix": "To fix: {{issues}}.",
+      "partOnly": "Part {{position}} of {{count}}: {{part}}.",
+      "partEmpty": "Part {{position}} of {{count}}: {{part}}. It is still empty.",
+      "partOne": "Part {{position}} of {{count}}: {{part}}. It only has {{first}}.",
+      "partMany": "Part {{position}} of {{count}}: {{part}}. It starts with {{first}}, then {{rest}}.",
+      "phrases": {
+        "mainHeading": "the main heading “{{text}}”",
+        "heading": "a level {{level}} heading “{{text}}”",
+        "text": "the text “{{text}}”",
+        "textEmpty": "an empty text",
+        "image": "an image described as “{{alt}}”",
+        "imageNoAlt": "an image without a description",
+        "imageDecorative": "a decorative image",
+        "imageMissing": "a place for an image that is not chosen yet",
+        "withCaption": "{{block}} and the caption “{{caption}}”",
+        "button": "the button “{{label}}”",
+        "buttonNowhere": "the button “{{label}}”, which leads nowhere yet",
+        "buttonEmail": "the button “{{label}}” to send an email",
+        "buttonPhone": "the button “{{label}}” to call",
+        "buttonTop": "the button “{{label}}” to the top of the page",
+        "buttonSection": "the button “{{label}}” to {{section}}",
+        "buttonPlace": "the button “{{label}}” to another place on the page",
+        "buttonOtherSite": "the button “{{label}}” to another website",
+        "video": "the video “{{title}}”",
+        "videoNoTitle": "a video without a title",
+        "videoMissing": "a place for a video that is not chosen yet",
+        "form": "a contact form with the button “{{label}}”",
+        "menu_one": "a menu with {{count}} link: {{links}}",
+        "menu_other": "a menu with {{count}} links: {{links}}",
+        "menuBrand_one": "the menu “{{brand}}” with {{count}} link: {{links}}",
+        "menuBrand_other": "the menu “{{brand}}” with {{count}} links: {{links}}",
+        "menuEmpty": "a menu without links",
+        "footer": "the footer “{{text}}”",
+        "footerPlain": "the footer",
+        "section": "the section “{{label}}”",
+        "sectionPlain": "a section",
+        "columns_one": "{{count}} column",
+        "columns_other": "{{count}} columns side by side",
+        "column": "column {{position}}",
+        "spacer": "an empty space",
+        "other": "{{name}}",
+        "otherWith": "{{name}} “{{summary}}”",
+        "group": "{{block}}: {{content}}",
+        "groupEmpty": "{{block}}, still empty",
+        "columnsGroup": "{{block}} – {{columns}}",
+        "columnContent": "{{column}}: {{content}}",
+        "columnEmpty": "{{column}}: empty",
+        "hiddenEverywhere": "{{block}} (shown on no screen)",
+        "onlyOn": "{{block}} (shown only on {{device}})",
+        "notOn": "{{block}} (not shown on {{device}})"
+      },
+      "devices": {
+        "base": "computers",
+        "tablet": "tablets",
+        "mobile": "phones"
+      },
+      "count": {
+        "heading_one": "{{count}} heading",
+        "heading_other": "{{count}} headings",
+        "text_one": "{{count}} text",
+        "text_other": "{{count}} texts",
+        "image_one": "{{count}} image",
+        "image_other": "{{count}} images",
+        "button_one": "{{count}} button",
+        "button_other": "{{count}} buttons",
+        "video_one": "{{count}} video",
+        "video_other": "{{count}} videos",
+        "form_one": "{{count}} contact form",
+        "form_other": "{{count}} contact forms",
+        "menu_one": "{{count}} menu",
+        "menu_other": "{{count}} menus",
+        "other": "{{name}} ({{count}})"
+      },
+      "issues": {
+        "manyMainHeadings": "{{count}} main headings instead of one",
+        "headingOrder_one": "{{count}} heading that skips a level",
+        "headingOrder_other": "{{count}} headings that skip a level",
+        "imageAlt_one": "{{count}} image without a description for blind people",
+        "imageAlt_other": "{{count}} images without a description for blind people",
+        "imageSrc_one": "{{count}} image not chosen yet",
+        "imageSrc_other": "{{count}} images not chosen yet",
+        "linkHref_one": "{{count}} button that leads nowhere",
+        "linkHref_other": "{{count}} buttons that lead nowhere",
+        "linkText_one": "{{count}} button with a vague text",
+        "linkText_other": "{{count}} buttons with a vague text",
+        "textEmpty_one": "{{count}} empty text",
+        "textEmpty_other": "{{count}} empty texts",
+        "navigationLinks_one": "{{count}} menu without links",
+        "navigationLinks_other": "{{count}} menus without links",
+        "videoTitle_one": "{{count}} video without a title",
+        "videoTitle_other": "{{count}} videos without a title",
+        "videoUrl_one": "{{count}} video not chosen yet",
+        "videoUrl_other": "{{count}} videos not chosen yet",
+        "other_one": "{{count}} other remark",
+        "other_other": "{{count}} other remarks"
+      },
+      "nothingSelected": "Nothing is selected.",
+      "block": "{{block}}. Position {{position}} of {{count}} in “{{parent}}”.",
+      "detailsHint": "Say “describe in detail” to hear every part.",
+      "dialog": {
+        "open": "Describe the page",
+        "openTitle": "Describe the page (Alt+O)",
+        "title": "Description of the page",
+        "level": "Detail",
+        "summary": "Short",
+        "detailed": "Detailed",
+        "text": "Description",
+        "readAloud": "Read aloud",
+        "stopReading": "Stop reading",
+        "noVoice": "This device has no voice for this language. A screen reader can read the description.",
+        "readOnOpen": "Read aloud as soon as it opens",
+        "natural": "More natural language (with AI)",
+        "naturalHelp": "AI rewrites the description more smoothly. The facts come from the plain description; if the AI does not answer, you see that one.",
+        "rewriting": "Rewriting the description…",
+        "rewritten": "Rewritten by AI. If anything differs from the page, the plain description is right.",
+        "rewriteFailed": "The AI did not answer. Showing the plain description.",
+        "offline": "There is no internet connection, so this is the plain description.",
+        "copy": "Copy",
+        "copied": "The description is copied.",
+        "copyFailed": "Could not copy. Select the text and press Ctrl+C.",
+        "close": "Close",
+        "noPage": "The page is still loading."
+      }
+    },
+    "mode": {
+      "label": "Mode",
+      "blocks": "Blocks",
+      "sketch": "Sketch",
+      "announce": {
+        "blocks": "Blocks mode: arrange and set up the blocks of the page.",
+        "sketch": "Sketch mode: draw the page and turn it into blocks.",
+        "paint": "Painting mode: paint pictures for the site – illustrations, logos, backgrounds."
+      },
+      "paint": "Painting"
     }
   },
   "sketch": {
@@ -561,6 +1088,20 @@
     "intro": "Draw the page with a mouse, a finger or a pen, or place ready-made shapes with the keyboard. The sketch is kept in this browser.",
     "canvasHeading": "Drawing sheet",
     "canvasLabel": "Drawing sheet",
+    "convert": {
+      "button": "Turn into a page",
+      "help": "The program recognizes the signs, arranges the blocks and puts them on the page.",
+      "nothing": "No blocks found in the sketch. See “How to draw” or add ready-made shapes.",
+      "confirmTitle": "Build the page from the sketch?",
+      "confirmText_one": "The sketch becomes {{count}} block and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
+      "confirmText_other": "The sketch becomes {{count}} blocks and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
+      "ignored_one": "{{count}} sign was not recognized; it is left out.",
+      "ignored_other": "{{count}} signs were not recognized; they are left out.",
+      "confirm": "Build the page",
+      "historyLabel": "page from the sketch",
+      "done_one": "The page was built from the sketch: {{count}} block. Undo brings the old one back.",
+      "done_other": "The page was built from the sketch: {{count}} blocks. Undo brings the old one back."
+    },
     "tools": {
       "label": "Tool",
       "pen": "Pencil",
@@ -600,6 +1141,57 @@
       "help": "Rather not draw? Add a shape – it goes under what is drawn so far.",
       "keys": "On a shape: the arrow keys move it, Shift + arrows resize it, Alt makes the steps smaller, Delete removes it."
     },
+    "legend": {
+      "title": "How to draw",
+      "intro": "The program recognizes these signs as blocks. Draw them as you would on paper.",
+      "becomes": "becomes “{{name}}”",
+      "shapes": {
+        "rectangle": "rectangle",
+        "circle": "circle",
+        "line": "line",
+        "thick-line": "short thick line",
+        "underline": "line under handwriting",
+        "x": "X",
+        "zigzag": "zigzag",
+        "triangle": "triangle",
+        "checkmark": "check mark",
+        "hamburger": "three short lines"
+      },
+      "adjectives": {
+        "small_m": "small",
+        "small_f": "small",
+        "small_pl": "small",
+        "large_m": "large",
+        "large_f": "large",
+        "large_pl": "large",
+        "wide_m": "wide",
+        "wide_f": "wide",
+        "wide_pl": "wide",
+        "tall_m": "tall",
+        "tall_f": "tall",
+        "tall_pl": "tall",
+        "square_m": "square",
+        "square_f": "square",
+        "square_pl": "square"
+      },
+      "fullWidth": "across the whole width",
+      "position": {
+        "top": "at the top of the page",
+        "bottom": "at the bottom of the page"
+      },
+      "contains": {
+        "rectangle": "with smaller rectangles inside",
+        "circle": "with a circle inside",
+        "line": "with a line inside",
+        "thick-line": "with a line inside",
+        "underline": "with a line inside",
+        "x": "with an X inside",
+        "zigzag": "with a zigzag inside",
+        "triangle": "with a triangle inside",
+        "checkmark": "with a check mark inside",
+        "hamburger": "with three lines inside"
+      }
+    },
     "shapes": {
       "box": "Box",
       "image": "Picture",
@@ -634,6 +1226,86 @@
       "counts": "On the sheet: {{strokes}} and {{shapes}}.",
       "item": "{{name}} {{region}}",
       "withShapes": "{{counts}} Shapes: {{list}}."
+    },
+    "photo": {
+      "title": "Drawing on paper?",
+      "intro": "Take a photo of your drawing and its lines appear on the sheet, where you can correct them.",
+      "open": "Photo of a drawing",
+      "dialogTitle": "Photo of a drawing on paper",
+      "privacy": "The photo is only used to read the lines and is not kept.",
+      "tips": "How to take the photo:",
+      "tip1": "The whole sheet, from above, in good light, on a darker table.",
+      "tip2": "With a dark pen or felt-tip; with a pencil only when pressed hard.",
+      "tip3": "With the signs of “How to draw”: a box with a cross is an image, a zigzag is text, three short lines are a menu.",
+      "camera": "Take a photo",
+      "choose": "Choose a photo",
+      "photoAlt": "The photo you chose",
+      "reading": "Reading the drawing…",
+      "resultTitle": "What I found",
+      "found_one": "I found the sheet and {{count}} mark on it.",
+      "found_other": "I found the sheet and {{count}} marks on it.",
+      "foundWithoutSheet_one": "I did not find the edges of the sheet, so I read the whole photo. I found {{count}} mark.",
+      "foundWithoutSheet_other": "I did not find the edges of the sheet, so I read the whole photo. I found {{count}} marks.",
+      "nothing": "I found no drawing in the photo. Take it closer, in good light, of a drawing in dark pen.",
+      "mode": "What should happen to the drawing already on the sheet?",
+      "replace": "Replace it with the photo",
+      "add": "Add the photo to it",
+      "place": "Put on the sheet",
+      "another": "Another photo",
+      "retry": "Try again",
+      "problemTitle": "It did not work",
+      "placed_one": "The drawing from the photo is on the sheet: {{count}} mark. Correct it if needed, then press “Turn into a page”.",
+      "placed_other": "The drawing from the photo is on the sheet: {{count}} marks. Correct it if needed, then press “Turn into a page”.",
+      "errors": {
+        "unsupported_type": "Choose a JPEG, PNG or WebP photo.",
+        "too_large": "The photo is larger than 12 MB. Choose a smaller one.",
+        "not_an_image": "The file is not a photo I can read.",
+        "vision_unavailable": "Reading photos does not work right now. Try later, or draw on the screen.",
+        "offline": "There is no internet connection. Try again when it is back.",
+        "other": "I could not read the photo. Try again."
+      },
+      "cameraInput": "Photo from the camera",
+      "fileInput": "Photo from a file"
+    },
+    "improve": {
+      "button": "Improve with AI",
+      "help": "Optional, for messy drawings: AI looks at the sheet and the draft and suggests corrections. You decide.",
+      "offline": "Without an internet connection AI cannot help; “Turn into a page” works anyway.",
+      "title": "Improvement with AI",
+      "intro": "AI looks at the drawing and at the page the program made of it, and suggests corrections. Nothing changes without your yes.",
+      "asking": "Asking the AI…",
+      "proposal": "Suggestion",
+      "summary_one": "The AI suggests {{count}} change:",
+      "summary_other": "The AI suggests {{count}} changes:",
+      "noChanges": "The AI suggests no changes: the draft is good.",
+      "changeChanged": "Block {{position}}: “{{from}}” becomes “{{to}}”.",
+      "changeAdded": "Block {{position}}: a new “{{type}}” block.",
+      "changeRemoved": "Without “{{type}}” (block {{position}} of the draft).",
+      "why": "Why",
+      "draft": "Your draft",
+      "improved": "With the corrections",
+      "changed": "changed",
+      "added": "new",
+      "accept": "Accept the corrections",
+      "keepDraft": "Keep the draft",
+      "retry": "Try again",
+      "problemTitle": "It did not work",
+      "refused": "The AI returned a page that breaks the rules of the blocks, so I do not take it. Nothing has changed.",
+      "problems": {
+        "ai_unavailable": "The AI is not available right now. Try later or use the draft.",
+        "offline": "There is no internet connection. Use the draft, or try again when it is back.",
+        "other": "I could not ask the AI. Try again or use the draft."
+      },
+      "rules": {
+        "footer": "The last part, with only texts and buttons, is the footer of the page.",
+        "heading": "A section that starts with a text starts with a heading.",
+        "mainHeading": "The page has one main heading: the first one.",
+        "none": "The draft follows the rules of a page; I suggest no changes."
+      }
+    },
+    "panels": {
+      "tools": "Tools",
+      "page": "To the page"
     }
   },
   "templates": {
@@ -667,14 +1339,375 @@
     "download": "Download as JSON"
   },
   "manage": {
-    "documentTitle": "{{name}} – manage",
-    "title": "Manage “{{name}}”",
-    "overview": "Overview",
-    "overviewIntro": "This is where you will see whether the site is online and manage its forms, publishing, address and team."
+    "title": "Managing “{{name}}”",
+    "panelTitle": "{{panel}} – {{name}} – management",
+    "menu": "Management sections",
+    "loadFailed": "The data did not load. Check the connection and try again.",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copyFailed": "Could not copy. Select the text and copy it by hand.",
+    "newTab": "(opens in a new tab)",
+    "save": "Save",
+    "saveFailed": "Could not save. Try again.",
+    "overview": {
+      "title": "Overview",
+      "intro": "Whether the site is online, where, and what to do next.",
+      "online": "The site is online",
+      "offline": "The site is not published yet",
+      "address": "Address:",
+      "lastPublished": "Last published: {{date}}",
+      "offlineText": "When you are ready, press Publish and the site gets its address.",
+      "edit": "Edit",
+      "preview": "Preview",
+      "publish": "Publish",
+      "publishAgain": "Publish again",
+      "publishing": "Publishing…",
+      "publishFailed": "Publishing failed. Try again.",
+      "published": "The site is published at {{url}}.",
+      "messages_one": "You have {{count}} message from the forms.",
+      "messages_other": "You have {{count}} messages from the forms.",
+      "noForms": "The site has no contact form yet.",
+      "toForms": "Go to the forms"
+    },
+    "forms": {
+      "title": "Forms",
+      "intro": "Where the messages of the site's forms go, and the messages themselves.",
+      "recipient": "Email the messages go to",
+      "recipientHint": "It is not shown on the site.",
+      "recipientInvalid": "Write an email like name@example.com.",
+      "recipientSaved": "The email is saved.",
+      "formOn": "Form on the page “{{page}}”",
+      "filter": "Search the messages",
+      "csv": "Download as CSV",
+      "received": "Received",
+      "name": "Name",
+      "email": "Email",
+      "message": "Message",
+      "shown": "Shown: {{count}} of {{total}}.",
+      "tableCaption": "Messages from the form on the page “{{page}}”",
+      "none": "The site has no contact form yet. Add a “Contact form” in the editor."
+    },
+    "publishing": {
+      "title": "Publishing",
+      "intro": "Where the site is published, and every earlier publication.",
+      "target": "Where",
+      "targetText": "On its own Sketch Site Builder address. Other places (Netlify, GitHub Pages, your own server) are coming.",
+      "publishNow": "Publish now",
+      "published": "The site is published at {{url}}.",
+      "history": "History",
+      "none": "The site has not been published yet.",
+      "when": "When",
+      "state": "State",
+      "action": "Action",
+      "online": "Online",
+      "earlier": "Earlier version",
+      "restore": "Bring this version back",
+      "restoreLabel": "Bring back the version of {{date}}",
+      "restored": "The version of {{date}} is online again.",
+      "confirmTitle": "Bring back the earlier version?",
+      "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back."
+    },
+    "seo": {
+      "title": "Search and sharing",
+      "intro": "The texts search engines and social networks show for the home page.",
+      "pageTitle": "Title in search engines",
+      "pageTitleHint": "Short and clear. When empty, the page and site names are used.",
+      "description": "Description",
+      "descriptionHint": "One or two sentences about what people will find.",
+      "image": "Image when shared (address)",
+      "imageHint": "Shown when someone shares the site. For example https://example.com/photo.jpg.",
+      "noindex": "Keep this page out of search engines",
+      "within": "{{count}} of {{limit}} characters",
+      "over_one": "{{count}} character more than {{limit}}",
+      "over_other": "{{count}} characters more than {{limit}}",
+      "previewTitle": "Page title",
+      "previewDescription": "The description will show here.",
+      "saved": "The search texts are saved.",
+      "conflict": "The page changed in the meantime. Reload and try again."
+    },
+    "domain": {
+      "title": "Domain",
+      "intro": "The site's address. You can also use your own domain, like maria-blog.bg.",
+      "ownAddress": "The site always works at",
+      "steps": {
+        "1": "Write your domain",
+        "2": "Add the records at your registrar",
+        "3": "The domain works"
+      },
+      "name": "Your domain",
+      "nameHint": "For example maria-blog.bg or www.maria-blog.bg.",
+      "invalid": "This does not look like a domain. Write for example maria-blog.bg.",
+      "continue": "Continue",
+      "recordsReady": "Here are the records to add at your domain registrar.",
+      "recordsText": "Log in where you bought {{name}} and add these DNS records. Then press Check.",
+      "recordsCaption": "DNS records for {{name}}",
+      "type": "Type",
+      "host": "Name",
+      "value": "Value",
+      "copy": "Copy the value of the {{type}} record “{{name}}”",
+      "check": "Check",
+      "notYet": "The records are not visible yet. DNS changes can take up to 48 hours – check again later.",
+      "active": "The domain works.",
+      "activeAt": "The site works at {{name}}.",
+      "remove": "Remove the domain",
+      "removeTitle": "Remove the domain?",
+      "removeText": "The site stops working at {{name}} but stays at its own address.",
+      "removed": "The domain is removed."
+    },
+    "visitors": {
+      "title": "Visitors",
+      "intro": "How many people looked at the site – without cookies or personal data.",
+      "period": "Period",
+      "lastDays_one": "The last {{count}} day",
+      "lastDays_other": "The last {{count}} days",
+      "none": "The site is not published yet, so there are no visits.",
+      "total_one": "{{count}} visit in {{days}} days",
+      "total_other": "{{count}} visits in {{days}} days",
+      "byDay": "Visits per day",
+      "chartLabel": "Bar chart of visits per day: {{total}} in all, most {{max}} on {{date}}. Every number is in the table below.",
+      "asTable": "Show as a table",
+      "day": "Day",
+      "visits": "Visits",
+      "pages": "Most visited",
+      "page": "Page",
+      "privacy": "Visits are counted without cookies and without keeping IP addresses, so you need no cookie banner."
+    },
+    "team": {
+      "title": "Team",
+      "intro": "The people who work on the site, and what they may do.",
+      "members": "People",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "action": "Action",
+      "you": "(you)",
+      "roles": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      },
+      "roleOf": "Role of {{name}}",
+      "roleChanged": "{{name}} is now “{{role}}”.",
+      "removeLabel": "Remove {{name}} from the team",
+      "remove": "Remove",
+      "rolesHelp": "Editors change and publish the site. Viewers only look at it and see the messages. The owner also manages the team.",
+      "invite": "Invitation",
+      "emailInvalid": "Write an email like name@example.com.",
+      "invited": "The invitation to {{email}} is sent.",
+      "send": "Send invitation",
+      "invitation": "{{email}} – {{role}}, waiting for an answer",
+      "cancelLabel": "Cancel the invitation to {{email}}",
+      "cancelled": "The invitation to {{email}} is cancelled.",
+      "cancel": "Cancel",
+      "removeTitle": "Remove {{name}} from the team?",
+      "removeText": "They will no longer open the site in the studio. You can invite them again.",
+      "removed": "{{name}} is no longer on the team."
+    },
+    "modules": {
+      "title": "Modules",
+      "intro": "Extra features for the site. Turn on only the ones you need.",
+      "on": "“{{name}}” is on.",
+      "off": "“{{name}}” is off."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "intro": "For developers: API keys, webhooks and connected services.",
+      "keys": "API keys",
+      "keysHelp": "With a key another program can read and change the site. Keep it like a password.",
+      "noKeys": "No keys.",
+      "keyLine": "{{name}} ({{preview}}), made on {{date}}",
+      "deleteKeyLabel": "Delete the key “{{name}}”",
+      "delete": "Delete",
+      "keyOnce": "The new key. Copy it now – you will not see it again.",
+      "copyKey": "Copy the new key",
+      "keyName": "Key name",
+      "keyNameMissing": "Give the key a name, like “Mobile app”.",
+      "keyCreated": "The key is made. Copy it now.",
+      "createKey": "Make a key",
+      "hooks": "Webhooks",
+      "hooksHelp": "Addresses told at once when something happens on the site.",
+      "noHooks": "No webhooks.",
+      "hookLine": "{{url}} – on: {{events}}",
+      "events": {
+        "published": "publishing",
+        "form-submitted": "a new form message"
+      },
+      "deleteHookLabel": "Delete the webhook to {{url}}",
+      "hookUrl": "Address (https)",
+      "hookInvalid": "Write an address starting with https:// and choose at least one event.",
+      "hookCreated": "The webhook is added.",
+      "when": "When to send",
+      "createHook": "Add webhook",
+      "services": "Connected services",
+      "serviceNames": {
+        "searchConsole": "Google Search Console",
+        "mailingList": "Mailing list"
+      },
+      "soon": "Soon",
+      "deleteKeyTitle": "Delete the key “{{name}}”?",
+      "deleteKeyText": "Programs that use it stop working with the site.",
+      "deleteHookTitle": "Delete the webhook?",
+      "deleteHookText": "The address will no longer hear about events of the site.",
+      "keyDeleted": "The key “{{name}}” is deleted.",
+      "hookDeleted": "The webhook to {{url}} is deleted."
+    }
   },
   "wizard": {
     "title": "New site",
-    "intro": "Soon you will answer a few easy questions here and get a finished site."
+    "eyebrow": "A few easy questions",
+    "intro": "Answer a few easy questions and get a finished site.",
+    "progress": "Step {{step}} of {{total}}",
+    "progressReview": "Last check",
+    "back": "Back",
+    "next": "Next",
+    "cancel": "Go to my projects",
+    "create": "Create the site",
+    "creating": "Creating the site…",
+    "failed": "The site could not be created. Check the connection and try again.",
+    "fallbackAbout": "Here you will say a few sentences about the site. Change this text in the editor.",
+    "steps": {
+      "purpose": {
+        "question": "What is the site for?",
+        "hint": "Pick the closest one. Everything can change later.",
+        "short": "Kind of site"
+      },
+      "name": {
+        "question": "What is it called?",
+        "hint": "This will be the title of the site.",
+        "short": "Name"
+      },
+      "about": {
+        "question": "Tell us in a few sentences",
+        "hint": "What the site is about, or about you. You can leave it empty and write it later.",
+        "short": "Text"
+      },
+      "photo": {
+        "question": "Would you like a photo at the top?",
+        "hint": "No photo is fine too – you can add one later in the editor.",
+        "short": "Photo"
+      },
+      "palette": {
+        "question": "Which colours do you like?",
+        "hint": "All four themes are easy to read; “High contrast” is for people with low vision.",
+        "short": "Colours"
+      },
+      "sections": {
+        "question": "What should the site have?",
+        "hint": "Tick the parts you want. The top and the bottom of the page are always there.",
+        "short": "Parts"
+      },
+      "contact": {
+        "question": "Should it have a contact form?",
+        "hint": "Visitors write in the form and the messages come to your email. It is not shown on the site.",
+        "short": "Contact form"
+      },
+      "review": {
+        "question": "Is everything right?",
+        "hint": "Check the answers. You can change any of them.",
+        "short": "Check"
+      }
+    },
+    "purposes": {
+      "blog": {
+        "title": "Blog",
+        "text": "Articles and stories"
+      },
+      "portfolio": {
+        "title": "Portfolio",
+        "text": "Work and projects"
+      },
+      "business": {
+        "title": "Small business",
+        "text": "Services, opening hours, contact"
+      },
+      "organisation": {
+        "title": "Organisation",
+        "text": "Mission, activities, volunteers"
+      },
+      "event": {
+        "title": "Event",
+        "text": "Programme, place, sign-up"
+      },
+      "personal": {
+        "title": "Personal page",
+        "text": "Who you are and how to reach you"
+      }
+    },
+    "sections": {
+      "blog": {
+        "posts": "Articles",
+        "about": "About me"
+      },
+      "portfolio": {
+        "works": "Projects",
+        "skills": "Skills"
+      },
+      "business": {
+        "services": "Services",
+        "about": "About us",
+        "hours": "Opening hours and address"
+      },
+      "organisation": {
+        "mission": "Mission",
+        "activities": "Activities",
+        "join": "Get involved"
+      },
+      "event": {
+        "programme": "Programme",
+        "place": "Place and date"
+      }
+    },
+    "fields": {
+      "name": "Site name",
+      "nameHint": "For example “Sun Bakery” or your name.",
+      "about": "A few sentences",
+      "aboutHint": "For example: “We have baked bread every morning since 1998 in the centre of Plovdiv.”",
+      "photo": "Photo address (optional)",
+      "photoHint": "For example https://example.com/photo.jpg. Leave it empty for no photo.",
+      "photoAlt": "What does the photo show?",
+      "photoAltHint": "For people who cannot see it. Needed only with a photo.",
+      "contactYes": "Yes, I want a form",
+      "contactYesText": "Name, email and message",
+      "contactNo": "No form",
+      "contactNoText": "You can add one later",
+      "email": "Email the messages go to",
+      "emailHint": "It is not shown on the site."
+    },
+    "errors": {
+      "name": "Write a name for the site.",
+      "nameLong": "The name is too long – up to 80 characters.",
+      "aboutLong": "The text is too long – up to 1000 characters.",
+      "photoAlt": "Describe the photo in a few words.",
+      "email": "Write an email like name@example.com."
+    },
+    "review": {
+      "change": "Change: {{what}}",
+      "changeShort": "Change",
+      "later": "I will write it later",
+      "noPhoto": "No photo",
+      "noSections": "Only the top and the bottom",
+      "contactTo": "Yes, messages go to {{email}}",
+      "noContact": "No form"
+    },
+    "ready": {
+      "title": "Your site is ready",
+      "text": "“{{name}}” has been created. Look at it, change anything you like or publish it.",
+      "preview": "Preview",
+      "edit": "Edit",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "failed": "Publishing failed. Try again.",
+      "published": "The site is published at {{url}}.",
+      "publishedAt": "The site is published at",
+      "newTab": "(opens in a new tab)"
+    }
+  },
+  "preview": {
+    "title": "Preview of “{{name}}”",
+    "lead": "This is how visitors will see the site.",
+    "edit": "Go to the editor",
+    "frameTitle": "The site “{{name}}” as visitors see it",
+    "empty": "The site has no page yet."
   },
   "errors": {
     "notFound": {
@@ -724,5 +1757,980 @@
       "fixed": "Contrast fixed: {{ratio}}:1.",
       "nowFailing": "Warning: the contrast is only {{ratio}}:1."
     }
+  },
+  "display": {
+    "open": "Accessibility",
+    "title": "Accessibility settings",
+    "intro": "Choose how the studio looks and speaks to you. Changes apply at once and are remembered in this browser.",
+    "modes": {
+      "largeTargets": {
+        "name": "Large buttons and text",
+        "description": "Bigger text, and buttons, fields and rows of at least 48 points. Easier to press with a shaking hand."
+      },
+      "highContrast": {
+        "name": "High contrast",
+        "description": "Black text on white, clear borders and no pale colours."
+      },
+      "readableFont": {
+        "name": "Easier-to-read font",
+        "description": "The Andika font, whose letters are hard to mix up, with more space between letters and lines. Helps with dyslexia."
+      },
+      "reducedMotion": {
+        "name": "No motion",
+        "description": "Stops animations and smooth transitions."
+      },
+      "plainLanguage": {
+        "name": "Plain language",
+        "description": "Simpler words and more explanations in the menus and help."
+      }
+    },
+    "system": "On because your device asks for it. Change it in the device settings.",
+    "turnedOn": "“{{name}}” is on.",
+    "turnedOff": "“{{name}}” is off.",
+    "reset": "Back to the usual",
+    "resetDone": "The accessibility settings are back to their defaults.",
+    "done": "Done"
+  },
+  "statement": {
+    "title": "Accessibility statement",
+    "lead": "We want everyone to be able to use Sketch Site Builder: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
+    "standard": {
+      "title": "What we aim for",
+      "text": "We aim for level AA of WCAG 2.2 – the international Web Content Accessibility Guidelines."
+    },
+    "status": {
+      "title": "How far we are",
+      "text": "The studio partly meets WCAG 2.2 AA. The automatic checks pass on every screen, and the manual check with screen readers goes on. This is what is not fully accessible yet, and what you can do instead:",
+      "items": {
+        "drawing": "Drawing a sketch with a mouse, finger or pen needs movement. Instead you can place ready-made shapes with the keyboard or make the site with the question wizard.",
+        "voice": "Voice control works only in Chrome and Edge, because only they recognize speech. The Bulgarian voice for answers depends on your device.",
+        "preview": "The preview of the site in the editor is only for looking: its links and buttons do not work. The site changes through the layers tree and the settings.",
+        "content": "The texts and image descriptions of the sites are written by the people who make them. The studio warns when a description is missing or colours are hard to read.",
+        "assistant": "The assistant uses artificial intelligence and sometimes gets things wrong. That is why every change it proposes is shown and waits for your Accept."
+      }
+    },
+    "settings": {
+      "title": "What you can adjust",
+      "text": "With Accessibility in the menu at the top right, or in the bar of the editor:",
+      "system": "The studio also follows your device settings for more contrast and less motion."
+    },
+    "keys": {
+      "title": "Keys in the editor",
+      "caption": "Keys in the editor and what they do",
+      "key": "Key",
+      "action": "What it does",
+      "rows": {
+        "tab": {
+          "key": "Tab and Shift+Tab",
+          "action": "To the next and the previous part of the screen"
+        },
+        "arrows": {
+          "key": "Arrows in the layers tree",
+          "action": "To another block; right and left open and close"
+        },
+        "enter": {
+          "key": "Enter",
+          "action": "Chooses the block, to change it"
+        },
+        "f2": {
+          "key": "F2",
+          "action": "Renames the block"
+        },
+        "delete": {
+          "key": "Delete",
+          "action": "Deletes the block after asking"
+        },
+        "altArrows": {
+          "key": "Alt and arrows",
+          "action": "Moves the block up, down, out and in"
+        },
+        "undo": {
+          "key": "Ctrl+Z",
+          "action": "Undoes the last change"
+        },
+        "redo": {
+          "key": "Ctrl+Shift+Z or Ctrl+Y",
+          "action": "Redoes the undone change"
+        },
+        "f8": {
+          "key": "F8 and Shift+F8",
+          "action": "To the next and previous unsure block from a sketch"
+        },
+        "altO": {
+          "key": "Alt+O",
+          "action": "Describes the page in words – in short or part by part – and can read it aloud"
+        },
+        "altM": {
+          "key": "Alt+M (hold)",
+          "action": "A voice command while you hold the keys"
+        },
+        "ctrlK": {
+          "key": "Ctrl+K",
+          "action": "In a blog post: a link on the selected words"
+        },
+        "ctrlS": {
+          "key": "Ctrl+S",
+          "action": "In a blog post: saves at once"
+        },
+        "escape": {
+          "key": "Escape",
+          "action": "Closes an open window"
+        }
+      }
+    },
+    "testing": {
+      "title": "How we check",
+      "items": {
+        "axe": "The axe program checks every screen on every change of the code.",
+        "keyboard": "The whole way – from the wizard through the editor and publishing to the form messages – is done with the keyboard alone in an automatic test.",
+        "tree": "What screen readers hear – names, roles and states – is compared automatically too.",
+        "manual": "Before every version we go through it by hand with NVDA, VoiceOver and TalkBack, following a written protocol.",
+        "people": "We test with people with disabilities and fix what they find first."
+      }
+    },
+    "report": {
+      "title": "Report a problem",
+      "text": "If something does not work for you, write to us. We read every message. If you leave an email, we answer within 10 working days.",
+      "message": "What happened?",
+      "messageHint": "Describe in your own words what you tried and what happened.",
+      "page": "Where (optional)",
+      "pageHint": "For example “the editor, the layers tree”.",
+      "assistiveTech": "Assistive technology (optional)",
+      "assistiveTechHint": "For example NVDA with Chrome, or 200 % zoom.",
+      "email": "Email for an answer (optional)",
+      "emailHint": "Only to answer this message.",
+      "send": "Send",
+      "sending": "Sending…",
+      "errors": {
+        "message": "Write what happened.",
+        "email": "Write an email like name@example.com or leave the field empty."
+      },
+      "sent": "Thank you! The message is sent.",
+      "failed": "The message was not sent. Check the connection and try again."
+    },
+    "date": "This statement was prepared on {{date}} and is reviewed with every new version.",
+    "link": "Accessibility statement"
+  },
+  "lab": {
+    "eyebrow": "Measuring accuracy",
+    "collect": {
+      "title": "Collecting drawings",
+      "intro": "Help the program recognize drawings better: draw a few simple signs and two pages. It takes about 10 minutes.",
+      "consentTitle": "Before we start",
+      "consentText": "The drawings will be used to measure how well the program recognizes what is drawn.",
+      "consentPoints": {
+        "anonymous": "We keep no name, email or anything else that could identify you – only a code like p482.",
+        "local": "The drawings stay on this device until the person running the session downloads them.",
+        "skip": "You can skip any drawing.",
+        "stop": "You can stop at any time; then nothing is kept."
+      },
+      "code": "Participant code",
+      "codeHint": "Made up by the program. Do not write your name here.",
+      "tremor": "My hand sometimes shakes (optional)",
+      "consent": "I agree that my drawings are used without my name to measure accuracy.",
+      "consentMissing": "We cannot start without your consent. Tick the box or close the page.",
+      "start": "Start",
+      "taskTitle": "Drawing {{number}} of {{count}}",
+      "progress": "{{done}} of {{count}} done",
+      "shapes": {
+        "rectangle": "Draw a rectangle – a box with four corners.",
+        "circle": "Draw a circle.",
+        "line": "Draw a straight line from left to right.",
+        "triangle": "Draw a triangle.",
+        "x": "Draw an X – two crossing lines.",
+        "zigzag": "Draw a zigzag, the way you write a line of handwriting.",
+        "check": "Draw a check mark ✓.",
+        "hamburger": "Draw three short lines under each other (like a phone menu)."
+      },
+      "pages": {
+        "blog": "Draw the home page of a blog: a menu at the top right, a title, a picture (a box with an X) with text and a button next to it, three cards with a picture and text, and a footer.",
+        "twoColumns": "Draw a page with a centred title and two halves under it: text on the left and a picture (a box with an X) on the right."
+      },
+      "save": "Save and go on",
+      "saved": "The drawing is saved.",
+      "clear": "Clear",
+      "skip": "Skip",
+      "emptyDrawing": "The sheet is empty. Draw something or press Skip.",
+      "thanks": "Thank you!",
+      "summary_one": "{{count}} drawing is saved with the code {{code}}.",
+      "summary_other": "{{count}} drawings are saved with the code {{code}}.",
+      "download": "Download the file",
+      "nextPerson": "Next participant"
+    },
+    "label": {
+      "title": "Labelling drawings",
+      "intro": "Check every collected drawing: what is drawn and which blocks the page should become. Only checked drawings go into the test set.",
+      "filesTitle": "Drawings",
+      "status": "Files: {{files}}. Drawings: {{count}}. Checked: {{done}}.",
+      "upload": "Load files from collecting",
+      "loadFailed": "The file “{{name}}” is not a file of collected drawings.",
+      "loaded_one": "{{count}} file is loaded.",
+      "loaded_other": "{{count}} files are loaded.",
+      "download_one": "Download {{count}} checked drawing",
+      "download_other": "Download {{count}} checked drawings",
+      "itemTitle": "Drawing {{number}} of {{count}}",
+      "doneBadge": "checked",
+      "removedBadge": "removed",
+      "shapePicture": "Drawing of “{{name}}” by participant {{author}}",
+      "pagePicture": "Drawing of a page by participant {{author}}",
+      "guess": "The program sees: {{name}} ({{percent}} %).",
+      "whatIsDrawn": "What is drawn?",
+      "remove": "Not usable for the set (remove)",
+      "confirm": "Confirm",
+      "confirmed": "Confirmed.",
+      "removed": "Removed from the set.",
+      "outline": "Blocks the page should become",
+      "outlineHint": "One block per line, with the editor’s English names (section, heading, image, text, button, columns, column, navigation, footer…). Two spaces in for everything inside the block above.",
+      "outlineEmpty": "Write at least one block.",
+      "outlineIndent": "Line {{line}}: indent by two spaces, at most one level deeper than the line above.",
+      "outlineUnknown": "Line {{line}}: there is no block “{{type}}”.",
+      "fromProgram": "Fill in what the program sees",
+      "filled": "Filled in with the blocks the program sees.",
+      "navigation": "To another drawing",
+      "previous": "Previous",
+      "next": "Next",
+      "empty": "No drawings yet. Collect some with “Collecting drawings” or load files."
+    },
+    "session": {
+      "eyebrow": "Testing with people",
+      "title": "Testing session",
+      "intro": "For the facilitator: time each task, count errors and requests for help, fill in the SUS questionnaire and note quotes. Everything stays in this browser until you download it as CSV.",
+      "newTitle": "New participant",
+      "fields": {
+        "code": "Participant code",
+        "assistiveTech": "Assistive technology and settings",
+        "device": "Device and browser"
+      },
+      "begin": "Start the session",
+      "started": "The session with {{code}} has started.",
+      "currentTitle": "Session with {{code}}",
+      "tasks": {
+        "1": "Task 1: The first site",
+        "2": "Task 2: A change",
+        "3": "Task 3: The main colour",
+        "4": "Task 4: A visitor’s message",
+        "5": "Task 5: Sketch or voice"
+      },
+      "time": "Time: {{time}}",
+      "start": "Start the time",
+      "stop": "Stop the time",
+      "timerStarted": "The time of task {{task}} runs.",
+      "timerStopped": "The time of task {{task}} is stopped.",
+      "addError_one": "Error (now {{count}})",
+      "addError_other": "Error (now {{count}})",
+      "errorsNow": "Errors: {{count}}.",
+      "addHelp_one": "Request for help (now {{count}})",
+      "addHelp_other": "Request for help (now {{count}})",
+      "helpNow": "Requests for help: {{count}}.",
+      "outcome": "Outcome",
+      "outcomes": {
+        "alone": "Alone",
+        "withHelp": "With help",
+        "failed": "Did not succeed"
+      },
+      "notes": "Notes: where it was hard",
+      "susTitle": "System Usability Scale (SUS)",
+      "susIntro": "Read each statement word for word; the participant answers alone from 1 to 5.",
+      "sus": {
+        "1": "I think that I would like to use this system frequently.",
+        "2": "I found the system unnecessarily complex.",
+        "3": "I thought the system was easy to use.",
+        "4": "I think that I would need the support of a technical person to be able to use this system.",
+        "5": "I found the various functions in this system were well integrated.",
+        "6": "I thought there was too much inconsistency in this system.",
+        "7": "I would imagine that most people would learn to use this system very quickly.",
+        "8": "I found the system very cumbersome to use.",
+        "9": "I felt very confident using the system.",
+        "10": "I needed to learn a lot of things before I could get going with this system."
+      },
+      "answers": {
+        "1": "1 – strongly disagree",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5 – strongly agree"
+      },
+      "susMissing_one": "{{count}} statement is still unanswered.",
+      "susMissing_other": "{{count}} statements are still unanswered.",
+      "susScore": "SUS score: {{score}} – {{grade}}.",
+      "grades": {
+        "poor": "poor",
+        "belowAverage": "below average",
+        "aboveAverage": "above average",
+        "excellent": "excellent"
+      },
+      "quotes": "Quotes (word for word)",
+      "save": "Save the session",
+      "saved": "The session with {{code}} is saved.",
+      "savedTitle_one": "Saved session ({{count}})",
+      "savedTitle_other": "Saved sessions ({{count}})",
+      "tableCaption": "Saved sessions with time, errors, requests for help and SUS",
+      "columns": {
+        "code": "Participant",
+        "firstSite": "Time to a first site",
+        "errors": "Errors",
+        "help": "Requests for help",
+        "sus": "SUS"
+      },
+      "summary": "Participants: {{participants}}. Time to a first site (median): {{firstSite}}. Errors per participant: {{errors}}. Requests for help per participant: {{help}}. Mean SUS: {{sus}}.",
+      "download": "Download as CSV"
+    }
+  },
+  "blog": {
+    "documentTitle": "Blog – {{name}}",
+    "title": "The blog of the site “{{name}}”",
+    "intro": "Posts for the site: write with the keyboard or by voice, add pictures with a description, and publish now or at a chosen time.",
+    "new": "New post",
+    "newTitle": "New post",
+    "created": "The new post is created.",
+    "empty": "There are no posts yet. Start with the first one.",
+    "caption": "Posts of the blog with their state, categories and last change",
+    "filter": "Show",
+    "filters": {
+      "all": "All ({{count}})",
+      "draft": "Drafts ({{count}})",
+      "scheduled": "Scheduled ({{count}})",
+      "published": "Published ({{count}})"
+    },
+    "shown_one": "{{count}} post is shown.",
+    "shown_other": "{{count}} posts are shown.",
+    "noneShown": "No posts in this state.",
+    "columns": {
+      "title": "Title",
+      "state": "State",
+      "categories": "Categories",
+      "changed": "Last change",
+      "actions": "Actions"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published"
+    },
+    "state": {
+      "scheduledFor": "Scheduled for {{date}}",
+      "publishedOn": "Published on {{date}}"
+    },
+    "delete": "Delete “{{title}}”",
+    "deleteShort": "Delete",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteText": "The post disappears from the blog, and from the site with the next publish. This cannot be undone.",
+    "deleteConfirm": "Delete the post",
+    "deleted": "Deleted: “{{title}}”.",
+    "retry": "Try again",
+    "problems": {
+      "load": "The posts did not load.",
+      "loadPost": "The post did not load. Go back to the blog and try again.",
+      "create": "I could not create a post. Try again.",
+      "delete": "I could not delete the post. Try again."
+    },
+    "editor": {
+      "documentTitle": "{{title}} – blog",
+      "heading": "Blog post",
+      "back": "All posts",
+      "title": "Title of the post",
+      "body": "Text of the post",
+      "placeholder": "Write here… or press “Dictate” and speak.",
+      "help_one": "{{count}} word. Ctrl+K adds a link, Ctrl+S saves; all keys are under the text.",
+      "help_other": "{{count}} words. Ctrl+K adds a link, Ctrl+S saves; all keys are under the text."
+    },
+    "tools": {
+      "label": "Formatting",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "bulletList": "List",
+      "orderedList": "Numbered list",
+      "quote": "Quote",
+      "link": "Link",
+      "image": "Picture",
+      "undo": "Undo",
+      "redo": "Redo",
+      "dictate": "Dictate",
+      "dictateStop": "Stop dictating",
+      "cleanup": "Tidy the punctuation (with AI)",
+      "withKeys": "{{name}} ({{keys}})",
+      "imageEdit": "Description of the picture",
+      "voice": "Voice command",
+      "voiceListening": "Listening – say a command"
+    },
+    "keys": {
+      "title": "Keys of the editor",
+      "bold": {
+        "key": "Ctrl+B",
+        "does": "Bold text"
+      },
+      "italic": {
+        "key": "Ctrl+I",
+        "does": "Italic"
+      },
+      "heading2": {
+        "key": "Ctrl+Alt+2",
+        "does": "Heading"
+      },
+      "heading3": {
+        "key": "Ctrl+Alt+3",
+        "does": "Subheading"
+      },
+      "bulletList": {
+        "key": "Ctrl+Shift+8",
+        "does": "List"
+      },
+      "orderedList": {
+        "key": "Ctrl+Shift+7",
+        "does": "Numbered list"
+      },
+      "quote": {
+        "key": "Ctrl+Shift+B",
+        "does": "Quote"
+      },
+      "link": {
+        "key": "Ctrl+K",
+        "does": "Link"
+      },
+      "undo": {
+        "key": "Ctrl+Z",
+        "does": "Undoes the last change"
+      },
+      "redo": {
+        "key": "Ctrl+Shift+Z",
+        "does": "Redoes the undone change"
+      },
+      "save": {
+        "key": "Ctrl+S",
+        "does": "Saves now"
+      }
+    },
+    "save": {
+      "saved": "Saved.",
+      "unsaved": "Changes not saved yet…",
+      "saving": "Saving…",
+      "offline": "No connection: I will save when it is back.",
+      "failed": "I could not save. I will try again with the next change; Ctrl+S tries now.",
+      "conflict": "The post was changed elsewhere.",
+      "conflictText": "Meanwhile the post was saved by someone else or in another tab of the browser. Choose which version stays.",
+      "keepMine": "Keep my version",
+      "loadTheirs": "Load the other version",
+      "notSaved": "Not saved.",
+      "loadedOther": "The other version of the post is loaded.",
+      "recovered": "Saving works again. Everything is saved.",
+      "loadOtherFailed": "The other version did not load. Try again."
+    },
+    "publish": {
+      "title": "Publishing",
+      "now": "Publish now",
+      "again": "Publish the changes",
+      "schedule": "Schedule…",
+      "when": "Date and time to publish",
+      "scheduleConfirm": "Schedule",
+      "toDraft": "Back to draft",
+      "cancelSchedule": "Cancel the schedule",
+      "published": "Published: “{{title}}”.",
+      "scheduled": "Done. {{state}}.",
+      "unpublished": "The post is a draft again.",
+      "failed": "That did not work. Try again.",
+      "saveFirst": "I have to save the changes first, and that did not work. Try again.",
+      "pastDate": "Choose a date and time in the future.",
+      "missingAlt_one": "{{count}} picture has no description. Add it before you publish.",
+      "missingAlt_other": "{{count}} pictures have no description. Add them before you publish."
+    },
+    "preview": {
+      "open": "Preview",
+      "title": "Preview of the post",
+      "frame": "How “{{title}}” will look",
+      "close": "Close the preview",
+      "notYet": "Not published yet"
+    },
+    "excerpt": {
+      "label": "Short description (for the list of posts and for sharing)",
+      "count": "{{count}} of 300 characters. When empty, the start of the text is used."
+    },
+    "address": {
+      "more": "Address of the post",
+      "label": "Address",
+      "help": "The post will be at {{path}}. Only small Latin letters, digits and hyphens."
+    },
+    "categories": {
+      "title": "Categories",
+      "list": "Categories of the post",
+      "none": "No categories yet.",
+      "add": "New category",
+      "addButton": "Add",
+      "added": "Added the category “{{name}}”.",
+      "removed": "Removed the category “{{name}}”.",
+      "remove": "Remove the category “{{name}}”",
+      "problems": {
+        "empty": "Write the name of a category.",
+        "twice": "This category is already there.",
+        "tooMany": "A post can have up to 10 categories.",
+        "tooLong": "The name is longer than 40 characters."
+      }
+    },
+    "link": {
+      "title": "New link",
+      "editTitle": "Link",
+      "address": "Address",
+      "text": "Text of the link",
+      "apply": "Add the link",
+      "remove": "Remove the link",
+      "done": "The link is added.",
+      "removed": "The link is removed.",
+      "problems": {
+        "empty": "Write an address.",
+        "unsafe": "Write a full address, for example https://example.com, or an email.",
+        "noText": "Write what the link should say."
+      }
+    },
+    "image": {
+      "title": "Picture in the post",
+      "file": "Picture from a file",
+      "choose": "Choose a picture",
+      "another": "Choose another picture",
+      "previewAlt": "The chosen picture",
+      "uploading": "Uploading the picture…",
+      "uploaded": "The picture is uploaded. Describe it.",
+      "alt": "Description of the picture (for people who cannot see it)",
+      "altHelp": "A sentence or two on what the picture shows, for example “Maria in front of the Roman theatre of Plovdiv”.",
+      "altSuggested": "Suggested by AI. Read it and correct it – it does not know everything.",
+      "suggest": "Suggest a description",
+      "suggesting": "Preparing a suggestion…",
+      "suggested": "Suggested description: {{alt}}. Check it.",
+      "suggestFailed": "The AI did not suggest a description. Write it yourself.",
+      "decorative": "The picture is only decoration (it carries no meaning)",
+      "insert": "Add the picture",
+      "inserted": "The picture is added with the description “{{alt}}”.",
+      "insertedDecorative": "The picture is added as decoration.",
+      "problems": {
+        "noPicture": "Choose a picture first.",
+        "noAlt": "Describe the picture or mark it as decoration.",
+        "unsupported_type": "Choose a JPEG, PNG, WebP or GIF picture.",
+        "too_large": "The picture is larger than 8 MB.",
+        "other": "The picture did not upload. Try again."
+      },
+      "editTitle": "Description of the picture",
+      "publishReason": "This picture has no description. Describe it (or mark it as decoration) before you publish.",
+      "save": "Save the description",
+      "described": "The picture's description is “{{alt}}”.",
+      "decorativeNoAlt": "The picture is marked as decoration and needs no description.",
+      "suggestOffline": "Without the internet I cannot suggest a description. Write it yourself."
+    },
+    "dictation": {
+      "started": "Dictation started. Speak; say “stop dictation” to stop.",
+      "stopped": "Dictation stopped.",
+      "listening": "Listening. Say “comma”, “full stop”, “new line” or “new paragraph”; “stop dictation” stops.",
+      "wrote": "Wrote: {{text}}",
+      "problems": {
+        "not-allowed": "I have no access to the microphone. Allow it with the icon next to the address of the page.",
+        "no-speech": "I heard nothing. Speak closer to the microphone.",
+        "network": "Speech recognition does not work without the internet.",
+        "other": "Dictation stopped because of an error. Try again."
+      }
+    },
+    "cleanup": {
+      "nothing": "Put the cursor in a paragraph or select the text to tidy.",
+      "formatted": "I only tidy text without bold, italic or links.",
+      "changedWords": "The AI changed one of your words, so I did not take the correction.",
+      "done": "The punctuation is tidied. Ctrl+Z brings back what was there.",
+      "failed": "The AI did not answer. The text is unchanged."
+    },
+    "voice": {
+      "title": "Voice commands (Alt+M)",
+      "listening": "Listening – say a command.",
+      "heard": "I heard “{{heard}}”. {{reply}}",
+      "notUnderstood": "I did not understand “{{heard}}”. Say “help” to hear the commands.",
+      "help": "You can say: “dictate”, “heading”, “subheading”, “plain text”, “bold”, “italic”, “list”, “numbered list”, “quote”, “add a picture”, “preview”, “save”, “publish”, “undo” and “redo”.",
+      "helpDictation": "While dictating, say “comma”, “full stop”, “question mark”, “new line” or “new paragraph”; “stop dictation” stops. With headphones, dictation does not hear the screen reader's voice.",
+      "helpPicture": "In this window you can say “suggest a description”, “add the picture” or “close”.",
+      "dialogOpen": "First finish or close the window – say “close”.",
+      "closed": "Closed.",
+      "cannotStyle": "That cannot be done here. Put the cursor in the text.",
+      "styled": {
+        "heading": "It is a heading now.",
+        "subheading": "It is a subheading now.",
+        "paragraph": "It is plain text now.",
+        "bold": "Bold.",
+        "italic": "Italic.",
+        "bulletList": "It is a list now.",
+        "orderedList": "It is a numbered list now.",
+        "quote": "It is a quote now."
+      },
+      "unstyled": {
+        "heading": "It is no longer a heading.",
+        "subheading": "It is no longer a subheading.",
+        "paragraph": "It is no longer plain text.",
+        "bold": "Bold removed.",
+        "italic": "Italic removed.",
+        "bulletList": "List removed.",
+        "orderedList": "Numbered list removed.",
+        "quote": "Quote removed."
+      },
+      "undo": "Undone.",
+      "redo": "Redone.",
+      "nothingTo": {
+        "undo": "There is nothing to undo.",
+        "redo": "There is nothing to redo."
+      },
+      "pictureOpened": "The picture window is open. Choose a file, then say “suggest a description” or write the description.",
+      "noPictureDialog": "First say “add a picture” and choose a picture.",
+      "previewOpened": "The preview is open. Say “close” to go back.",
+      "publishAsk": "Publish “{{title}}”? Say “yes” or “no”.",
+      "notPublished": "All right, I do not publish.",
+      "nothingToAnswer": "There is no question to answer."
+    }
+  },
+  "desk": {
+    "menu": {
+      "open": "Menu",
+      "label": "Menu of the page",
+      "title": "Menu",
+      "chapters": "On this page",
+      "pages": "Pages",
+      "home": "Start",
+      "settings": "Settings",
+      "close": "Close"
+    }
+  },
+  "paint": {
+    "title": "Painting for “{{name}}”",
+    "documentTitle": "Painting – {{name}}",
+    "noCanvas": "This browser cannot paint. Try a recent Chrome, Edge, Firefox or Safari.",
+    "surface": "Painting canvas",
+    "toolsLegend": "Tool",
+    "tools": {
+      "brush": "Brush",
+      "line": "Line",
+      "shape": "Shape",
+      "burst": "Burst",
+      "fill": "Bucket",
+      "text": "Text",
+      "select": "Select",
+      "eyedropper": "Eyedropper",
+      "eraser": "Eraser",
+      "particles": "Particles",
+      "hand": "Hand",
+      "voice": "Voice"
+    },
+    "brushLegend": "Kind of brush",
+    "brush": {
+      "brush": "Soft brush",
+      "pen": "Pen",
+      "pencil": "Pencil",
+      "marker": "Marker",
+      "calligraphy": "Calligraphy",
+      "spray": "Spray",
+      "neon": "Neon"
+    },
+    "lineLegend": "Kind of line",
+    "line": {
+      "straight": "Straight",
+      "wave": "Wave",
+      "dashed": "Dashed",
+      "arrow": "Arrow",
+      "zigzag": "Zigzag"
+    },
+    "shapeLegend": "Shape",
+    "shape": {
+      "circle": "Circle",
+      "rect": "Rectangle",
+      "triangle": "Triangle",
+      "star": "Star",
+      "hexagon": "Hexagon",
+      "pentagon": "Pentagon",
+      "diamond": "Diamond",
+      "heart": "Heart",
+      "arrow": "Arrow"
+    },
+    "filled": "Filled shape",
+    "font": {
+      "label": "Font",
+      "hand": "Handwritten",
+      "sans": "Plain",
+      "display": "Title",
+      "serif": "Classic"
+    },
+    "color": "Colour",
+    "swatches": "Ready colours",
+    "swatch": "Colour {{color}}",
+    "size": "Size",
+    "opacity": "Opacity",
+    "pixels_one": "{{count}} pixel",
+    "pixels_other": "{{count}} pixels",
+    "percent": "{{value}}%",
+    "symmetry": "Mirror painting",
+    "fit": "Whole painting",
+    "picked": "The eyedropper took colour {{color}}.",
+    "pasted": "The picture is in: move it, then “Place”.",
+    "imported": "The picture is added: move it, then “Place”.",
+    "pasteFailed": "This picture cannot be opened.",
+    "clear": {
+      "button": "Clear the painting",
+      "title": "Clear the painting?",
+      "text": "Everything painted goes away. “Undo” brings it back.",
+      "confirm": "Clear",
+      "done": "The painting is cleared."
+    },
+    "piece": {
+      "label": "The selected piece",
+      "help": "Drag it or its corner; the arrow keys move it, Shift + arrows resize it.",
+      "place": "Place",
+      "copy": "Copy",
+      "cut": "Cut",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "placeDone": "The piece is placed.",
+      "cancelDone": "The piece is back where it was.",
+      "deleteDone": "The piece is deleted.",
+      "copyDone": "The piece is copied.",
+      "cutDone": "The piece is cut."
+    },
+    "keys": {
+      "title": "Painting with the keyboard",
+      "help": "The arrow keys move the cursor (Shift: a big step, Alt: one pixel). Space lowers and raises the brush, the eraser and the particles: while lowered, the arrow keys paint. Enter acts where the cursor is: once for the bucket, the burst, the text and the eyedropper; twice – start and end – for a line, a shape and a selection. The voice paints where the cursor is. Escape cancels.",
+      "position": "{{x}}, {{y}} – {{where}}",
+      "start": "Start: {{where}}. Go to the end and press Enter.",
+      "done": {
+        "line": "The line is drawn.",
+        "shape": "The shape is drawn.",
+        "select": "The piece is selected: the arrow keys move it."
+      },
+      "tooSmall": "The start and the end are in one place; nothing is drawn.",
+      "penDown": "The brush is down: the arrow keys paint. Space raises it.",
+      "penUp": "The brush is up.",
+      "cancelled": "Cancelled.",
+      "piece": "The piece: {{x}}, {{y}}; {{width}} by {{height}}."
+    },
+    "region": {
+      "top-left": "top left",
+      "top-centre": "top centre",
+      "top-right": "top right",
+      "middle-left": "middle left",
+      "middle-centre": "middle",
+      "middle-right": "middle right",
+      "bottom-left": "bottom left",
+      "bottom-centre": "bottom centre",
+      "bottom-right": "bottom right"
+    },
+    "text": {
+      "title": "Text in the painting",
+      "intro": "Type or dictate the words; they go where you pointed.",
+      "label": "Text",
+      "dictate": "Dictate",
+      "stop": "Stop dictation",
+      "write": "Write",
+      "listening": "Listening…",
+      "heard": "Heard: {{text}}",
+      "dictationProblem": "Dictation did not work.",
+      "written": "Written: “{{text}}”."
+    },
+    "side": {
+      "title": "To the site",
+      "site": "The site",
+      "place": "Place on the site",
+      "update": "Update on the site",
+      "placeHelp": "The painting becomes a picture of the page, with a description for people who cannot see it.",
+      "placedHelp": "The painting is on the page already. “Update” puts its new look there.",
+      "painting": "The painting",
+      "name": "Name",
+      "size": "Size",
+      "transparent": "No background (for logos and icons)",
+      "background": "Background",
+      "addPicture": "Add a picture",
+      "download": "Download",
+      "paintings": "The project's paintings",
+      "untitled": "Untitled painting",
+      "meta": "{{width}} × {{height}} · {{date}}",
+      "remove": "Delete “{{name}}”",
+      "new": "New painting",
+      "firstName": "First painting",
+      "newName": "Painting {{count}}",
+      "opened": "“{{name}}” is open.",
+      "started": "A new painting is started.",
+      "resized": "The size is {{width}} by {{height}}.",
+      "downloaded": "The painting is downloaded.",
+      "removeTitle": "Delete the painting?",
+      "removeText": "“{{name}}” goes from this browser. Its pictures on the page stay.",
+      "removeConfirm": "Delete",
+      "removed": "“{{name}}” is deleted."
+    },
+    "presets": {
+      "hero": "Large picture ({{width}} × {{height}})",
+      "wide": "Wide picture ({{width}} × {{height}})",
+      "banner": "Banner ({{width}} × {{height}})",
+      "square": "Square ({{width}} × {{height}})",
+      "portrait": "Portrait ({{width}} × {{height}})",
+      "logo": "Logo ({{width}} × {{height}})",
+      "icon": "Icon ({{width}} × {{height}})",
+      "own": "Own size ({{width}} × {{height}})"
+    },
+    "place": {
+      "title": "Place the painting on the site",
+      "intro": "The painting becomes a picture of the page. Say what it shows – that is what screen reader users hear.",
+      "uploading": "Preparing the painting…",
+      "ready": "The painting is ready.",
+      "uploaded": "The painting is uploaded.",
+      "uploadFailed": "The painting could not be uploaded.",
+      "retry": "Try again",
+      "where": "Where it goes",
+      "selected": "Into the picture “{{name}}”",
+      "noSelected": "Into a selected picture (none is selected)",
+      "new": "As a new picture of the page",
+      "decorative": "Decoration only (no description)",
+      "alt": "Description of the picture",
+      "altHint": "What it shows and why it is on the page, in a sentence or two.",
+      "suggest": "Suggest a description",
+      "suggesting": "Writing a suggestion…",
+      "suggested": "Suggestion: {{alt}}",
+      "suggestFailed": "I could not suggest a description. Please write it yourself.",
+      "noAlt": "Write a description or turn on “Decoration only”.",
+      "submit": "Place on the site",
+      "historyLabel": "painting on the site",
+      "added": "The painting is on the page as a new picture.",
+      "updated": "The picture on the page now shows the painting.",
+      "nowhere": "The page has no place for a picture."
+    },
+    "describe": {
+      "size": "Painting {{width}} by {{height}}, {{colour}} background.",
+      "sizeTransparent": "Painting {{width}} by {{height}} without a background.",
+      "empty": "It is still empty.",
+      "on": "On it: {{list}}.",
+      "strokes_one": "{{count}} stroke",
+      "strokes_other": "{{count}} strokes",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "fills_one": "{{count}} fill",
+      "fills_other": "{{count}} fills",
+      "bursts_one": "{{count}} burst",
+      "bursts_other": "{{count}} bursts",
+      "swarms_one": "{{count}} swarm of particles",
+      "swarms_other": "{{count}} swarms of particles",
+      "pictures_one": "{{count}} picture",
+      "pictures_other": "{{count}} pictures",
+      "text": "the text “{{text}}”",
+      "colours": "Colours: {{list}}.",
+      "shapes": {
+        "circle_one": "{{count}} circle",
+        "circle_other": "{{count}} circles",
+        "rect_one": "{{count}} rectangle",
+        "rect_other": "{{count}} rectangles",
+        "triangle_one": "{{count}} triangle",
+        "triangle_other": "{{count}} triangles",
+        "star_one": "{{count}} star",
+        "star_other": "{{count}} stars",
+        "hexagon_one": "{{count}} hexagon",
+        "hexagon_other": "{{count}} hexagons",
+        "pentagon_one": "{{count}} pentagon",
+        "pentagon_other": "{{count}} pentagons",
+        "diamond_one": "{{count}} diamond",
+        "diamond_other": "{{count}} diamonds",
+        "heart_one": "{{count}} heart",
+        "heart_other": "{{count}} hearts",
+        "arrow_one": "{{count}} arrow",
+        "arrow_other": "{{count}} arrows"
+      }
+    },
+    "colours": {
+      "black": "black",
+      "white": "white",
+      "grey": "grey",
+      "red": "red",
+      "orange": "orange",
+      "yellow": "yellow",
+      "green": "green",
+      "teal": "teal",
+      "blue": "blue",
+      "purple": "purple",
+      "pink": "pink",
+      "brown": "brown"
+    },
+    "cursor": "Drawing cursor",
+    "backgrounds": {
+      "black": "black",
+      "white": "white",
+      "grey": "grey",
+      "red": "red",
+      "orange": "orange",
+      "yellow": "yellow",
+      "green": "green",
+      "teal": "teal",
+      "blue": "blue",
+      "purple": "purple",
+      "pink": "pink",
+      "brown": "brown"
+    },
+    "live": {
+      "title": "Camera and voice",
+      "intro": {
+        "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face gives it its colour and motion; an open hand lifts the pen.",
+        "hand": "Paint with the tip of your index finger in front of the camera. An open hand lifts the pen; close it to go on. It paints with the chosen brush.",
+        "voice": "Speak, sing or hum: your voice paints where the mouse, the cursor or your hand is. Louder is thicker; a lower tone is a warmer colour.",
+        "other": "The camera and the microphone are on."
+      },
+      "camera": {
+        "on": "Turn the camera on",
+        "off": "Turn the camera off",
+        "starting": "The camera is starting…",
+        "started": "The camera is on.",
+        "stopped": "The camera is off.",
+        "problem": {
+          "denied": "No permission for the camera.",
+          "no-device": "No camera found.",
+          "unavailable": "The camera cannot be used in this browser."
+        }
+      },
+      "microphone": {
+        "on": "Turn the microphone on",
+        "off": "Turn the microphone off",
+        "starting": "The microphone is starting…",
+        "started": "The microphone is on: speak to paint.",
+        "stopped": "The microphone is off.",
+        "problem": {
+          "denied": "No permission for the microphone.",
+          "no-device": "No microphone found.",
+          "unavailable": "The microphone cannot be used in this browser."
+        }
+      },
+      "handLabel": "Hand",
+      "moodLabel": "Mood",
+      "hand": {
+        "none": "not seen",
+        "seen": "I can see your hand.",
+        "lost": "I cannot see your hand."
+      },
+      "gesture": {
+        "none": "not seen",
+        "open": "open hand – the pen is up",
+        "fist": "fist – a tight swarm",
+        "peace": "peace sign – the swarm in two",
+        "point": "pointing – the swarm in a line",
+        "other": "painting"
+      },
+      "mood": {
+        "neutral": "calm",
+        "happy": "happy",
+        "sad": "sad",
+        "angry": "angry",
+        "surprised": "surprised",
+        "focused": "focused"
+      },
+      "moodNow": "Mood: {{mood}}.",
+      "pause": "Lift the pen",
+      "resume": "Lower the pen",
+      "smooth": "Smoothing for a shaky hand",
+      "voiceMode": "How the voice paints",
+      "voice": {
+        "paint": "A line while you speak",
+        "burst": "A burst on a loud sound"
+      },
+      "followMood": "The colour follows the mood",
+      "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent."
+    }
+  },
+  "mockApi": {
+    "title": "The mock API does not answer",
+    "text": "The studio runs on sample data answered by a service worker in the browser. This time the browser loaded the page without it, and every request would have failed.",
+    "stepBypass": "If DevTools is open: Application → Service workers → turn off “Bypass for network”.",
+    "stepReload": "Then reload normally (F5), not with Shift or Ctrl.",
+    "reload": "Reload"
   }
 }

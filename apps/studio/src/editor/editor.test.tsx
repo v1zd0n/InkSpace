@@ -41,17 +41,20 @@ describe('editor frame', () => {
     )) as HTMLIFrameElement;
     expect(frame.getAttribute('srcdoc')).toContain('Блогът на Мария');
 
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          data: { source: 'ssb-preview', type: 'select', blockId: 'hero-photo' },
-          source: frame.contentWindow,
-        }),
-      );
-    });
-
+    // The preview starts listening right after it shows; until then a message would be lost,
+    // so the click in the preview is repeated until the selection shows.
     const settings = screen.getByRole('complementary', { name: 'Настройки' });
-    expect(within(settings).getByText('Избран блок: Снимка')).toBeInTheDocument();
+    await waitFor(() => {
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { source: 'ssb-preview', type: 'select', blockId: 'hero-photo' },
+            source: frame.contentWindow,
+          }),
+        );
+      });
+      expect(within(settings).getByText('Избран блок: Снимка')).toBeInTheDocument();
+    });
   });
 
   it('opens another page of the project with ?page=', async () => {

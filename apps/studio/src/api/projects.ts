@@ -1,4 +1,4 @@
-import { api, type Project, type PublishResult, unwrap } from './client';
+import { api, type FormSettings, type Project, type PublishResult, unwrap } from './client';
 
 /** Projects of the logged-in user, most recently changed first. */
 export async function listProjects(): Promise<Project[]> {
@@ -18,5 +18,24 @@ export async function createProject(name: string): Promise<Project> {
 export async function publishProject(projectId: string): Promise<PublishResult> {
   return unwrap(
     await api.POST('/projects/{projectId}/publish', { params: { path: { projectId } } }),
+  );
+}
+
+/** Where the messages of the site's forms go. */
+export async function getFormSettings(projectId: string): Promise<FormSettings> {
+  return unwrap(
+    await api.GET('/projects/{projectId}/forms/settings', { params: { path: { projectId } } }),
+  );
+}
+
+export async function saveFormSettings(
+  projectId: string,
+  settings: FormSettings,
+): Promise<FormSettings> {
+  return unwrap(
+    await api.PUT('/projects/{projectId}/forms/settings', {
+      params: { path: { projectId } },
+      body: settings,
+    }),
   );
 }

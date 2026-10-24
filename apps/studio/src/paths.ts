@@ -3,6 +3,10 @@ import { generatePath } from 'react-router';
 /** Every address in the studio. Build links from here instead of writing paths by hand. */
 export const paths = {
   home: '/',
+  labCollect: '/lab/collect',
+  labLabel: '/lab/label',
+  labSession: '/lab/session',
+  accessibility: '/accessibility',
   login: '/login',
   register: '/register',
   logout: '/logout',
@@ -11,8 +15,17 @@ export const paths = {
   /** Development only (A12). */
   templates: '/dev/templates',
   editor: (projectId: string) => generatePath('/p/:projectId/edit', { projectId }),
-  sketch: (projectId: string) => generatePath('/p/:projectId/sketch', { projectId }),
+  /** The editor in its sketch mode (the old `/p/:projectId/sketch` leads there too). */
+  sketch: (projectId: string) => `${generatePath('/p/:projectId/edit', { projectId })}?mode=sketch`,
+  preview: (projectId: string) => generatePath('/p/:projectId/preview', { projectId }),
+  /** The end of the wizard for a project it just made. */
+  wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
+  blog: (projectId: string) => generatePath('/p/:projectId/blog', { projectId }),
+  post: (projectId: string, postId: string) =>
+    generatePath('/p/:projectId/blog/:postId', { projectId, postId }),
+  managePanel: (projectId: string, panel: string) =>
+    generatePath('/p/:projectId/manage/:panel', { projectId, panel }),
 } as const;
 
 /** The login page, set to come back to `url` after logging in. */
