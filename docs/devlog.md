@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-24
 
+- B7, SEO in the build: `sitemap.xml` (without pages marked noindex), `robots.txt`, a `404.html` in the site's language, and in every page the canonical address, Open Graph details, a sharing card and the page as JSON-LD.
+- Hard: JSON-LD sits inside a `<script>`, so a page title like `</script>` could end it early – `<` is written as `<`, which JSON reads back the same.
+
 - B6, the build: `services/build` turns a saved site into a folder of static files – one `index.html` per page from the same `renderDocument` as the preview, the theme's web fonts and the uploaded pictures the pages use – after checking the site with `@ssb/schema`. `pnpm --filter @ssb/build site --fixture smallBusiness <folder>` builds a sample.
 - Hard: knowing which pictures to copy without reading every block's props – the build looks for `/media/` addresses in the finished HTML, so new blocks with pictures work without changes here.
 - B5, picture uploads: `POST /api/projects/{id}/media` takes a JPEG, PNG, WebP or GIF up to 8 MB, reads its real type from the bytes, removes hidden data such as GPS, makes smaller WebP versions with sharp and keeps everything in the S3-compatible storage (RustFS locally); the pictures are served at `/media/<id>.<ext>`.

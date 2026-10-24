@@ -8,6 +8,7 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 
 - A `Site` of `@ssb/schema`: `{ pages, tokens, settings }`.
 - `BuildOptions`:
+  - `siteUrl`: the public address of the site (e.g. `https://pekarna.example.bg`), for `sitemap.xml` and canonical addresses.
   - `readMedia(name)`: the bytes of an uploaded picture by its file name under `/media/` (the API passes its file storage), or `null`.
   - `readFont(path)`: the bytes of a Fontsource font file; by default read from `node_modules`.
 
@@ -17,8 +18,9 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
   - `index.html` for the home page (slug `""`), `<slug>/index.html` for every other page, so `/za-nas` works on every static host.
   - `fonts/<font>-<subset>-<weight>.woff2` for the web fonts of the theme (none for system fonts), with their `@font-face` rules in the page head.
   - `media/<name>` for every picture a page names under `/media/` (image `src`, links, `og:image`).
+  - SEO (B7): `robots.txt` (with the sitemap's address when `siteUrl` is known), `sitemap.xml` (only with `siteUrl`; pages marked `noindex` left out), `404.html` (a "page not found" page in the site's language with a link home, `noindex`), and in every page's head: canonical link, `og:url`, `og:type`, `og:site_name`, `og:locale`, `twitter:card`, `twitter:image` and the page as schema.org `WebPage` JSON-LD. Title, description, `og:title`, `og:description`, `og:image` and `robots noindex` come from `renderDocument`.
 - `writeSite(built, folder)`: writes the files into a folder.
-- `pagePath(slug)`, `fontUrl(file)`, `BuildError` (with `issues`).
+- `pagePath(slug)`, `fontUrl(file)`, `BuildError` (with `issues`); `seoHead`, `sitemapXml`, `robotsTxt`, `notFoundPage`, `pageUrl`, `pageTitle`.
 - CLI: `pnpm --filter @ssb/build site --fixture smallBusiness <folder>` or `pnpm --filter @ssb/build site <site.json> <folder> [--media <folder>]`.
 
 ## Depends on
@@ -34,16 +36,18 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 - A missing picture does not stop the build: it is left out and named in `warnings`.
 - Addresses are absolute (`/media/…`, `/fonts/…`): the site is served from the root of its domain, like the studio preview.
 - `writeSite` refuses any path that would leave the output folder.
+- JSON-LD is written with `<` as `<`, so no page text can close its script early.
+- Page addresses end with `/` (`/za-nas/`), the address static hosts serve `za-nas/index.html` at without a redirect.
 
 ## Done when
 
 - One HTML file per page, equal to `renderDocument` of the page; every sample page builds into valid HTML (html-validate).
 - Used pictures are copied, missing ones are warnings; only the theme's web fonts are shipped.
 - Invalid sites are refused with the reasons; `writeSite` writes a folder ready to host.
+- sitemap.xml, robots.txt and 404.html are written; every page, the 404 page included, keeps valid HTML with the SEO tags.
 
 ## Out of scope
 
-- SEO files (sitemap.xml, robots.txt, structured data, 404 page): B7.
 - Putting the folder online: `services/deploy` (B8).
 - Loading the site from the database: the API's publish endpoint calls `buildSite`.
 - Blog posts (`packages/content`, B19) and the scripts of feature modules (`services/runtime`).
