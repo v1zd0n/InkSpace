@@ -129,3 +129,6 @@ One line per decision: date - decision - why.
 - 2026-10-24 - JPEG, PNG and WebP uploads are re-encoded without metadata; GIFs are kept as they are - a phone photo would otherwise publish where it was taken, and re-encoding a GIF would stop its animation.
 - 2026-10-24 - sharp (Apache-2.0, libvips LGPL-3.0) makes the smaller WebP versions (480, 960, 1600 px) - the standard fast image library for Node; LGPL is GPL-compatible.
 - 2026-10-24 - Upload tests keep files in memory; the S3 adapter is tested against a stand-in client and was tried by hand against the local RustFS - CI only runs PostgreSQL, and no test needs a real storage account.
+- 2026-10-24 - The build is a library (`buildSite` → files in memory, `writeSite` → folder) with no database access - the API's publish endpoint loads the site and calls it, tests need no database, and every host adapter gets the same files.
+- 2026-10-24 - Published pages are `<slug>/index.html` with absolute `/fonts/` and `/media/` addresses - every static host serves `/za-nas` from that without rewrite rules, like the preview's addresses.
+- 2026-10-24 - The build ships the theme's web fonts from the Fontsource packages next to the pages - published sites load nothing from other servers (GDPR), the same rule as the studio.
