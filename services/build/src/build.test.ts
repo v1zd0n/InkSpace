@@ -9,6 +9,7 @@ import { HtmlValidate } from 'html-validate';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BuildError, buildSite, pagePath, writeSite } from './build.js';
+import { seoHead } from './seo.js';
 
 const settings = { name: 'Пекарна „Слънце“', language: 'bg' };
 
@@ -73,6 +74,7 @@ describe('buildSite', () => {
       tokens: defaultTokens,
       settings,
       mode: 'publish',
+      head: seoHead(home, site()),
     });
     expect(text(built.files.get('index.html'))).toBe(expected);
     expect(text(built.files.get('za-nas/index.html'))).toContain('<title>За нас · Пекарна');

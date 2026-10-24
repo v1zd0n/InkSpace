@@ -3,7 +3,9 @@ import { createRequire } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 
 import { type FontFile, fontFaceCss, fontFiles, registry, renderDocument } from '@ssb/blocks';
-import { type Site, siteSchema, validate } from '@ssb/schema';
+import { type Page, type Site, siteSchema, validate } from '@ssb/schema';
+
+import { notFoundPage, robotsTxt, seoHead, sitemapXml } from './seo.js';
 
 /** A built site: file paths inside the output folder (with "/"), and their contents. */
 export interface BuiltSite {
@@ -13,6 +15,11 @@ export interface BuiltSite {
 }
 
 export interface BuildOptions {
+  /**
+   * The public address of the site, e.g. https://pekarna.example.bg. Needed for sitemap.xml and
+   * the canonical addresses; without it they are left out.
+   */
+  siteUrl?: string;
   /**
    * Reads an uploaded picture by its file name under /media (from the API's storage).
    * Null if it does not exist. Without it, pictures are left out with a warning.
@@ -68,7 +75,7 @@ function checkSite(site: Site): void {
  */
 export async function buildSite(site: Site, options: BuildOptions = {}): Promise<BuiltSite> {
   checkSite(site);
-  const { readMedia, readFont = readFontFromPackages } = options;
+  const { siteUrl, readMedia, readFont = readFontFromPackages } = options;
   const files = new Map<string, string | Uint8Array>();
   const warnings: string[] = [];
 
@@ -79,17 +86,24 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
   }
 
   const media = new Set<string>();
-  for (const page of site.pages) {
+  const render = (page: Page, path: string) => {
+    const head = [seoHead(page, site, siteUrl), fontCss && `<style>\n${fontCss}\n</style>`];
     const html = renderDocument(page, {
       registry,
       tokens: site.tokens,
       settings: site.settings,
       mode: 'publish',
-      ...(fontCss && { head: `<style>\n${fontCss}\n</style>` }),
+      head: head.filter(Boolean).join('\n'),
     });
-    files.set(pagePath(page.slug), html);
+    files.set(path, html);
     for (const match of html.matchAll(mediaReference)) media.add(match[1] as string);
-  }
+  };
+  for (const page of site.pages) render(page, pagePath(page.slug));
+  // Static hosts (Cloudflare Pages, Netlify, GitHub Pages) show 404.html for unknown addresses.
+  render(notFoundPage(site.settings.language), '404.html');
+
+  files.set('robots.txt', robotsTxt(siteUrl));
+  if (siteUrl) files.set('sitemap.xml', sitemapXml(site, siteUrl));
 
   for (const name of media) {
     const bytes = readMedia ? await readMedia(name) : null;
