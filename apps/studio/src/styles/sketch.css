@@ -1,11 +1,8 @@
 /* The drawing canvas (A10): toolbar, the board with the sheet, the shape palette. */
 
 /* In the editor (its sketch mode): the tools on the left, the sheet in the middle filling the
-   height, the way to the page on the right; each column scrolls on its own. */
-.editor__workspace--sketch {
-  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr) minmax(16rem, 21rem);
-}
-
+   height, the way to the page on the right (the editor's own three columns); each column scrolls
+   on its own. */
 .sketch-desk {
   display: flex;
   flex-direction: column;

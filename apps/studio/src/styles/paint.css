@@ -1,0 +1,448 @@
+/* The paint mode of the editor: the toolbar, the painting on the desk and the way to the site. */
+
+.paint-desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+.paint-missing {
+  padding: var(--space-8);
+}
+
+/* The painting in the middle of what is left; it scrolls when zoomed in. */
+.paint-stage {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  place-items: center;
+}
+
+.paint-stage__surface {
+  display: inline-block;
+  margin: clamp(0.25rem, 2vw, 1.5rem);
+  line-height: 0;
+  border-radius: 2px;
+}
+
+.paint-stage__surface:focus-visible {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 9px rgb(255 90 90 / 45%);
+}
+
+.paint-stage__canvas {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow:
+    0 2px 6px rgb(70 45 20 / 15%),
+    0 30px 50px -28px rgb(70 45 20 / 65%);
+}
+
+.paint-stage__canvas[data-tool='select'] {
+  cursor: default;
+}
+
+.paint-stage__canvas[data-tool='text'] {
+  cursor: text;
+}
+
+.paint-stage__canvas[data-tool='eyedropper'],
+.paint-stage__canvas[data-tool='fill'] {
+  cursor: cell;
+}
+
+/* What can be done with a lifted piece: a paper strip over the painting. */
+.paint-piece {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--at-paper);
+  border-radius: 4px;
+  box-shadow: var(--card-shadow);
+}
+
+.paint-piece__help {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- the tools */
+
+.paint-tools {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.paint-choices {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paint-choices__legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-family: var(--at-hand);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--at-graphite);
+}
+
+/* The tools: a grid of tiles with their names under the icon. */
+.paint-choices--tools,
+.paint-choices--grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.paint-choice {
+  position: relative;
+  display: block;
+}
+
+.paint-choice__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.paint-choice__label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--at-muted);
+  background: rgb(42 37 34 / 5%);
+  border: 1.5px solid transparent;
+  border-radius: 0.75rem;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.paint-choices--tools .paint-choice__label,
+.paint-choices--grid .paint-choice__label {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.6rem;
+  padding: 0.45rem 0.25rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.paint-choice__label .icon,
+.paint-glyph {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.paint-choice__input:hover + .paint-choice__label {
+  color: var(--at-graphite);
+  background: rgb(42 37 34 / 9%);
+}
+
+.paint-choice__input:checked + .paint-choice__label {
+  color: var(--at-graphite);
+  background: #fffdf8;
+  border-color: var(--at-graphite);
+  box-shadow: 0 2px 0 var(--at-graphite);
+}
+
+.paint-choice__input:focus-visible + .paint-choice__label {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgb(255 90 90 / 45%);
+}
+
+/* The colour: the browser's picker and ready colours. */
+.paint-colour {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.paint-colour[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.paint-colour__pick {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.paint-colour__input {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  cursor: pointer;
+  background: #fffdf8;
+  border: 1.5px solid var(--at-graphite);
+  border-radius: 0.6rem;
+}
+
+.paint-colour__code {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--at-muted);
+}
+
+.paint-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.paint-swatch {
+  width: 100%;
+  min-width: 1.75rem;
+  aspect-ratio: 1;
+  padding: 0;
+  cursor: pointer;
+  border: 1.5px solid rgb(42 37 34 / 45%);
+  border-radius: 50%;
+}
+
+.paint-swatch[aria-pressed='true'] {
+  border: 3px solid var(--at-graphite);
+  box-shadow: 0 0 0 2px #fffdf8 inset;
+}
+
+.paint-swatch:focus-visible {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 2px;
+}
+
+/* Size and opacity: a name, the value, and the slider under them. */
+.paint-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem var(--space-2);
+  align-items: baseline;
+}
+
+.paint-slider input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--at-coral-ink);
+}
+
+.paint-slider output {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.paint-keys {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.paint-keys summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.paint-keys p {
+  margin: 0;
+  color: var(--at-muted);
+}
+
+/* ---------------------------------------------------------------- to the site */
+
+.paint-side {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.paint-side__group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.paint-side__group + .paint-side__group {
+  padding-top: var(--space-5);
+  border-top: 2px dashed rgb(42 37 34 / 15%);
+}
+
+.paint-side__site .button--large {
+  width: 100%;
+}
+
+.paint-side__help {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+}
+
+.paint-side__title {
+  margin: 0;
+  font-family: var(--at-hand);
+  font-size: 1.35rem;
+}
+
+.paint-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paint-list__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0.25rem;
+  background: #fffdf8;
+  border: 1px solid rgb(42 37 34 / 12%);
+  border-radius: 0.6rem;
+}
+
+.paint-list__item[aria-current='true'] {
+  border-color: var(--at-graphite);
+  box-shadow: inset 4px 0 0 var(--at-coral-ink);
+}
+
+.paint-list__open {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  color: var(--at-graphite);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.paint-list__open:hover {
+  background: rgb(42 37 34 / 6%);
+}
+
+.paint-list__name {
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.paint-list__meta {
+  font-size: var(--text-xs);
+  color: var(--at-muted);
+}
+
+/* ---------------------------------------------------------------- dialogs */
+
+.paint-text,
+.paint-place form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.paint-place {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+.paint-place__status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.paint-place__where {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paint-place__option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.paint-place__option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--at-coral-ink);
+}
+
+@media (max-width: 64rem) {
+  .paint-desk {
+    min-height: 0;
+    padding: var(--space-3);
+  }
+
+  .paint-stage {
+    min-height: 16rem;
+  }
+
+  .paint-desk .sketch-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The keyboard's cursor: a control on the painting, seen only when it has focus (the painting
+   draws the crosshair under it). */
+.paint-stage__surface {
+  position: relative;
+}
+
+.paint-cursor {
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% -50%;
+}
+
+.paint-cursor:focus-visible {
+  outline: 3px solid var(--at-graphite);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgb(255 90 90 / 55%);
+  opacity: 1;
+}

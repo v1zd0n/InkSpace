@@ -297,6 +297,13 @@ export function standInPunctuation(text: string): string {
 
 /** A description to start from: what the post is about. The author must check it. */
 export function standInAltText(context: string, language: 'bg' | 'en'): string {
+  // A painting of the studio says what is on it ("…На нея: 2 звезди; текст „…“. Цветове: …").
+  const drawn = /(?:На нея|On it): (.+?)\.(?: (?:Цветове|Colours): (.+?)\.)?$/m.exec(context);
+  if (drawn) {
+    const [, what = '', colours] = drawn;
+    if (language === 'en') return `A painting with ${what}${colours ? ` in ${colours}` : ''}`;
+    return `Рисунка с ${what}${colours ? ` в цветове ${colours}` : ''}`;
+  }
   const title = context.split('\n')[0]?.trim().slice(0, 120) ?? '';
   if (language === 'en') return title ? `A picture for “${title}”` : 'A picture';
   return title ? `Снимка към „${title}“` : 'Снимка';

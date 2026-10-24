@@ -1,11 +1,11 @@
 import { announce } from '@ssb/a11y';
-import { LayoutTemplate, PenLine } from 'lucide-react';
+import { LayoutTemplate, Palette, PenLine } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type EditorMode, editorModes } from './editorMode';
 
-const icons = { blocks: LayoutTemplate, sketch: PenLine } as const;
+const icons = { blocks: LayoutTemplate, sketch: PenLine, paint: Palette } as const;
 
 /**
  * The editor's modes as native radio buttons, so the arrow keys move between them. The new mode

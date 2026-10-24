@@ -119,6 +119,12 @@ describe('the blog data', () => {
     expect(standInPunctuation('вярно ли е ?  да  ,  така е')).toBe('Вярно ли е? Да, така е.');
     expect(standInPunctuation('Готово!')).toBe('Готово!');
     expect(standInAltText('', 'bg')).toBe('Снимка');
+    expect(
+      standInAltText(
+        'Моят блог\nРисунка 512 на 512 без фон. На нея: 2 звезди. Цветове: жълто, синьо.',
+        'bg',
+      ),
+    ).toBe('Рисунка с 2 звезди в цветове жълто, синьо');
     expect(standInAltText('The Roman stadium', 'en')).toBe('A picture for “The Roman stadium”');
   });
 });

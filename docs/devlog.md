@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-24
+
+- The editor gets modes: "Блокове", "Скица" and "Рисунка". The sketch moved from its own page into the editor (its old address leads there): its tools on the left, the sheet on the desk, the way to the page on the right; building the page goes back to the blocks.
+- The paint mode, after the solo canvas of an earlier project of mine (CHORUS): nine tools – seven brushes, five lines, nine shapes, a burst, a bucket, text typed or dictated, selections with cut, copy and paste, an eyedropper and an eraser –, mirror painting, undo, sizes from a large picture to an icon and a transparent background. Every tool works by keyboard too (a cursor that is a real button, Space for the pen, Enter twice for a line), and the painting is described in words. "Сложи в сайта" makes it a picture of the page with a description AI can suggest. The tools are pure functions in the new `@ssb/paint`.
+- Hard: the bucket left a light seam along every line, because the soft edge of a line is half transparent – it now fills under that edge too. And a radio button of the mode waited for the router to change the address before it showed as chosen; the mode now changes at once and the address follows.
+
 ## 2026-10-23
 
 - The rest of the studio on the same desk as the start page: every page lies on a sheet of paper (or, when it is one card – login, the wizard, "not found" – on that card) held by washi tape, with titles in Unbounded, notes in Caveat and the rest in Manrope, pill buttons with a graphite outline (the important one coral) and the site of the editor lying on the desk between its paper panels. No bar across the top anywhere outside the editor: the name on a paper label in one corner, the menu on a pad of sticky notes in the other, with who is logged in, the pages, the settings, the language and the way out. In high contrast the desk and the paper turn white.

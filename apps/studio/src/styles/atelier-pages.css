@@ -798,17 +798,20 @@ h3 {
 }
 
 .editor-preview,
-.sketch-desk {
+.sketch-desk,
+.paint-desk {
   background: var(--at-desk);
 }
 
 /* What the sketch says and whether it is kept: on paper too. */
+.paint-desk .sketch-summary,
 .sketch-desk .sketch-summary {
   background: var(--at-paper);
   border: 0;
   box-shadow: var(--card-shadow);
 }
 
+.paint-desk .sketch-saved,
 .sketch-desk .sketch-saved {
   padding: 0.35rem 0.75rem;
   background: var(--at-paper);

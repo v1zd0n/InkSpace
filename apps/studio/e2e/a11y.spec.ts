@@ -20,6 +20,7 @@ const loggedInRoutes = [
   { path: '/new', heading: 'Нов сайт' },
   { path: '/p/demo-blog/edit', heading: 'Моят блог' },
   { path: '/p/demo-blog/sketch', heading: 'Скица на „Моят блог“' },
+  { path: '/p/demo-blog/edit?mode=paint', heading: 'Рисунка за „Моят блог“' },
   { path: '/p/demo-blog/preview', heading: 'Преглед на „Моят блог“' },
   { path: '/p/demo-blog/ready', heading: 'Сайтът ви е готов' },
   { path: '/p/demo-portfolio/edit', heading: 'Портфолио на Иван' },

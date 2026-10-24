@@ -20,6 +20,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 - `@ssb/schema` (page format, operations) and `@ssb/blocks` (renderers, CSS generator), from A2.
 - `@ssb/a11y` (`announce()`, `describePage()`), from A3.
+- `@ssb/paint` (the tools of the paint mode as drawing instructions).
 - React 19, React Router 8 (data mode), i18next, Zustand, openapi-fetch, react-colorful (the picker area of the colour picker), @dnd-kit/core (dragging blocks), idb-keyval (unsaved changes in IndexedDB), the Fontsource packages of the six web fonts (see docs/fonts.md), TipTap 3 (the post editor; its packages move together, one version for all).
 
 ## Structure
@@ -35,6 +36,7 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/projects`   | Project list and the project loaders                                                                    |
 | `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
 | `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
+| `src/paint`      | The paint mode of the editor: the painting engine, tools, dialogs, storage of the paintings             |
 | `src/blog`       | The blog (A25): the list of posts, the post editor, its dialogs, dictation and voice commands           |
 | `src/landing`    | The start page                                                                                          |
 | `src/wizard`     | Guided wizard (A16)                                                                                     |
@@ -180,6 +182,18 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - "Превърни в страница" (A14) runs `sketchToPage()` with the recognizer and the samples recorded in this browser. Nothing recognized: it says so. Otherwise a confirmation says how many blocks the sketch becomes (and how many signs were not recognized); "Построй страницата" replaces the page's blocks with them in one undoable step (`replaceOperations`), announces it and goes back to the blocks. Palette shapes always become blocks with confidence 1.
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
+
+### Paint mode
+
+- The third mode of the editor ("Рисунка", `?mode=paint`, `src/paint`): paint pictures for the site – illustrations, logos, backgrounds, icons – and put them on the page. The tools are on the left, the painting lies on the desk in the middle, the way to the site on the right.
+- Nine tools (native radio buttons with names): brush (seven brushes: soft brush, pen, pencil, marker, calligraphy, spray, neon), line (straight, wave, dashed, arrow, zigzag), shape (circle, rectangle, triangle, star, hexagon, pentagon, diamond, heart, arrow; outlined or filled), burst, bucket, text (typed or dictated, in four fonts), select, eyedropper and eraser. Colour (the picker and swatches: the site's theme colours first), size, opacity, mirror painting, undo and redo (also Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y; up to 160 MB of steps), zoom and clear (after a confirmation, undoable).
+- `PaintEngine` keeps the painted layer and its history and draws the view only when something changes: the layer over its background (or a light chequer when it has none), the line or shape before it is let go, the selection with its eight handles and the keyboard's cursor. Pointer Events with every coalesced point and the pen's pressure; `touch-action: none` on the painting.
+- Selections: drag a box to lift a piece; drag it or its handles, or use the arrow keys (Shift + arrows resize); "Сложи", "Копирай", "Изрежи", "Изтрий", "Откажи" in a strip over the painting, and Enter, Escape, Delete, Ctrl+C, Ctrl+X. Pictures come in by "Добави снимка", by pasting (Ctrl+V; a copied piece too) and float until they are placed.
+- The keyboard paints too: "Курсор за рисуване" is a real button on the painting; the arrow keys move it (Shift a big step, Alt one pixel) and its place is announced ("820, 460 – в средата"); Space lowers and raises the brush and the eraser (the arrow keys paint meanwhile); Enter acts where the cursor is – once for the bucket, the burst, the text and the eyedropper, twice (start, end) for a line, a shape and a selection; Escape cancels.
+- What is on the painting is said in words (the cursor's description and the text under the painting, `describePainting`): "Рисунка 1600 на 900, бял фон. На нея: 2 щриха; 1 кръг, 2 звезди; текст „Добре дошли!“. Цветове: червено, синьо."
+- Paintings are kept per project in IndexedDB (`ssb-paintings`: a list and every painting with its layer as PNG and its actions), a moment after every change ("Запазено в този браузър."); several per project, each with a name, a size (presets from a large picture to an icon) and a background (a colour, or none for logos and icons), opened, started and deleted (after a confirmation) in the side panel; "Изтегли" saves the PNG.
+- "Сложи в сайта" uploads the painting (`POST /projects/{id}/media`; WebP, or PNG without a background) and asks for its description – required unless "Само за украса" – with "Предложи описание" (AI, `POST /assistant/alt-text`, given the site's name and the painting's description). It goes into the selected picture block (or the one it went into before) with one `updateProps`, or in as a new picture with one `insert` (where "Добави блок" would put it); one step to undo, selected and announced. Afterwards the button reads "Обнови в сайта".
+- Under `vite dev` the dev server keeps uploaded pictures in memory and answers them under `/media/…`, so pages hold short addresses and the sandboxed preview can show them (tests keep data URLs).
 
 ### Blog editor (A25)
 

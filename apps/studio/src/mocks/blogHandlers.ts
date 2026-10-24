@@ -50,6 +50,27 @@ async function readObject(request: Request): Promise<unknown> {
   }
 }
 
+/**
+ * Under `vite dev` the dev server keeps uploaded pictures and gives them a short /media address
+ * (vite.config.ts), like the real storage will: a page keeps short addresses only, and the
+ * sandboxed preview can load them. Elsewhere (tests) there is no such server: null.
+ */
+async function storedOnDevServer(file: Blob): Promise<string | null> {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined') return null;
+  try {
+    const response = await fetch('/__mock-media', {
+      method: 'POST',
+      headers: { 'content-type': file.type },
+      body: file,
+    });
+    if (!response.ok) return null;
+    const { url } = (await response.json()) as { url?: unknown };
+    return typeof url === 'string' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 function toDataUrl(bytes: ArrayBuffer, type: string): string {
   let binary = '';
   const view = new Uint8Array(bytes);
@@ -165,7 +186,7 @@ export function blogHandlers(db: MockDb, delay: () => Promise<unknown>) {
       if (!mediaTypes.has(file.type)) return errorResponse(415, 'unsupported_type');
       if (file.size > maxMediaBytes) return errorResponse(413, 'too_large');
       const media = db.addMedia(me.id, params.projectId, {
-        url: toDataUrl(await file.arrayBuffer(), file.type),
+        url: (await storedOnDevServer(file)) ?? toDataUrl(await file.arrayBuffer(), file.type),
         contentType: file.type,
         size: file.size,
       });
