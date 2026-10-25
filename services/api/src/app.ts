@@ -1,0 +1,166 @@
+import fastifyCookie from '@fastify/cookie';
+import fastifySwagger from '@fastify/swagger';
+import fastifySwaggerUi from '@fastify/swagger-ui';
+import { sql } from 'drizzle-orm';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import {
+  hasZodFastifySchemaValidationErrors,
+  jsonSchemaTransform,
+  jsonSchemaTransformObject,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+
+import { authRoutes } from './auth/routes.js';
+import { sessionCookieName } from './auth/sessions.js';
+import type { Database } from './db/client.js';
+import { fieldErrors, HttpError } from './errors.js';
+import { pageRoutes } from './pages/routes.js';
+import { projectRoutes } from './projects/routes.js';
+import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
+import type { FileStorage } from './media/storage.js';
+import { healthSchema } from './schemas.js';
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    /** The error code for an invalid body on this route; `validation_failed` by default. */
+    invalidBodyCode?: string;
+  }
+}
+
+export interface AppOptions {
+  db: Database;
+  /** Where uploaded pictures are kept: S3 in the server, memory in tests. */
+  storage: FileStorage;
+  /** Send the session cookie only over HTTPS (production). */
+  secureCookies?: boolean;
+  logger?: boolean;
+}
+
+const statusCodes: Record<number, string> = {
+  400: 'validation_failed',
+  404: 'not_found',
+  413: 'payload_too_large',
+  415: 'unsupported_media_type',
+};
+
+/** Builds the API. All routes are under /api, like in docs/api/openapi.yaml. */
+export async function buildApp({
+  db,
+  storage,
+  secureCookies = false,
+  logger = true,
+}: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      const code =
+        error.validationContext === 'body'
+          ? (request.routeOptions.config.invalidBodyCode ?? 'validation_failed')
+          : 'validation_failed';
+      const fields = fieldErrors(
+        error.validation.map(({ instancePath, message }) => ({
+          path: instancePath,
+          message: message ?? '',
+        })),
+      );
+      return reply.code(400).send({
+        code,
+        message: `Invalid ${error.validationContext ?? 'request'}`,
+        ...(code === 'validation_failed' && { fields }),
+      });
+    }
+    if (error instanceof HttpError) return reply.code(error.statusCode).send(error.body);
+
+    const status = error.statusCode ?? 500;
+    if (status >= 400 && status < 500) {
+      // Errors of Fastify itself, e.g. a body that is not JSON.
+      const code =
+        status === 400
+          ? (request.routeOptions.config?.invalidBodyCode ?? 'validation_failed')
+          : (statusCodes[status] ?? 'bad_request');
+      return reply.code(status).send({ code, message: error.message });
+    }
+    request.log.error(error);
+    return reply.code(500).send({ code: 'internal_error', message: 'Something went wrong' });
+  });
+
+  app.setNotFoundHandler((request, reply) =>
+    reply
+      .code(404)
+      .send({ code: 'not_found', message: `No route ${request.method} ${request.url}` }),
+  );
+
+  await app.register(fastifyCookie);
+
+  await app.register(fastifySwagger, {
+    openapi: {
+      openapi: '3.1.0',
+      info: {
+        title: 'Sketch Site Builder API',
+        version: '0.13.0',
+        description:
+          'Generated from the Zod schemas in services/api/src/schemas.ts. The contract with ' +
+          'the studio is docs/api/openapi.yaml; a test checks that every endpoint there exists.',
+        license: { name: 'GPL-3.0-only', identifier: 'GPL-3.0-only' },
+      },
+      tags: [
+        { name: 'auth', description: 'Accounts and the session.' },
+        { name: 'projects', description: 'Sites a user builds. One project is one website.' },
+        { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
+        { name: 'media', description: 'Pictures uploaded for a site.' },
+      ],
+      components: {
+        securitySchemes: {
+          sessionCookie: { type: 'apiKey', in: 'cookie', name: sessionCookieName },
+        },
+      },
+      security: [{ sessionCookie: [] }],
+    },
+    transform: jsonSchemaTransform,
+    transformObject: jsonSchemaTransformObject,
+  });
+  await app.register(fastifySwaggerUi, { routePrefix: '/api/docs' });
+
+  await app.register(
+    async (api) => {
+      api.get(
+        '/health',
+        {
+          schema: {
+            tags: ['health'],
+            operationId: 'health',
+            summary: 'Whether the API and its database are up',
+            security: [],
+            response: { 200: healthSchema, 503: healthSchema },
+          },
+        },
+        async (_request, reply) => {
+          try {
+            await db.execute(sql`SELECT 1`);
+            return { status: 'ok' as const, database: 'ok' as const };
+          } catch {
+            return reply.code(503).send({ status: 'error', database: 'down' });
+          }
+        },
+      );
+
+      api.get('/openapi.json', { schema: { hide: true } }, () => app.swagger());
+
+      await api.register(authRoutes, { db, secureCookies });
+      await api.register(projectRoutes, { db });
+      await api.register(pageRoutes, { db });
+      await api.register(mediaRoutes, { db, storage });
+    },
+    { prefix: '/api' },
+  );
+
+  // Pictures are public, like the sites that show them, and keep the studio's /media/ address.
+  await app.register(mediaFileRoutes, { storage });
+
+  return app;
+}

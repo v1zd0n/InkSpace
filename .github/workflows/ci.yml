@@ -18,8 +18,26 @@ jobs:
     name: Format, lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The API tests (services/api) use a real PostgreSQL, like docker-compose.yml locally.
+    services:
+      db:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_USER: ssb
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: ssb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ssb -d ssb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v7
+
+      # The same settings as a fresh local setup; they match the db service above.
+      - run: cp .env.example .env
 
       # Installs the pnpm version from the packageManager field in package.json.
       - uses: pnpm/action-setup@v6

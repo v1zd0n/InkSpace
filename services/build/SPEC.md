@@ -2,28 +2,52 @@
 
 ## Purpose
 
-The compiler that turns a block tree into a static site. It outputs HTML, CSS and JS plus SEO files.
+The compiler that turns a saved site (pages, design tokens, settings) into a folder of static files that any web host can serve: HTML with its CSS, the web fonts of the theme and the uploaded pictures the pages use. Nothing runs on a server afterwards.
 
 ## Inputs
 
-What it receives, with types.
+- A `Site` of `@ssb/schema`: `{ pages, tokens, settings }`.
+- `BuildOptions`:
+  - `siteUrl`: the public address of the site (e.g. `https://pekarna.example.bg`), for `sitemap.xml` and canonical addresses.
+  - `readMedia(name)`: the bytes of an uploaded picture by its file name under `/media/` (the API passes its file storage), or `null`.
+  - `readFont(path)`: the bytes of a Fontsource font file; by default read from `node_modules`.
 
 ## Outputs
 
-What it returns or produces.
+- `buildSite(site, options)` → `BuiltSite { files, warnings }`: a map of paths (with `/`) to contents.
+  - `index.html` for the home page (slug `""`), `<slug>/index.html` for every other page, so `/za-nas` works on every static host.
+  - `fonts/<font>-<subset>-<weight>.woff2` for the web fonts of the theme (none for system fonts), with their `@font-face` rules in the page head.
+  - `media/<name>` for every picture a page names under `/media/` (image `src`, links, `og:image`).
+  - SEO (B7): `robots.txt` (with the sitemap's address when `siteUrl` is known), `sitemap.xml` (only with `siteUrl`; pages marked `noindex` left out), `404.html` (a "page not found" page in the site's language with a link home, `noindex`), and in every page's head: canonical link, `og:url`, `og:type`, `og:site_name`, `og:locale`, `twitter:card`, `twitter:image` and the page as schema.org `WebPage` JSON-LD. Title, description, `og:title`, `og:description`, `og:image` and `robots noindex` come from `renderDocument`.
+- `writeSite(built, folder)`: writes the files into a folder.
+- `pagePath(slug)`, `fontUrl(file)`, `BuildError` (with `issues`); `seoHead`, `sitemapXml`, `robotsTxt`, `notFoundPage`, `pageUrl`, `pageTitle`.
+- CLI: `pnpm --filter @ssb/build site --fixture smallBusiness <folder>` or `pnpm --filter @ssb/build site <site.json> <folder> [--media <folder>]`.
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema`: `siteSchema`, `validate`, fixtures for the CLI.
+- `@ssb/blocks`: `renderDocument`, `registry`, `fontFiles`, `fontFaceCss`.
+- `@fontsource/*` (SIL OFL 1.1, allowed for fonts by docs/fonts.md): the font files.
 
 ## Rules
 
-Constraints and edge cases.
+- The HTML comes from the same `renderDocument` as the editor preview, in `publish` mode, so the published site looks exactly like the preview and has no `data-block-*` attributes.
+- A site that is not valid (`siteSchema`, `validate()` with the block registry: two pages with one slug, unknown blocks, invalid props) is refused with a `BuildError` listing every problem; nothing is built.
+- A missing picture does not stop the build: it is left out and named in `warnings`.
+- Addresses are absolute (`/media/…`, `/fonts/…`): the site is served from the root of its domain, like the studio preview.
+- `writeSite` refuses any path that would leave the output folder.
+- JSON-LD is written with `<` as `<`, so no page text can close its script early.
+- Page addresses end with `/` (`/za-nas/`), the address static hosts serve `za-nas/index.html` at without a redirect.
 
 ## Done when
 
-Testable acceptance criteria.
+- One HTML file per page, equal to `renderDocument` of the page; every sample page builds into valid HTML (html-validate).
+- Used pictures are copied, missing ones are warnings; only the theme's web fonts are shipped.
+- Invalid sites are refused with the reasons; `writeSite` writes a folder ready to host.
+- sitemap.xml, robots.txt and 404.html are written; every page, the 404 page included, keeps valid HTML with the SEO tags.
 
 ## Out of scope
 
-What this package does NOT do.
+- Putting the folder online: `services/deploy` (B8).
+- Loading the site from the database: the API's publish endpoint calls `buildSite`.
+- Blog posts (`packages/content`, B19) and the scripts of feature modules (`services/runtime`).

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.11.0-draft
+  version: 0.13.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -21,6 +21,12 @@ info:
       plain objects, and both sides validate them with @ssb/schema.
     - A page has a `version` that grows with every saved batch of operations. Saving with
       an old `baseVersion` is refused, so two editors never overwrite each other silently.
+    - Every saved batch is kept as a page version. Restoring an old version applies the inverse
+      operations of the later ones and saves the result as a new version; nothing is deleted.
+    - Roles per project: `owner` (everything), `editor` (read and change), `viewer` (read only).
+      A member whose role is too low gets 403; people who are not members get 404.
+    - The API itself serves an OpenAPI document generated from its Zod schemas at
+      `/api/openapi.json` (browsable at `/api/docs`); a test checks it covers every endpoint here.
   license:
     name: GPL-3.0-only
     identifier: GPL-3.0-only
@@ -224,6 +230,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -283,6 +291,76 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The page changed since `baseVersion` (`code` = `version_conflict`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConflict'
+  /projects/{projectId}/pages/{pageId}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PageId'
+    get:
+      tags: [pages]
+      operationId: listPageVersions
+      summary: Every saved version of a page, the newest first
+      responses:
+        '200':
+          description: The versions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageVersionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/pages/{pageId}/versions/{version}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/PageId'
+      - name: version
+        in: path
+        required: true
+        description: The version to bring back.
+        schema:
+          type: integer
+          minimum: 0
+    post:
+      tags: [pages]
+      operationId: restorePageVersion
+      summary: Bring back the page of an older version, saved as a new version
+      description: |
+        The API applies the inverse operations of every later version, newest first, which gives
+        exactly the old page, and saves it as a new version. Nothing is deleted from the history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreVersionRequest'
+      responses:
+        '200':
+          description: Restored; the page and its new version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDocument'
+        '400':
+          description: The page already has this version (`code` = `already_current`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -1376,6 +1454,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Your role in this project does not allow this (`code` = `forbidden`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     NotFound:
       description: The resource does not exist or belongs to someone else (`code` = `not_found`).
       content:
@@ -1447,6 +1531,8 @@ components:
         url:
           description: Public address of the published site; null if it was never published.
           type: [string, 'null']
+        role:
+          $ref: '#/components/schemas/Role'
     ProjectList:
       type: object
       required: [items]
@@ -1737,6 +1823,7 @@ components:
     Role:
       type: string
       enum: [owner, editor, viewer]
+      description: 'The role of a user in a project. owner: everything; editor: read and change pages; viewer: read only.'
     TeamMember:
       type: object
       required: [id, name, email, role, you]
@@ -2073,12 +2160,31 @@ components:
         id:
           type: string
         url:
+          description: '`/media/<id>.<ext>`; public, served by the API and copied into published sites.'
           type: string
         contentType:
+          description: Read from the file's bytes, not from its name.
           type: string
         size:
           type: integer
           minimum: 0
+        width:
+          type: integer
+        height:
+          type: integer
+        variants:
+          description: Smaller WebP versions (480, 960 and 1600 px wide, only those narrower than the picture; none for GIFs).
+          type: array
+          items:
+            type: object
+            required: [url, width, height]
+            properties:
+              url:
+                type: string
+              width:
+                type: integer
+              height:
+                type: integer
     AltTextRequest:
       type: object
       required: [image]
@@ -2262,6 +2368,53 @@ components:
       properties:
         enabled:
           type: boolean
+    PageVersion:
+      type: object
+      required: [version, kind, operationCount, restoredFrom, createdAt, author]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        kind:
+          type: string
+          enum: [create, edit, restore]
+          description: 'create: the new page; edit: saved operations; restore: an older version brought back.'
+        operationCount:
+          type: integer
+          minimum: 0
+        restoredFrom:
+          description: For a restore, the version that was brought back; otherwise null.
+          type: [integer, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          description: Who saved it; null if the account was deleted.
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+            - type: 'null'
+    PageVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageVersion'
+    RestoreVersionRequest:
+      type: object
+      required: [baseVersion]
+      properties:
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: The current page version the editor has.
     PublishResult:
       type: object
       required: [publishedAt, url]
