@@ -28,14 +28,14 @@
     "fastify-type-provider-zod": "^7.0.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.5",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
-    "vitest": "^5.0.3",
+    "vitest": "^5.0.5",
     "yaml": "^2.9.1"
   }
 }
