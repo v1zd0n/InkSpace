@@ -346,6 +346,38 @@ Each one is drawn in code until its file is there (`picture()` in `art.ts`): sav
 > it, seen from directly above. Isolated on a solid flat magenta #FF00FF background, short soft
 > shadow.
 
+### Round 3 – the tools of the editor
+
+The paint mode and the editor's modes show line icons until these pictures are made; each file
+that appears in `apps/studio/src/paint/media/` replaces its icon by itself (`toolArt.ts`). Make
+them as three sheets on magenta; they are cut apart like the others (keep the order, left to
+right, top to bottom, so each object gets its name).
+
+Shared style for these (instead of the long one above, so the small objects stay readable):
+
+> Flat 2D illustration of a single small object, seen at a slight three-quarter angle from above,
+> chunky clean shapes with a thin graphite #2A2522 outline, soft grain, one short soft shadow,
+> warm palette only: coral #FF5A5A, tangerine #FF8B5A, golden yellow #FFD45A, cream #FFF8EC,
+> birch wood #E9CFA6, deep green #1E5A46, pencil blue #3B6FD8. Each object fills its cell, readable
+> at 32 pixels. No text, no letters, no numbers. Solid flat magenta #FF00FF background.
+
+**T1 – tools sheet** (4 × 3 grid, 2048 × 1536): `tool-brush` a round paintbrush with a coral
+tip; `tool-line` a ruler with a straight pencil line; `tool-shape` a circle, a triangle and a
+square stacked; `tool-burst` a small star burst of paint drops; `tool-fill` a tipping paint
+bucket with a coral drip; `tool-text` a fat letter-less type block (a wooden printing block with
+a raised blank face); `tool-select` a dashed selection rectangle with a corner handle;
+`tool-eyedropper` a glass pipette with a coral drop; `tool-eraser` a pink-and-blue rubber eraser;
+`tool-particles` a swirl of small glowing dots; `tool-hand` an open hand with a pointing index
+finger; `tool-voice` a retro microphone with sound waves.
+
+**T2 – brushes sheet** (4 × 2 grid, 2048 × 1024, the last cell empty): `brush-brush` a soft
+round brush; `brush-pen` a ballpoint pen; `brush-pencil` a sharpened graphite pencil;
+`brush-marker` a thick felt marker; `brush-calligraphy` a fountain pen nib; `brush-spray` a
+spray can; `brush-neon` a glowing neon tube bent in a curve.
+
+**T3 – modes sheet** (3 × 1, 1536 × 512): `mode-blocks` three stacked building blocks;
+`mode-sketch` an open sketchbook with a pencil; `mode-paint` a painter's palette with a brush.
+
 ## What is built in code, not pictures
 
 Text (always HTML, never in a picture), the cutting mat and its grid, paper sheets, tracing paper,

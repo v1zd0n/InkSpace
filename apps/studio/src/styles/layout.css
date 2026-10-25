@@ -473,3 +473,15 @@
 .status-page p:not(.status-page__code) {
   color: var(--color-muted);
 }
+
+/* Development only: why the mock API does not answer (mocks/MockApiProblem.tsx). */
+.mock-problem__steps {
+  max-width: 28rem;
+  margin: 0 auto var(--space-6);
+  padding-left: var(--space-6);
+  text-align: left;
+}
+
+.mock-problem__steps li + li {
+  margin-top: var(--space-2);
+}
