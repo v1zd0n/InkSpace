@@ -171,6 +171,7 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       image: 'image',
       overlay: 'select',
       height: 'select',
+      drawing: 'image',
       anchor: 'text',
     });
     expect(kinds('gallery')).toMatchObject({ pictures: 'textarea', shape: 'select' });

@@ -52,6 +52,25 @@ describe('a section with a tone, a picture and a height', () => {
   });
 });
 
+describe('a drawing over a section', () => {
+  it('lies over the content as decoration, and refuses unsafe addresses', async () => {
+    const section = newBlock('section', {
+      id: 's',
+      props: { drawing: '/media/doodle.png' },
+      children: [newBlock('text', { id: 't', props: { text: 'Здравейте' } })],
+    });
+    const html = render(section);
+    expect(html).toBe(
+      '<section class="t-section b-s t-section--drawn"><div class="t-text b-t"><p>Здравейте</p></div>' +
+        '<img class="t-section__drawing" src="/media/doodle.png" alt="" decoding="async"></section>',
+    );
+    expect(await fragmentProblems(html)).toEqual([]);
+    expect(render(newBlock('section', { id: 's', props: { drawing: 'javascript:x' } }))).toBe(
+      '<section class="t-section b-s"></section>',
+    );
+  });
+});
+
 describe('a card', () => {
   it('holds a picture, a heading, text and a button in a box of its kind', async () => {
     const card = newBlock('card', {

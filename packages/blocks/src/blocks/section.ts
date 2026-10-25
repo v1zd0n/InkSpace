@@ -21,6 +21,12 @@ export default defineBlock({
     image: z.string().max(2048).optional().describe('image').meta({ control: 'image' }),
     overlay: z.enum(sectionOverlays).optional().describe('overlay'),
     height: z.enum(sectionHeights).optional().describe('height'),
+    drawing: z
+      .string()
+      .max(2048)
+      .optional()
+      .describe('drawing')
+      .meta({ control: 'image', group: 'advanced' }),
     anchor: z
       .string()
       .max(40)
@@ -61,13 +67,20 @@ export default defineBlock({
     const picture = src
       ? `<img class="t-section__image" src="${ctx.esc(src)}" alt="" loading="lazy" decoding="async">`
       : '';
+    // What was drawn over the section in the studio's paint mode: decoration on top of it. Not
+    // lazy: it has no size before it loads, and a browser never loads a lazy picture of no size.
+    const drawingSrc = block.props.drawing?.trim() ? ctx.url(block.props.drawing.trim()) : null;
+    const drawing = drawingSrc
+      ? `<img class="t-section__drawing" src="${ctx.esc(drawingSrc)}" alt="" decoding="async">`
+      : '';
+    if (drawing) classes.push('t-section--drawn');
     // A tall section centres its content in a wrapper, so the blocks inside keep their own flow
     // (buttons stay side by side).
     const content =
       height === 'auto'
         ? ctx.children(block)
         : `<div class="t-section__inner">${ctx.children(block)}</div>`;
-    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${content}</section>`;
+    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${content}${drawing}</section>`;
   },
   css: [
     ':where(.t-section) { position: relative; padding: var(--space-8) var(--space-4); }',
@@ -93,6 +106,12 @@ export default defineBlock({
     ':where(.t-section--overlay-dark)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 55%), rgb(0 0 0 / 70%)); }',
     ':where(.t-section--overlay-dark) :where(.t-button--primary) { color: #111111; background: #ffffff; border-color: #ffffff; }',
     ':where(.t-section--overlay-dark) :where(.t-button--secondary) { color: #ffffff; border-color: #ffffff; }',
+    // A drawing is made on the page 1280 px wide, from the top of the section: it keeps that size
+    // and stays centred like the content, so it sits where it was drawn on every wider screen; on
+    // narrower ones its sides are cut, and on phones it shrinks to the width of the section.
+    ':where(.t-section--drawn) { overflow-x: clip; }',
+    ':where(.t-section--drawn > .t-section__drawing) { position: absolute; top: 0; left: 50%; z-index: 1; width: 1280px; max-width: none; height: auto; margin: 0; translate: -50% 0; pointer-events: none; }',
+    '@media (max-width: 767px) { :where(.t-section--drawn > .t-section__drawing) { width: 100%; } }',
     ':where(.t-section--overlay-light) { color: #111111; }',
     ':where(.t-section--overlay-light)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(255 255 255 / 80%); }',
   ].join('\n'),
@@ -144,6 +163,10 @@ export default defineBlock({
           label: 'Височина',
           options: { auto: 'Колкото съдържанието', tall: 'Висока', screen: 'Цял екран' },
         },
+        drawing: {
+          label: 'Рисунка върху секцията',
+          help: 'Рисува се в режим „Рисунка“ направо върху страницата. Тук може да се махне.',
+        },
         anchor: {
           label: 'Адрес на секцията',
           help: 'Например kontakt. Тогава бутон с адрес #kontakt води тук.',
@@ -177,6 +200,10 @@ export default defineBlock({
         height: {
           label: 'Height',
           options: { auto: 'As tall as its content', tall: 'Tall', screen: 'Full screen' },
+        },
+        drawing: {
+          label: 'Drawing over the section',
+          help: 'Painted in the Painting mode right on the page. It can be removed here.',
         },
         anchor: {
           label: 'Section address',
