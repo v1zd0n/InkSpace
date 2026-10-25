@@ -90,6 +90,10 @@ class FakeContext2D {
     this.path.push({ x, y });
   }
   closePath(): void {}
+  rect(x: number, y: number): void {
+    this.path.push({ x, y });
+  }
+  clip(): void {}
   arc(x: number, y: number): void {
     this.path.push({ x, y });
   }

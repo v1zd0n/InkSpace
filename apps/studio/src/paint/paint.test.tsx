@@ -32,6 +32,9 @@ async function openPaint() {
   loginAsDemo();
   const result = renderApp('/p/demo-blog/edit?mode=paint');
   await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+  // The mode paints over the site first; these tests paint pictures of their own.
+  expect(screen.getByRole('radio', { name: 'Върху сайта' })).toBeChecked();
+  await result.user.click(screen.getByRole('radio', { name: 'Отделна снимка' }));
   await waitFor(() => expect(description()).toBe('Рисунка 1600 на 900, бял фон. Още е празна.'));
   const cursor = screen.getByRole('button', { name: 'Курсор за рисуване' });
   return { ...result, cursor };

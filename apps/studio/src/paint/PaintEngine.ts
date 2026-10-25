@@ -102,6 +102,8 @@ export interface PaintState {
   actions: readonly PaintAction[];
   width: number;
   height: number;
+  /** How many times the painting has changed since the engine was made. */
+  changes: number;
 }
 
 export interface PaintEvents {
@@ -150,7 +152,11 @@ export class PaintEngine {
   anchor: Point | null = null;
   /** Where the pointer is over the painting, and whether it is pressed (for the live tools). */
   pointer: { point: Point | null; down: boolean } = { point: null, down: false };
+  /** How many times the painting has changed (each step, undo, redo, load and new size). */
+  changes = 0;
   private overlay: LiveOverlay = {};
+  private overSite = false;
+  private blocked: readonly { top: number; height: number }[] = [];
 
   private layer: HTMLCanvasElement;
   private layerCtx: CanvasRenderingContext2D;
@@ -235,7 +241,7 @@ export class PaintEngine {
     if (this.background !== 'transparent') {
       ctx.fillStyle = this.background;
       ctx.fillRect(0, 0, this.width, this.height);
-    } else if (forView) {
+    } else if (forView && !this.overSite) {
       // A light chequer shows that the picture has no background.
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, this.width, this.height);
@@ -290,6 +296,29 @@ export class PaintEngine {
       ctx.restore();
     }
 
+    // Over the site: the parts outside every section are hatched, since nothing drawn there stays.
+    if (this.overSite && this.blocked.length) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 37, 34, 0.18)';
+      ctx.strokeStyle = 'rgba(42, 37, 34, 0.28)';
+      ctx.lineWidth = line * 2;
+      for (const gap of this.blocked) {
+        ctx.fillRect(0, gap.top, this.width, gap.height);
+        const step = 24 / this.scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, gap.top, this.width, gap.height);
+        ctx.clip();
+        ctx.beginPath();
+        for (let x = -gap.height; x < this.width; x += step) {
+          ctx.moveTo(x, gap.top + gap.height);
+          ctx.lineTo(x + gap.height, gap.top);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     if (this.overlay.particles?.length) {
       ctx.save();
       ctx.fillStyle = 'rgba(42, 37, 34, 0.35)';
@@ -442,12 +471,14 @@ export class PaintEngine {
   }
 
   private notify(): void {
+    this.changes += 1;
     this.events.change({
       canUndo: this.canUndo,
       canRedo: this.canRedo,
       actions: this.actions,
       width: this.width,
       height: this.height,
+      changes: this.changes,
     });
   }
 
@@ -855,6 +886,18 @@ export class PaintEngine {
       ctx.drawImage(image, box.x, box.y, box.width, box.height);
     }
     return new Promise((resolve) => out.toBlob(resolve, type, 0.92));
+  }
+
+  /** The pixels of a band of the layer, from `top`, `height` high and the whole width. */
+  bandPixels(top: number, height: number): ImageData {
+    return this.layerCtx.getImageData(0, top, this.width, Math.max(1, height));
+  }
+
+  /** Painting over the site: no chequer under the layer, and the parts outside sections hatched. */
+  setOverSite(overSite: boolean, blocked: readonly { top: number; height: number }[] = []): void {
+    this.overSite = overSite;
+    this.blocked = blocked;
+    this.requestRender();
   }
 
   /** The layer alone as PNG (for keeping the painting), and whether anything is on it. */

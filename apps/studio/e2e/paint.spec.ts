@@ -12,6 +12,8 @@ test.beforeEach(async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' }),
   ).toBeVisible();
+  // The mode paints over the site first; these tests paint pictures of their own.
+  await page.getByRole('radio', { name: 'Отделна снимка' }).check();
   // A fresh browser per test: the project has no paintings yet.
   await expect(description(page)).toHaveText('Рисунка 1600 на 900, бял фон. Още е празна.');
 });

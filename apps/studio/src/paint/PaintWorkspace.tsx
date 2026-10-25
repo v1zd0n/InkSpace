@@ -11,6 +11,7 @@ import { blockName } from '../editor/blockLabels';
 import { useEditorStore } from '../editor/editorStore';
 import { insertPlace } from '../editor/library/insertPlace';
 import { historyShortcut } from '../editor/useHistory';
+import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { LivePanel } from './live/LivePanel';
 import { useLiveTools } from './live/useLiveTools';
 import { liveTools, PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
@@ -24,10 +25,21 @@ import {
 } from './paintingStorage';
 import { PaintSide } from './PaintSide';
 import { type FloatingAction, PaintStage } from './PaintStage';
-import { describePainting } from './paintTexts';
+import { describeMarks, describePainting } from './paintTexts';
 import { PaintTools } from './PaintTools';
 import { type PlaceChoice, PlaceDialog } from './PlaceDialog';
+import { SiteBackdrop } from './site/SiteBackdrop';
+import { drawableSections, sectionTitle } from './site/siteDrawing';
+import { SiteSide } from './site/SiteSide';
+import { useSiteSurface } from './site/useSiteSurface';
 import { TextDialog } from './TextDialog';
+
+/** What the painting lies on: the site itself, or a picture of its own. */
+type Surface = 'site' | 'picture';
+const surfaces: readonly Surface[] = ['site', 'picture'];
+
+/** The surface last painted on in a project, kept in this browser. */
+const surfaceKey = (projectId: string) => `ssb.paint.surface.${projectId}`;
 
 const defaultPreset = canvasPresets[1];
 
@@ -84,10 +96,11 @@ async function pictureOf(file: Blob): Promise<ImageBitmap | null> {
 }
 
 /**
- * The paint mode of the editor: paint pictures for the site with a full toolbar – seven
- * brushes, five lines, nine shapes, a burst, a bucket, text, selection, an eyedropper and an
- * eraser – with the mouse, a finger, a pen or the keyboard, then put them on the page as
- * pictures with a description. The project's paintings are kept in this browser.
+ * The paint mode of the editor, with a full toolbar – seven brushes, five lines, nine shapes, a
+ * burst, a bucket, text, selection, an eyedropper and an eraser – for the mouse, a finger, a pen
+ * or the keyboard. It paints straight over the site (each section keeps the part of the drawing
+ * over it), or paints pictures of their own that go on the page with a description; those are
+ * kept in this browser.
  */
 export function PaintWorkspace({ projectId, siteName }: { projectId: string; siteName: string }) {
   const { t, i18n } = useTranslation();
@@ -106,10 +119,20 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const [removing, setRemoving] = useState<PaintingEntry | null>(null);
   const [placeRound, setPlaceRound] = useState(0);
   const [placeOpen, setPlaceOpen] = useState(false);
+  // The surface painted on last time; else the site, when the page has sections to paint over.
+  const [surface, setSurface] = useState<Surface>(() => {
+    const current = useEditorStore.getState().page;
+    const canSite = Boolean(current && drawableSections(current).length);
+    const last = readStorage(safeLocalStorage(), surfaceKey(projectId));
+    return canSite && last !== 'picture' ? 'site' : 'picture';
+  });
+  const surfaceRef = useRef(surface);
   const clipboard = useRef<Blob | null>(null);
   const versionRef = useRef(0);
+  const bump = () => setVersion((count) => count + 1);
   const siteColors = useSiteColors();
   const page = useEditorStore((editor) => editor.page);
+  const siteData = useEditorStore((editor) => editor.site);
   const selectedId = useEditorStore((editor) => editor.selectedBlockId);
   const descriptionId = useId();
   const keysId = useId();
@@ -137,6 +160,18 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     }
   });
 
+  const onSite = surface === 'site';
+  // Before the engine's own clean-up: leaving the mode keeps what was drawn on the site.
+  const site = useSiteSurface({
+    engine,
+    active: onSite,
+    projectId,
+    changes: state?.changes ?? 0,
+  });
+  useEffect(() => {
+    surfaceRef.current = surface;
+  }, [surface]);
+
   useEffect(() => () => engine?.destroy(), [engine]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const live = useLiveTools(engine, options.tool, videoRef);
@@ -151,15 +186,19 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
       const list = await paintingStorage.list(projectId);
       const latest = list[0] ? await paintingStorage.load(projectId, list[0].id) : null;
       if (cancelled) return;
+      // Over the site the painting is the site's: the picture opens when it is switched to.
+      const intoEngine = surfaceRef.current === 'picture';
       if (latest) {
-        const image = latest.image ? await pictureOf(latest.image) : null;
+        const image = latest.image && intoEngine ? await pictureOf(latest.image) : null;
         if (cancelled) return;
-        engine.setBackground(latest.background);
-        engine.load(image, latest.actions, latest.width, latest.height);
+        if (intoEngine) {
+          engine.setBackground(latest.background);
+          engine.load(image, latest.actions, latest.width, latest.height);
+        }
         setMeta(entryOf(latest));
       } else {
         const first = freshPainting(t('paint.side.firstName'));
-        engine.load(null, [], first.width, first.height);
+        if (intoEngine) engine.load(null, [], first.width, first.height);
         setMeta(first);
       }
       setPaintings(list);
@@ -173,9 +212,9 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     engine?.setOptions(options);
   }, [engine, options]);
 
-  /** Keeps the painting in the browser now. */
+  /** Keeps the picture in the browser now (over the site, the site keeps the painting). */
   const saveNow = useCallback(async () => {
-    if (!engine || !meta) return;
+    if (!engine || !meta || surface !== 'picture') return;
     const painting: Painting = {
       ...meta,
       width: engine.width,
@@ -188,15 +227,15 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     await paintingStorage.save(projectId, painting);
     setPaintings(await paintingStorage.list(projectId));
     setSavedVersion(keptAt);
-  }, [engine, meta, projectId]);
+  }, [engine, meta, projectId, surface]);
 
   // Saved a moment after every change, so a closed tab loses nothing.
   useEffect(() => {
     versionRef.current = version;
-    if (!meta || version === 0) return;
+    if (!meta || version === 0 || surface !== 'picture') return;
     const timer = window.setTimeout(() => void saveNow(), 700);
     return () => window.clearTimeout(timer);
-  }, [version, meta, saveNow]);
+  }, [version, meta, saveNow, surface]);
   const saved = savedVersion >= version;
 
   const step = useCallback(
@@ -303,9 +342,34 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const summary = useMemo(() => summarize(state?.actions ?? []), [state]);
   const width = state?.width ?? defaultPreset.width;
   const height = state?.height ?? defaultPreset.height;
-  const description = meta
-    ? describePainting(t, summary, { width, height, background: meta.background })
-    : '';
+  const sections = useMemo(() => (page ? drawableSections(page) : []), [page]);
+  const sectionIds = useMemo(() => sections.map((section) => section.id), [sections]);
+  const drawnSections = sections.filter((section) => section.props.drawing).length;
+  const description = onSite
+    ? [
+        t('paint.site.describe', { count: sections.length }),
+        drawnSections ? t('paint.site.describeDrawn', { count: drawnSections }) : '',
+        describeMarks(t, summary) ?? t('paint.site.noMarks'),
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : meta
+      ? describePainting(t, summary, { width, height, background: meta.background })
+      : '';
+
+  /** Which section of the page a point of the painting is in, in words. */
+  const placeOf = useCallback(
+    (point: Point) => {
+      const band = site.sectionAt(point.y);
+      if (!band) return t('paint.site.whereOutside');
+      const index = sections.findIndex((section) => section.id === band.id);
+      const name = sections[index] ? sectionTitle(sections[index]) : null;
+      return name
+        ? t('paint.site.where', { name })
+        : t('paint.site.whereNumber', { count: index + 1 });
+    },
+    [site, sections, t],
+  );
 
   // The picture block the painting goes into: the one it went into before, else the selected one.
   const target = useMemo(() => {
@@ -337,6 +401,27 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const switchTo = async (next: () => Promise<void> | void) => {
     await saveNow();
     await next();
+  };
+
+  /** Over the site, or a picture of its own: what was drawn on the one left is kept first. */
+  const changeSurface = async (next: Surface) => {
+    if (next === surface) return;
+    writeStorage(safeLocalStorage(), surfaceKey(projectId), next);
+    if (next === 'site') {
+      await saveNow();
+      setSurface('site');
+      announce(t('paint.site.toSite'));
+      return;
+    }
+    if (site.dirty && !(await site.save())) return;
+    setSurface('picture');
+    const painting = meta ? await paintingStorage.load(projectId, meta.id) : null;
+    const image = painting?.image ? await pictureOf(painting.image) : null;
+    const shape = painting ?? meta ?? freshPainting(t('paint.side.firstName'));
+    engine.setBackground(shape.background);
+    engine.load(image, painting?.actions ?? [], shape.width, shape.height);
+    if (!meta) setMeta(shape);
+    announce(t('paint.site.toPicture', { name: shape.name || t('paint.side.untitled') }));
   };
 
   const openPainting = (id: string) =>
@@ -385,7 +470,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     apply(ops, t('paint.place.historyLabel'));
     selectBlock(blockId);
     setMeta({ ...meta, placed: { url: choice.url, blockId } });
-    setVersion((count) => count + 1);
+    bump();
     setPlaceOpen(false);
     announce(
       t(choice.target === 'selected' && target ? 'paint.place.updated' : 'paint.place.added'),
@@ -393,12 +478,13 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   };
 
   const download = async () => {
-    const blob = await engine.toBlob('image/png', meta?.background !== 'transparent');
+    const blob = await engine.toBlob('image/png', !onSite && meta?.background !== 'transparent');
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${(meta?.name || 'risunka').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'risunka'}.png`;
+    const name = onSite ? `${siteName} ${page?.title ?? ''}` : meta?.name;
+    link.download = `${(name || 'risunka').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'risunka'}.png`;
     link.click();
     URL.revokeObjectURL(url);
     announce(t('paint.side.downloaded'));
@@ -471,14 +557,32 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           keysId={keysId}
           onFloatingAction={(action) => void pieceAction(action)}
           onAnnounce={announce}
+          fit={onSite ? 'width' : 'whole'}
+          busy={onSite && !site.ready}
+          placeOf={onSite ? placeOf : undefined}
+          backdrop={
+            onSite && page && siteData
+              ? (scale) => (
+                  <SiteBackdrop
+                    page={page}
+                    site={siteData}
+                    scale={scale}
+                    sectionIds={sectionIds}
+                    onLayout={site.onLayout}
+                  />
+                )
+              : undefined
+          }
         />
         <div className="sketch-status">
           <p id={descriptionId} className="sketch-summary">
             {description}
           </p>
-          <p className="sketch-saved" data-saved={saved}>
-            {t(saved ? 'sketch.saved' : 'sketch.saving')}
-          </p>
+          {!onSite && (
+            <p className="sketch-saved" data-saved={saved}>
+              {t(saved ? 'sketch.saved' : 'sketch.saving')}
+            </p>
+          )}
         </div>
       </main>
 
@@ -486,12 +590,41 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
         <h2 id={sideHeadingId} className="editor-panel__title">
           {t('paint.side.title')}
         </h2>
-        {meta && (
+        <fieldset className="paint-surface">
+          <legend className="paint-surface__legend">{t('paint.site.surface')}</legend>
+          {surfaces.map((choice) => (
+            <label key={choice} className="paint-surface__choice">
+              <input
+                type="radio"
+                name={`${sideHeadingId}-surface`}
+                value={choice}
+                checked={surface === choice}
+                disabled={choice === 'site' && sections.length === 0}
+                onChange={() => void changeSurface(choice)}
+              />
+              <span>{t(choice === 'site' ? 'paint.site.onSite' : 'paint.site.onPicture')}</span>
+            </label>
+          ))}
+          {sections.length === 0 && (
+            <p className="paint-side__help">{t('paint.site.noSections')}</p>
+          )}
+        </fieldset>
+        {onSite && (
+          <SiteSide
+            ready={site.ready}
+            dirty={site.dirty}
+            saveState={site.saveState}
+            outside={site.outside}
+            onSave={() => void site.save()}
+            onDownload={() => void download()}
+          />
+        )}
+        {!onSite && meta && (
           <PaintSide
             name={meta.name}
             onName={(name) => {
               setMeta({ ...meta, name });
-              setVersion((count) => count + 1);
+              bump();
             }}
             width={width}
             height={height}
@@ -504,7 +637,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
             onBackground={(background) => {
               engine.setBackground(background);
               setMeta({ ...meta, background });
-              setVersion((count) => count + 1);
+              bump();
             }}
             placedUrl={meta.placed?.url ?? null}
             canPlace={(state?.actions.length ?? 0) > 0}

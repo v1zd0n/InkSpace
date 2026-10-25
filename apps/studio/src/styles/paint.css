@@ -528,3 +528,104 @@
   height: 1.5rem;
   object-fit: contain;
 }
+
+/* ---------------------------------------------------------------- painting over the site */
+
+/* A whole page of the site: as wide as the desk, scrolling down. The scroll bar's room is kept
+   from the start, so its coming does not narrow the page it scrolls. */
+.paint-stage--width {
+  place-items: start center;
+  scrollbar-gutter: stable;
+}
+
+/* The page under the painting, drawn at the painting's scale; the painting lies over it. */
+.site-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #ffffff;
+}
+
+.site-backdrop__frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.paint-stage--width .paint-stage__canvas {
+  position: relative;
+  z-index: 1;
+}
+
+.paint-cursor {
+  z-index: 2;
+}
+
+.paint-stage__surface[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.paint-surface {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+
+.paint-surface__legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.paint-surface__choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  background: #fffdf8;
+  border: 2px solid rgb(42 37 34 / 15%);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.paint-surface__choice:has(input:checked) {
+  border-color: var(--at-graphite);
+  box-shadow: inset 0 0 0 1px var(--at-graphite);
+}
+
+.paint-surface__choice:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.paint-surface__choice input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--at-graphite);
+}
+
+.site-side__status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.site-side__status[data-state='unsaved'],
+.site-side__status[data-state='failed'] {
+  color: #8a3a12;
+}
+
+.site-side__warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  background: #fff4d6;
+  border-left: 4px solid #b7791f;
+  border-radius: 0.4rem;
+}

@@ -3,6 +3,7 @@ import { Check, Copy, Scissors, Trash2, X } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -40,6 +41,26 @@ interface PaintStageProps {
   onFloatingAction(action: FloatingAction): void;
   /** Something to tell screen reader users (positions, starts and ends with the keyboard). */
   onAnnounce(message: string): void;
+  /** `width`: the painting fills the width and scrolls down (a whole page of the site). */
+  fit?: 'whole' | 'width';
+  /** What lies under the painting, at the scale it is shown at (the site itself). */
+  backdrop?: (scale: number) => ReactNode;
+  /** Where a point is, in words, when the painting knows better than its nine regions. */
+  placeOf?: (point: Point) => string | null;
+  /** The painting is not ready to be painted on yet. */
+  busy?: boolean;
+}
+
+/** How much the painting is shown at: whole in the view, or as wide as the view. */
+export function stageScale(
+  available: { width: number; height: number },
+  painting: { width: number; height: number },
+  margin: number,
+  fit: 'whole' | 'width',
+): number {
+  if (fit === 'whole') return fitScale(available, painting, margin);
+  if (available.width <= 0) return 1;
+  return Math.max(0.05, Math.min(1, (available.width - margin * 2) / painting.width));
 }
 
 /**
@@ -59,6 +80,10 @@ export function PaintStage({
   keysId,
   onFloatingAction,
   onAnnounce,
+  fit = 'whole',
+  backdrop,
+  placeOf,
+  busy = false,
 }: PaintStageProps) {
   const { t } = useTranslation();
   const areaRef = useRef<HTMLDivElement>(null);
@@ -66,7 +91,7 @@ export function PaintStage({
   const available = useElementSize(areaRef);
   // Less room around the painting on a phone, where every pixel counts.
   const margin = available.width < 600 ? 12 : 40;
-  const scale = fitScale(available, { width, height }, margin) * zoom;
+  const scale = stageScale(available, { width, height }, margin, fit) * zoom;
   const pointerId = useRef<number | null>(null);
   // Where the keyboard's cursor is (the engine draws it; the button sits on it).
   const [cursorAt, setCursorAt] = useState<Point>({ x: width / 2, y: height / 2 });
@@ -91,7 +116,7 @@ export function PaintStage({
     return t('paint.keys.position', {
       x: Math.round(point.x),
       y: Math.round(point.y),
-      where: t(`paint.region.${row}-${column}`),
+      where: placeOf?.(point) ?? t(`paint.region.${row}-${column}`),
     });
   };
 
@@ -228,7 +253,7 @@ export function PaintStage({
   };
 
   return (
-    <div className="paint-stage" ref={areaRef}>
+    <div className={`paint-stage paint-stage--${fit}`} ref={areaRef}>
       {floating && (
         <div role="toolbar" aria-label={t('paint.piece.label')} className="paint-piece">
           <p className="paint-piece__help">{t('paint.piece.help')}</p>
@@ -274,7 +299,8 @@ export function PaintStage({
           </button>
         </div>
       )}
-      <div className="paint-stage__surface">
+      <div className="paint-stage__surface" inert={busy} aria-busy={busy || undefined}>
+        {backdrop?.(scale)}
         <canvas
           ref={canvasRef}
           className="paint-stage__canvas"

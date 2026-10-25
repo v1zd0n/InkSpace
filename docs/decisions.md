@@ -124,3 +124,4 @@ One line per decision: date - decision - why.
 - 2026-10-20 - The nightly history lives on its own branch, accuracy-history - main gets no nightly commits, and its protection rules (pull requests, required checks) do not block the job.
 - 2026-10-20 - Collected drawings stay in the browser until they are downloaded, with an anonymous code and consent first - no server is needed for a session in a classroom, and nothing personal ever reaches the repository.
 - 2026-10-20 - Expected page blocks are typed as an indented outline - faster to label than a tree editor, and as accessible as any text field; the program's own reading can fill it as a start.
+- 2026-10-25 - A drawing over the site is kept as one transparent picture per section, not one over the whole page - a section's drawing moves and disappears with it, and the page stays made of blocks that operations can change and undo.

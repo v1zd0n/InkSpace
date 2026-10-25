@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-25
+
+- Painting over the site: the paint mode now opens on the page itself, and what is painted becomes part of the site. Each section keeps the band of the painting that lies over it as a transparent picture of its own (`drawing`), laid over it at the desktop width, so it stays with its section when the page changes and gets smaller with the site on a phone. Saving uploads only the sections that changed and is one step to undo; the keyboard's cursor says which section it is in. Pictures of their own are one choice away.
+- Hard: the drawing did not show in the preview at all – a lazy picture has no size before it loads, and a browser never loads a lazy picture of no size. And the page under the painting has to be measured as on a desktop, though its frame is as tall as the whole page, so the sections whose height follows the window are given a desktop window's height there.
+
 ## 2026-10-24
 
 - Design blocks (on the branch `feat/design-blocks`, a pull request for the shared block library): sections with a tone from the theme, a picture behind them (darkened or lightened) and a tall or full-screen height; cards, features with icons (36 from Lucide), quotes, galleries, questions that open, big numbers and dividers – each with valid HTML, escaping and accessibility checks of its own. In the editor "Готови секции" put whole designed parts of a site on the page in one step, and three bolder themes join the four.
