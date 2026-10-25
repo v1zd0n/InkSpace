@@ -5,12 +5,15 @@ import { expectNoAxeViolations, logIn } from './helpers';
 test.use({ viewport: { width: 1280, height: 1000 } });
 
 const summary = (page: Page) => page.locator('.sketch-summary');
+const live = (page: Page) => page.locator('#ssb-live-polite');
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
   await page.goto('/p/demo-blog/sketch');
   await expect(page.getByRole('heading', { level: 1, name: 'Скица на „Моят блог“' })).toBeVisible();
   await expect(summary(page)).toHaveText('Листът е празен.');
+  // The site lies under the sheet, measured: the blocks land where they are drawn.
+  await expect(page.locator('.sketch-desk[data-site="ready"]')).toBeAttached();
 });
 
 /** Where a point of the sheet is on screen (the sheet scales to the board's width). */
@@ -107,8 +110,9 @@ test('a whole sketch can be made with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /^Бутон, / })).toBeFocused();
 
+  // Under the page, where the next blocks of the page go.
   await expect(summary(page)).toHaveText(
-    /^На листа: 0 линии и 3 фигури\. Фигури: Заглавие горе .*; Снимка .*; Бутон долу .*\.$/,
+    /^На листа: 0 линии и 3 фигури\. Фигури: Заглавие .*; Снимка .*; Бутон .*\.$/,
   );
   // Tab goes through the shapes in reading order.
   await heading.focus();
@@ -117,7 +121,7 @@ test('a whole sketch can be made with the keyboard alone', async ({ page }) => {
   await expectNoAxeViolations(page);
 });
 
-test('a drawn picture and text become blocks of the page in the editor', async ({ page }) => {
+test('a picture and text drawn on a section become blocks in that section', async ({ page }) => {
   // A box with an X in it, then a zigzag next to it.
   await drawWithMouse(page, [
     [100, 150],
@@ -148,20 +152,25 @@ test('a drawn picture and text become blocks of the page in the editor', async (
     [1020, 200],
   ]);
 
-  await page.getByRole('button', { name: 'Превърни в страница' }).click();
-  const dialog = page.getByRole('alertdialog', { name: 'Да се построи ли страницата от скицата?' });
-  await expect(dialog).toBeVisible();
+  await page.getByRole('button', { name: 'Превърни в блокове' }).click();
+  await expect(live(page)).toHaveText(/^В секцията са добавени 2 блока от скицата/);
+  await expect(summary(page)).toHaveText('Листът е празен.');
+  // The site under the sheet shows them at once, in the first section.
+  const site = page.frameLocator('.site-backdrop__frame');
+  await expect(site.locator('[data-block-id="hero"] .t-columns')).toHaveCount(1);
   await expectNoAxeViolations(page);
-  await dialog.getByRole('button', { name: 'Построй страницата' }).click();
 
-  await expect(page).toHaveURL(/\/p\/demo-blog\/edit$/);
+  // Undo here takes the blocks away and brings the lines back.
+  await page.keyboard.press('Control+z');
+  await expect(summary(page)).toHaveText(/^На листа: 4 линии/);
+  await expect(site.locator('[data-block-id="hero"] .t-columns')).toHaveCount(0);
+  await page.keyboard.press('Control+Shift+z');
+  await expect(summary(page)).toHaveText('Листът е празен.');
+
+  // The same blocks in the blocks mode: new columns in the first section, beside the old ones.
+  await page.getByRole('radio', { name: 'Блокове' }).check();
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
-  await expect(tree.getByRole('treeitem', { name: /^Снимка/ })).toBeVisible();
-  await expect(tree.getByRole('treeitem', { name: /^Текст/ })).toBeVisible();
-  await expect(tree.getByRole('treeitem', { name: 'Колони' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Отмени' }).click();
-  await expect(tree.getByRole('treeitem', { name: 'Секция: Начало' })).toBeVisible();
+  await expect(tree.getByRole('treeitem', { name: 'Колони' })).toHaveCount(2);
 });
 
 test('a page made with the keyboard alone, from the palette to the editor', async ({ page }) => {
@@ -170,16 +179,17 @@ test('a page made with the keyboard alone, from the palette to the editor', asyn
     await palette.getByRole('button', { name }).focus();
     await page.keyboard.press('Enter');
   }
-  await page.getByRole('button', { name: 'Превърни в страница' }).focus();
+  await page.getByRole('button', { name: 'Превърни в блокове' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Отказ' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Построй страницата' })).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(live(page)).toHaveText(/^На страницата са добавени 3 блока от скицата/);
 
+  // A new section at the end of the page, before its footer, selected in the blocks mode.
+  await page.getByRole('radio', { name: 'Блокове' }).focus();
+  await page.keyboard.press('Space');
+  const settings = page.getByRole('complementary', { name: 'Настройки' });
+  await expect(settings.getByText('Избран блок: Секция')).toBeVisible();
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
-  await expect(tree.getByRole('treeitem', { name: /^Заглавие, ниво 1: / })).toBeVisible();
-  await expect(tree.getByRole('treeitem', { name: /^Бутон/ })).toBeVisible();
+  await expect(tree.getByRole('treeitem', { name: /^Бутон/ })).not.toHaveCount(0);
 });
 
 test('unsure blocks are marked in the editor and checked with F8', async ({ page }) => {
@@ -193,8 +203,9 @@ test('unsure blocks are marked in the editor and checked with F8', async ({ page
     [200, 560],
     [200, 200],
   ]);
-  await page.getByRole('button', { name: 'Превърни в страница' }).click();
-  await page.getByRole('button', { name: 'Построй страницата' }).click();
+  await page.getByRole('button', { name: 'Превърни в блокове' }).click();
+  await expect(live(page)).toHaveText(/добавен 1 блок от скицата/);
+  await page.getByRole('radio', { name: 'Блокове' }).check();
 
   const blocks = page.getByRole('complementary', { name: 'Блокове' });
   await expect(blocks.getByText('1 блок от скицата чака проверка.')).toBeVisible();

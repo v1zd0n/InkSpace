@@ -42,6 +42,26 @@ export function measureSections(doc: Document, ids: readonly string[]): SiteLayo
 
 let measure: (doc: Document, ids: readonly string[]) => SiteLayout = measureSections;
 
+/** Puts a page into a document that is already there, in place of what it showed. */
+export function putPage(doc: Document, html: string): void {
+  const next = new DOMParser().parseFromString(html, 'text/html');
+  for (const { name, value } of [...next.documentElement.attributes]) {
+    doc.documentElement.setAttribute(name, value);
+  }
+  doc.head.replaceChildren(...[...next.head.childNodes].map((node) => doc.importNode(node, true)));
+  doc.body.replaceChildren(...[...next.body.childNodes].map((node) => doc.importNode(node, true)));
+  for (const { name, value } of [...next.body.attributes]) doc.body.setAttribute(name, value);
+}
+
+/** The nearest box around `element` that scrolls up and down. */
+function scrollerOf(element: HTMLElement | null): HTMLElement | null {
+  for (let at = element?.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if (overflowY === 'auto' || overflowY === 'scroll') return at;
+  }
+  return null;
+}
+
 /** Tests have no layout engine: they give the sizes the page would have. */
 export function setSiteMeasureForTests(next: typeof measureSections): () => void {
   const before = measure;
@@ -52,25 +72,43 @@ export function setSiteMeasureForTests(next: typeof measureSections): () => void
 }
 
 /**
- * The page as the background of the painting: exactly what the site shows at 1280 px, without
- * the drawings (they are in the painting), in a frame that runs no scripts and is as tall as the
- * page. It says where its sections are whenever its size changes (fonts and pictures arriving).
+ * The page under a painting or a sketch: exactly what the site shows at 1280 px, in a frame that
+ * runs no scripts and is as tall as the page – without the drawings over the sections when they
+ * are in the painting itself. It says where the blocks asked for are whenever its size changes
+ * (fonts and pictures arriving).
  */
 export function SiteBackdrop({
   page,
   site,
   scale,
-  sectionIds,
+  blockIds,
+  drawings = false,
+  revealId = null,
   onLayout,
 }: {
   page: Page;
   site: SiteData;
   scale: number;
-  sectionIds: readonly string[];
+  /** The blocks to measure. */
+  blockIds: readonly string[];
+  /** Show the drawings over the sections (not while they are being painted). */
+  drawings?: boolean;
+  /** A block to bring into view when the page is there, and again whenever it changes (the one
+   * selected in the editor: blocks just made from a sketch, for one). */
+  revealId?: string | null;
   onLayout(layout: SiteLayout): void;
 }) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Once per block: in between, the view stays where people scrolled it.
+  const revealed = useRef<string | null>(null);
+  const revealRef = useRef(revealId);
+  const scaleRef = useRef(scale);
+  useEffect(() => {
+    revealRef.current = revealId;
+    scaleRef.current = scale;
+  }, [revealId, scale]);
   const [fontCss, setFontCss] = useState<string | null>(null);
   const [height, setHeight] = useState(900);
   const fonts = site.tokens.fonts;
@@ -89,37 +127,69 @@ export function SiteBackdrop({
     () =>
       fontCss === null
         ? null
-        : renderDocument(withoutDrawings(page), {
+        : renderDocument(drawings ? page : withoutDrawings(page), {
             registry,
             tokens: site.tokens,
             settings: site.settings,
             mode: 'editor',
             head: `<style>${fontCss}</style>${windowHeightCss}`,
           }),
-    [page, site, fontCss],
+    [page, site, fontCss, drawings],
   );
 
+  // The frame gets its first document once; later pages are put into that same document, so it
+  // never reloads (no flash, and what is observed stays the same element).
+  const [firstHtml, setFirstHtml] = useState<string | null>(null);
+  if (firstHtml === null && html !== null) setFirstHtml(html);
+
   const layoutRef = useRef(onLayout);
+  const htmlRef = useRef(html);
   useEffect(() => {
     layoutRef.current = onLayout;
-  }, [onLayout]);
-  const idsKey = sectionIds.join(',');
+    htmlRef.current = html;
+  }, [onLayout, html]);
+  const idsKey = blockIds.join(',');
+  const idsRef = useRef(idsKey);
+  // What the frame's document shows now, and how to measure it again.
+  const shown = useRef<string | null>(null);
+  const reportRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame || html === null) return;
+    if (!frame || firstHtml === null) return;
     let observer: ResizeObserver | null = null;
     let frameId = 0;
     const report = () => {
       const doc = frame.contentDocument;
       if (!doc?.body) return;
-      const layout = measure(doc, idsKey ? idsKey.split(',') : []);
+      const ids = idsRef.current;
+      const layout = measure(doc, ids ? ids.split(',') : []);
       setHeight(layout.height);
       layoutRef.current(layout);
+      const target = revealRef.current;
+      if (target && revealed.current !== target) {
+        revealed.current = target;
+        const element = doc.querySelector(`[data-block-id="${target.replace(/"/g, '')}"]`);
+        const box = boxRef.current;
+        const scroller = scrollerOf(box);
+        if (element && box && scroller) {
+          const top = element.getBoundingClientRect().top + (doc.defaultView?.scrollY ?? 0);
+          const onScreen = box.getBoundingClientRect().top + top * scaleRef.current;
+          scroller.scrollTop += onScreen - scroller.getBoundingClientRect().top - 24;
+        }
+      }
     };
+    reportRef.current = report;
     const onLoad = () => {
+      const doc = frame.contentDocument;
+      shown.current = firstHtml;
+      // The page may have changed while the first document was loading.
+      if (doc && htmlRef.current && htmlRef.current !== firstHtml) {
+        putPage(doc, htmlRef.current);
+        shown.current = htmlRef.current;
+      }
       report();
-      const body = frame.contentDocument?.body;
+      const body = doc?.body;
       if (body && typeof ResizeObserver !== 'undefined') {
         observer?.disconnect();
         // A frame later: the new height of the frame would resize what is being observed.
@@ -131,7 +201,6 @@ export function SiteBackdrop({
       }
     };
     frame.addEventListener('load', onLoad);
-    // The document may already be there (a page that changed while the frame stayed).
     if (
       frame.contentDocument?.readyState === 'complete' &&
       frame.contentDocument.body?.childElementCount
@@ -141,13 +210,31 @@ export function SiteBackdrop({
       frame.removeEventListener('load', onLoad);
       observer?.disconnect();
       cancelAnimationFrame(frameId);
+      reportRef.current = () => undefined;
     };
-  }, [html, idsKey]);
+  }, [firstHtml]);
 
-  if (html === null) return null;
+  // A changed page goes into the document that is there, and is measured again.
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+    if (html === null || shown.current === null || shown.current === html || !doc?.body) return;
+    putPage(doc, html);
+    shown.current = html;
+    reportRef.current();
+  }, [html]);
+
+  // Other blocks to measure: the same page, measured again.
+  useEffect(() => {
+    if (idsRef.current === idsKey) return;
+    idsRef.current = idsKey;
+    reportRef.current();
+  }, [idsKey]);
+
+  if (firstHtml === null) return null;
   // The frame keeps its own size and is drawn smaller; the box around it takes the drawn size.
   return (
     <div
+      ref={boxRef}
       className="site-backdrop"
       // Only to be seen: its links and buttons are not reached by Tab or by a screen reader.
       inert
@@ -159,7 +246,7 @@ export function SiteBackdrop({
         title={t('paint.site.backdrop')}
         // Read only: its layout is measured, and nothing in it runs.
         sandbox="allow-same-origin"
-        srcDoc={html}
+        srcDoc={firstHtml ?? undefined}
         tabIndex={-1}
         aria-hidden="true"
         style={{

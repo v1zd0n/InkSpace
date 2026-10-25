@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
   await logIn(page);
   await page.goto('/p/demo-blog/sketch');
   await expect(page.getByRole('heading', { level: 1, name: /^Скица на/ })).toBeVisible();
+  await expect(page.locator('.sketch-desk[data-site="ready"]')).toBeAttached();
   const palette = page.getByRole('region', { name: 'Готови фигури' });
   await palette.getByRole('button', { name: 'Текст' }).click();
   await palette.getByRole('button', { name: 'Снимка' }).click();
@@ -33,13 +34,10 @@ test('the proposal is read, compared and accepted by keyboard, without axe viola
   await expectNoAxeViolations(page);
 
   await dialog(page).getByRole('button', { name: 'Приеми поправките' }).click();
-  const confirm = page.getByRole('alertdialog', {
-    name: 'Да се построи ли страницата от скицата?',
-  });
-  await expect(confirm).toBeVisible();
-  await confirm.getByRole('button', { name: 'Построй страницата' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
-  await expect(page.getByRole('treeitem', { name: /^Заглавие, ниво 1: / })).toBeVisible();
+  await expect(page.locator('#ssb-live-polite')).toHaveText(
+    /^На страницата са добавени 2 блока от скицата/,
+  );
+  await expect(page.getByText('Листът е празен.')).toBeVisible();
 });
 
 test('Escape closes the proposal and nothing changes', async ({ page }) => {

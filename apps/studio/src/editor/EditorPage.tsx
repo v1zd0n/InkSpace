@@ -53,7 +53,7 @@ export function EditorPage() {
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
       {mode === 'sketch' ? (
-        <SketchWorkspace projectId={project.id} onBuilt={() => setMode('blocks')} />
+        <SketchWorkspace projectId={project.id} />
       ) : mode === 'paint' ? (
         <PaintWorkspace projectId={project.id} siteName={project.name} />
       ) : (
@@ -61,7 +61,7 @@ export function EditorPage() {
           <div className="editor__workspace">
             <BlocksPanel />
             <PreviewArea />
-            <SettingsPanel />
+            <SettingsPanel onMode={setMode} />
           </div>
         </MoveProvider>
       )}

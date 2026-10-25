@@ -1,4 +1,6 @@
+import { announce } from '@ssb/a11y';
 import { findBlock } from '@ssb/schema';
+import { Palette, PenLine } from 'lucide-react';
 import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +11,7 @@ import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
 import { useSettingsTab } from './voice/voiceStore';
 import { blockName } from './blockLabels';
+import type { EditorMode } from './editorMode';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
 import { BlockLibrary } from './library/BlockLibrary';
@@ -125,10 +128,39 @@ export function PreviewArea() {
 }
 
 /**
+ * The way from a selected block to drawing on it: the sketch (new blocks drawn right there) and
+ * the painting over it, on the same site, which opens where the block is.
+ */
+function DrawHere({ onMode }: { onMode(mode: EditorMode): void }) {
+  const { t } = useTranslation();
+  const go = (mode: EditorMode) => {
+    onMode(mode);
+    announce(t(`editor.mode.announce.${mode}`));
+  };
+  return (
+    <div className="draw-here">
+      <button type="button" className="button button--small" onClick={() => go('sketch')}>
+        <PenLine className="icon" aria-hidden="true" />
+        {t('editor.drawHere.sketch')}
+      </button>
+      <button type="button" className="button button--small" onClick={() => go('paint')}>
+        <Palette className="icon" aria-hidden="true" />
+        {t('editor.drawHere.paint')}
+      </button>
+    </div>
+  );
+}
+
+/**
  * Right panel: settings of the selected block (A4), the theme of the whole site (A9), the
  * assistant (A18) and voice control (A20).
  */
-export function SettingsPanel() {
+export function SettingsPanel({
+  onMode,
+}: {
+  /** Switches the editor's mode, for drawing on the selected block; none, no such way. */
+  onMode?: (mode: EditorMode) => void;
+} = {}) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const page = useEditorStore((state) => state.page);
@@ -159,6 +191,7 @@ export function SettingsPanel() {
                 <p className="properties__selected">
                   {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
                 </p>
+                {onMode && <DrawHere onMode={onMode} />}
                 <ReviewBox key={`review-${selected.id}`} block={selected} />
                 {/* A fresh panel per block, so nothing typed for one block shows on another. */}
                 <PropertiesPanel key={selected.id} block={selected} />

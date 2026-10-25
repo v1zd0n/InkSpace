@@ -567,7 +567,8 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
                     page={page}
                     site={siteData}
                     scale={scale}
-                    sectionIds={sectionIds}
+                    blockIds={sectionIds}
+                    revealId={selectedId}
                     onLayout={site.onLayout}
                   />
                 )

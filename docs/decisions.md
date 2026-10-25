@@ -134,4 +134,5 @@ One line per decision: date - decision - why.
 - 2026-10-24 - The build ships the theme's web fonts from the Fontsource packages next to the pages - published sites load nothing from other servers (GDPR), the same rule as the studio.
 - 2026-10-24 - sitemap.xml and canonical addresses only when the build knows the site's public address - a sitemap with guessed addresses would send search engines to the wrong place; robots.txt and 404.html are always written.
 - 2026-10-24 - Structured data is one schema.org `WebPage` per page, part of a `WebSite` - true for every site we build; richer types (LocalBusiness, BlogPosting) need data the page format does not have yet.
+- 2026-10-25 - A sketch adds its blocks where it was drawn instead of replacing the page - the sketch, the blocks and the painting become one place to build the site in; Undo still takes it back in one step, so no confirmation is needed.
 - 2026-10-25 - A drawing over the site is kept as one transparent picture per section, not one over the whole page - a section's drawing moves and disappears with it, and the page stays made of blocks that operations can change and undo.

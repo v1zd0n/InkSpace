@@ -8,6 +8,7 @@ import { apiUrl } from '../api/client';
 import { improveSketch } from '../api/improve';
 import { login } from '../api/auth';
 import { demoAccount } from '../mocks/db';
+import { useEditorStore } from '../editor/editorStore';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 import { changeMarks } from './ImproveWithAi';
@@ -50,19 +51,14 @@ describe('"Подобри с изкуствен интелект" on the sketch 
     await waitFor(() => expect(liveText()).toBe('Изкуственият интелект предлага 1 промяна:'));
 
     await user.click(within(dialog).getByRole('button', { name: 'Приеми поправките' }));
-    const confirm = await screen.findByRole('alertdialog', {
-      name: 'Да се построи ли страницата от скицата?',
-    });
-    expect(confirm).toHaveAccessibleDescription(/Скицата става 3 блока/);
-    await user.click(within(confirm).getByRole('button', { name: 'Построй страницата' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
-    const tree = screen.getByRole('tree', { name: 'Слоеве на страницата' });
     await waitFor(() =>
-      expect(
-        within(tree).getByRole('treeitem', { name: /^Заглавие, ниво 1: / }),
-      ).toBeInTheDocument(),
+      expect(liveText()).toMatch(/^На страницата са добавени 2 блока от скицата/),
     );
+    expect(router.state.location.search).toBe('?mode=sketch');
+    // After the sections, before the footer.
+    const added = useEditorStore.getState().page!.root.children.at(-2)!;
+    expect(added.children.map((block) => block.type)).toEqual(['heading', 'image']);
+    expect(summary()).toBe('Листът е празен.');
   });
 
   it('says when the draft needs nothing, and keeps it', async () => {
@@ -74,9 +70,9 @@ describe('"Подобри с изкуствен интелект" on the sketch 
     ).toBeVisible();
     expect(within(dialog).queryByRole('button', { name: 'Приеми поправките' })).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Остави черновата' }));
-    expect(
-      await screen.findByRole('alertdialog', { name: 'Да се построи ли страницата от скицата?' }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(liveText()).toMatch(/^На страницата са добавени 2 блока от скицата/),
+    );
   });
 
   it('refuses an answer that is not a valid page, and nothing changes', async () => {
@@ -91,9 +87,7 @@ describe('"Подобри с изкуствен интелект" on the sketch 
       expect(within(dialog).getByRole('heading', { name: 'Не стана' })).toHaveFocus(),
     );
     await user.click(within(dialog).getByRole('button', { name: 'Остави черновата' }));
-    expect(
-      await screen.findByRole('alertdialog', { name: 'Да се построи ли страницата от скицата?' }),
-    ).toBeVisible();
+    await waitFor(() => expect(liveText()).toMatch(/^На страницата е добавен 1 блок от скицата/));
   });
 
   it('says when the AI is not there, and asks again', async () => {

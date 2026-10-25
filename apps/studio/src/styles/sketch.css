@@ -148,6 +148,9 @@
   height: min(72vh, 52rem);
   overflow: auto;
   overscroll-behavior: contain;
+  /* The sheet is as wide as the board: room for the scroll bar is kept from the start, so the
+     sheet growing taller never narrows it (which would make it shorter again). */
+  scrollbar-gutter: stable;
 }
 
 .sketch-board:focus-visible {
@@ -786,4 +789,38 @@
 
 .improve-dialog__close {
   margin-top: var(--space-3);
+}
+
+/* The sheet over the site: the page lies on it, the dotted paper goes on under the page, where
+   there is room for more. */
+.sketch-board__sheet--site .site-backdrop {
+  border-bottom: 2px dashed rgb(42 37 34 / 35%);
+}
+
+/* The board's first stop for the keyboard: hidden until it has focus. */
+.sketch-board__keys {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sketch-board__keys:focus {
+  width: auto;
+  height: auto;
+  padding: var(--space-2) var(--space-4);
+  overflow: visible;
+  clip-path: none;
+  font-weight: 700;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
 }

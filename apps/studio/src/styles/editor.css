@@ -1526,3 +1526,11 @@ ol.assistant__log {
 .section-sketch__accent {
   fill: var(--brand-red);
 }
+
+/* From a selected block to drawing on it, on the same site. */
+.draw-here {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}

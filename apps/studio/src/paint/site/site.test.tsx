@@ -13,7 +13,7 @@ import { PaintEngine, type PaintOptions } from '../PaintEngine';
 import { paintingStorage } from '../paintingStorage';
 import { stageScale } from '../PaintStage';
 import { describeMarks } from '../paintTexts';
-import { measureSections, setSiteMeasureForTests } from './SiteBackdrop';
+import { measureSections, putPage, setSiteMeasureForTests } from './SiteBackdrop';
 import {
   bandAt,
   cleanBands,
@@ -147,6 +147,23 @@ describe('the drawing over the site', () => {
       { id: 'about', top: 712, height: 900 },
     ]);
     expect(layout.height).toBe(1612);
+  });
+
+  it('puts a changed page into the same document, so the frame never reloads', () => {
+    const doc = document.implementation.createHTMLDocument('page');
+    doc.body.innerHTML = '<section data-block-id="hero">Старо</section>';
+    const body = doc.body;
+    putPage(
+      doc,
+      '<!doctype html><html lang="bg"><head><style>p{color:red}</style></head><body class="site"><section data-block-id="hero">Ново</section><section data-block-id="about"></section></body></html>',
+    );
+    expect(doc.body).toBe(body);
+    expect(doc.documentElement.lang).toBe('bg');
+    expect(doc.body.className).toBe('site');
+    expect(doc.head.querySelector('style')?.textContent).toBe('p{color:red}');
+    expect(
+      [...doc.querySelectorAll('[data-block-id]')].map((element) => element.textContent),
+    ).toEqual(['Ново', '']);
   });
 
   it('is shown as wide as the desk, and scrolls down', () => {

@@ -13,6 +13,7 @@ import {
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -83,6 +84,10 @@ interface SketchBoardProps {
   onChange(next: Sketch, group?: string): void;
   onShapeKey(shape: PlacedShape, event: ReactKeyboardEvent<HTMLButtonElement>): void;
   shapeRef(id: string, element: HTMLButtonElement | null): void;
+  /** What lies under the drawing at the scale it is shown at (the site itself), or a blank sheet. */
+  backdrop?: ((scale: number) => ReactNode) | undefined;
+  /** Takes keyboard users from the board to the ready-made shapes. */
+  onKeyboardWay?: (() => void) | undefined;
 }
 
 /**
@@ -103,6 +108,8 @@ export function SketchBoard({
   onChange,
   onShapeKey,
   shapeRef,
+  backdrop,
+  onKeyboardWay,
 }: SketchBoardProps) {
   const { t } = useTranslation();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -301,10 +308,18 @@ export function SketchBoard({
           setScroll({ left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop })
         }
       >
+        {/* The board scrolls: its first stop for the keyboard says how to draw without a pointer. */}
+        {onKeyboardWay && (
+          <button type="button" className="sketch-board__keys" onClick={onKeyboardWay}>
+            {t('sketch.keyboardWay')}
+          </button>
+        )}
         {/* Drawing with a pointer; the shapes and the palette are the keyboard way. */}
         <div
           ref={sheetRef}
-          className="sketch-board__sheet"
+          className={
+            backdrop ? 'sketch-board__sheet sketch-board__sheet--site' : 'sketch-board__sheet'
+          }
           style={{
             width: `${sketch.width * scale}px`,
             height: `${sketch.height * scale}px`,
@@ -315,6 +330,7 @@ export function SketchBoard({
           onPointerUp={finish}
           onPointerCancel={finish}
         >
+          {backdrop?.(scale)}
           {ordered.map((shape) => {
             const region = regions.get(shape.id);
             return (

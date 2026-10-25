@@ -358,6 +358,10 @@
     "settings": "Settings",
     "settingsEmpty": "Select a block to see its settings.",
     "selectedBlock": "Selected block: {{name}}",
+    "drawHere": {
+      "sketch": "Sketch blocks here",
+      "paint": "Paint over it"
+    },
     "layers": {
       "label": "Page layers",
       "help": "Up and Down arrows: move around. Right and Left arrows: open and close. Enter: select. Delete: delete. F2: rename. Alt and arrows: move the block (up, down, out, in).",
@@ -1082,8 +1086,8 @@
       "sketch": "Sketch",
       "announce": {
         "blocks": "Blocks mode: arrange and set up the blocks of the page.",
-        "sketch": "Sketch mode: draw the page and turn it into blocks.",
-        "paint": "Painting mode: paint pictures for the site – illustrations, logos, backgrounds."
+        "sketch": "Sketch mode: draw blocks straight onto the site – they become blocks where they were drawn.",
+        "paint": "Painting mode: paint over the site – the drawing stays with the sections. Or paint a picture of its own."
       },
       "paint": "Painting"
     },
@@ -1203,19 +1207,18 @@
     "intro": "Draw the page with a mouse, a finger or a pen, or place ready-made shapes with the keyboard. The sketch is kept in this browser.",
     "canvasHeading": "Drawing sheet",
     "canvasLabel": "Drawing sheet",
+    "keyboardWay": "Drawing with the keyboard: to the ready-made shapes",
     "convert": {
-      "button": "Turn into a page",
-      "help": "The program recognizes the signs, arranges the blocks and puts them on the page.",
+      "button": "Turn into blocks",
+      "help": "What you drew becomes blocks exactly where it is on the site: in the section it was drawn in, or between the sections.",
       "nothing": "No blocks found in the sketch. See “How to draw” or add ready-made shapes.",
-      "confirmTitle": "Build the page from the sketch?",
-      "confirmText_one": "The sketch becomes {{count}} block and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
-      "confirmText_other": "The sketch becomes {{count}} blocks and replaces what is on the page now. If you do not like it, Undo in the editor brings the old page back.",
       "ignored_one": "{{count}} sign was not recognized; it is left out.",
       "ignored_other": "{{count}} signs were not recognized; they are left out.",
-      "confirm": "Build the page",
-      "historyLabel": "page from the sketch",
-      "done_one": "The page was built from the sketch: {{count}} block. Undo brings the old one back.",
-      "done_other": "The page was built from the sketch: {{count}} blocks. Undo brings the old one back."
+      "historyLabel": "blocks from the sketch",
+      "done_one": "{{count}} block from the sketch was added to the page where it was drawn. Undo takes it away.",
+      "done_other": "{{count}} blocks from the sketch were added to the page where they were drawn. Undo takes them away.",
+      "doneInSection_one": "{{count}} block from the sketch was added to the section where it was drawn. Undo takes it away.",
+      "doneInSection_other": "{{count}} blocks from the sketch were added to the section where they were drawn. Undo takes them away."
     },
     "tools": {
       "label": "Tool",
@@ -1369,8 +1372,8 @@
       "another": "Another photo",
       "retry": "Try again",
       "problemTitle": "It did not work",
-      "placed_one": "The drawing from the photo is on the sheet: {{count}} mark. Correct it if needed, then press “Turn into a page”.",
-      "placed_other": "The drawing from the photo is on the sheet: {{count}} marks. Correct it if needed, then press “Turn into a page”.",
+      "placed_one": "The drawing from the photo is on the sheet: {{count}} mark. Correct it if needed, then press “Turn into blocks”.",
+      "placed_other": "The drawing from the photo is on the sheet: {{count}} marks. Correct it if needed, then press “Turn into blocks”.",
       "errors": {
         "unsupported_type": "Choose a JPEG, PNG or WebP photo.",
         "too_large": "The photo is larger than 12 MB. Choose a smaller one.",
@@ -1385,7 +1388,7 @@
     "improve": {
       "button": "Improve with AI",
       "help": "Optional, for messy drawings: AI looks at the sheet and the draft and suggests corrections. You decide.",
-      "offline": "Without an internet connection AI cannot help; “Turn into a page” works anyway.",
+      "offline": "Without an internet connection AI cannot help; “Turn into blocks” works anyway.",
       "title": "Improvement with AI",
       "intro": "AI looks at the drawing and at the page the program made of it, and suggests corrections. Nothing changes without your yes.",
       "asking": "Asking the AI…",

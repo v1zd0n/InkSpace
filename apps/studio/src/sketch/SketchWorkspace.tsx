@@ -32,7 +32,9 @@ import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { mainContentId } from '../components/SkipLink';
+import { type HistoryEntry, useEditorStore } from '../editor/editorStore';
 import { historyShortcut } from '../editor/useHistory';
+import { SiteBackdrop, type SiteLayout } from '../paint/site/SiteBackdrop';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { colourByGlyph } from './drawSketch';
 import { ImproveWithAi } from './ImproveWithAi';
@@ -40,8 +42,9 @@ import { PhotoImport } from './PhotoImport';
 import { recognizerWithSamples } from './recordedSamples';
 import { ShapePalette } from './ShapePalette';
 import { newSketchId, shapeKeyChange, SketchBoard, type SketchTool } from './SketchBoard';
-import { applySketchPage, sketchBlockCount } from './sketchImport';
+import { sketchBlockCount } from './sketchImport';
 import { SketchLegend } from './SketchLegend';
+import { drawnExtent, type PlacedBox, shapeAnchor, sketchPlacement } from './sketchPlacement';
 import { sketchStorage } from './sketchStorage';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
@@ -66,26 +69,20 @@ export function focusAfterRemove(order: readonly string[], removed: string): str
   return order[index + 1] ?? order[index - 1] ?? null;
 }
 
-interface Pending {
-  blocks: Block[];
-  count: number;
-  ignored: number;
-}
+/** Room under the end of the page, to draw what comes after it. */
+const roomBelow = 480;
+/** Space between the block above and a ready-made shape put under it. */
+const shapeGap = 24;
 
 /**
- * The sketch mode of the editor (A10): the tools on the left, the sheet in the middle and the
- * way to the page on the right. Draw with mouse, touch or pen, or place ready-made shapes with
- * the keyboard; the sketch is kept in the browser. "Превърни в страница" asks first, then puts
- * the page it becomes in the editor as one step to undo and goes back to the blocks.
+ * The sketch mode of the editor (A10): the tools on the left, the site in the middle with the
+ * sheet over it, and the way to the page on the right. Draw blocks straight onto the site with
+ * mouse, touch or pen, or place ready-made shapes with the keyboard; the sketch is kept in the
+ * browser. "Превърни в блокове" puts the blocks it becomes on the page where they were drawn –
+ * into the section they were drawn in, or between the sections – as one step to undo, and the
+ * sheet is clear again.
  */
-export function SketchWorkspace({
-  projectId,
-  onBuilt,
-}: {
-  projectId: string;
-  /** The page was built from the sketch: show it. */
-  onBuilt(): void;
-}) {
+export function SketchWorkspace({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const [history, setHistory] = useState<SketchHistory | null>(null);
   const [tool, setTool] = useState<SketchTool>('pen');
@@ -93,8 +90,14 @@ export function SketchWorkspace({
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
   const [confirmClear, setConfirmClear] = useState(false);
   const [showGroups, setShowGroups] = useState(false);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState('');
+  const [layout, setLayout] = useState<SiteLayout | null>(null);
+  const page = useEditorStore((editor) => editor.page);
+  const site = useEditorStore((editor) => editor.site);
+  const selectedId = useEditorStore((editor) => editor.selectedBlockId);
+  // The sketch as it was right after it became blocks, with that step of the page: undoing the
+  // one undoes the other, so the lines come back exactly when the blocks go.
+  const converted = useRef<{ sketch: Sketch; entry: HistoryEntry } | null>(null);
   const shapeElements = useRef(new Map<string, HTMLButtonElement>());
   const paletteRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | 'palette' | null>(null);
@@ -122,6 +125,27 @@ export function SketchWorkspace({
     if (!present) return;
     void sketchStorage.save(projectId, present).then(() => setSavedSketch(present));
   }, [present, projectId]);
+
+  // The blocks of the page and the ones in them: where the sketch lands is measured by them.
+  const blockIds = useMemo(
+    () =>
+      page
+        ? page.root.children.flatMap((block) => [
+            block.id,
+            ...block.children.map((child) => child.id),
+          ])
+        : [],
+    [page],
+  );
+  // The sheet lies over the whole page, with room to draw under it.
+  const sheet = useMemo(
+    () =>
+      present && {
+        ...present,
+        height: Math.max(present.height, Math.ceil((layout?.height ?? 0) + roomBelow)),
+      },
+    [present, layout],
+  );
 
   const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
   // Debug view (A11): how the cleanup groups the strokes into symbols.
@@ -152,8 +176,18 @@ export function SketchWorkspace({
         announce(t(direction === 'undo' ? 'sketch.nothingToUndo' : 'sketch.nothingToRedo'));
         return;
       }
+      const next = direction === 'undo' ? undo(history) : redo(history);
+      // Back before the sketch became blocks (or forward to it again): the blocks follow, as
+      // long as that step is still the page's last one.
+      const mark = converted.current;
+      const editor = useEditorStore.getState();
+      if (mark && direction === 'undo' && history.present === mark.sketch) {
+        if (editor.history.past.at(-1) === mark.entry) editor.undo();
+      } else if (mark && direction === 'redo' && next.present === mark.sketch) {
+        if (editor.history.future.at(-1) === mark.entry) editor.redo();
+      }
       announce(t(direction === 'undo' ? 'sketch.undone' : 'sketch.redone'));
-      setHistory(direction === 'undo' ? undo(history) : redo(history));
+      setHistory(next);
     },
     [history, t],
   );
@@ -171,7 +205,7 @@ export function SketchWorkspace({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [step]);
 
-  if (!history || !present || !summary) {
+  if (!history || !present || !summary || !sheet) {
     return (
       <main id={mainContentId} tabIndex={-1} className="editor__workspace sketch-loading">
         <p role="status">{t('common.loading')}</p>
@@ -181,35 +215,56 @@ export function SketchWorkspace({
 
   const empty = present.strokes.length === 0 && present.shapes.length === 0;
 
-  /** Runs the whole pipeline on the sheet: what the page would be, without changing it yet. */
+  /** Runs the whole pipeline on the sheet: what the drawing becomes, without changing anything. */
   const draft = () =>
-    sketchToPage(present, { registry, recognizer: recognizerWithSamples(), tremor });
+    sketchToPage(sheet, { registry, recognizer: recognizerWithSamples(), tremor });
 
-  /** Keeps the page to make and asks before it replaces the page. */
-  const offer = (blocks: Block[], count: number, ignored: number) => {
-    if (blocks.length === 0) {
+  /** Puts the blocks on the page where they were drawn, and clears the sheet. */
+  const place = (blocks: Block[], ignored: number) => {
+    const extent = drawnExtent(present);
+    const editor = useEditorStore.getState();
+    if (blocks.length === 0 || !extent || !editor.page) {
       const message = t('sketch.convert.nothing');
       setNotice(message);
       announce(message);
       return;
     }
+    const boxes = new Map<string, PlacedBox>(
+      (layout?.bands ?? []).map((band) => [band.id, { top: band.top, height: band.height }]),
+    );
+    const placed = sketchPlacement(editor.page, registry, blocks, extent, boxes);
+    editor.apply(placed.ops, t('sketch.convert.historyLabel'));
+    const entry = useEditorStore.getState().history.past.at(-1);
+    const cleared = { ...present, strokes: [], shapes: [] };
+    change(cleared);
+    if (entry) converted.current = { sketch: cleared, entry };
+    if (placed.ids[0]) useEditorStore.getState().selectBlock(placed.ids[0]);
     setNotice('');
-    setPending({ blocks, count, ignored });
+    const count = sketchBlockCount(blocks);
+    announce(
+      [
+        t(placed.hostId ? 'sketch.convert.doneInSection' : 'sketch.convert.done', { count }),
+        ignored ? t('sketch.convert.ignored', { count: ignored }) : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
   };
 
   const convert = () => {
     const result = draft();
-    offer(result.blocks, result.candidates.length, result.ignored.length);
-  };
-
-  const build = (blocks: Block[]) => {
-    if (!applySketchPage(blocks, t('sketch.convert.historyLabel'))) return;
-    announce(t('sketch.convert.done', { count: sketchBlockCount(blocks) }));
-    onBuilt();
+    place(result.blocks, result.ignored.length);
   };
 
   const addShape = (kind: ShapeKind) => {
-    const shape = placeShape(present, kind, newSketchId('p'));
+    const editor = useEditorStore.getState();
+    let shape = placeShape(sheet, kind, newSketchId('p'));
+    // The first shape on the site goes under the selected block, or under the whole page.
+    if (empty && editor.page && layout) {
+      const boxes = new Map(layout.bands.map((band) => [band.id, band]));
+      const top = shapeAnchor(editor.page, editor.selectedBlockId, boxes, layout.height);
+      shape = moveShape(shape, 0, Math.round(top + shapeGap - shape.y), sheet);
+    }
     focusNext.current = shape.id;
     change({ ...present, shapes: [...present.shapes, shape] });
     announce(t('sketch.added', { name: shapeName(t, kind) }));
@@ -220,8 +275,8 @@ export function SketchWorkspace({
     if (keyChange) {
       event.preventDefault();
       const next = keyChange.resize
-        ? resizeShape(shape, keyChange.dx, keyChange.dy, present)
-        : moveShape(shape, keyChange.dx, keyChange.dy, present);
+        ? resizeShape(shape, keyChange.dx, keyChange.dy, sheet)
+        : moveShape(shape, keyChange.dx, keyChange.dy, sheet);
       change(replaceShape(present, next), `key-${shape.id}`);
       announce(shapePlacement(t, next));
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -267,12 +322,14 @@ export function SketchWorkspace({
         tabIndex={-1}
         aria-labelledby={canvasHeadingId}
         className="sketch-desk"
+        // Whether the page under the sheet has been measured (where the blocks will land).
+        data-site={layout ? 'ready' : 'loading'}
       >
         <h2 id={canvasHeadingId} className="visually-hidden">
           {t('sketch.canvasHeading')}
         </h2>
         <SketchBoard
-          sketch={present}
+          sketch={sheet}
           summary={summary}
           tool={tool}
           tremor={tremor}
@@ -280,12 +337,31 @@ export function SketchWorkspace({
           strokeColours={strokeColours}
           descriptionId={descriptionId}
           keysHelpId={keysHelpId}
-          onChange={change}
+          // The board draws on the taller sheet; the sketch keeps its own size.
+          onChange={(next, group) => {
+            if (next !== sheet) change({ ...next, height: present.height }, group);
+          }}
           onShapeKey={onShapeKey}
           shapeRef={(id, element) => {
             if (element) shapeElements.current.set(id, element);
             else shapeElements.current.delete(id);
           }}
+          onKeyboardWay={() => paletteRef.current?.querySelector('button')?.focus()}
+          backdrop={
+            page && site
+              ? (scale) => (
+                  <SiteBackdrop
+                    page={page}
+                    site={site}
+                    scale={scale}
+                    blockIds={blockIds}
+                    drawings
+                    revealId={selectedId}
+                    onLayout={setLayout}
+                  />
+                )
+              : undefined
+          }
         />
         <div className="sketch-status">
           <p id={descriptionId} className="sketch-summary">
@@ -318,7 +394,7 @@ export function SketchWorkspace({
             sketch={present}
             disabled={empty}
             makeDraft={() => draft().blocks}
-            onUse={(blocks) => offer(blocks, drawnBlocks(blocks), 0)}
+            onUse={(blocks) => place(blocks, 0)}
           />
         </div>
         <PhotoImport projectId={projectId} sheet={present} onPlace={(next) => change(next)} />
@@ -328,24 +404,6 @@ export function SketchWorkspace({
         </div>
       </aside>
 
-      <ConfirmDialog
-        open={pending !== null}
-        title={t('sketch.convert.confirmTitle')}
-        description={[
-          t('sketch.convert.confirmText', { count: pending?.count ?? 0 }),
-          pending?.ignored ? t('sketch.convert.ignored', { count: pending.ignored }) : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        confirmLabel={t('sketch.convert.confirm')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={() => {
-          const blocks = pending?.blocks;
-          setPending(null);
-          if (blocks) build(blocks);
-        }}
-        onCancel={() => setPending(null)}
-      />
       <ConfirmDialog
         open={confirmClear}
         title={t('sketch.clear.title')}

@@ -45,11 +45,10 @@ test('a photo of a paper sketch comes onto the sheet by keyboard, without axe vi
   await expect(open).toBeFocused();
   await expect(page.getByText(/^На листа: \d+ линии/)).toBeVisible();
 
-  // From here on it is a drawing like any other.
-  await page.getByRole('button', { name: 'Превърни в страница' }).click();
-  await expect(
-    page.getByRole('alertdialog', { name: 'Да се построи ли страницата от скицата?' }),
-  ).toBeVisible();
+  // From here on it is a drawing like any other: blocks on the site where it lies.
+  await page.getByRole('button', { name: 'Превърни в блокове' }).click();
+  await expect(page.locator('#ssb-live-polite')).toHaveText(/добавен.* от скицата/);
+  await expect(page.locator('.sketch-summary')).toHaveText('Листът е празен.');
 });
 
 test.describe('at 320 px', () => {
