@@ -48,5 +48,15 @@
     "shapeAccuracy": 0.905,
     "blockAccuracy": 0.9728506787330317,
     "treeSimilarity": 0.9551221157359263
+  },
+  {
+    "date": "2026-10-25",
+    "commit": "96944efa8a897387667f28f72676c03d9c96f734",
+    "shapes": 200,
+    "pages": 17,
+    "byPeople": 0,
+    "shapeAccuracy": 0.905,
+    "blockAccuracy": 0.9728506787330317,
+    "treeSimilarity": 0.9551221157359263
   }
 ]
