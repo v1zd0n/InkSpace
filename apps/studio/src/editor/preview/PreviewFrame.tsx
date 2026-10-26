@@ -6,6 +6,7 @@ import type { SiteData } from '../../api/pages';
 import { blockName } from '../blockLabels';
 import { uncertainIds } from '../review/uncertain';
 import { useEditorStore } from '../editorStore';
+import { useVisitor } from '../visitor/visitorStore';
 import {
   type BlockBox,
   type OverlayTarget,
@@ -48,6 +49,9 @@ export function PreviewFrame({
   const hoveredId = useEditorStore((state) => state.hoveredBlockId);
   const selectBlock = useEditorStore((state) => state.selectBlock);
   const hoverBlock = useEditorStore((state) => state.hoverBlock);
+  const visitorMode = useVisitor((state) => state.mode);
+  const spotlight = useVisitor((state) => state.spotlight);
+  const setTargets = useVisitor((state) => state.setTargets);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const lastSelected = useRef<string | null>(null);
@@ -71,10 +75,11 @@ export function PreviewFrame({
       else if (message?.type === 'hover') hoverBlock(message.blockId);
       else if (message?.type === 'select') selectBlock(message.blockId);
       else if (message?.type === 'layout') setBoxes(message.blocks);
+      else if (message?.type === 'targets') setTargets(message.items);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framePageId, hoverBlock, selectBlock]);
+  }, [framePageId, hoverBlock, selectBlock, setTargets]);
 
   const post = useCallback(
     (message: Outgoing) =>
@@ -100,6 +105,11 @@ export function PreviewFrame({
     };
   }, [ready, heading, body, post]);
 
+  // The page as one kind of visitor sees it (none: as it is).
+  useEffect(() => {
+    if (ready) post({ type: 'simulate', mode: visitorMode });
+  }, [ready, visitorMode, post]);
+
   useEffect(() => {
     if (!ready) return;
     const reveal = selectedId !== lastSelected.current;
@@ -107,7 +117,15 @@ export function PreviewFrame({
     post({
       type: 'highlight',
       selected: overlayTarget(page, selectedId, i18n.language),
-      hovered: overlayTarget(page, hoveredId, i18n.language),
+      // Where a visitor is now (read aloud, or reached with Tab) shows over the hover.
+      hovered: spotlight
+        ? overlayTarget(page, spotlight, i18n.language) && {
+            id: spotlight,
+            label: t('visitor.spotlight', {
+              name: overlayTarget(page, spotlight, i18n.language)?.label ?? '',
+            }),
+          }
+        : overlayTarget(page, hoveredId, i18n.language),
       uncertain: uncertainIds(page).map((id) => ({
         id,
         label: t('editor.review.previewLabel', {
@@ -122,7 +140,7 @@ export function PreviewFrame({
       })),
       reveal,
     });
-  }, [ready, page, selectedId, hoveredId, proposed, i18n.language, post, t]);
+  }, [ready, page, selectedId, hoveredId, spotlight, proposed, i18n.language, post, t]);
 
   return (
     <div className="editor-preview__stage">

@@ -21,6 +21,7 @@ import { previewScale, useElementSize } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 import { ReviewBox, UncertainNotice } from './review/Review';
 import { ThemePanel } from './theme/ThemePanel';
+import { VisitorView } from './visitor/VisitorView';
 
 /** Left panel: the layers tree (A3) and the block library. */
 export function BlocksPanel() {
@@ -95,6 +96,7 @@ export function PreviewArea() {
         })}
       </p>
       {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
+      <VisitorView />
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div
           className="editor-preview__viewport"

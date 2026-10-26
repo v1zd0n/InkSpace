@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-26
 
+- The visitor's eyes: the preview shows the page as different visitors meet it – through three kinds of colour blindness, blurred sight, a shaking hand (targets that are too small), the keyboard alone (the Tab order drawn as numbered stops on a line) and a screen reader (the page read aloud in order, the place outlined and written down) – and lists what would stand in their way.
+- Hard: the screen reader read settings too ("Бутон: … primary"); words that look like a setting are now left out, as a real screen reader never hears them.
 - Live sketch: the drawing is read while it is drawn – each block it will become is outlined on it with its name and how sure the reading is – and with "Превръщай веднага в блокове" it turns into blocks by itself when the pen rests, the outline moving from the lines to the new block on the site.
 - Pen gestures: a tool that edits the site by drawing on it – scribble a block away, loop it to select it, draw a line to move it, underline a heading to make it bigger, tick an unsure block to confirm it. Each is one step to undo, shown and said in words.
 - Hard: a scribble going down the page ends far from where it started, but a loose rule for loops still read it as one – scribbles are now checked first, and a loop must end close to its start for its own size.

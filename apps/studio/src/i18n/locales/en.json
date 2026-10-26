@@ -2911,5 +2911,58 @@
     "stepBypass": "If DevTools is open: Application → Service workers → turn off “Bypass for network”.",
     "stepReload": "Then reload normally (F5), not with Shift or Ctrl.",
     "reload": "Reload"
+  },
+  "visitor": {
+    "label": "How a visitor sees it",
+    "modes": {
+      "none": "As it is",
+      "protanopia": "No red (protanopia)",
+      "deuteranopia": "No green (deuteranopia)",
+      "tritanopia": "No blue (tritanopia)",
+      "blur": "Blurred sight",
+      "tremor": "Shaking hand",
+      "keyboard": "Keyboard only",
+      "reader": "With a screen reader"
+    },
+    "about": {
+      "none": "The site as it is.",
+      "protanopia": "How people who cannot tell red see the site – about 1 in 100 men. Check that nothing is told by colour alone.",
+      "deuteranopia": "How people who cannot tell green see the site – the most common colour blindness, about 5 in 100 men.",
+      "tritanopia": "How people who cannot tell blue see the site – rare, but blue and green run together.",
+      "blur": "How someone with weak sight sees the site without glasses: small text and weak contrast go first.",
+      "tremor": "Targets smaller than 24 by 24 pixels are outlined: with a shaking hand they are hard to hit (WCAG 2.5.8).",
+      "keyboard": "The numbers show the order in which Tab goes through the links and buttons. Red: something without a name – a screen reader cannot say what it is.",
+      "reader": "How the page sounds with a screen reader, in the order it reads it. The current place is outlined in the preview and written below."
+    },
+    "announce": "Visitor: {{mode}}. {{about}}",
+    "spotlight": "The visitor is here: {{name}}",
+    "problems": "What would stand in the visitor’s way",
+    "noProblems": "Nothing found that would stand in their way.",
+    "reader": {
+      "controls": "Reading aloud",
+      "play": "Read",
+      "pause": "Pause",
+      "back": "Back",
+      "next": "Next",
+      "transcript": "What the visitor hears",
+      "heading": "Heading, level {{level}}: {{text}}",
+      "image": "Picture: {{alt}}",
+      "imageNoAlt": "Picture without a description – the visitor does not know what it shows."
+    },
+    "keyboard": {
+      "count_one": "{{count}} Tab stop.",
+      "count_other": "{{count}} Tab stops.",
+      "walk": "Go through with Tab",
+      "stopWalk": "Stop",
+      "stop": "{{order}}: {{name}}",
+      "stopNoName": "{{order}}: no name",
+      "noName": "Stop {{order}} has no name (in “{{block}}”)."
+    },
+    "tremor": {
+      "count_one": "{{count}} target is too small.",
+      "count_other": "{{count}} targets are too small.",
+      "small": "“{{name}}”: {{width}} by {{height}} pixels.",
+      "unnamed": "no name"
+    }
   }
 }

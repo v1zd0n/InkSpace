@@ -191,6 +191,15 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### The visitor's eyes
+
+- Above the preview of the blocks mode, "Как го вижда посетител" (a native select, `src/editor/visitor`) shows the page as one kind of visitor meets it, with a sentence on who that is; the preview gets it as a `simulate` message and nothing about the page changes.
+- "Без червено / зелено / синьо": colour-matrix filters on the whole preview (protanopia, deuteranopia, tritanopia). "Замъглено зрение": blur and less contrast.
+- "Трепереща ръка": every target under 24 × 24 px (WCAG 2.5.8) is outlined with its size, and listed.
+- "Само с клавиатура": the links and buttons are numbered in Tab order and joined by a dashed line; one without a name is red with a warning sign and listed; "Мини с Tab" walks the order, outlining and announcing each stop. The preview reports the stops in a `targets` message (checked like every message).
+- "С екранен четец": the page in reading order as a screen reader says it (`readingOrder`: headings with their level, text, pictures by their description – decorative ones passed over, ones without a description said and listed as a problem – and the other blocks by their name and words). "Чети" reads it aloud with the system's voice (and moves on without one), "Назад" / "Напред" step through it; the place is outlined in the preview ("Посетителят е тук: …") and marked in the written transcript, whose lines go there too.
+- Every problem is a button that selects its block.
+
 ### Paint mode
 
 - The third mode of the editor ("Рисунка", `?mode=paint`, `src/paint`): paint straight over the site, or paint pictures for it – illustrations, logos, backgrounds, icons – and put them on the page. The tools are on the left, the painting lies on the desk in the middle, the way to the site on the right, under "Къде рисувате": "Върху сайта" or "Отделна снимка".

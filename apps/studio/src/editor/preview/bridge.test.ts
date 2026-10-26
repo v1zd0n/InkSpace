@@ -90,6 +90,30 @@ describe('previewBridge (inside the preview frame)', () => {
     expect(hovered?.style.display).toBe('none');
   });
 
+  it('shows the page as a visitor sees it: filters, small targets and the Tab order', () => {
+    const { send, posted } = setup();
+    send({ source: 'ssb-studio', type: 'simulate', mode: 'deuteranopia' });
+    expect(document.documentElement.style.filter).toBe('url(#ssb-deuteranopia)');
+    expect(document.getElementById('ssb-deuteranopia')).not.toBeNull();
+    send({ source: 'ssb-studio', type: 'simulate', mode: 'blur' });
+    expect(document.documentElement.style.filter).toMatch(/^blur\(/);
+
+    send({ source: 'ssb-studio', type: 'simulate', mode: 'keyboard' });
+    expect(document.documentElement.style.filter).toBe('');
+    const targets = posted.at(-1) as { type: string; items: { name: string; order: number }[] };
+    expect(targets.type).toBe('targets');
+    expect(targets.items.length).toBeGreaterThan(1);
+    expect(targets.items.map((item) => item.order)).toEqual(
+      targets.items.map((_, index) => index + 1),
+    );
+    // Numbered stops joined by a line, for the eyes only.
+    expect(document.querySelectorAll('.ssb-sim').length).toBeGreaterThan(targets.items.length);
+    expect(document.querySelector('.ssb-sim')?.getAttribute('aria-hidden')).toBe('true');
+
+    send({ source: 'ssb-studio', type: 'simulate', mode: 'none' });
+    expect(document.querySelectorAll('.ssb-sim')).toHaveLength(0);
+  });
+
   it('outlines the blocks of a proposal and shows the first one once', () => {
     const { send } = setup();
     const scroll = vi
@@ -192,6 +216,28 @@ describe('parsePreviewMessage', () => {
         blocks: [{ ...box, extra: 1 }],
       }),
     ).toEqual({ source: 'ssb-preview', type: 'layout', blocks: [box] });
+  });
+
+  it('accepts what the visitor reaches with Tab, and nothing malformed', () => {
+    const item = { blockId: 'hero-cta', name: 'Прочетете', order: 1, width: 120, height: 40 };
+    expect(
+      parsePreviewMessage({
+        source: 'ssb-preview',
+        type: 'targets',
+        items: [item, { ...item, blockId: null }],
+      }),
+    ).toEqual({
+      source: 'ssb-preview',
+      type: 'targets',
+      items: [item, { ...item, blockId: null }],
+    });
+    expect(
+      parsePreviewMessage({
+        source: 'ssb-preview',
+        type: 'targets',
+        items: [{ ...item, order: 'x' }],
+      }),
+    ).toBeNull();
   });
 
   it('rejects anything else', () => {

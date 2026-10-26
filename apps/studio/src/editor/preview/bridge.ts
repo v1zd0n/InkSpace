@@ -15,12 +15,38 @@ export interface BlockBox {
   height: number;
 }
 
+/** How a visitor sees the page (The visitor's eyes): as it is, or as one kind of visitor. */
+export const visitorModes = [
+  'none',
+  'protanopia',
+  'deuteranopia',
+  'tritanopia',
+  'blur',
+  'tremor',
+  'keyboard',
+  'reader',
+] as const;
+export type VisitorMode = (typeof visitorModes)[number];
+
+/** Something a visitor reaches with Tab or presses, measured in the preview. */
+export interface VisitorTarget {
+  /** The block it is in. */
+  blockId: string | null;
+  /** Its accessible name ('' when it has none). */
+  name: string;
+  /** Its place in the Tab order, from 1. */
+  order: number;
+  width: number;
+  height: number;
+}
+
 /** From the preview to the studio. */
 export type PreviewMessage =
   | { source: typeof previewSource; type: 'ready' }
   | { source: typeof previewSource; type: 'hover'; blockId: string | null }
   | { source: typeof previewSource; type: 'select'; blockId: string }
-  | { source: typeof previewSource; type: 'layout'; blocks: BlockBox[] };
+  | { source: typeof previewSource; type: 'layout'; blocks: BlockBox[] }
+  | { source: typeof previewSource; type: 'targets'; items: VisitorTarget[] };
 
 /** More boxes than any real page has; a bigger message is ignored. */
 const maxBoxes = 5000;
@@ -58,7 +84,22 @@ export type StudioMessage =
       proposed?: OverlayTarget[];
       /** Scroll the selected block into view (when it was selected outside the preview). */
       reveal: boolean;
-    };
+    }
+  /** Show the page as one kind of visitor sees it. */
+  | { source: typeof studioSource; type: 'simulate'; mode: VisitorMode };
+
+function isTarget(value: unknown): value is VisitorTarget {
+  if (typeof value !== 'object' || value === null) return false;
+  const target = value as Record<string, unknown>;
+  return (
+    (target.blockId === null || typeof target.blockId === 'string') &&
+    typeof target.name === 'string' &&
+    target.name.length <= 500 &&
+    [target.order, target.width, target.height].every(
+      (number) => typeof number === 'number' && Number.isFinite(number),
+    )
+  );
+}
 
 /** Checks a message the studio received; null when it is not a valid preview message. */
 export function parsePreviewMessage(value: unknown): PreviewMessage | null {
@@ -90,6 +131,21 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
     }));
     return { source: previewSource, type: 'layout', blocks };
   }
+  if (
+    message.type === 'targets' &&
+    Array.isArray(message.items) &&
+    message.items.length <= maxBoxes &&
+    message.items.every(isTarget)
+  ) {
+    const items = message.items.map(({ blockId, name, order, width, height }) => ({
+      blockId,
+      name,
+      order,
+      width,
+      height,
+    }));
+    return { source: previewSource, type: 'targets', items };
+  }
   return null;
 }
 
@@ -105,6 +161,9 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
  *   blocks can be dragged and dropped over the preview.
  * - Links and buttons get tabindex="-1": the preview is for looking; keyboard users edit
  *   through the layers tree and the settings panel.
+ * - "simulate" shows the page as a kind of visitor sees it: through colour blindness or blurred
+ *   sight (filters on the whole page), the targets too small for a shaking hand, or the Tab
+ *   order (numbered dots joined by a line); the targets are reported to the studio.
  */
 export function previewBridge(
   win: Window,
@@ -123,6 +182,15 @@ export function previewBridge(
   const proposal = '#15803d';
   let lastHover: string | null = null;
   let layoutPending = false;
+  let simulation = 'none';
+  // Colour blindness, as colour matrices (Viénot, Brettel and Mollon).
+  const matrices: Record<string, string> = {
+    protanopia: '0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0',
+    deuteranopia: '0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0',
+    tritanopia: '0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0',
+  };
+  // Red with white text (5.9:1), with words, never colour alone.
+  const warn = '#b91c1c';
 
   const post = (message: Record<string, unknown>) =>
     parentWin.postMessage({ source: 'ssb-preview', ...message }, '*');
@@ -246,7 +314,154 @@ export function previewBridge(
     }
   };
 
+  /** What the visitor reaches with Tab, in order. */
+  const reachable = () =>
+    [
+      ...doc.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([type="hidden"]), select, textarea, summary',
+      ),
+    ].filter((element) => !element.closest('[id^="ssb-"], .ssb-sim'));
+
+  const nameOf = (element: HTMLElement) =>
+    (
+      element.getAttribute('aria-label') ??
+      element.querySelector('img')?.getAttribute('alt') ??
+      element.textContent ??
+      ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const simMark = (rect: DOMRect, text: string, colour: string, line: string) => {
+    const box = doc.createElement('div');
+    box.className = 'ssb-sim';
+    box.setAttribute('aria-hidden', 'true');
+    Object.assign(box.style, {
+      position: 'absolute',
+      zIndex: '2147483645',
+      pointerEvents: 'none',
+      boxSizing: 'border-box',
+      border: `2px ${line} ${colour}`,
+      top: `${rect.top + win.scrollY}px`,
+      left: `${rect.left + win.scrollX}px`,
+      width: `${Math.max(rect.width, 4)}px`,
+      height: `${Math.max(rect.height, 4)}px`,
+    });
+    if (text) {
+      const label = doc.createElement('span');
+      label.textContent = text;
+      Object.assign(label.style, {
+        position: 'absolute',
+        left: '-2px',
+        bottom: '100%',
+        padding: '1px 5px',
+        font: '700 11px/1.4 system-ui, sans-serif',
+        color: '#ffffff',
+        background: colour,
+        whiteSpace: 'nowrap',
+      });
+      box.append(label);
+    }
+    doc.body.append(box);
+    return box;
+  };
+
+  const drawSimulation = () => {
+    for (const old of doc.querySelectorAll('.ssb-sim')) old.remove();
+    const root = doc.documentElement;
+    if (simulation in matrices) {
+      let defs = doc.getElementById('ssb-sim-filters');
+      if (!defs) {
+        defs = doc.createElementNS('http://www.w3.org/2000/svg', 'svg') as unknown as HTMLElement;
+        defs.id = 'ssb-sim-filters';
+        defs.setAttribute('aria-hidden', 'true');
+        defs.setAttribute('style', 'position:absolute;width:0;height:0');
+        defs.innerHTML = Object.entries(matrices)
+          .map(
+            ([name, values]) =>
+              `<filter id="ssb-${name}"><feColorMatrix type="matrix" values="${values}"/></filter>`,
+          )
+          .join('');
+        doc.body.append(defs);
+      }
+      root.style.filter = `url(#ssb-${simulation})`;
+    } else if (simulation === 'blur') {
+      root.style.filter = 'blur(2px) contrast(0.8)';
+    } else {
+      root.style.filter = '';
+    }
+    if (simulation !== 'keyboard' && simulation !== 'tremor') return;
+
+    const items = reachable().map((element, index) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        element,
+        rect,
+        blockId: element.closest<HTMLElement>('[data-block-id]')?.dataset.blockId ?? null,
+        name: nameOf(element).slice(0, 200),
+        order: index + 1,
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      };
+    });
+    post({
+      type: 'targets',
+      items: items.map(({ blockId, name, order, width, height }) => ({
+        blockId,
+        name,
+        order,
+        width,
+        height,
+      })),
+    });
+
+    if (simulation === 'tremor') {
+      for (const item of items) {
+        if (item.width < 24 || item.height < 24) {
+          simMark(item.rect, `${item.width} × ${item.height} px`, warn, 'dashed');
+        }
+      }
+      return;
+    }
+    // The Tab order: a line from each stop to the next, and the stops numbered.
+    const line = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    line.setAttribute('class', 'ssb-sim');
+    line.setAttribute('aria-hidden', 'true');
+    line.setAttribute(
+      'style',
+      `position:absolute;left:0;top:0;width:${doc.documentElement.scrollWidth}px;height:${doc.documentElement.scrollHeight}px;pointer-events:none;z-index:2147483644;overflow:visible`,
+    );
+    line.innerHTML = `<polyline fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 4" points="${items
+      .map(
+        (item) =>
+          `${item.rect.left + win.scrollX + item.rect.width / 2},${item.rect.top + win.scrollY + item.rect.height / 2}`,
+      )
+      .join(' ')}"/>`;
+    doc.body.append(line);
+    for (const item of items) {
+      const box = simMark(item.rect, '', item.name ? accent : warn, item.name ? 'solid' : 'dashed');
+      const dot = doc.createElement('span');
+      dot.textContent = item.name ? String(item.order) : `${item.order} ⚠`;
+      Object.assign(dot.style, {
+        position: 'absolute',
+        left: '-12px',
+        top: '-12px',
+        minWidth: '22px',
+        height: '22px',
+        padding: '0 4px',
+        boxSizing: 'border-box',
+        font: '700 12px/22px system-ui, sans-serif',
+        textAlign: 'center',
+        color: '#ffffff',
+        background: item.name ? accent : warn,
+        borderRadius: '999px',
+      });
+      box.append(dot);
+    }
+  };
+
   const draw = () => {
+    drawSimulation();
     place('hovered', hovered && hovered.id !== selected?.id ? hovered : null);
     place('selected', selected);
     drawMarks('uncertain', uncertain, unsure, 'dashed');
@@ -298,6 +513,9 @@ export function previewBridge(
       fonts.textContent = message.css;
       // Text gets wider or narrower when the fonts arrive.
       void doc.fonts?.ready.then(redraw);
+    } else if (message.type === 'simulate') {
+      simulation = typeof message.mode === 'string' ? message.mode : 'none';
+      draw();
     } else if (message.type === 'highlight') {
       selected = message.selected;
       hovered = message.hovered;

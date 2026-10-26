@@ -1534,3 +1534,90 @@ ol.assistant__log {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+
+/* The visitor's eyes: how one kind of visitor meets the page, above the preview. */
+.visitor {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 52rem);
+  margin: 0 auto var(--space-3);
+}
+
+.visitor__choose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+}
+
+.visitor__label {
+  font-weight: 700;
+}
+
+.visitor__select {
+  width: auto;
+  min-height: 2.5rem;
+}
+
+.visitor__panel {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 16rem;
+  padding: var(--space-3);
+  overflow: auto;
+  background: #fffdf8;
+  border: 2px solid rgb(42 37 34 / 15%);
+  border-radius: 0.8rem;
+}
+
+.visitor__about,
+.visitor__fine,
+.visitor__report p {
+  margin: 0;
+}
+
+.visitor__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.visitor__transcript,
+.visitor__problems {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visitor__line,
+.visitor__problem {
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.visitor__line[aria-current='true'] {
+  font-weight: 700;
+  background: #dbe6ff;
+  box-shadow: inset 4px 0 0 #1d4ed8;
+}
+
+.visitor__line[data-problem='true'],
+.visitor__problem {
+  color: #9b1c1c;
+}
+
+.visitor__line:hover,
+.visitor__problem:hover {
+  background: rgb(42 37 34 / 6%);
+}
