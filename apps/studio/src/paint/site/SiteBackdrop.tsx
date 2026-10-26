@@ -28,7 +28,9 @@ export function measureSections(doc: Document, ids: readonly string[]): SiteLayo
     const element = doc.querySelector(`[data-block-id="${id.replace(/"/g, '')}"]`);
     if (!element) return [];
     const rect = element.getBoundingClientRect();
-    return [{ id, top: rect.top + scrollY, height: rect.height }];
+    return [
+      { id, top: rect.top + scrollY, height: rect.height, left: rect.left, width: rect.width },
+    ];
   });
   const height = Math.ceil(
     Math.max(

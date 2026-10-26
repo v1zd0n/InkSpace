@@ -225,3 +225,32 @@ test('unsure blocks are marked in the editor and checked with F8', async ({ page
   await page.keyboard.press('Enter');
   await expect(blocks.getByText(/чака проверка/)).toBeHidden();
 });
+
+test('the drawing is read while it is drawn, and becomes a block when the pen rests', async ({
+  page,
+}) => {
+  await drawWithMouse(page, [
+    [700, 250],
+    [1150, 250],
+    [1150, 520],
+    [700, 520],
+    [700, 250],
+  ]);
+  await page.waitForTimeout(700);
+  await drawWithMouse(page, [
+    [730, 280],
+    [1120, 490],
+  ]);
+  await drawWithMouse(page, [
+    [1120, 280],
+    [730, 490],
+  ]);
+  await expect(page.locator('.sketch-reading__label')).toHaveText(/^Снимка/);
+  await expect(live(page)).toHaveText('Чета: Снимка.');
+
+  await page.getByRole('switch', { name: 'Превръщай веднага в блокове' }).check();
+  await expect(live(page)).toHaveText(/^В секцията е добавен 1 блок от скицата/, {
+    timeout: 8000,
+  });
+  await expect(summary(page)).toHaveText('Листът е празен.');
+});

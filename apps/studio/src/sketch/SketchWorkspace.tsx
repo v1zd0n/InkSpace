@@ -11,6 +11,7 @@ import {
   resizeShape,
   replaceShape,
   type ShapeKind,
+  type Box,
   type Sketch,
   type SketchHistory,
   sketchSummary,
@@ -23,6 +24,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -36,8 +38,11 @@ import { type HistoryEntry, useEditorStore } from '../editor/editorStore';
 import { historyShortcut } from '../editor/useHistory';
 import { SiteBackdrop, type SiteLayout } from '../paint/site/SiteBackdrop';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
+import { blockTypeName } from '../editor/blockLabels';
 import { colourByGlyph } from './drawSketch';
 import { ImproveWithAi } from './ImproveWithAi';
+import { MorphGhost, ReadingLabels } from './LiveSketch';
+import { drawnBox, liveReading } from './liveReading';
 import { PhotoImport } from './PhotoImport';
 import { recognizerWithSamples } from './recordedSamples';
 import { ShapePalette } from './ShapePalette';
@@ -50,6 +55,28 @@ import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
 
 const tremorKey = 'ssb.sketch.tremor';
+const liveKey = 'ssb.sketch.live';
+/** How long the pen rests before the drawing turns into blocks by itself. */
+export const liveDelayMs = 1200;
+
+/** Turns the drawing into blocks once the pen has rested a while (`trigger` is the drawing). */
+function AutoConvert({
+  armed,
+  trigger,
+  onConvert,
+}: {
+  armed: boolean;
+  trigger: unknown;
+  onConvert(): void;
+}) {
+  const fire = useEffectEvent(onConvert);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = window.setTimeout(() => fire(), liveDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [armed, trigger]);
+  return null;
+}
 
 /** Boxes the layout adds around what was drawn: not counted as blocks of the drawing. */
 const layoutTypes = new Set(['columns', 'column', 'spacer']);
@@ -83,8 +110,12 @@ const shapeGap = 24;
  * sheet is clear again.
  */
 export function SketchWorkspace({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [history, setHistory] = useState<SketchHistory | null>(null);
+  const [live, setLive] = useState(() => readStorage(safeLocalStorage(), liveKey) === 'on');
+  // The drawing turning into its block: where the lines were, and the block it became.
+  const [morph, setMorph] = useState<{ from: Box; label: string; targetId: string } | null>(null);
+  const endMorph = useCallback(() => setMorph(null), []);
   const [tool, setTool] = useState<SketchTool>('pen');
   const [zoom, setZoom] = useState(1);
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
@@ -148,6 +179,25 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   );
 
   const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
+  const recognizer = useMemo(() => recognizerWithSamples(), []);
+  // What the drawing is read as while it is drawn.
+  const readings = useMemo(
+    () => (sheet ? liveReading(sheet, { registry, recognizer, tremor }) : []),
+    [sheet, recognizer, tremor],
+  );
+  const readingWords = readings
+    .map((reading) => `${blockTypeName(reading.type, i18n.language)}${reading.sure ? '' : '?'}`)
+    .join(', ');
+  // Said once the pen rests, for what was drawn by hand (the ready-made shapes say themselves).
+  const drawnByHand = (present?.strokes.length ?? 0) > 0;
+  useEffect(() => {
+    if (!readingWords || !drawnByHand) return;
+    const timer = window.setTimeout(
+      () => announce(t('sketch.live.reading', { list: readingWords })),
+      900,
+    );
+    return () => window.clearTimeout(timer);
+  }, [readingWords, drawnByHand, t]);
   // Debug view (A11): how the cleanup groups the strokes into symbols.
   const glyphs = useMemo(
     () => (present && showGroups ? preprocess(present, { tremor }) : null),
@@ -216,18 +266,17 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   const empty = present.strokes.length === 0 && present.shapes.length === 0;
 
   /** Runs the whole pipeline on the sheet: what the drawing becomes, without changing anything. */
-  const draft = () =>
-    sketchToPage(sheet, { registry, recognizer: recognizerWithSamples(), tremor });
+  const draft = () => sketchToPage(sheet, { registry, recognizer, tremor });
 
   /** Puts the blocks on the page where they were drawn, and clears the sheet. */
-  const place = (blocks: Block[], ignored: number) => {
+  const place = (blocks: Block[], ignored: number): string | null => {
     const extent = drawnExtent(present);
     const editor = useEditorStore.getState();
     if (blocks.length === 0 || !extent || !editor.page) {
       const message = t('sketch.convert.nothing');
       setNotice(message);
       announce(message);
-      return;
+      return null;
     }
     const boxes = new Map<string, PlacedBox>(
       (layout?.bands ?? []).map((band) => [band.id, { top: band.top, height: band.height }]),
@@ -249,12 +298,29 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         .filter(Boolean)
         .join(' '),
     );
+    return placed.ids[0] ?? null;
   };
 
   const convert = () => {
+    const from = drawnBox(present);
+    const label = readingWords;
     const result = draft();
-    place(result.blocks, result.ignored.length);
+    const targetId = place(result.blocks, result.ignored.length);
+    if (from && targetId) setMorph({ from, label, targetId });
   };
+
+  const setLiveAndRemember = (on: boolean) => {
+    setLive(on);
+    writeStorage(safeLocalStorage(), liveKey, on ? 'on' : 'off');
+    announce(t(on ? 'sketch.live.on' : 'sketch.live.off'));
+  };
+
+  // Where the new block is on the site, once the site has measured it.
+  const morphBand = morph ? layout?.bands.find((band) => band.id === morph.targetId) : undefined;
+  const morphTo =
+    morphBand && morphBand.left !== undefined && morphBand.width !== undefined
+      ? { x: morphBand.left, y: morphBand.top, width: morphBand.width, height: morphBand.height }
+      : null;
 
   const addShape = (kind: ShapeKind) => {
     const editor = useEditorStore.getState();
@@ -295,6 +361,11 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
 
   return (
     <div className="editor__workspace editor__workspace--sketch">
+      <AutoConvert
+        armed={live && !empty && readings.length > 0}
+        trigger={present}
+        onConvert={convert}
+      />
       <aside aria-labelledby={toolsHeadingId} className="editor-panel editor-panel--tools">
         <h2 id={toolsHeadingId} className="editor-panel__title">
           {t('sketch.panels.tools')}
@@ -310,6 +381,8 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
           onZoom={setZoom}
           tremor={tremor}
           onTremor={setTremorAndRemember}
+          live={live}
+          onLive={setLiveAndRemember}
           canClear={!empty}
           onClear={() => setConfirmClear(true)}
           showGroups={showGroups}
@@ -347,6 +420,21 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
             else shapeElements.current.delete(id);
           }}
           onKeyboardWay={() => paletteRef.current?.querySelector('button')?.focus()}
+          overlay={(scale) => (
+            <>
+              <ReadingLabels readings={readings} scale={scale} />
+              {morph && (
+                <MorphGhost
+                  key={morph.targetId}
+                  from={morph.from}
+                  to={morphTo}
+                  scale={scale}
+                  label={morph.label}
+                  onDone={endMorph}
+                />
+              )}
+            </>
+          )}
           backdrop={
             page && site
               ? (scale) => (

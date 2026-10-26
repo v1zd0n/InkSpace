@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-26
+
+- Live sketch: the drawing is read while it is drawn – each block it will become is outlined on it with its name and how sure the reading is – and with "Превръщай веднага в блокове" it turns into blocks by itself when the pen rests, the outline moving from the lines to the new block on the site.
+- Hard: the reading spoke over everything else the sketch says (a shape added, a shape moved), so it is said only for lines drawn by hand, once the pen has rested.
+
 ## 2026-10-25
 
 - One place for the whole site: the blocks, the sketch and the painting are now the same site under three tools. The sketch is drawn straight onto the page, and what is drawn becomes blocks exactly there – inside the section it was drawn in, or between sections – added to the page, one step to undo, instead of a new page replacing the old one. A selected block leads on to sketching or painting right at it, and the blocks made from a sketch come back selected. Undo in the sketch takes the blocks away and brings the lines back together.

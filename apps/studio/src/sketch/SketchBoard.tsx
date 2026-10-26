@@ -86,6 +86,8 @@ interface SketchBoardProps {
   shapeRef(id: string, element: HTMLButtonElement | null): void;
   /** What lies under the drawing at the scale it is shown at (the site itself), or a blank sheet. */
   backdrop?: ((scale: number) => ReactNode) | undefined;
+  /** What lies over the drawing, at its scale (what the drawing is read as). */
+  overlay?: ((scale: number) => ReactNode) | undefined;
   /** Takes keyboard users from the board to the ready-made shapes. */
   onKeyboardWay?: (() => void) | undefined;
 }
@@ -109,6 +111,7 @@ export function SketchBoard({
   onShapeKey,
   shapeRef,
   backdrop,
+  overlay,
   onKeyboardWay,
 }: SketchBoardProps) {
   const { t } = useTranslation();
@@ -331,6 +334,7 @@ export function SketchBoard({
           onPointerCancel={finish}
         >
           {backdrop?.(scale)}
+          {overlay?.(scale)}
           {ordered.map((shape) => {
             const region = regions.get(shape.id);
             return (

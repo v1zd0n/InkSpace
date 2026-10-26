@@ -194,6 +194,24 @@ describe('drawing canvas by keyboard', () => {
     expect(section.children[1]).toMatchObject({ type: 'text', meta: { source: 'sketch' } });
   });
 
+  it('reads the drawing while it is drawn, and turns it into blocks when the pen rests', async () => {
+    const { user, palette } = await openSketch();
+    await user.click(screen.getByRole('switch', { name: 'Превръщай веднага в блокове' }));
+    await waitFor(() => expect(liveText()).toMatch(/веднага щом спрете да рисувате/));
+    const before = useEditorStore.getState().page!.root.children.length;
+
+    await user.click(within(palette).getByRole('button', { name: 'Бутон' }));
+    expect(document.querySelector('.sketch-reading__label')?.textContent).toMatch(/^Бутон/);
+
+    // No button pressed: a moment later the drawing is a block of the page.
+    await waitFor(() => expect(liveText()).toMatch(/^На страницата е добавен 1 блок от скицата/), {
+      timeout: 4000,
+    });
+    expect(useEditorStore.getState().page!.root.children).toHaveLength(before + 1);
+    expect(summary()).toBe('Листът е празен.');
+    expect(window.localStorage.getItem('ssb.sketch.live')).toBe('on');
+  });
+
   it('says so when nothing on the sheet becomes a block', async () => {
     const { user } = await openSketch();
     const board = screen.getByRole('group', { name: 'Лист за рисуване' });

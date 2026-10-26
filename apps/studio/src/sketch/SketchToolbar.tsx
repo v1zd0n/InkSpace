@@ -29,6 +29,9 @@ interface SketchToolbarProps {
   onZoom(zoom: number): void;
   tremor: boolean;
   onTremor(on: boolean): void;
+  /** The drawing turns into blocks by itself when the pen rests. */
+  live: boolean;
+  onLive(on: boolean): void;
   canClear: boolean;
   onClear(): void;
   showGroups: boolean;
@@ -44,6 +47,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
   const groupName = useId();
   const tremorId = useId();
   const groupsId = useId();
+  const liveId = useId();
 
   return (
     <div className="sketch-toolbar">
@@ -137,6 +141,20 @@ export function SketchToolbar(props: SketchToolbarProps) {
         />
         <label htmlFor={tremorId} className="field__label">
           {t('sketch.tremor')}
+        </label>
+      </div>
+
+      <div className="field__switch sketch-tremor">
+        <input
+          id={liveId}
+          type="checkbox"
+          role="switch"
+          className="field__switch-input"
+          checked={props.live}
+          onChange={(event) => props.onLive(event.target.checked)}
+        />
+        <label htmlFor={liveId} className="field__label">
+          {t('sketch.live.toggle')}
         </label>
       </div>
 

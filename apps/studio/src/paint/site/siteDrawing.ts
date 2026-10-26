@@ -8,6 +8,9 @@ export interface SectionBand {
   id: string;
   top: number;
   height: number;
+  /** Where it starts from the left, and how wide it is (where it was measured). */
+  left?: number;
+  width?: number;
 }
 
 /** A part of the painting that belongs to no section (the menu, the footer, gaps). */

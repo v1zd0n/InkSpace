@@ -1240,6 +1240,14 @@
       "fit": "Whole sheet"
     },
     "tremor": "Steadier lines for shaky hands",
+    "live": {
+      "toggle": "Turn into blocks at once",
+      "on": "What you draw becomes blocks as soon as you stop drawing.",
+      "off": "What you draw becomes blocks with “Turn into blocks”.",
+      "reading": "Reading: {{list}}.",
+      "sure": "sure",
+      "maybe": "maybe"
+    },
     "groups": {
       "toggle": "Colour the groups",
       "summary_one": "The lines make {{count}} group (each in its own colour).",

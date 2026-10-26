@@ -824,3 +824,113 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
 }
+
+/* What the drawing is read as, pinned to it while it is drawn. */
+.sketch-readings {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sketch-reading {
+  position: absolute;
+  border: 2px dashed rgb(29 78 216 / 55%);
+  border-radius: 6px;
+  background: rgb(29 78 216 / 6%);
+  animation: sketch-reading-in 220ms var(--ease-out, ease-out);
+}
+
+.sketch-reading[data-sure='false'] {
+  border-color: rgb(168 83 10 / 60%);
+  background: rgb(168 83 10 / 5%);
+}
+
+.sketch-reading__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: baseline;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #ffffff;
+  white-space: nowrap;
+  background: #1d4ed8;
+  border-radius: 999px;
+  translate: 0 calc(-100% - 4px);
+}
+
+.sketch-reading[data-sure='false'] .sketch-reading__label {
+  background: #a8530a;
+}
+
+.sketch-reading__sure {
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+@keyframes sketch-reading-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* The drawing turning into its block: from the lines to the block on the site. */
+.sketch-morph {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 3px solid #15803d;
+  border-radius: 8px;
+  background: rgb(21 128 61 / 10%);
+  box-shadow: 0 0 0 6px rgb(21 128 61 / 15%);
+  transition:
+    left 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms ease;
+}
+
+.sketch-morph[data-moved='true'] {
+  animation: sketch-morph-out 700ms ease forwards;
+}
+
+.sketch-morph__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  background: #15803d;
+  border-radius: 999px;
+  translate: 0 calc(-100% - 4px);
+}
+
+@keyframes sketch-morph-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch-morph {
+    display: none;
+  }
+}
+
+:root[data-motion='reduced'] .sketch-morph {
+  display: none;
+}
