@@ -254,3 +254,60 @@ test('the drawing is read while it is drawn, and becomes a block when the pen re
   });
   await expect(summary(page)).toHaveText('Листът е празен.');
 });
+
+test('pen gestures select, move and delete blocks on the site, and undo takes them back', async ({
+  page,
+}) => {
+  await page.getByRole('radio', { name: 'Жестове' }).check();
+  const site = page.frameLocator('.site-backdrop__frame');
+  const boxOf = async (id: string) => {
+    const box = await site.locator(`[data-block-id="${id}"]`).boundingBox();
+    if (!box) throw new Error(`No ${id}`);
+    return box;
+  };
+  const stroke = async (points: [number, number][]) => {
+    const [first, ...rest] = points;
+    await page.mouse.move(...first!);
+    await page.mouse.down();
+    for (const point of rest) await page.mouse.move(...point, { steps: 3 });
+    await page.mouse.up();
+  };
+
+  // A loop around the photo selects it.
+  const photo = await boxOf('hero-photo');
+  const loop: [number, number][] = [];
+  for (let step = 0; step <= 40; step += 1) {
+    const angle = (step / 40) * Math.PI * 2;
+    loop.push([
+      photo.x + photo.width / 2 + Math.cos(angle) * (photo.width / 2 + 15),
+      photo.y + photo.height / 2 + Math.sin(angle) * (photo.height / 2 + 15),
+    ]);
+  }
+  await stroke(loop);
+  await expect(live(page)).toHaveText('Избрано: Снимка.');
+
+  // A line from the button to the second section moves it there.
+  const button = await boxOf('hero-cta');
+  const latest = await boxOf('latest');
+  await stroke([
+    [button.x + button.width / 2, button.y + button.height / 2],
+    [latest.x + latest.width / 2, latest.y + latest.height - 20],
+  ]);
+  await expect(live(page)).toHaveText('Преместено: Бутон.');
+  await expect(site.locator('[data-block-id="latest"] [data-block-id="hero-cta"]')).toHaveCount(1);
+
+  // A scribble over the photo deletes it; undo brings it back.
+  const scribble: [number, number][] = [];
+  for (let step = 0; step <= 10; step += 1) {
+    scribble.push([
+      photo.x + 40 + (step % 2) * (photo.width - 80),
+      photo.y + 30 + (step * (photo.height - 60)) / 10,
+    ]);
+  }
+  await stroke(scribble);
+  await expect(live(page)).toHaveText(/^Изтрито: Снимка/);
+  await expect(site.locator('[data-block-id="hero-photo"]')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(site.locator('[data-block-id="hero-photo"]')).toHaveCount(1);
+  await expectNoAxeViolations(page);
+});

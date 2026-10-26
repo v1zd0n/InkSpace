@@ -1223,6 +1223,7 @@
     "tools": {
       "label": "Tool",
       "pen": "Pencil",
+      "gesture": "Gestures",
       "eraser": "Eraser",
       "select": "Move",
       "hand": "Hand"
@@ -1247,6 +1248,27 @@
       "reading": "Reading: {{list}}.",
       "sure": "sure",
       "maybe": "maybe"
+    },
+    "gestures": {
+      "none": "That was not a gesture. See “Pen gestures”.",
+      "selected": "Selected: {{name}}.",
+      "removed": "Deleted: {{name}}. Undo brings it back.",
+      "bigger": "Bigger heading: {{name}}.",
+      "biggest": "The heading cannot get bigger: the page already has a main heading.",
+      "confirmed": "Confirmed: {{name}}.",
+      "moved": "Moved: {{name}}.",
+      "cannotMove": "“{{name}}” cannot go there.",
+      "historyRemove": "gesture: delete “{{name}}”",
+      "historyBigger": "gesture: bigger heading “{{name}}”",
+      "historyConfirm": "gesture: confirm “{{name}}”",
+      "historyMove": "gesture: move “{{name}}”",
+      "help": "Pen gestures",
+      "intro": "With the “Gestures” tool you draw on the site to change it. Undo takes back every gesture.",
+      "loop": "A loop around a block selects it (by keyboard: in the layers tree).",
+      "scribble": "Scribbling over a block deletes it (by keyboard: Delete in the layers tree).",
+      "line": "A line from a block to another place moves it there (by keyboard: “Move to…”).",
+      "underline": "A line under a heading makes it bigger (by keyboard: the “Level” field).",
+      "check": "A check mark on an unsure block confirms it (by keyboard: F8)."
     },
     "groups": {
       "toggle": "Colour the groups",

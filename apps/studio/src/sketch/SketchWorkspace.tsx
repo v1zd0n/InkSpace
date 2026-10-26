@@ -1,6 +1,6 @@
 import { announce } from '@ssb/a11y';
 import { registry } from '@ssb/blocks';
-import type { Block } from '@ssb/schema';
+import { type Block, findBlock, type Operation } from '@ssb/schema';
 import {
   commit,
   moveShape,
@@ -13,6 +13,7 @@ import {
   type ShapeKind,
   type Box,
   type Sketch,
+  type Stroke,
   type SketchHistory,
   sketchSummary,
   sketchToPage,
@@ -38,8 +39,18 @@ import { type HistoryEntry, useEditorStore } from '../editor/editorStore';
 import { historyShortcut } from '../editor/useHistory';
 import { SiteBackdrop, type SiteLayout } from '../paint/site/SiteBackdrop';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
-import { blockTypeName } from '../editor/blockLabels';
+import { blockName, blockTypeName } from '../editor/blockLabels';
+import { confirmOperation } from '../editor/review/uncertain';
 import { colourByGlyph } from './drawSketch';
+import {
+  biggerHeading,
+  type Gesture,
+  type GestureBox,
+  moveOperation,
+  readGesture,
+} from './gestures';
+import { GestureHelp } from './GestureHelp';
+import { GestureMark } from './GestureMark';
 import { ImproveWithAi } from './ImproveWithAi';
 import { MorphGhost, ReadingLabels } from './LiveSketch';
 import { drawnBox, liveReading } from './liveReading';
@@ -116,6 +127,16 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   // The drawing turning into its block: where the lines were, and the block it became.
   const [morph, setMorph] = useState<{ from: Box; label: string; targetId: string } | null>(null);
   const endMorph = useCallback(() => setMorph(null), []);
+  // The last stroke of the gesture tool, shown a moment with what it did.
+  const [gestureMark, setGestureMark] = useState<{
+    id: number;
+    points: [number, number][];
+    label: string;
+    done: boolean;
+  } | null>(null);
+  const endGestureMark = useCallback(() => setGestureMark(null), []);
+  // The page step a gesture made, while it is the last thing done here (undo takes it back).
+  const gestureStep = useRef<{ entry: HistoryEntry; undone: boolean } | null>(null);
   const [tool, setTool] = useState<SketchTool>('pen');
   const [zoom, setZoom] = useState(1);
   const [tremor, setTremor] = useState(() => readStorage(safeLocalStorage(), tremorKey) === 'on');
@@ -215,12 +236,38 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   }, [present]);
 
   const change = useCallback((next: Sketch, group?: string) => {
+    gestureStep.current = null;
     setHistory((current) => current && commit(current, next, group));
   }, []);
 
   const step = useCallback(
     (direction: 'undo' | 'redo') => {
       if (!history) return;
+      // A gesture was the last thing done: undo and redo are the page's.
+      const made = gestureStep.current;
+      const editor = useEditorStore.getState();
+      if (
+        made &&
+        direction === 'undo' &&
+        !made.undone &&
+        editor.history.past.at(-1) === made.entry
+      ) {
+        editor.undo();
+        made.undone = true;
+        announce(t('editor.history.undone', { label: made.entry.label }));
+        return;
+      }
+      if (
+        made &&
+        direction === 'redo' &&
+        made.undone &&
+        editor.history.future.at(-1) === made.entry
+      ) {
+        editor.redo();
+        made.undone = false;
+        announce(t('editor.history.redone', { label: made.entry.label }));
+        return;
+      }
       const possible = direction === 'undo' ? history.past.length : history.future.length;
       if (!possible) {
         announce(t(direction === 'undo' ? 'sketch.nothingToUndo' : 'sketch.nothingToRedo'));
@@ -230,7 +277,6 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
       // Back before the sketch became blocks (or forward to it again): the blocks follow, as
       // long as that step is still the page's last one.
       const mark = converted.current;
-      const editor = useEditorStore.getState();
       if (mark && direction === 'undo' && history.present === mark.sketch) {
         if (editor.history.past.at(-1) === mark.entry) editor.undo();
       } else if (mark && direction === 'redo' && next.present === mark.sketch) {
@@ -307,6 +353,57 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     const result = draft();
     const targetId = place(result.blocks, result.ignored.length);
     if (from && targetId) setMorph({ from, label, targetId });
+  };
+
+  /** Does what a stroke of the gesture tool asks for, and says it. */
+  const onGesture = (stroke: Stroke) => {
+    const editor = useEditorStore.getState();
+    const points = stroke.points.map(([x, y]) => [x, y] as [number, number]);
+    const boxes = new Map<string, GestureBox>(
+      (layout?.bands ?? []).flatMap((band) =>
+        band.left !== undefined && band.width !== undefined
+          ? [[band.id, { top: band.top, height: band.height, left: band.left, width: band.width }]]
+          : [],
+      ),
+    );
+    const gesture: Gesture | null = editor.page
+      ? readGesture(points, boxes, editor.page, recognizer)
+      : null;
+    const target = gesture && editor.page ? findBlock(editor.page, gesture.id)?.block : undefined;
+    const name = target ? blockName(target, i18n.language) : '';
+    let label = t('sketch.gestures.none');
+    let done = false;
+    const applyStep = (ops: Operation[], history: string) => {
+      editor.apply(ops, history);
+      const entry = useEditorStore.getState().history.past.at(-1);
+      gestureStep.current = entry ? { entry, undone: false } : null;
+      done = true;
+    };
+    if (gesture?.kind === 'select') {
+      editor.selectBlock(gesture.id);
+      label = t('sketch.gestures.selected', { name });
+      done = true;
+    } else if (gesture?.kind === 'remove') {
+      applyStep([{ type: 'remove', id: gesture.id }], t('sketch.gestures.historyRemove', { name }));
+      label = t('sketch.gestures.removed', { name });
+    } else if (gesture?.kind === 'bigger' && editor.page) {
+      const op = biggerHeading(editor.page, gesture.id);
+      if (op) {
+        applyStep([op], t('sketch.gestures.historyBigger', { name }));
+        label = t('sketch.gestures.bigger', { name });
+      } else label = t('sketch.gestures.biggest');
+    } else if (gesture?.kind === 'confirm') {
+      applyStep([confirmOperation(gesture.id)], t('sketch.gestures.historyConfirm', { name }));
+      label = t('sketch.gestures.confirmed', { name });
+    } else if (gesture?.kind === 'move' && editor.page) {
+      const op = moveOperation(editor.page, registry, gesture.id, gesture.to, boxes);
+      if (op) {
+        applyStep([op], t('sketch.gestures.historyMove', { name }));
+        label = t('sketch.gestures.moved', { name });
+      } else label = t('sketch.gestures.cannotMove', { name });
+    }
+    announce(label);
+    setGestureMark((current) => ({ id: (current?.id ?? 0) + 1, points, label, done }));
   };
 
   const setLiveAndRemember = (on: boolean) => {
@@ -420,9 +517,22 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
             else shapeElements.current.delete(id);
           }}
           onKeyboardWay={() => paletteRef.current?.querySelector('button')?.focus()}
+          onGesture={onGesture}
           overlay={(scale) => (
             <>
               <ReadingLabels readings={readings} scale={scale} />
+              {gestureMark && (
+                <GestureMark
+                  key={gestureMark.id}
+                  points={gestureMark.points}
+                  label={gestureMark.label}
+                  done={gestureMark.done}
+                  scale={scale}
+                  width={sheet.width}
+                  height={sheet.height}
+                  onDone={endGestureMark}
+                />
+              )}
               {morph && (
                 <MorphGhost
                   key={morph.targetId}
@@ -487,6 +597,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         </div>
         <PhotoImport projectId={projectId} sheet={present} onPlace={(next) => change(next)} />
         <SketchLegend />
+        <GestureHelp />
         <div ref={paletteRef}>
           <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
         </div>

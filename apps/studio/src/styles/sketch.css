@@ -934,3 +934,64 @@
 :root[data-motion='reduced'] .sketch-morph {
   display: none;
 }
+
+/* A gesture's stroke, left a moment with what it did. */
+.sketch-gesture {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  animation: sketch-gesture-out 1400ms ease forwards;
+}
+
+.sketch-gesture__stroke {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.sketch-gesture__stroke polyline {
+  stroke: #a8530a;
+}
+
+.sketch-gesture[data-done='true'] .sketch-gesture__stroke polyline {
+  stroke: #7c3aed;
+}
+
+.sketch-gesture__label {
+  position: absolute;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  background: #a8530a;
+  border-radius: 999px;
+  translate: 8px -50%;
+}
+
+.sketch-gesture[data-done='true'] .sketch-gesture__label {
+  background: #6d28d9;
+}
+
+@keyframes sketch-gesture-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.sketch-board[data-tool='gesture'] .sketch-board__sheet {
+  cursor: crosshair;
+}
+
+.sketch-gestures__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.2rem;
+}

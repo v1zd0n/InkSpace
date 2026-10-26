@@ -26,7 +26,7 @@ import { useElementSize } from '../editor/preview/previewScale';
 import { drawSketch, toSketchPoint } from './drawSketch';
 import { shapeLabel } from './sketchTexts';
 
-export const sketchTools = ['pen', 'eraser', 'select', 'hand'] as const;
+export const sketchTools = ['pen', 'gesture', 'eraser', 'select', 'hand'] as const;
 export type SketchTool = (typeof sketchTools)[number];
 
 /** Arrow keys move a shape this far (sketch units); with Alt, one unit for fine work. */
@@ -88,6 +88,8 @@ interface SketchBoardProps {
   backdrop?: ((scale: number) => ReactNode) | undefined;
   /** What lies over the drawing, at its scale (what the drawing is read as). */
   overlay?: ((scale: number) => ReactNode) | undefined;
+  /** A stroke of the gesture tool, finished (it does not stay on the sheet). */
+  onGesture?: ((stroke: Stroke) => void) | undefined;
   /** Takes keyboard users from the board to the ready-made shapes. */
   onKeyboardWay?: (() => void) | undefined;
 }
@@ -112,6 +114,7 @@ export function SketchBoard({
   shapeRef,
   backdrop,
   overlay,
+  onGesture,
   onKeyboardWay,
 }: SketchBoardProps) {
   const { t } = useTranslation();
@@ -218,7 +221,7 @@ export function SketchBoard({
       gesture.current = { kind: 'erase', startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0, group };
       const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
       onChange(eraseAt(sketch, point, eraserRadius / scale), group);
-    } else if (tool === 'pen') {
+    } else if (tool === 'pen' || tool === 'gesture') {
       current.current = {
         id: newSketchId('s'),
         pointer: pointerKind(event.pointerType),
@@ -256,7 +259,8 @@ export function SketchBoard({
     const stroke = current.current;
     current.current = null;
     gesture.current = null;
-    if (stroke)
+    if (stroke && tool === 'gesture') onGesture?.(stroke);
+    else if (stroke)
       onChange({ ...latest.current.sketch, strokes: [...latest.current.sketch.strokes, stroke] });
     draw();
   };

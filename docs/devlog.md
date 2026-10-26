@@ -5,6 +5,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 ## 2026-10-26
 
 - Live sketch: the drawing is read while it is drawn – each block it will become is outlined on it with its name and how sure the reading is – and with "Превръщай веднага в блокове" it turns into blocks by itself when the pen rests, the outline moving from the lines to the new block on the site.
+- Pen gestures: a tool that edits the site by drawing on it – scribble a block away, loop it to select it, draw a line to move it, underline a heading to make it bigger, tick an unsure block to confirm it. Each is one step to undo, shown and said in words.
+- Hard: a scribble going down the page ends far from where it started, but a loose rule for loops still read it as one – scribbles are now checked first, and a loop must end close to its start for its own size.
 - Hard: the reading spoke over everything else the sketch says (a shape added, a shape moved), so it is said only for lines drawn by hand, once the pen has rested.
 
 ## 2026-10-25

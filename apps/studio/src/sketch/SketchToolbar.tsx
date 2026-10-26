@@ -8,6 +8,7 @@ import {
   Redo2,
   Trash2,
   Undo2,
+  WandSparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -16,7 +17,13 @@ import { useTranslation } from 'react-i18next';
 
 import { type SketchTool, sketchTools } from './SketchBoard';
 
-const toolIcons = { pen: Pencil, eraser: Eraser, select: MousePointer2, hand: Hand } as const;
+const toolIcons = {
+  pen: Pencil,
+  gesture: WandSparkles,
+  eraser: Eraser,
+  select: MousePointer2,
+  hand: Hand,
+} as const;
 
 interface SketchToolbarProps {
   tool: SketchTool;
