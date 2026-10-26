@@ -1621,3 +1621,101 @@ ol.assistant__log {
 .visitor__problem:hover {
   background: rgb(42 37 34 / 6%);
 }
+
+/* The time machine: the page's history as a strip under the preview. */
+.time-machine {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 52rem);
+  margin: var(--space-3) auto 0;
+  padding: var(--space-3) var(--space-4);
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px -18px rgb(42 37 34 / 60%);
+  animation: time-machine-in 220ms ease-out;
+}
+
+.time-machine__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+}
+
+.time-machine__title {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.time-machine__position,
+.time-machine__empty {
+  margin: 0;
+}
+
+.time-machine__range {
+  width: 100%;
+  accent-color: #6d28d9;
+}
+
+.time-machine__ticks {
+  display: flex;
+  gap: 2px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.time-machine__ticks li {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+}
+
+.time-machine__tick {
+  width: 0.7rem;
+  height: 0.7rem;
+  padding: 0;
+  background: #6d28d9;
+  border: 2px solid #6d28d9;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.time-machine__tick[data-undone='true'] {
+  background: transparent;
+}
+
+.time-machine__tick[data-now='true'] {
+  outline: 2px solid var(--at-graphite, #2a2522);
+  outline-offset: 2px;
+}
+
+.time-machine__tick[data-shown='true'] {
+  scale: 1.5;
+  background: #f59e0b;
+  border-color: #b45309;
+}
+
+.time-machine__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@keyframes time-machine-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-machine {
+    animation: none;
+  }
+}

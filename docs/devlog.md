@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-26
 
+- Time machine: the page's whole history on a strip under the preview. Moving along it shows the page and its theme as they were at each step, with what differs from now outlined, and plays the history like a film; "Върни тук" brings a step back as one new step, so nothing is lost.
+- Hard: the strip's component and the pure history module had names differing only in case, which Windows treats as one file; the pure part is `historySteps.ts` now.
 - The visitor's eyes: the preview shows the page as different visitors meet it – through three kinds of colour blindness, blurred sight, a shaking hand (targets that are too small), the keyboard alone (the Tab order drawn as numbered stops on a line) and a screen reader (the page read aloud in order, the place outlined and written down) – and lists what would stand in their way.
 - Hard: the screen reader read settings too ("Бутон: … primary"); words that look like a setting are now left out, as a real screen reader never hears them.
 - Live sketch: the drawing is read while it is drawn – each block it will become is outlined on it with its name and how sure the reading is – and with "Превръщай веднага в блокове" it turns into blocks by itself when the pen rests, the outline moving from the lines to the new block on the site.

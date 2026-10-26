@@ -38,11 +38,14 @@ export function PreviewFrame({
   page,
   site,
   proposed,
+  proposedBy = 'assistant',
 }: {
   page: Page;
   site: SiteData;
   /** Blocks an assistant's proposal adds or changes; `page` then shows the proposal (A18). */
   proposed?: readonly string[];
+  /** Who shows the changed blocks: an assistant's proposal, or the time machine. */
+  proposedBy?: 'assistant' | 'history';
 }) {
   const { t, i18n } = useTranslation();
   const selectedId = useEditorStore((state) => state.selectedBlockId);
@@ -134,13 +137,18 @@ export function PreviewFrame({
       })),
       proposed: (proposed ?? []).map((id) => ({
         id,
-        label: t('editor.assistant.previewLabel', {
-          name: overlayTarget(page, id, i18n.language)?.label ?? '',
-        }),
+        label: t(
+          proposedBy === 'history'
+            ? 'editor.timeMachine.changedLabel'
+            : 'editor.assistant.previewLabel',
+          {
+            name: overlayTarget(page, id, i18n.language)?.label ?? '',
+          },
+        ),
       })),
       reveal,
     });
-  }, [ready, page, selectedId, hoveredId, spotlight, proposed, i18n.language, post, t]);
+  }, [ready, page, selectedId, hoveredId, spotlight, proposed, proposedBy, i18n.language, post, t]);
 
   return (
     <div className="editor-preview__stage">

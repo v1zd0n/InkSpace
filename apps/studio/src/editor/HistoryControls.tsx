@@ -2,6 +2,7 @@ import { Redo2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { selectCanRedo, selectCanUndo, useEditorStore } from './editorStore';
+import { TimeMachineButton } from './TimeMachine';
 import { useHistoryActions } from './useHistory';
 
 /**
@@ -38,6 +39,7 @@ export function HistoryControls() {
         <Redo2 className="icon" aria-hidden="true" />
         <span className="button__text">{t('editor.redo')}</span>
       </button>
+      <TimeMachineButton />
     </div>
   );
 }

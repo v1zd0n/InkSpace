@@ -1,7 +1,7 @@
 import { announce } from '@ssb/a11y';
 import { findBlock } from '@ssb/schema';
 import { Palette, PenLine } from 'lucide-react';
-import { type CSSProperties, useId, useRef } from 'react';
+import { type CSSProperties, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
@@ -21,6 +21,8 @@ import { previewScale, useElementSize } from './preview/previewScale';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 import { ReviewBox, UncertainNotice } from './review/Review';
 import { ThemePanel } from './theme/ThemePanel';
+import { TimeMachine, useTimeMachine } from './TimeMachine';
+import { pageAtStep } from './historySteps';
 import { VisitorView } from './visitor/VisitorView';
 
 /** Left panel: the layers tree (A3) and the block library. */
@@ -82,6 +84,18 @@ export function PreviewArea() {
   const available = useElementSize(areaRef);
   const scale = previewScale(available.width, width, available.height, height);
   const proposal = useShownProposal(page);
+  const timeOpen = useTimeMachine((state) => state.open);
+  const timeStep = useTimeMachine((state) => state.step);
+  const history = useEditorStore((state) => state.history);
+  // The page at another step of its history, while the time machine shows one.
+  const atStep = useMemo(() => {
+    if (!page || !site || !timeOpen || timeStep === null) return null;
+    try {
+      return pageAtStep(page, site.tokens, history, timeStep);
+    } catch {
+      return null;
+    }
+  }, [page, site, timeOpen, timeStep, history]);
 
   return (
     <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
@@ -115,9 +129,10 @@ export function PreviewArea() {
           >
             {page && site ? (
               <PreviewFrame
-                page={proposal?.page ?? page}
-                site={site}
-                proposed={proposal?.changed}
+                page={atStep?.page ?? proposal?.page ?? page}
+                site={atStep ? { ...site, tokens: atStep.tokens } : site}
+                proposed={atStep?.changed ?? proposal?.changed}
+                proposedBy={atStep ? 'history' : 'assistant'}
               />
             ) : (
               <p className="empty-state">{t('editor.previewEmpty')}</p>
@@ -125,6 +140,7 @@ export function PreviewArea() {
           </div>
         </div>
       </div>
+      {timeOpen && <TimeMachine />}
     </main>
   );
 }

@@ -54,12 +54,15 @@ export type HistoryEntry =
       readonly inverses: readonly Operation[];
       /** What the step did, for "Undid: …" announcements. */
       readonly label: string;
+      /** When it was made (ms since 1970), for the time machine. */
+      readonly at?: number;
     }
   | {
       readonly scope: 'site';
       readonly ops: readonly SiteOperation[];
       readonly inverses: readonly SiteOperation[];
       readonly label: string;
+      readonly at?: number;
     };
 
 export interface History {
@@ -191,8 +194,9 @@ function recordStep(state: EditorData, step: HistoryEntry, group: string | undef
           ops: [...last.ops, ...step.ops],
           inverses: [...step.inverses, ...last.inverses],
           label: last.label,
+          at: now,
         }
-      : step
+      : { ...step, at: now }
   ) as HistoryEntry;
   return {
     history: {

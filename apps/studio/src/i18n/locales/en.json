@@ -1199,6 +1199,25 @@
           "placeText": "1 Example Street, Sofia"
         }
       }
+    },
+    "timeMachine": {
+      "button": "Time machine",
+      "title": "Time machine",
+      "opened": "The time machine is open: the slider goes through the page’s history without changing it.",
+      "closed": "The time machine is closed: the preview shows the page as it is now.",
+      "slider": "Step of the history",
+      "start": "The start, when the page was opened",
+      "position": "Step {{step}} of {{count}}: {{what}}.",
+      "positionNow": "Now, step {{step}} of {{count}}: {{what}}.",
+      "empty": "No steps yet: every change of the page shows up here.",
+      "play": "Play the history",
+      "pause": "Stop",
+      "restore": "Bring back",
+      "close": "Close",
+      "changedLabel": "different from now: {{name}}",
+      "historyLabel": "brought back: {{what}}",
+      "restored": "The page is back at: {{what}}. Undo brings back the current one.",
+      "justNow": "just now"
     }
   },
   "sketch": {

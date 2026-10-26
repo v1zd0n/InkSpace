@@ -154,6 +154,8 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - Before another page or project opens, the loader saves what is pending (or keeps it offline). Leaving the tab with unsaved changes makes the browser ask first.
 - The status in the top bar is in words: "Всичко е записано.", "Има незаписани промени.", "Записване…", "Няма връзка…", "Страницата е променена другаде…", "Записването не успя…". Screen readers hear the problems and the recovery, not every "saved".
 
+- "Машина на времето" (by undo and redo; `TimeMachine.tsx`, `historySteps.ts`): a strip under the preview with every step of the history in the order it was made (the undone ones after now), each step stamped with its time. Its slider (Home, End and the arrow keys; said as "Стъпка 2 от 5: добавяне на „Отзиви“, преди 3 минути.") shows the page and the theme as they were at that step – a copy, nothing changes – with the blocks that differ from now outlined ("различно от сега"); dots along it are the same steps for the pointer. "Пусни историята" plays the page from its start to now; "Върни тук" brings that step back as one new step (page and theme), so Undo returns to now; Escape or "Затвори" closes it.
+
 ### Adding blocks and conflicts (after Phase 1)
 
 - "Добави блок" (`src/editor/library/BlockLibrary.tsx`) lists the blocks by kind, each a button with its name and description. A new block goes into the selected block when it may hold it, otherwise right after it (or after the nearest parent that accepts it), and without a selection at the end of the page before the footer. Sections start with a heading, columns with two columns of text. One insert operation, the new block is selected and the place is announced.
