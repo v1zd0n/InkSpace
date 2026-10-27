@@ -62,6 +62,15 @@ function hand(x: number, y: number, open: boolean): Point[] {
   return points;
 }
 
+/** A hand of size 0.2 with the index finger at (x, y), the thumb touching it or well apart. */
+function pinchHand(x: number, y: number, pinched: boolean): Point[] {
+  const points = hand(x, y, false);
+  points[0] = { x: 0.5, y: 0.8 };
+  points[9] = { x: 0.5, y: 0.6 };
+  points[4] = pinched ? { x: x + 0.01, y: Math.min(y, 0.45) } : { x: x + 0.2, y: 0.5 };
+  return points;
+}
+
 const reading = (patch: Partial<LiveReading> = {}): LiveReading => ({
   hand: null,
   gesture: 'none',
@@ -69,46 +78,69 @@ const reading = (patch: Partial<LiveReading> = {}): LiveReading => ({
   sound: silence,
   ...patch,
 });
-const settings: LiveSettings = { handPaused: false, smoothing: 0, voiceMode: 'paint' };
+const settings: LiveSettings = {
+  handPaused: false,
+  handMode: 'point',
+  reach: 0.1,
+  smoothing: 0,
+  voiceMode: 'paint',
+};
 
 describe('the live tools, frame by frame', () => {
-  it('draws with the pointing finger and lifts the pen for an open hand', () => {
+  it('draws with the pointing finger and lifts the pen for an open hand, each seen twice', () => {
     const { canvas, log } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(1));
-    driver.frame(
-      canvas,
-      reading({ hand: hand(0.5, 0.4, false), gesture: 'point' }),
-      settings,
-      false,
-    );
-    driver.frame(
-      canvas,
-      reading({ hand: hand(0.4, 0.4, false), gesture: 'point' }),
-      settings,
-      false,
-    );
-    expect(log.strokes).toHaveLength(2);
-    expect(log.strokes[1]![0].x).toBeLessThan(log.strokes[1]![1].x);
+    const point = (x: number) => reading({ hand: hand(x, 0.4, false), gesture: 'point' });
+    // One frame is not enough to put the pen down (a flicker of the gesture draws nothing).
+    driver.frame(canvas, point(0.5), settings, false, 0);
+    expect(log.strokes).toHaveLength(0);
+    driver.frame(canvas, point(0.45), settings, false, 16);
+    driver.frame(canvas, point(0.4), settings, false, 32);
+    driver.frame(canvas, point(0.35), settings, false, 48);
+    expect(log.strokes.length).toBeGreaterThan(2);
+    // Mirrored: the hand going left in the camera's picture goes right on the painting.
+    expect(log.strokes.at(-1)![1].x).toBeGreaterThan(log.strokes[0]![0].x);
     expect(log.overlay.ring?.active).toBe(true);
 
-    const report = driver.frame(
-      canvas,
-      reading({ hand: hand(0.4, 0.4, true), gesture: 'open' }),
-      settings,
-      false,
-    );
+    const open = reading({ hand: hand(0.35, 0.4, true), gesture: 'open' });
+    driver.frame(canvas, open, settings, false, 64);
+    expect(log.commits).toHaveLength(0);
+    const report = driver.frame(canvas, open, settings, false, 80);
     expect(report.painting).toBe(false);
     expect(log.commits).toEqual([{ tool: 'brush', style: 'pen', color: '#2a2522' }]);
     expect(log.overlay.ring?.active).toBe(false);
 
     // Lifted with the button too.
-    driver.frame(
-      canvas,
-      reading({ hand: hand(0.4, 0.4, false), gesture: 'point' }),
-      { ...settings, handPaused: true },
-      false,
-    );
-    expect(log.strokes).toHaveLength(2);
+    const before = log.strokes.length;
+    driver.frame(canvas, point(0.3), { ...settings, handPaused: true }, false, 96);
+    driver.frame(canvas, point(0.3), { ...settings, handPaused: true }, false, 112);
+    expect(log.strokes).toHaveLength(before);
+  });
+
+  it('draws while the thumb and the index finger pinch, in a round line', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    const at = (x: number, y: number, pinched: boolean) =>
+      reading({ hand: pinchHand(x, y, pinched), gesture: 'point' });
+
+    const apart = driver.frame(canvas, at(0.5, 0.4, false), pinching, false, 0);
+    expect(apart.pinch).toBeGreaterThan(0.5);
+    expect(apart.painting).toBe(false);
+    expect(log.strokes).toHaveLength(0);
+
+    driver.frame(canvas, at(0.5, 0.4, true), pinching, false, 16);
+    driver.frame(canvas, at(0.45, 0.35, true), pinching, false, 32);
+    driver.frame(canvas, at(0.4, 0.4, true), pinching, false, 48);
+    // A corner of three readings becomes many short pieces of one curve.
+    expect(log.strokes.length).toBeGreaterThan(4);
+    expect(log.overlay.ring?.active).toBe(true);
+
+    driver.frame(canvas, at(0.4, 0.4, false), pinching, false, 64);
+    expect(log.commits).toEqual([{ tool: 'brush', style: 'pen', color: '#2a2522' }]);
+    // The pen up, the ring is wider while the fingers are apart.
+    expect(log.overlay.ring?.active).toBe(false);
+    expect(log.overlay.ring!.size).toBeGreaterThan(10);
   });
 
   it('keeps a swarm of particles around the pressed pointer, in the colour of the mood', () => {
@@ -158,12 +190,9 @@ describe('the live tools, frame by frame', () => {
   it('keeps what was being painted when it stops', () => {
     const { canvas, log } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(4));
-    driver.frame(
-      canvas,
-      reading({ hand: hand(0.5, 0.4, false), gesture: 'point' }),
-      settings,
-      false,
-    );
+    const point = reading({ hand: hand(0.5, 0.4, false), gesture: 'point' });
+    driver.frame(canvas, point, settings, false, 0);
+    driver.frame(canvas, point, settings, false, 16);
     driver.finish(canvas);
     expect(log.commits).toHaveLength(1);
     expect(log.overlay).toEqual({});
@@ -198,7 +227,7 @@ describe('the camera and voice panel', () => {
   });
 
   it('turns the camera on, says what it sees, and paints with the hand', async () => {
-    let current = reading({ hand: hand(0.5, 0.4, false), gesture: 'point', mood: 'happy' });
+    let current = reading({ hand: pinchHand(0.5, 0.4, true), gesture: 'point', mood: 'happy' });
     undo = setLiveSourceFactory(() => fakeSource(() => current));
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
@@ -206,17 +235,17 @@ describe('the camera and voice panel', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
     const panel = screen.getByRole('region', { name: 'Камера и глас' });
-    expect(within(panel).getByText(/Рисувайте с върха на показалеца/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Щипнете палеца и показалеца/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
     await waitFor(() => expect(liveText()).toMatch(/Камерата е включена|Виждам ръката ви/));
     await waitFor(() => expect(within(panel).getByText('радост')).toBeInTheDocument());
-    expect(within(panel).getByText('посочва – рояк в линия')).toBeInTheDocument();
+    expect(within(panel).getByText('щипка – рисува')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Изключи камерата' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
 
-    current = reading({ hand: hand(0.5, 0.4, true), gesture: 'open' });
+    current = reading({ hand: pinchHand(0.4, 0.4, false), gesture: 'open' });
     await waitFor(() =>
       expect(document.querySelector('.paint-desk .sketch-summary')?.textContent).toMatch(/1 щрих/),
     );

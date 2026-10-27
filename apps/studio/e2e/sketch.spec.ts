@@ -168,7 +168,7 @@ test('a picture and text drawn on a section become blocks in that section', asyn
   await expect(summary(page)).toHaveText('Листът е празен.');
 
   // The same blocks in the blocks mode: new columns in the first section, beside the old ones.
-  await page.getByRole('radio', { name: 'Блокове' }).check();
+  await page.getByRole('button', { name: 'Блокове', exact: true }).click();
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   await expect(tree.getByRole('treeitem', { name: 'Колони' })).toHaveCount(2);
 });
@@ -184,8 +184,8 @@ test('a page made with the keyboard alone, from the palette to the editor', asyn
   await expect(live(page)).toHaveText(/^На страницата са добавени 3 блока от скицата/);
 
   // A new section at the end of the page, before its footer, selected in the blocks mode.
-  await page.getByRole('radio', { name: 'Блокове' }).focus();
-  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'Блокове', exact: true }).focus();
+  await page.keyboard.press('Enter');
   const settings = page.getByRole('complementary', { name: 'Настройки' });
   await expect(settings.getByText('Избран блок: Секция')).toBeVisible();
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
@@ -205,7 +205,7 @@ test('unsure blocks are marked in the editor and checked with F8', async ({ page
   ]);
   await page.getByRole('button', { name: 'Превърни в блокове' }).click();
   await expect(live(page)).toHaveText(/добавен 1 блок от скицата/);
-  await page.getByRole('radio', { name: 'Блокове' }).check();
+  await page.getByRole('button', { name: 'Блокове', exact: true }).click();
 
   const blocks = page.getByRole('complementary', { name: 'Блокове' });
   await expect(blocks.getByText('1 блок от скицата чака проверка.')).toBeVisible();

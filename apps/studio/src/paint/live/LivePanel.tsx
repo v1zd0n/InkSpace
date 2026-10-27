@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type { PaintTool } from '../PaintEngine';
-import { voiceModes } from './liveDriver';
+import { handModes, voiceModes } from './liveDriver';
 import type { DeviceState, LiveTools } from './useLiveTools';
 
 /** How a device is, in words: its state, or why it could not start. */
@@ -37,6 +37,8 @@ export function LivePanel({
 }) {
   const { t } = useTranslation();
   const smoothId = useId();
+  const reachId = useId();
+  const handName = useId();
   const followId = useId();
   const voiceName = useId();
   const { camera, microphone, report, settings, setSettings } = live;
@@ -98,9 +100,11 @@ export function LivePanel({
           <div>
             <dt>{t('paint.live.handLabel')}</dt>
             <dd>
-              {report.handVisible
-                ? t(`paint.live.gesture.${report.gesture}`)
-                : t('paint.live.hand.none')}
+              {!report.handVisible
+                ? t('paint.live.hand.none')
+                : tool === 'hand' && settings.handMode === 'pinch'
+                  ? t(report.painting ? 'paint.live.pinch.down' : 'paint.live.pinch.up')
+                  : t(`paint.live.gesture.${report.gesture}`)}
             </dd>
           </div>
           <div>
@@ -112,6 +116,63 @@ export function LivePanel({
 
       {tool === 'hand' && (
         <>
+          <fieldset className="paint-choices paint-live__modes">
+            <legend className="paint-live__label">{t('paint.live.handMode.label')}</legend>
+            {handModes.map((mode) => (
+              <label key={mode} className="paint-choice">
+                <input
+                  type="radio"
+                  name={handName}
+                  className="paint-choice__input"
+                  checked={settings.handMode === mode}
+                  onChange={() => setSettings({ ...settings, handMode: mode })}
+                />
+                <span className="paint-choice__label">{t(`paint.live.handMode.${mode}`)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="paint-live__slider">
+            <label htmlFor={smoothId} className="paint-live__label">
+              {t('paint.live.smooth')}
+            </label>
+            <input
+              id={smoothId}
+              type="range"
+              min={0}
+              max={100}
+              step={10}
+              value={Math.round(settings.smoothing * 100)}
+              aria-valuetext={t('paint.live.percent', {
+                value: Math.round(settings.smoothing * 100),
+              })}
+              onChange={(event) =>
+                setSettings({ ...settings, smoothing: Number(event.target.value) / 100 })
+              }
+            />
+          </div>
+          <div className="paint-live__slider">
+            <label htmlFor={reachId} className="paint-live__label">
+              {t('paint.live.reach.label')}
+            </label>
+            <input
+              id={reachId}
+              type="range"
+              min={0}
+              max={30}
+              step={5}
+              value={Math.round(settings.reach * 100)}
+              aria-valuetext={t(
+                settings.reach >= 0.2
+                  ? 'paint.live.reach.small'
+                  : settings.reach >= 0.1
+                    ? 'paint.live.reach.middle'
+                    : 'paint.live.reach.large',
+              )}
+              onChange={(event) =>
+                setSettings({ ...settings, reach: Number(event.target.value) / 100 })
+              }
+            />
+          </div>
           <button
             type="button"
             className="button button--small"
@@ -120,21 +181,6 @@ export function LivePanel({
           >
             {t(settings.handPaused ? 'paint.live.resume' : 'paint.live.pause')}
           </button>
-          <div className="field__switch">
-            <input
-              id={smoothId}
-              type="checkbox"
-              role="switch"
-              className="field__switch-input"
-              checked={settings.smoothing > 0}
-              onChange={(event) =>
-                setSettings({ ...settings, smoothing: event.target.checked ? 0.6 : 0 })
-              }
-            />
-            <label htmlFor={smoothId} className="field__label">
-              {t('paint.live.smooth')}
-            </label>
-          </div>
         </>
       )}
 

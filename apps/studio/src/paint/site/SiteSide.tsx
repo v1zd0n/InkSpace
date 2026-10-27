@@ -22,6 +22,7 @@ export function SiteSide({
 }) {
   const { t } = useTranslation();
   const helpId = useId();
+  const gapsId = useId();
   const status = !ready
     ? t('paint.site.loading')
     : saveState === 'saving'
@@ -49,16 +50,25 @@ export function SiteSide({
           {status}
         </p>
         {outside && <p className="site-side__warning">{t('paint.site.outside')}</p>}
-        <p id={helpId} className="paint-side__help">
+        {/* Said to screen readers with the button; the eyes see the site itself. */}
+        <p id={helpId} className="visually-hidden">
           {t('paint.site.help')}
         </p>
       </section>
       <section className="paint-side__group" aria-label={t('paint.side.painting')}>
-        <p className="paint-side__help">{t('paint.site.gapsHelp')}</p>
-        <button type="button" className="button" disabled={!ready} onClick={onDownload}>
+        <button
+          type="button"
+          className="button"
+          disabled={!ready}
+          aria-describedby={gapsId}
+          onClick={onDownload}
+        >
           <Download className="icon" aria-hidden="true" />
           {t('paint.site.download')}
         </button>
+        <p id={gapsId} className="visually-hidden">
+          {t('paint.site.gapsHelp')}
+        </p>
       </section>
     </div>
   );

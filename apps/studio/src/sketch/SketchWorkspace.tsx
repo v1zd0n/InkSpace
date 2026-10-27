@@ -31,10 +31,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { mainContentId } from '../components/SkipLink';
+import { useDockSlot } from '../editor/dock/Dock';
 import { type HistoryEntry, useEditorStore } from '../editor/editorStore';
 import { historyShortcut } from '../editor/useHistory';
 import { SiteBackdrop, type SiteLayout } from '../paint/site/SiteBackdrop';
@@ -156,8 +158,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   const descriptionId = useId();
   const keysHelpId = useId();
   const canvasHeadingId = useId();
-  const toolsHeadingId = useId();
-  const pageHeadingId = useId();
+  const slot = useDockSlot('sketch');
 
   useEffect(() => {
     let cancelled = false;
@@ -303,7 +304,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
 
   if (!history || !present || !summary || !sheet) {
     return (
-      <main id={mainContentId} tabIndex={-1} className="editor__workspace sketch-loading">
+      <main id={mainContentId} tabIndex={-1} className="sketch-loading">
         <p role="status">{t('common.loading')}</p>
       </main>
     );
@@ -456,36 +457,63 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     writeStorage(safeLocalStorage(), tremorKey, on ? 'on' : 'off');
   };
 
+  const tools = (
+    <div className="dock-tools">
+      <div className="sketch-convert">
+        <button
+          type="button"
+          className="button button--primary button--large"
+          disabled={empty}
+          onClick={convert}
+        >
+          <Wand2 className="icon" aria-hidden="true" />
+          {t('sketch.convert.button')}
+        </button>
+        {notice && <p className="sketch-convert__help">{notice}</p>}
+      </div>
+      <SketchToolbar
+        tool={tool}
+        onTool={setTool}
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        onUndo={() => step('undo')}
+        onRedo={() => step('redo')}
+        zoom={zoom}
+        onZoom={setZoom}
+        tremor={tremor}
+        onTremor={setTremorAndRemember}
+        live={live}
+        onLive={setLiveAndRemember}
+        canClear={!empty}
+        onClear={() => setConfirmClear(true)}
+        showGroups={showGroups}
+        onShowGroups={setShowGroups}
+      />
+      <div ref={paletteRef}>
+        <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
+      </div>
+      <ImproveWithAi
+        projectId={projectId}
+        sketch={present}
+        disabled={empty}
+        makeDraft={() => draft().blocks}
+        onUse={(blocks) => place(blocks, 0)}
+      />
+      <PhotoImport projectId={projectId} sheet={present} onPlace={(next) => change(next)} />
+      <SketchLegend />
+      <GestureHelp />
+    </div>
+  );
+
   return (
-    <div className="editor__workspace editor__workspace--sketch">
+    <>
       <AutoConvert
         armed={live && !empty && readings.length > 0}
         trigger={present}
         onConvert={convert}
       />
-      <aside aria-labelledby={toolsHeadingId} className="editor-panel editor-panel--tools">
-        <h2 id={toolsHeadingId} className="editor-panel__title">
-          {t('sketch.panels.tools')}
-        </h2>
-        <SketchToolbar
-          tool={tool}
-          onTool={setTool}
-          canUndo={history.past.length > 0}
-          canRedo={history.future.length > 0}
-          onUndo={() => step('undo')}
-          onRedo={() => step('redo')}
-          zoom={zoom}
-          onZoom={setZoom}
-          tremor={tremor}
-          onTremor={setTremorAndRemember}
-          live={live}
-          onLive={setLiveAndRemember}
-          canClear={!empty}
-          onClear={() => setConfirmClear(true)}
-          showGroups={showGroups}
-          onShowGroups={setShowGroups}
-        />
-      </aside>
+      {/* The tools go into the "Скица" section beside the site. */}
+      {slot && createPortal(tools, slot)}
 
       <main
         id={mainContentId}
@@ -572,37 +600,6 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         </div>
       </main>
 
-      <aside aria-labelledby={pageHeadingId} className="editor-panel editor-panel--sketch-side">
-        <h2 id={pageHeadingId} className="editor-panel__title">
-          {t('sketch.panels.page')}
-        </h2>
-        <div className="sketch-convert">
-          <button
-            type="button"
-            className="button button--primary button--large"
-            disabled={empty}
-            onClick={convert}
-          >
-            <Wand2 className="icon" aria-hidden="true" />
-            {t('sketch.convert.button')}
-          </button>
-          <p className="sketch-convert__help">{notice || t('sketch.convert.help')}</p>
-          <ImproveWithAi
-            projectId={projectId}
-            sketch={present}
-            disabled={empty}
-            makeDraft={() => draft().blocks}
-            onUse={(blocks) => place(blocks, 0)}
-          />
-        </div>
-        <PhotoImport projectId={projectId} sheet={present} onPlace={(next) => change(next)} />
-        <SketchLegend />
-        <GestureHelp />
-        <div ref={paletteRef}>
-          <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
-        </div>
-      </aside>
-
       <ConfirmDialog
         open={confirmClear}
         title={t('sketch.clear.title')}
@@ -616,6 +613,6 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         }}
         onCancel={() => setConfirmClear(false)}
       />
-    </div>
+    </>
   );
 }

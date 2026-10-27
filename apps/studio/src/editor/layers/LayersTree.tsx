@@ -236,8 +236,12 @@ export function LayersTree() {
     [],
   );
 
+  // Only the row of the selected block is brought into view, not the blocks inside it: a tall
+  // section would otherwise scroll the list away from where the pointer is.
   useEffect(() => {
-    if (selectedId) items.current.get(selectedId)?.scrollIntoView?.({ block: 'nearest' });
+    const item = selectedId ? items.current.get(selectedId) : undefined;
+    const row = item?.querySelector<HTMLElement>(':scope > .tree__row') ?? item;
+    row?.scrollIntoView?.({ block: 'nearest' });
   }, [selectedId]);
 
   // DOM focus moves only when the keyboard (or a finished action) asked for it.

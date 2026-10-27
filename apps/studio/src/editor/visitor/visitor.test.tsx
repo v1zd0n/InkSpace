@@ -53,6 +53,8 @@ describe('the visitor’s eyes', () => {
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    // In the settings, beside the site.
+    await user.click(screen.getByRole('tab', { name: 'Посетител' }));
     await user.selectOptions(screen.getByLabelText('Как го вижда посетител'), 'reader');
     await waitFor(() =>
       expect(document.getElementById('ssb-live-polite')?.textContent).toMatch(

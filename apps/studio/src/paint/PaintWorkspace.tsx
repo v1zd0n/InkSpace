@@ -3,11 +3,13 @@ import { newBlock, registry } from '@ssb/blocks';
 import { canvasPresets, type Point, summarize } from '@ssb/paint';
 import { type Block, findBlock, type Operation } from '@ssb/schema';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { mainContentId } from '../components/SkipLink';
 import { blockName } from '../editor/blockLabels';
+import { useDockSlot } from '../editor/dock/Dock';
 import { useEditorStore } from '../editor/editorStore';
 import { insertPlace } from '../editor/library/insertPlace';
 import { historyShortcut } from '../editor/useHistory';
@@ -136,8 +138,8 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const selectedId = useEditorStore((editor) => editor.selectedBlockId);
   const descriptionId = useId();
   const keysId = useId();
-  const toolsHeadingId = useId();
-  const sideHeadingId = useId();
+  const surfaceId = useId();
+  const slot = useDockSlot('paint');
   const canvasHeadingId = useId();
 
   const [engine] = useState<PaintEngine | null>(() => {
@@ -174,7 +176,8 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
 
   useEffect(() => () => engine?.destroy(), [engine]);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const live = useLiveTools(engine, options.tool, videoRef);
+  const handRef = useRef<HTMLCanvasElement>(null);
+  const live = useLiveTools(engine, options.tool, videoRef, handRef);
   const liveInUse =
     liveTools.has(options.tool) || live.camera !== 'off' || live.microphone !== 'off';
 
@@ -392,7 +395,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
 
   if (!engine) {
     return (
-      <main id={mainContentId} tabIndex={-1} className="editor__workspace paint-missing">
+      <main id={mainContentId} tabIndex={-1} className="paint-missing">
         <p role="status">{t('paint.noCanvas')}</p>
       </main>
     );
@@ -493,50 +496,118 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   // The site and the painting in words: what the suggested description starts from.
   const placeContext = [siteName, description].filter(Boolean).join('\n');
 
-  return (
-    <div className="editor__workspace editor__workspace--paint">
-      <aside aria-labelledby={toolsHeadingId} className="editor-panel editor-panel--tools">
-        <h2 id={toolsHeadingId} className="editor-panel__title">
-          {t('sketch.panels.tools')}
-        </h2>
-        <PaintTools
-          options={options}
-          onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
-          fontChoice={fontChoice}
-          onFontChoice={(choice) => {
-            setFontChoice(choice);
-            setOptions((current) => ({ ...current, font: fontFamilies[choice] }));
-          }}
-          siteColors={siteColors}
-          canUndo={state?.canUndo ?? false}
-          canRedo={state?.canRedo ?? false}
-          onUndo={() => step('undo')}
-          onRedo={() => step('redo')}
-          zoom={zoom}
-          onZoom={setZoom}
-          canClear={(state?.actions.length ?? 0) > 0}
-          onClear={() => setConfirmClear(true)}
-          live={
-            liveInUse && (
-              <LivePanel tool={options.tool} live={live}>
-                {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
+  const tools = (
+    <div className="dock-tools">
+      <fieldset className="paint-surface">
+        <legend className="visually-hidden">{t('paint.site.surface')}</legend>
+        {surfaces.map((choice) => (
+          <label key={choice} className="paint-surface__choice">
+            <input
+              type="radio"
+              name={`${surfaceId}-surface`}
+              value={choice}
+              checked={surface === choice}
+              disabled={choice === 'site' && sections.length === 0}
+              onChange={() => void changeSurface(choice)}
+            />
+            <span>{t(choice === 'site' ? 'paint.site.onSite' : 'paint.site.onPicture')}</span>
+          </label>
+        ))}
+        {sections.length === 0 && <p className="paint-side__help">{t('paint.site.noSections')}</p>}
+      </fieldset>
+      {onSite && (
+        <SiteSide
+          ready={site.ready}
+          dirty={site.dirty}
+          saveState={site.saveState}
+          outside={site.outside}
+          onSave={() => void site.save()}
+          onDownload={() => void download()}
+        />
+      )}
+      <PaintTools
+        options={options}
+        onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
+        fontChoice={fontChoice}
+        onFontChoice={(choice) => {
+          setFontChoice(choice);
+          setOptions((current) => ({ ...current, font: fontFamilies[choice] }));
+        }}
+        siteColors={siteColors}
+        canUndo={state?.canUndo ?? false}
+        canRedo={state?.canRedo ?? false}
+        onUndo={() => step('undo')}
+        onRedo={() => step('redo')}
+        zoom={zoom}
+        onZoom={setZoom}
+        canClear={(state?.actions.length ?? 0) > 0}
+        onClear={() => setConfirmClear(true)}
+        live={
+          liveInUse && (
+            <LivePanel tool={options.tool} live={live}>
+              {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
+              <div className="paint-live__camera" hidden={live.camera !== 'on'}>
                 <video
                   ref={videoRef}
                   className="paint-live__video"
-                  hidden={live.camera !== 'on'}
                   aria-hidden="true"
                   muted
                   playsInline
                 />
-              </LivePanel>
-            )
-          }
+                {/* The hand the camera sees, drawn over its picture. */}
+                <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
+              </div>
+            </LivePanel>
+          )
+        }
+      />
+      <details className="paint-keys">
+        <summary>{t('paint.keys.title')}</summary>
+        <p id={keysId}>{t('paint.keys.help')}</p>
+      </details>
+      {!onSite && meta && (
+        <PaintSide
+          name={meta.name}
+          onName={(name) => {
+            setMeta({ ...meta, name });
+            bump();
+          }}
+          width={width}
+          height={height}
+          onSize={(nextWidth, nextHeight) => {
+            engine.resize(nextWidth, nextHeight);
+            setMeta({ ...meta, width: nextWidth, height: nextHeight });
+            announce(t('paint.side.resized', { width: nextWidth, height: nextHeight }));
+          }}
+          background={meta.background}
+          onBackground={(background) => {
+            engine.setBackground(background);
+            setMeta({ ...meta, background });
+            bump();
+          }}
+          placedUrl={meta.placed?.url ?? null}
+          canPlace={(state?.actions.length ?? 0) > 0}
+          onPlace={() => {
+            engine.commitFloating();
+            setPlaceRound((round) => round + 1);
+            setPlaceOpen(true);
+          }}
+          onImport={(file) => void paste(file, t('paint.imported'))}
+          onDownload={() => void download()}
+          paintings={shown}
+          currentId={meta.id}
+          onOpen={openPainting}
+          onNew={newPainting}
+          onRemove={(id) => setRemoving(paintings.find((item) => item.id === id) ?? null)}
         />
-        <details className="paint-keys">
-          <summary>{t('paint.keys.title')}</summary>
-          <p id={keysId}>{t('paint.keys.help')}</p>
-        </details>
-      </aside>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* The tools go into the "Рисунка" section beside the site. */}
+      {slot && createPortal(tools, slot)}
 
       <main
         id={mainContentId}
@@ -586,77 +657,6 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           )}
         </div>
       </main>
-
-      <aside aria-labelledby={sideHeadingId} className="editor-panel editor-panel--paint-side">
-        <h2 id={sideHeadingId} className="editor-panel__title">
-          {t('paint.side.title')}
-        </h2>
-        <fieldset className="paint-surface">
-          <legend className="paint-surface__legend">{t('paint.site.surface')}</legend>
-          {surfaces.map((choice) => (
-            <label key={choice} className="paint-surface__choice">
-              <input
-                type="radio"
-                name={`${sideHeadingId}-surface`}
-                value={choice}
-                checked={surface === choice}
-                disabled={choice === 'site' && sections.length === 0}
-                onChange={() => void changeSurface(choice)}
-              />
-              <span>{t(choice === 'site' ? 'paint.site.onSite' : 'paint.site.onPicture')}</span>
-            </label>
-          ))}
-          {sections.length === 0 && (
-            <p className="paint-side__help">{t('paint.site.noSections')}</p>
-          )}
-        </fieldset>
-        {onSite && (
-          <SiteSide
-            ready={site.ready}
-            dirty={site.dirty}
-            saveState={site.saveState}
-            outside={site.outside}
-            onSave={() => void site.save()}
-            onDownload={() => void download()}
-          />
-        )}
-        {!onSite && meta && (
-          <PaintSide
-            name={meta.name}
-            onName={(name) => {
-              setMeta({ ...meta, name });
-              bump();
-            }}
-            width={width}
-            height={height}
-            onSize={(nextWidth, nextHeight) => {
-              engine.resize(nextWidth, nextHeight);
-              setMeta({ ...meta, width: nextWidth, height: nextHeight });
-              announce(t('paint.side.resized', { width: nextWidth, height: nextHeight }));
-            }}
-            background={meta.background}
-            onBackground={(background) => {
-              engine.setBackground(background);
-              setMeta({ ...meta, background });
-              bump();
-            }}
-            placedUrl={meta.placed?.url ?? null}
-            canPlace={(state?.actions.length ?? 0) > 0}
-            onPlace={() => {
-              engine.commitFloating();
-              setPlaceRound((round) => round + 1);
-              setPlaceOpen(true);
-            }}
-            onImport={(file) => void paste(file, t('paint.imported'))}
-            onDownload={() => void download()}
-            paintings={shown}
-            currentId={meta.id}
-            onOpen={openPainting}
-            onNew={newPainting}
-            onRemove={(id) => setRemoving(paintings.find((item) => item.id === id) ?? null)}
-          />
-        )}
-      </aside>
 
       <TextDialog
         open={textPoint !== null}
@@ -717,6 +717,6 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
         }}
         onCancel={() => setRemoving(null)}
       />
-    </div>
+    </>
   );
 }

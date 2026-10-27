@@ -1719,3 +1719,190 @@ ol.assistant__log {
     animation: none;
   }
 }
+
+/* ======================================== The site and its sections ======================================== */
+
+.editor__workspace--dock {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor__workspace--dock[data-right='true'] {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+}
+
+.editor__workspace--dock[data-left='true'] {
+  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+}
+
+.editor__workspace--dock[data-left='true'][data-right='true'] {
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(16rem, 20rem);
+}
+
+/* The site, as the way of working shows it. */
+.dock-center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-center > main {
+  flex: 1;
+  min-height: 0;
+}
+
+/* A column of sections: each folds to its title; the open ones share the height. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  background: #fffdf8;
+}
+
+.dock--right {
+  border-left: 1px solid rgb(42 37 34 / 10%);
+}
+
+.dock--left {
+  border-right: 1px solid rgb(42 37 34 / 10%);
+}
+
+.dock-section {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  background: #ffffff;
+  border: 1.5px solid rgb(42 37 34 / 14%);
+  border-radius: 0.9rem;
+}
+
+.dock-section[data-open='true'] {
+  flex: 1 1 0;
+  min-height: min(13rem, 40vh);
+}
+
+/* The way of working takes most of the height; the settings beside it, the rest. */
+.dock-section[data-active='true'][data-open='true'] {
+  flex-grow: 3;
+  min-height: min(24rem, 62vh);
+}
+
+.dock-section[data-active='true'] {
+  border-color: var(--at-graphite, #2a2522);
+  box-shadow: 0 2px 0 var(--at-graphite, #2a2522);
+}
+
+.dock-section__head {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0.25rem;
+}
+
+.dock-section__title {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dock-section__toggle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 800;
+  color: var(--at-graphite, #2a2522);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.dock-section__toggle:hover {
+  background: rgb(42 37 34 / 6%);
+}
+
+.dock-section[data-active='true'] .dock-section__toggle {
+  background: #fff1e6;
+}
+
+.dock-section__chevron {
+  margin-left: auto;
+  transition: rotate 150ms ease;
+}
+
+.dock-section__toggle[aria-expanded='false'] .dock-section__chevron {
+  rotate: -90deg;
+}
+
+.dock-section__move {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--at-graphite, #2a2522);
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.dock-section__move:hover {
+  background: rgb(42 37 34 / 6%);
+}
+
+.dock-section__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-2) var(--space-3) var(--space-4);
+  overflow: auto;
+  border-top: 1px solid rgb(42 37 34 / 8%);
+}
+
+.dock-section__body[hidden] {
+  display: none;
+}
+
+/* The tools of the sketch and the painting, stacked in their section. */
+.dock-tools {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dock__all {
+  align-self: center;
+  margin-top: auto;
+}
+
+@media (max-width: 56rem) {
+  .editor__workspace--dock,
+  .editor__workspace--dock[data-left='true'],
+  .editor__workspace--dock[data-right='true'],
+  .editor__workspace--dock[data-left='true'][data-right='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock-center {
+    order: -1;
+  }
+
+  .dock {
+    overflow: visible;
+    border: 0;
+  }
+
+  .dock-section__body {
+    overflow: visible;
+  }
+}

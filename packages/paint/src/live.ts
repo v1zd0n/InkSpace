@@ -171,3 +171,119 @@ export function voiceBurst(level: number, armed: boolean): { burst: boolean; arm
   if (!armed && level < voiceRearm) return { burst: false, armed: true };
   return { burst: false, armed };
 }
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * How far apart the tips of the thumb (4) and the index finger (8) are, measured in the size of
+ * the hand (wrist 0 to the knuckle of the middle finger 9), so it is the same near the camera and
+ * far from it. Null without a hand.
+ */
+export function pinchRatio(landmarks: readonly Point[]): number | null {
+  if (landmarks.length < 21) return null;
+  const size = distance(landmarks[0]!, landmarks[9]!);
+  if (size <= 0) return null;
+  return distance(landmarks[4]!, landmarks[8]!) / size;
+}
+
+/** Fingers closer than this (in hand sizes) put the pen down… */
+export const pinchClose = 0.32;
+/** …and only further apart than this lift it again, so the line does not break at the edge. */
+export const pinchOpen = 0.5;
+
+/** Whether the pen is down for a pinch, given whether it was. */
+export function pinchDown(wasDown: boolean, ratio: number | null): boolean {
+  if (ratio === null) return false;
+  return wasDown ? ratio < pinchOpen : ratio < pinchClose;
+}
+
+/**
+ * Where a pinch points on a painting: between the tips of the thumb and the index finger, turned
+ * back from the camera's mirror image. Only the middle of the camera's picture (without `margin`
+ * on each side) reaches the painting's edges, so the hand need not go to the edge of the picture.
+ */
+export function pinchPoint(
+  landmarks: readonly Point[],
+  size: { width: number; height: number },
+  margin = 0.15,
+): Point | null {
+  const thumb = landmarks[4];
+  const index = landmarks[8];
+  if (!thumb || !index) return null;
+  const stretch = (value: number) => Math.min(1, Math.max(0, (value - margin) / (1 - margin * 2)));
+  return {
+    x: stretch(1 - (thumb.x + index.x) / 2) * size.width,
+    y: stretch((thumb.y + index.y) / 2) * size.height,
+  };
+}
+
+/**
+ * The One Euro filter (Casiez, Roussel and Vogel, 2012) for a moving point: strong smoothing while
+ * the hand moves slowly (no shaking), little while it moves fast (no lag). `minCutoff` (Hz) sets
+ * the smoothing at rest, `beta` how quickly speed lowers it.
+ */
+export class OneEuroFilter {
+  private last: { point: Point; speed: Point; time: number } | null = null;
+
+  constructor(
+    private minCutoff = 1.5,
+    private beta = 0.02,
+    private derivativeCutoff = 1,
+  ) {}
+
+  /** New settings, keeping the point it is at. */
+  tune(minCutoff: number, beta = this.beta): void {
+    this.minCutoff = minCutoff;
+    this.beta = beta;
+  }
+
+  reset(): void {
+    this.last = null;
+  }
+
+  filter(point: Point, time: number): Point {
+    const last = this.last;
+    if (!last || time <= last.time) {
+      this.last = { point, speed: { x: 0, y: 0 }, time };
+      return point;
+    }
+    const seconds = (time - last.time) / 1000;
+    const weight = (cutoff: number) => {
+      const tau = 1 / (2 * Math.PI * cutoff);
+      return 1 / (1 + tau / seconds);
+    };
+    const raw = { x: (point.x - last.point.x) / seconds, y: (point.y - last.point.y) / seconds };
+    const d = weight(this.derivativeCutoff);
+    const speed = {
+      x: last.speed.x + d * (raw.x - last.speed.x),
+      y: last.speed.y + d * (raw.y - last.speed.y),
+    };
+    const a = weight(this.minCutoff + this.beta * Math.hypot(speed.x, speed.y));
+    const next = {
+      x: last.point.x + a * (point.x - last.point.x),
+      y: last.point.y + a * (point.y - last.point.y),
+    };
+    this.last = { point: next, speed, time };
+    return next;
+  }
+}
+
+/**
+ * Points along the curve from `from` to `to` bent towards `control` (a quadratic Bézier): drawing
+ * from the middle of one step to the middle of the next through the point between them turns the
+ * corners of a few points a second into a round line.
+ */
+export function curvePoints(from: Point, control: Point, to: Point, step = 4): Point[] {
+  const length = distance(from, control) + distance(control, to);
+  const count = Math.max(1, Math.ceil(length / step));
+  const points: Point[] = [];
+  for (let index = 1; index <= count; index += 1) {
+    const t = index / count;
+    const u = 1 - t;
+    points.push({
+      x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+      y: u * u * from.y + 2 * u * t * control.y + t * t * to.y,
+    });
+  }
+  return points;
+}

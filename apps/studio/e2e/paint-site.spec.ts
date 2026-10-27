@@ -60,7 +60,7 @@ test('the mouse paints over the site, and the section shows the drawing in the s
   await expectNoAxeViolations(page);
 
   // The site in the blocks mode: the first section carries the drawing, as wide as the desktop.
-  await page.getByRole('radio', { name: 'Блокове' }).check();
+  await page.getByRole('button', { name: 'Блокове', exact: true }).click();
   const drawing = page
     .frameLocator('iframe.editor-preview__iframe')
     .locator('img.t-section__drawing');
@@ -70,7 +70,7 @@ test('the mouse paints over the site, and the section shows the drawing in the s
     .toBe(1280);
 
   // Back in the paint mode the drawing is on the painting again, where it was drawn.
-  await page.getByRole('radio', { name: 'Рисунка' }).check();
+  await page.getByRole('button', { name: 'Рисунка', exact: true }).click();
   await expect(page.getByText('Всичко е запазено в сайта.')).toBeVisible();
   await expect.poll(() => alphaAt(page, 300, 420)).toBeGreaterThan(0);
   await expect.poll(() => alphaAt(page, 300, 900)).toBe(0);

@@ -582,7 +582,8 @@
       "block": "Block",
       "theme": "Site theme",
       "assistant": "Assistant",
-      "voice": "Voice"
+      "voice": "Voice",
+      "visitor": "Visitor"
     },
     "theme": {
       "presets": "Ready-made themes",
@@ -1218,6 +1219,30 @@
       "historyLabel": "brought back: {{what}}",
       "restored": "The page is back at: {{what}}. Undo brings back the current one.",
       "justNow": "just now"
+    },
+    "dock": {
+      "sections": {
+        "blocks": "Blocks",
+        "sketch": "Sketch",
+        "paint": "Painting",
+        "settings": "Settings"
+      },
+      "move": {
+        "left": "Move “{{name}}” to the left",
+        "right": "Move “{{name}}” to the right"
+      },
+      "moved": {
+        "left": "“{{name}}” is on the left.",
+        "right": "“{{name}}” is on the right."
+      },
+      "moveAll": {
+        "left": "All to the left",
+        "right": "All to the right"
+      },
+      "movedAll": {
+        "left": "Every section is on the left.",
+        "right": "Every section is on the right."
+      }
     }
   },
   "sketch": {
@@ -2860,7 +2885,7 @@
       "title": "Camera and voice",
       "intro": {
         "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face gives it its colour and motion; an open hand lifts the pen.",
-        "hand": "Paint with the tip of your index finger in front of the camera. An open hand lifts the pen; close it to go on. It paints with the chosen brush.",
+        "hand": "Pinch your thumb and index finger in front of the camera to paint; open them to lift the pen. It paints with the chosen brush.",
         "voice": "Speak, sing or hum: your voice paints where the mouse, the cursor or your hand is. Louder is thicker; a lower tone is a warmer colour.",
         "other": "The camera and the microphone are on."
       },
@@ -2914,14 +2939,30 @@
       "moodNow": "Mood: {{mood}}.",
       "pause": "Lift the pen",
       "resume": "Lower the pen",
-      "smooth": "Smoothing for a shaky hand",
+      "smooth": "Smoothing",
       "voiceMode": "How the voice paints",
       "voice": {
         "paint": "A line while you speak",
         "burst": "A burst on a loud sound"
       },
       "followMood": "The colour follows the mood",
-      "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent."
+      "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent.",
+      "handMode": {
+        "label": "The hand paints by",
+        "pinch": "Pinch",
+        "point": "Finger"
+      },
+      "pinch": {
+        "down": "pinch – painting",
+        "up": "pinch to paint"
+      },
+      "reach": {
+        "label": "How far to move the hand",
+        "small": "a little",
+        "middle": "some",
+        "large": "a lot"
+      },
+      "percent": "{{value}} %"
     }
   },
   "mockApi": {

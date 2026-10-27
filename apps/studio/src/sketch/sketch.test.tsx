@@ -127,12 +127,12 @@ describe('drawing canvas by keyboard', () => {
     // The old address leads to the editor in its sketch mode.
     expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
     expect(router.state.location.search).toBe('?mode=sketch');
-    const modes = screen.getByRole('group', { name: 'Режим' });
-    expect(within(modes).getByRole('radio', { name: 'Скица' })).toBeChecked();
+    // The sketch is the open section beside the site.
+    expect(screen.getByRole('button', { name: 'Скица' })).toHaveAttribute('aria-expanded', 'true');
     const nav = screen.getByRole('navigation', { name: /проект/i });
     expect(within(nav).queryByRole('link', { name: 'Скица' })).not.toBeInTheDocument();
 
-    await user.click(within(modes).getByRole('radio', { name: 'Блокове' }));
+    await user.click(screen.getByRole('button', { name: 'Блокове' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('');
     await waitFor(() => expect(liveText()).toMatch(/^Режим „Блокове“/));
@@ -164,7 +164,7 @@ describe('drawing canvas by keyboard', () => {
     expect(useEditorStore.getState().selectedBlockId).toBe(added.id);
     expect(summary()).toBe('Листът е празен.');
     // Still on the site: the sketch mode stays, with the new blocks on the page under it.
-    expect(screen.getByRole('radio', { name: 'Скица' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Скица' })).toHaveAttribute('aria-expanded', 'true');
 
     await user.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(summary()).toMatch(/^На листа: 0 линии и 3 фигури\./));

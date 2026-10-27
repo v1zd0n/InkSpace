@@ -1,14 +1,18 @@
 import {
   burstOps,
+  curvePoints,
   fingerPoint,
   type Gesture,
   type Mood,
   moodColors,
+  OneEuroFilter,
   type PaintAction,
   type PaintOp,
+  pinchDown,
+  pinchPoint,
+  pinchRatio,
   type Point,
   rgba,
-  smoothPoint,
   Swarm,
   voiceBurst,
   voiceStroke,
@@ -35,13 +39,23 @@ export interface LiveCanvas {
 export const voiceModes = ['paint', 'burst'] as const;
 export type VoiceMode = (typeof voiceModes)[number];
 
+/** How the hand puts the pen down: pinching the thumb and the index finger, or any hand but an open one. */
+export const handModes = ['pinch', 'point'] as const;
+export type HandMode = (typeof handModes)[number];
+
 export interface LiveSettings {
   /** The hand's pen is lifted (by the button or a voice command). */
   handPaused: boolean;
-  /** Steadier hand lines (0 follows at once, 0.6 smooths the shaking). */
+  /** Steadier hand lines: 0 follows at once, 1 smooths the shaking most. */
   smoothing: number;
+  handMode: HandMode;
+  /** How much of the camera's picture reaches the painting: 0 the whole, 0.3 only the middle. */
+  reach: number;
   voiceMode: VoiceMode;
 }
+
+/** The One Euro filter's rest cutoff for a smoothing of 0–1: lower is steadier. */
+export const cutoffFor = (smoothing: number) => 4 - Math.min(1, Math.max(0, smoothing)) * 3.4;
 
 /** What a frame found, for the words and pictures beside the painting. */
 export interface LiveReport {
@@ -50,6 +64,8 @@ export interface LiveReport {
   mood: Mood;
   /** A live tool is painting right now. */
   painting: boolean;
+  /** How far the thumb and the index finger are apart, in hand sizes (null without a hand). */
+  pinch: number | null;
 }
 
 /** The particles of the brush. */
@@ -68,8 +84,13 @@ const swarmSize = 48;
 export class LiveDriver {
   private swarm: Swarm | null = null;
   private swarmPainted = false;
-  private handPoint: Point | null = null;
+  private readonly filter = new OneEuroFilter();
   private handDrawing = false;
+  /** Whether the hand's pen is down (with the pinch's two thresholds, or two equal frames). */
+  private handDown = false;
+  private votes = 0;
+  /** The middle of the last drawn step, where the next round piece of line starts. */
+  private lastMiddle: Point | null = null;
   private voiceLast: Point | null = null;
   private voiceDrew = false;
   private armed = true;
@@ -94,19 +115,32 @@ export class LiveDriver {
     reading: LiveReading,
     settings: LiveSettings,
     followMood: boolean,
+    time: number = performance.now(),
   ): LiveReport {
     const { tool } = canvas.options;
     const size = { width: canvas.width, height: canvas.height };
-    const finger = reading.hand ? fingerPoint(reading.hand, size) : null;
-    const handPoint = finger
-      ? (this.handPoint = smoothPoint(this.handPoint, finger, settings.smoothing))
+    const pinch = reading.hand ? pinchRatio(reading.hand) : null;
+    // A pinch points between the two fingertips (steadier than one); else the index finger.
+    const raw = reading.hand
+      ? settings.handMode === 'pinch'
+        ? pinchPoint(reading.hand, size, settings.reach)
+        : fingerPoint(reading.hand, size, settings.reach)
       : null;
-    if (!finger) this.handPoint = null;
+    this.filter.tune(cutoffFor(settings.smoothing));
+    const handPoint = raw ? this.filter.filter(raw, time) : null;
+    if (!raw) {
+      this.filter.reset();
+      this.handDown = false;
+      this.votes = 0;
+    } else {
+      this.handDown = this.penFor(reading, pinch, settings.handMode);
+    }
     const report: LiveReport = {
-      handVisible: finger !== null,
+      handVisible: raw !== null,
       gesture: reading.gesture,
       mood: reading.mood,
       painting: false,
+      pinch,
     };
     const colour = LiveDriver.colour(canvas.options, reading.mood, followMood);
 
@@ -129,7 +163,7 @@ export class LiveDriver {
   ): boolean {
     const { pointer, cursor, penDown, options } = canvas;
     const steering = hand ?? (pointer.down ? pointer.point : null) ?? (penDown ? cursor : null);
-    const painting = hand ? reading.gesture !== 'open' : steering !== null;
+    const painting = hand ? this.handDown : steering !== null;
     if (!steering) {
       this.endSwarm(canvas);
       canvas.setOverlay({});
@@ -174,19 +208,64 @@ export class LiveDriver {
       canvas.setOverlay({});
       return false;
     }
-    const down = reading.gesture !== 'open' && !settings.handPaused;
-    if (down && this.handDrawing && this.lastHand) canvas.brushLive(this.lastHand, hand);
-    else if (down) canvas.brushLive(hand, hand);
-    else this.endHand(canvas);
+    const down = this.handDown && !settings.handPaused;
+    if (down && this.handDrawing && this.lastHand && this.lastMiddle) {
+      // A round line: from the middle of the last step to the middle of this one, through the
+      // point between them, so a few readings a second do not leave corners.
+      const middle = {
+        x: (this.lastHand.x + hand.x) / 2,
+        y: (this.lastHand.y + hand.y) / 2,
+      };
+      let from = this.lastMiddle;
+      for (const point of curvePoints(from, this.lastHand, middle)) {
+        canvas.brushLive(from, point);
+        from = point;
+      }
+      this.lastMiddle = middle;
+    } else if (down) {
+      canvas.brushLive(hand, hand);
+      this.lastMiddle = hand;
+    } else {
+      this.endHand(canvas);
+    }
     this.handDrawing = down;
     this.lastHand = down ? hand : null;
-    canvas.setOverlay({ ring: { point: hand, active: down, size: canvas.options.paint.size / 2 } });
+    // The ring shows where the pen is; with the pen up it is wider the further apart the
+    // fingers are, so the pinch can be seen closing.
+    const open =
+      settings.handMode === 'pinch' && !down ? Math.min(40, (this.pinchSeen ?? 0) * 40) : 0;
+    canvas.setOverlay({
+      ring: { point: hand, active: down, size: canvas.options.paint.size / 2 + open },
+    });
     return down;
+  }
+
+  private pinchSeen: number | null = null;
+
+  /** Whether the pen is down for this frame's hand. */
+  private penFor(reading: LiveReading, pinch: number | null, mode: HandMode): boolean {
+    this.pinchSeen = pinch;
+    if (mode === 'pinch') return pinchDown(this.handDown, pinch);
+    // Any hand but an open one paints; the change has to be seen in two frames in a row.
+    const wants = reading.gesture !== 'open' && reading.gesture !== 'none';
+    if (wants === this.handDown) {
+      this.votes = 0;
+      return this.handDown;
+    }
+    this.votes += 1;
+    if (this.votes < 2) return this.handDown;
+    this.votes = 0;
+    return wants;
   }
 
   private lastHand: Point | null = null;
 
   private endHand(canvas: LiveCanvas): void {
+    // The last half step, so the line ends where the hand was.
+    if (this.handDrawing && this.lastMiddle && this.lastHand) {
+      canvas.brushLive(this.lastMiddle, this.lastHand);
+    }
+    this.lastMiddle = null;
     if (this.handDrawing) {
       const { brush, paint } = canvas.options;
       canvas.commitLive({ tool: 'brush', style: brush, color: paint.color });

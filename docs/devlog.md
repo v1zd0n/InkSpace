@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-27
+
+- The editor without mode buttons: the site in the middle, its sections beside it – "Блокове", "Скица", "Рисунка", "Настройки" – each folding to its title and moving to the other side with one button (or all of them at once), remembered in the browser. Opening a section is working on the site that way. How a visitor sees the page moved into the settings, and the long help texts of the painting went to screen readers only.
+- Painting with the hand, improved: a pinch of the thumb and the index finger puts the pen down (with two thresholds, so lines do not break), the point between the fingers is steadied by a One Euro filter instead of plain averaging, the line is drawn as curves instead of corners, a smaller movement of the hand reaches the whole painting, and the hand's bones are drawn over the camera's picture. The face is read only when its mood is used, and the camera gives up to 60 frames a second.
+- Hard: the sketch and the painting keep a lot of their own state (history, engine, camera), so their tools could not simply move into another component; they stay where they are and are shown in their section through a portal.
+
 ## 2026-10-26
 
 - Time machine: the page's whole history on a strip under the preview. Moving along it shows the page and its theme as they were at each step, with what differs from now outlined, and plays the history like a film; "Върни тук" brings a step back as one new step, so nothing is lost.

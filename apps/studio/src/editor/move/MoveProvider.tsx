@@ -3,6 +3,7 @@ import { findBlock } from '@ssb/schema';
 import {
   type Active,
   type Announcements,
+  AutoScrollActivator,
   type CollisionDetection,
   DndContext,
   type DragEndEvent,
@@ -218,6 +219,9 @@ export function MoveProvider({ children }: { children: ReactNode }) {
   return (
     <DndContext
       sensors={sensors}
+      // The list scrolls when the pointer nears its edge, not when the dragged block (with all
+      // the blocks inside it) reaches past it.
+      autoScroll={{ activator: AutoScrollActivator.Pointer }}
       collisionDetection={smallestUnderPointer}
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       accessibility={{

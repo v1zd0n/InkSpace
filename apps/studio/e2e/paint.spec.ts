@@ -133,7 +133,7 @@ test('a painting made with the keyboard alone goes onto the page, without axe vi
   await dialog.getByRole('button', { name: 'Сложи в сайта' }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('radio', { name: 'Блокове' }).check();
+  await page.getByRole('button', { name: 'Блокове', exact: true }).click();
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   await expect(tree.getByRole('treeitem', { name: /^Снимка: Рисунка с 1 линия/ })).toBeVisible();
   const preview = page.frameLocator('iframe.editor-preview__iframe');

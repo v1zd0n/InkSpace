@@ -62,6 +62,7 @@ export {
 export { bigCursorStep, cursorStep, moveCursor, regionOf } from './keyboard.js';
 export { type PaintAction, type PaintSummary, summarize, textOps, textSize } from './summary.js';
 export {
+  curvePoints,
   fingerPoint,
   type Gesture,
   gestureOf,
@@ -70,6 +71,12 @@ export {
   moodColors,
   moodFromFace,
   moods,
+  OneEuroFilter,
+  pinchClose,
+  pinchDown,
+  pinchOpen,
+  pinchPoint,
+  pinchRatio,
   silence,
   smoothPoint,
   type SoundLevels,

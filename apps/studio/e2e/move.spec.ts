@@ -49,13 +49,15 @@ async function dragTo(
   yRatio: number,
 ) {
   await from.scrollIntoViewIfNeeded();
-  // Measured after scrolling, so the target is where it is now.
   const start = await from.boundingBox();
-  const end = typeof to === 'function' ? await to() : await to.boundingBox();
-  if (!start || !end) throw new Error('Nothing to drag');
+  if (!start) throw new Error('Nothing to drag');
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2 + 10, { steps: 3 });
+  // Measured once the drag has begun (selecting the block may scroll the list a little), so the
+  // target is where it is now.
+  const end = typeof to === 'function' ? await to() : await to.boundingBox();
+  if (!end) throw new Error('Nowhere to drag to');
   await page.mouse.move(end.x + Math.min(40, end.width / 2), end.y + end.height * yRatio, {
     steps: 12,
   });
@@ -87,19 +89,16 @@ test('places a block may not go are explained, and dropping there changes nothin
 }) => {
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   const column = tree.getByRole('treeitem', { name: 'Колона' }).first();
+  // A long way up the tree: the settings folded, so the blocks have the whole height, and a
+  // row of the first section that is not at the very top (there the list scrolls by itself).
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  const target = tree.getByRole('treeitem', { name: /^Снимка: / }).locator('.tree__row');
 
-  await dragTo(
-    page,
-    column.locator('.tree__row').first(),
-    tree.getByRole('treeitem', { name: titleItem }).locator('.tree__row'),
-    0.1,
-  );
+  await dragTo(page, column.locator('.tree__row').first(), target, 0.1);
   await expect(page.locator('.drag-preview')).toContainText(
     'Тук не може. „Колона“ не може да е в „Секция“. Може да е само в: Колони.',
   );
-  await expect(
-    tree.getByRole('treeitem', { name: titleItem }).locator('.tree__row'),
-  ).toHaveAttribute('data-drop', 'invalid');
+  await expect(target).toHaveAttribute('data-drop', 'invalid');
   await page.mouse.up();
 
   await expect(tree.getByRole('treeitem', { name: 'Колона' })).toHaveCount(3);

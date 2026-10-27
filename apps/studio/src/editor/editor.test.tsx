@@ -65,7 +65,10 @@ describe('editor frame', () => {
     const settings = screen.getByRole('complementary', { name: 'Настройки' });
 
     await user.click(within(settings).getByRole('button', { name: 'Рисувай върху него' }));
-    expect(screen.getByRole('radio', { name: 'Рисунка' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Рисунка' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     await waitFor(() => expect(router.state.location.search).toBe('?mode=paint'));
     expect(useEditorStore.getState().selectedBlockId).toBe('hero-photo');
     await waitFor(() =>
@@ -74,11 +77,16 @@ describe('editor frame', () => {
       ),
     );
 
-    await user.click(screen.getByRole('radio', { name: 'Блокове' }));
+    await user.click(screen.getByRole('button', { name: 'Блокове' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
     const again = await screen.findByRole('complementary', { name: 'Настройки' });
     await user.click(await within(again).findByRole('button', { name: 'Скицирай блокове тук' }));
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Скица' })).toBeChecked());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Скица' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      ),
+    );
   });
 
   it('opens another page of the project with ?page=', async () => {

@@ -25,46 +25,35 @@ import { TimeMachine, useTimeMachine } from './TimeMachine';
 import { pageAtStep } from './historySteps';
 import { VisitorView } from './visitor/VisitorView';
 
-/** Left panel: the layers tree (A3) and the block library. */
-export function BlocksPanel() {
+/** The layers tree (A3) and the block library, in the "Блокове" section. */
+export function BlocksContent({ labelledBy }: { labelledBy: string }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const hasBlocks = useEditorStore((state) => (state.page?.root.children.length ?? 0) > 0);
 
   return (
-    <aside
-      aria-labelledby={headingId}
-      className="editor-panel editor-panel--blocks"
-      data-focus-fallback
-    >
-      <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
-        {t('editor.blocksPanel')}
-      </h2>
-      <Tabs
-        labelledBy={headingId}
-        tabs={[
-          {
-            id: 'layers',
-            label: t('editor.tabs.layers'),
-            content: hasBlocks ? (
-              <>
-                <UncertainNotice />
-                <MoveControls />
-                <LayersTree />
-                <p className="editor-panel__help">{t('editor.layers.help')}</p>
-              </>
-            ) : (
-              <p className="empty-state">{t('editor.layersEmpty')}</p>
-            ),
-          },
-          {
-            id: 'add-block',
-            label: t('editor.tabs.addBlock'),
-            content: <BlockLibrary />,
-          },
-        ]}
-      />
-    </aside>
+    <Tabs
+      labelledBy={labelledBy}
+      tabs={[
+        {
+          id: 'layers',
+          label: t('editor.tabs.layers'),
+          content: hasBlocks ? (
+            <>
+              <UncertainNotice />
+              <MoveControls />
+              <LayersTree />
+            </>
+          ) : (
+            <p className="empty-state">{t('editor.layersEmpty')}</p>
+          ),
+        },
+        {
+          id: 'add-block',
+          label: t('editor.tabs.addBlock'),
+          content: <BlockLibrary />,
+        },
+      ]}
+    />
   );
 }
 
@@ -110,7 +99,6 @@ export function PreviewArea() {
         })}
       </p>
       {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
-      <VisitorView />
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div
           className="editor-preview__viewport"
@@ -170,23 +158,68 @@ function DrawHere({ onMode }: { onMode(mode: EditorMode): void }) {
 }
 
 /**
- * Right panel: settings of the selected block (A4), the theme of the whole site (A9), the
- * assistant (A18) and voice control (A20).
+ * Settings of the selected block (A4), the theme of the whole site (A9), the assistant (A18),
+ * voice control (A20) and how a visitor meets the page, in the "Настройки" section.
  */
-export function SettingsPanel({
+export function SettingsContent({
+  labelledBy,
   onMode,
 }: {
+  labelledBy: string;
   /** Switches the editor's mode, for drawing on the selected block; none, no such way. */
-  onMode?: (mode: EditorMode) => void;
-} = {}) {
+  onMode?: ((mode: EditorMode) => void) | undefined;
+}) {
   const { t, i18n } = useTranslation();
-  const headingId = useId();
   const page = useEditorStore((state) => state.page);
   const selectedId = useEditorStore((state) => state.selectedBlockId);
   const selected = page && selectedId ? findBlock(page, selectedId)?.block : undefined;
   const tab = useSettingsTab((state) => state.tab);
   const setTab = useSettingsTab((state) => state.setTab);
 
+  return (
+    <Tabs
+      labelledBy={labelledBy}
+      activeId={tab}
+      onActiveChange={setTab}
+      tabs={[
+        {
+          id: 'block',
+          label: t('editor.settingsTabs.block'),
+          content: selected ? (
+            <>
+              <p className="properties__selected">
+                {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
+              </p>
+              {onMode && <DrawHere onMode={onMode} />}
+              <ReviewBox key={`review-${selected.id}`} block={selected} />
+              {/* A fresh panel per block, so nothing typed for one block shows on another. */}
+              <PropertiesPanel key={selected.id} block={selected} />
+            </>
+          ) : (
+            <p className="empty-state">{t('editor.settingsEmpty')}</p>
+          ),
+        },
+        { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
+        {
+          id: 'assistant',
+          label: t('editor.settingsTabs.assistant'),
+          content: <AssistantPanel />,
+        },
+        { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
+        { id: 'visitor', label: t('editor.settingsTabs.visitor'), content: <VisitorView /> },
+      ]}
+    />
+  );
+}
+
+/** The settings on their own, beside a page (tests, and places without the sections). */
+export function SettingsPanel({
+  onMode,
+}: {
+  onMode?: (mode: EditorMode) => void;
+} = {}) {
+  const { t } = useTranslation();
+  const headingId = useId();
   return (
     <aside
       aria-labelledby={headingId}
@@ -196,37 +229,7 @@ export function SettingsPanel({
       <h2 id={headingId} className="editor-panel__title" tabIndex={-1} data-focus-fallback-target>
         {t('editor.settings')}
       </h2>
-      <Tabs
-        labelledBy={headingId}
-        activeId={tab}
-        onActiveChange={setTab}
-        tabs={[
-          {
-            id: 'block',
-            label: t('editor.settingsTabs.block'),
-            content: selected ? (
-              <>
-                <p className="properties__selected">
-                  {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
-                </p>
-                {onMode && <DrawHere onMode={onMode} />}
-                <ReviewBox key={`review-${selected.id}`} block={selected} />
-                {/* A fresh panel per block, so nothing typed for one block shows on another. */}
-                <PropertiesPanel key={selected.id} block={selected} />
-              </>
-            ) : (
-              <p className="empty-state">{t('editor.settingsEmpty')}</p>
-            ),
-          },
-          { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
-          {
-            id: 'assistant',
-            label: t('editor.settingsTabs.assistant'),
-            content: <AssistantPanel />,
-          },
-          { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
-        ]}
-      />
+      <SettingsContent labelledBy={headingId} onMode={onMode} />
     </aside>
   );
 }

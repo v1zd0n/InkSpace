@@ -5,7 +5,8 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
-import { BlocksPanel, PreviewArea, SettingsPanel } from './EditorPanels';
+import { Dock } from './dock/Dock';
+import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
 import { MoveProvider } from './move/MoveProvider';
@@ -17,8 +18,8 @@ import { useSelectionAnnouncements } from './useSelectionAnnouncements';
 import { VoiceController } from './voice/VoiceControl';
 
 /**
- * The editor frame: the top bar and one of three workspaces – the blocks (blocks panel, page
- * preview, settings panel), the sketch of the page, or the painting of pictures for it.
+ * The editor frame: the top bar, the site in the middle and its sections beside it – the blocks,
+ * the sketch and the painting (opening one is working on the site that way) and the settings.
  */
 export function EditorPage() {
   const { t } = useTranslation();
@@ -49,22 +50,25 @@ export function EditorPage() {
   return (
     <div className="editor" data-mode={mode}>
       <VoiceController projectId={project.id} />
-      <EditorTopBar projectId={project.id} title={title} mode={mode} onMode={setMode} />
+      <EditorTopBar projectId={project.id} title={title} mode={mode} />
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
-      {mode === 'sketch' ? (
-        <SketchWorkspace projectId={project.id} />
-      ) : mode === 'paint' ? (
-        <PaintWorkspace projectId={project.id} siteName={project.name} />
-      ) : (
-        <MoveProvider>
-          <div className="editor__workspace">
-            <BlocksPanel />
+      <MoveProvider>
+        <Dock
+          mode={mode}
+          onMode={setMode}
+          blocks={(titleId) => <BlocksContent labelledBy={titleId} />}
+          settings={(titleId) => <SettingsContent labelledBy={titleId} onMode={setMode} />}
+        >
+          {mode === 'sketch' ? (
+            <SketchWorkspace projectId={project.id} />
+          ) : mode === 'paint' ? (
+            <PaintWorkspace projectId={project.id} siteName={project.name} />
+          ) : (
             <PreviewArea />
-            <SettingsPanel onMode={setMode} />
-          </div>
-        </MoveProvider>
-      )}
+          )}
+        </Dock>
+      </MoveProvider>
     </div>
   );
 }

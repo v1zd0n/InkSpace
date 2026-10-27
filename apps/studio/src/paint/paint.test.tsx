@@ -50,7 +50,10 @@ const images = (blocks: readonly Block[]) => {
 describe('the paint mode', () => {
   it('is the third mode of the editor, with every tool named', async () => {
     const { router } = await openPaint();
-    expect(screen.getByRole('radio', { name: 'Рисунка' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Рисунка' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(router.state.location.search).toBe('?mode=paint');
     const tools = screen.getByRole('group', { name: 'Инструмент' });
     expect(
@@ -177,7 +180,7 @@ describe('the paint mode', () => {
     const { user } = await openPaint();
     await user.click(screen.getByRole('button', { name: 'Нова рисунка' }));
     await waitFor(() => expect(liveText()).toBe('Започната е нова рисунка.'));
-    const side = screen.getByRole('complementary', { name: 'Към сайта' });
+    const side = screen.getByRole('complementary', { name: 'Рисунка' });
     const list = within(side).getByRole('list');
     await waitFor(() =>
       expect(

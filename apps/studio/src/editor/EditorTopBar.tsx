@@ -11,7 +11,6 @@ import { DescribeButton } from './describe/DescribeDialog';
 import { DeviceSwitch } from './DeviceSwitch';
 import type { EditorMode } from './editorMode';
 import { HistoryControls } from './HistoryControls';
-import { ModeSwitch } from './ModeSwitch';
 import { PublishButton } from './publish/PublishButton';
 import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
@@ -21,15 +20,14 @@ interface EditorTopBarProps {
   /** The page's main heading: the project, or what is done to it in this mode. */
   title: string;
   mode: EditorMode;
-  onMode(mode: EditorMode): void;
 }
 
 /**
- * The editor's bar: back to the projects, the title, the project's tabs, the mode (blocks,
- * sketch, painting) and the tools. The page's history and preview device belong to the blocks;
+ * The editor's bar: back to the projects, the title, the project's tabs and the tools (the way of
+ * working on the site is chosen in the sections beside it). The page's history and preview device belong to the blocks;
  * the sketch and the painting have their own in their tool panels.
  */
-export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarProps) {
+export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
   const { t } = useTranslation();
 
   return (
@@ -49,7 +47,6 @@ export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarPro
         </div>
       </div>
       <ProjectNav projectId={projectId} />
-      <ModeSwitch mode={mode} onChange={onMode} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
         <DisplaySettingsButton compact />

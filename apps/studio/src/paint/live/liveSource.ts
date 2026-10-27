@@ -32,8 +32,11 @@ export interface LiveSource {
   stopCamera(): void;
   startMicrophone(): Promise<LiveProblem | null>;
   stopMicrophone(): void;
-  /** The newest reading; reads the camera frame and the microphone when it is called. */
-  read(now: number): LiveReading;
+  /**
+   * The newest reading; reads the camera frame and the microphone when it is called. The face is
+   * read only when `face` is asked for (the hand alone is quicker).
+   */
+  read(now: number, options?: { face?: boolean }): LiveReading;
   dispose(): void;
 }
 
@@ -99,7 +102,8 @@ export function createBrowserLiveSource(): LiveSource {
     async startCamera(element) {
       try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: 640, height: 480, facingMode: 'user' },
+          // As many frames a second as the camera gives: the hand follows more smoothly.
+          video: { width: 640, height: 480, frameRate: { ideal: 60 }, facingMode: 'user' },
         });
       } catch (error) {
         return problemOf(error);
@@ -148,7 +152,7 @@ export function createBrowserLiveSource(): LiveSource {
       bins = null;
       reading = { ...reading, sound: silence };
     },
-    read(now) {
+    read(now, { face = true } = {}) {
       if (analyser && bins) {
         analyser.getByteFrequencyData(bins);
         reading = { ...reading, sound: soundLevels(bins) };
@@ -161,7 +165,7 @@ export function createBrowserLiveSource(): LiveSource {
           reading = { ...reading, hand, gesture: hand ? gestureOf(hand) : 'none' };
           // The face changes slowly: every third frame is enough.
           faceFrame += 1;
-          if (faceFrame % 3 === 0) {
+          if (face && faceFrame % 3 === 0) {
             const scores =
               landmarkers.face.detectForVideo(video, now).faceBlendshapes?.[0]?.categories ?? [];
             if (scores.length) {

@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { seededRandom } from './color.js';
 import {
+  curvePoints,
   fingerPoint,
   gestureOf,
   moodFromFace,
+  OneEuroFilter,
+  pinchDown,
+  pinchPoint,
+  pinchRatio,
   silence,
   smoothPoint,
   soundLevels,
@@ -163,5 +168,63 @@ describe('the particle brush', () => {
     expect(swarm.particles.every((p) => p.x >= 0 && p.y >= 0 && p.x <= 1000 && p.y <= 600)).toBe(
       true,
     );
+  });
+});
+
+describe('drawing with a pinch', () => {
+  /** A hand of 21 points, its size 0.2 (wrist to middle knuckle), thumb and index `gap` apart. */
+  const hand = (gap: number) => {
+    const points = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+    points[0] = { x: 0.5, y: 0.7 };
+    points[9] = { x: 0.5, y: 0.5 };
+    points[4] = { x: 0.4, y: 0.4 };
+    points[8] = { x: 0.4 + gap, y: 0.4 };
+    return points;
+  };
+
+  it('measures the pinch in sizes of the hand, near the camera or far from it', () => {
+    expect(pinchRatio(hand(0.04))).toBeCloseTo(0.2);
+    expect(pinchRatio(hand(0.2))).toBeCloseTo(1);
+    expect(pinchRatio([])).toBeNull();
+  });
+
+  it('puts the pen down on a close pinch and lifts it only when the fingers are well apart', () => {
+    expect(pinchDown(false, 0.4)).toBe(false);
+    expect(pinchDown(false, 0.3)).toBe(true);
+    // Between the two: it stays as it was, so a line does not break at the edge.
+    expect(pinchDown(true, 0.4)).toBe(true);
+    expect(pinchDown(true, 0.55)).toBe(false);
+    expect(pinchDown(true, null)).toBe(false);
+  });
+
+  it('points between the thumb and the index finger, turned back from the mirror', () => {
+    const point = pinchPoint(hand(0.2), { width: 1000, height: 1000 }, 0)!;
+    expect(point.x).toBeCloseTo(500);
+    expect(point.y).toBeCloseTo(400);
+    // The middle of the camera's picture reaches the edges of the painting.
+    expect(pinchPoint(hand(0.2), { width: 1000, height: 1000 }, 0.25)!.y).toBeCloseTo(300);
+  });
+
+  it('smooths a shaking point at rest and follows a fast one', () => {
+    const steady = new OneEuroFilter(1, 0.02);
+    steady.filter({ x: 100, y: 100 }, 0);
+    const shaken = steady.filter({ x: 104, y: 100 }, 16);
+    expect(shaken.x).toBeLessThan(101);
+    const quick = new OneEuroFilter(1, 0.5);
+    quick.filter({ x: 0, y: 0 }, 0);
+    let point = { x: 0, y: 0 };
+    for (let step = 1; step <= 10; step += 1)
+      point = quick.filter({ x: step * 40, y: 0 }, step * 16);
+    expect(point.x).toBeGreaterThan(300);
+    quick.reset();
+    expect(quick.filter({ x: 7, y: 7 }, 999)).toEqual({ x: 7, y: 7 });
+  });
+
+  it('bends the line through the middle point instead of making a corner', () => {
+    const points = curvePoints({ x: 0, y: 0 }, { x: 50, y: 50 }, { x: 100, y: 0 }, 10);
+    expect(points.at(-1)).toEqual({ x: 100, y: 0 });
+    const top = Math.max(...points.map((point) => point.y));
+    expect(top).toBeGreaterThan(20);
+    expect(top).toBeLessThan(50);
   });
 });

@@ -11,6 +11,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the preview shows the page through a visitor’s eyes', async ({ page }) => {
+  // In the settings beside the site.
+  await page.getByRole('tab', { name: 'Посетител' }).click();
   const visitor = page.getByLabel('Как го вижда посетител');
   const preview = page.frameLocator('iframe.editor-preview__iframe');
 

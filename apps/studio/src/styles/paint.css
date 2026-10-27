@@ -570,10 +570,15 @@
 
 .paint-surface {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  margin: 0 0 var(--space-5);
+  margin: 0;
   padding: 0;
   border: 0;
+}
+
+.paint-surface > .paint-side__help {
+  grid-column: 1 / -1;
 }
 
 .paint-surface__legend {
@@ -628,4 +633,39 @@
   background: #fff4d6;
   border-left: 4px solid #b7791f;
   border-radius: 0.4rem;
+}
+
+/* The camera's picture with the hand it sees drawn over it. */
+.paint-live__camera {
+  position: relative;
+}
+
+.paint-live__camera[hidden] {
+  display: none;
+}
+
+.paint-live__hand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.paint-live__slider {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.paint-live__slider input {
+  width: 100%;
+  accent-color: var(--at-graphite, #2a2522);
+}
+
+.paint-live__label {
+  font-weight: 700;
+}
+
+.paint-live__modes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

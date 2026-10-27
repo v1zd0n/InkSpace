@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import type { Gesture, Mood } from '@ssb/paint';
+import { type Gesture, type Mood, pinchRatio, type Point } from '@ssb/paint';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,7 +25,79 @@ const quietReport: LiveReport = {
   gesture: 'none',
   mood: 'neutral',
   painting: false,
+  pinch: null,
 };
+
+/** The bones of a hand between its 21 points, for the picture of the hand over the camera's. */
+const bones: readonly [number, number][] = [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [3, 4],
+  [0, 5],
+  [5, 6],
+  [6, 7],
+  [7, 8],
+  [5, 9],
+  [9, 10],
+  [10, 11],
+  [11, 12],
+  [9, 13],
+  [13, 14],
+  [14, 15],
+  [15, 16],
+  [13, 17],
+  [17, 18],
+  [18, 19],
+  [19, 20],
+  [0, 17],
+];
+
+/**
+ * The hand the camera sees, drawn over its picture: the bones, the tips of the thumb and the
+ * index finger, and the line between them – green while the pen is down.
+ */
+export function drawHand(
+  canvas: HTMLCanvasElement,
+  hand: readonly Point[] | null,
+  down: boolean,
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const width = canvas.clientWidth || canvas.width;
+  const height = canvas.clientHeight || canvas.height;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  ctx.clearRect(0, 0, width, height);
+  if (!hand || hand.length < 21) return;
+  // The picture is a mirror: so is the hand drawn over it.
+  const at = (index: number) => ({ x: (1 - hand[index]!.x) * width, y: hand[index]!.y * height });
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.beginPath();
+  for (const [from, to] of bones) {
+    const a = at(from);
+    const b = at(to);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  }
+  ctx.stroke();
+  const thumb = at(4);
+  const index = at(8);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = down ? '#16a34a' : '#f59e0b';
+  ctx.beginPath();
+  ctx.moveTo(thumb.x, thumb.y);
+  ctx.lineTo(index.x, index.y);
+  ctx.stroke();
+  ctx.fillStyle = down ? '#16a34a' : '#f59e0b';
+  for (const tip of [thumb, index]) {
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
 
 /**
  * The camera, the microphone and the frame loop of the live tools. The loop runs only while a
@@ -35,6 +107,8 @@ export function useLiveTools(
   engine: PaintEngine | null,
   tool: PaintTool,
   videoRef: RefObject<HTMLVideoElement | null>,
+  /** Where the hand the camera sees is drawn, over its picture. */
+  handRef?: RefObject<HTMLCanvasElement | null>,
 ) {
   const { t } = useTranslation();
   const [camera, setCamera] = useState<DeviceState>('off');
@@ -42,7 +116,9 @@ export function useLiveTools(
   const [report, setReport] = useState<LiveReport>(quietReport);
   const [settings, setSettings] = useState<LiveSettings>({
     handPaused: false,
-    smoothing: 0.6,
+    smoothing: 0.5,
+    handMode: 'pinch',
+    reach: 0.15,
     voiceMode: 'paint',
   });
   const [followMood, setFollowMood] = useState(true);
@@ -106,26 +182,35 @@ export function useLiveTools(
     let frame = 0;
     const driver = driverRef.current;
     const loop = (now: number) => {
-      const reading = sourceRef.current?.read(now) ?? {
+      // The face is read only for the tools that paint in the mood's colour (the hand is quicker).
+      const tool = engine.options.tool;
+      const face = followRef.current && (tool === 'particles' || tool === 'voice');
+      const reading = sourceRef.current?.read(now, { face }) ?? {
         hand: null,
         gesture: 'none' as Gesture,
         mood: 'neutral' as Mood,
         sound: { bass: 0, mid: 0, treble: 0, total: 0 },
       };
-      const next = liveTools.has(engine.options.tool)
-        ? driver.frame(engine, reading, settingsRef.current, followRef.current)
+      const next: LiveReport = liveTools.has(tool)
+        ? driver.frame(engine, reading, settingsRef.current, followRef.current, now)
         : {
             handVisible: reading.hand !== null,
             gesture: reading.gesture,
             mood: reading.mood,
             painting: false,
+            pinch: reading.hand ? pinchRatio(reading.hand) : null,
           };
+      const hand = handRef?.current;
+      if (hand) drawHand(hand, reading.hand, next.painting);
       const before = reportRef.current;
+      // The pinch in tenths: enough to show it closing, without a new render every frame.
+      const tenths = (value: number | null) => (value === null ? null : Math.round(value * 10));
       if (
         next.handVisible !== before.handVisible ||
         next.gesture !== before.gesture ||
         next.mood !== before.mood ||
-        next.painting !== before.painting
+        next.painting !== before.painting ||
+        tenths(next.pinch) !== tenths(before.pinch)
       ) {
         reportRef.current = next;
         setReport(next);
@@ -137,7 +222,7 @@ export function useLiveTools(
       cancelAnimationFrame(frame);
       driver.finish(engine);
     };
-  }, [engine, running]);
+  }, [engine, running, handRef]);
 
   // Say what matters while a camera tool is in use: the hand coming and going, and the mood.
   const lastSaid = useRef({ hand: false, mood: 'neutral' as Mood, at: 0 });
