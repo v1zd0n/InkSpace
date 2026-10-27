@@ -1722,22 +1722,6 @@ ol.assistant__log {
 
 /* ======================================== The site and its sections ======================================== */
 
-.editor__workspace--dock {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.editor__workspace--dock[data-right='true'] {
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-}
-
-.editor__workspace--dock[data-left='true'] {
-  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
-}
-
-.editor__workspace--dock[data-left='true'][data-right='true'] {
-  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(16rem, 20rem);
-}
-
 /* The site, as the way of working shows it. */
 .dock-center {
   display: flex;
@@ -1805,6 +1789,7 @@ ol.assistant__log {
 
 .dock-section__title {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 1rem;
 }
@@ -1845,6 +1830,7 @@ ol.assistant__log {
 
 .dock-section__move {
   display: grid;
+  flex: none;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -1886,10 +1872,7 @@ ol.assistant__log {
 }
 
 @media (max-width: 56rem) {
-  .editor__workspace--dock,
-  .editor__workspace--dock[data-left='true'],
-  .editor__workspace--dock[data-right='true'],
-  .editor__workspace--dock[data-left='true'][data-right='true'] {
+  .editor__workspace--dock {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1904,5 +1887,135 @@ ol.assistant__log {
 
   .dock-section__body {
     overflow: visible;
+  }
+}
+
+/* The columns as wide as people make them (half the screen to start), and the edge that sets it. */
+.editor__workspace--dock {
+  grid-template-columns: var(--dock-columns, minmax(0, 1fr) 50%);
+}
+
+.dock {
+  position: relative;
+}
+
+.dock__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 0;
+}
+
+.dock__sections[hidden] {
+  display: none;
+}
+
+.dock__collapse {
+  align-self: flex-end;
+}
+
+/* The edge between the site and a column: a wide grip, a thin line that thickens when used. */
+.dock-splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.dock-splitter--right {
+  left: -7px;
+}
+
+.dock-splitter--left {
+  right: -7px;
+}
+
+.dock-splitter__grip {
+  position: absolute;
+  inset: 0;
+}
+
+/* The keyboard's way: a slider over the grip, seen only as the grip's focus ring. */
+.dock-splitter__slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dock-splitter::after {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 3.5rem;
+  background: rgb(42 37 34 / 35%);
+  border-radius: 999px;
+  translate: -50% -50%;
+  transition:
+    background 150ms ease,
+    height 150ms ease;
+}
+
+.dock-splitter:hover::after,
+.dock-splitter:focus-within::after {
+  height: 6rem;
+  background: var(--at-graphite, #2a2522);
+}
+
+.dock-splitter:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* A folded column: a strip of its sections' icons. */
+.dock[data-collapsed='true'] {
+  padding: var(--space-2) 0.25rem;
+}
+
+.dock-rail {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.dock-rail__button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--at-graphite, #2a2522);
+  background: #ffffff;
+  border: 1.5px solid rgb(42 37 34 / 14%);
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+
+.dock-rail__button:hover {
+  background: #fff1e6;
+}
+
+.dock-rail__button[data-active='true'] {
+  background: #fff1e6;
+  border-color: var(--at-graphite, #2a2522);
+}
+
+@media (max-width: 56rem) {
+  .editor__workspace--dock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock-splitter {
+    display: none;
   }
 }

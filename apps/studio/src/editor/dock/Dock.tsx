@@ -5,15 +5,40 @@ import {
   LayoutTemplate,
   Palette,
   PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRight,
+  PanelRightClose,
+  PanelRightOpen,
   PenLine,
   SlidersHorizontal,
 } from 'lucide-react';
-import { createContext, type ReactNode, useContext, useId, useMemo, useState } from 'react';
+import {
+  type CSSProperties,
+  createContext,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { EditorMode } from '../editorMode';
-import { type DockSection, dockSections, type DockSide, useDock } from './dockStore';
+import {
+  type DockSection,
+  dockSections,
+  type DockSide,
+  maxWidth,
+  minSite,
+  minWidth,
+  shownWidths,
+  startWidth,
+  useDock,
+} from './dockStore';
 
 const icons = {
   blocks: LayoutTemplate,
@@ -32,6 +57,90 @@ export function useDockSlot(section: 'sketch' | 'paint'): HTMLElement | null {
 }
 
 const isTool = (section: DockSection): section is EditorMode => section !== 'settings';
+
+/**
+ * The edge between the site and a column of sections, which sets how wide the column is. The
+ * pointer drags its grip (mouse, finger, pen; a double click brings it back to half the screen);
+ * keyboards and screen readers use the slider in it, a native range whose arrow keys, Home and
+ * End move the edge, and whose Enter folds the column.
+ */
+function Splitter({
+  side,
+  width,
+  workspace,
+}: {
+  side: DockSide;
+  width: number;
+  workspace: { current: HTMLElement | null };
+}) {
+  const { t } = useTranslation();
+  const setWidth = useDock((state) => state.setWidth);
+  const setCollapsed = useDock((state) => state.setCollapsed);
+  const dragging = useRef(false);
+  const shown = Math.round(width);
+
+  const widthAt = (clientX: number) => {
+    const box = workspace.current?.getBoundingClientRect();
+    if (!box || box.width <= 0) return width;
+    const fromEdge = side === 'right' ? box.right - clientX : clientX - box.left;
+    return Math.min(100 - minSite, (fromEdge / box.width) * 100);
+  };
+
+  return (
+    <div className={`dock-splitter dock-splitter--${side}`} title={t('editor.dock.widthHelp')}>
+      {/* The grip, for the pointer only: the slider below is the same for the keyboard. */}
+      <div
+        className="dock-splitter__grip"
+        aria-hidden="true"
+        onDoubleClick={() => {
+          setWidth(side, startWidth);
+          announce(t('editor.dock.widthNow', { percent: startWidth }));
+        }}
+        onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
+          if (event.button > 0) return;
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragging.current = true;
+        }}
+        onPointerMove={(event) => {
+          if (dragging.current) setWidth(side, widthAt(event.clientX));
+        }}
+        onPointerUp={(event) => {
+          if (!dragging.current) return;
+          dragging.current = false;
+          const next = Math.round(widthAt(event.clientX));
+          setWidth(side, next);
+          announce(
+            t('editor.dock.widthNow', { percent: Math.max(minWidth, Math.min(maxWidth, next)) }),
+          );
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
+        }}
+      />
+      <input
+        type="range"
+        className="dock-splitter__slider"
+        min={minWidth}
+        max={maxWidth}
+        step={1}
+        value={shown}
+        aria-label={t(`editor.dock.width.${side}`)}
+        aria-valuetext={t('editor.dock.widthNow', { percent: shown })}
+        // On the left the column grows to the right, like the slider; on the right it grows to
+        // the left, so the slider runs the other way there.
+        dir={side === 'right' ? 'rtl' : 'ltr'}
+        onChange={(event) => setWidth(side, Number(event.target.value))}
+        onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          setCollapsed(side, true);
+          announce(t('editor.dock.collapsed'));
+        }}
+      />
+    </div>
+  );
+}
 
 function Section({
   section,
@@ -135,6 +244,16 @@ export function Dock({
   const { t } = useTranslation();
   const sides = useDock((state) => state.sides);
   const moveAll = useDock((state) => state.moveAll);
+  const widths = useDock((state) => state.widths);
+  const collapsed = useDock((state) => state.collapsed);
+  const setCollapsed = useDock((state) => state.setCollapsed);
+  const setFolded = useDock((state) => state.setFolded);
+  const workspace = useRef<HTMLDivElement>(null);
+  const present = {
+    left: dockSections.some((section) => sides[section] === 'left'),
+    right: dockSections.some((section) => sides[section] === 'right'),
+  };
+  const shown = shownWidths(widths, present);
   const [sketchSlot, setSketchSlot] = useState<HTMLElement | null>(null);
   const [paintSlot, setPaintSlot] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ sketch: sketchSlot, paint: paintSlot }), [sketchSlot, paintSlot]);
@@ -144,33 +263,101 @@ export function Dock({
     if (here.length === 0) return null;
     const other: DockSide = side === 'left' ? 'right' : 'left';
     const Arrow = other === 'left' ? PanelLeft : PanelRight;
-    return (
-      <div className={`dock dock--${side}`}>
-        {here.map((section) => (
-          <Section
-            key={section}
-            section={section}
-            mode={mode}
-            onMode={onMode}
-            slotRef={
-              section === 'sketch' ? setSketchSlot : section === 'paint' ? setPaintSlot : undefined
-            }
-          >
-            {section === 'blocks' ? blocks : section === 'settings' ? settings : undefined}
-          </Section>
-        ))}
+    const folded = collapsed[side];
+    const Close = side === 'right' ? PanelRightClose : PanelLeftClose;
+    const Open = side === 'right' ? PanelRightOpen : PanelLeftOpen;
+    // Folded, the column is a strip of its sections' icons; its sections stay (hidden), so the
+    // camera and what is typed in them go on.
+    const rail = folded && (
+      <div className="dock-rail">
         <button
           type="button"
-          className="button button--small button--ghost dock__all"
+          className="dock-rail__button"
+          aria-label={t('editor.dock.expand')}
+          title={t('editor.dock.expand')}
           onClick={() => {
-            moveAll(other);
-            announce(t(`editor.dock.movedAll.${other}`));
+            setCollapsed(side, false);
+            announce(t('editor.dock.expanded'));
           }}
         >
-          <Arrow className="icon" aria-hidden="true" />
-          {t(`editor.dock.moveAll.${other}`)}
+          <Open className="icon" aria-hidden="true" />
         </button>
+        {here.map((section) => {
+          const Icon = icons[section];
+          const name = t(`editor.dock.sections.${section}`);
+          return (
+            <button
+              key={section}
+              type="button"
+              className="dock-rail__button"
+              data-active={isTool(section) && mode === section}
+              aria-label={name}
+              title={name}
+              onClick={() => {
+                if (isTool(section) && mode !== section) {
+                  onMode(section);
+                  announce(t(`editor.mode.announce.${section}`));
+                }
+                setFolded(section, false);
+                setCollapsed(side, false);
+              }}
+            >
+              <Icon className="icon" aria-hidden="true" />
+            </button>
+          );
+        })}
       </div>
+    );
+    return (
+      <section
+        className={`dock dock--${side}`}
+        data-collapsed={folded}
+        aria-label={t(`editor.dock.column.${side}`)}
+      >
+        {rail}
+        {!folded && <Splitter side={side} width={shown[side]} workspace={workspace} />}
+        <div className="dock__sections" hidden={folded}>
+          <button
+            type="button"
+            className="button button--small button--ghost dock__collapse"
+            onClick={() => {
+              setCollapsed(side, true);
+              announce(t('editor.dock.collapsed'));
+            }}
+          >
+            <Close className="icon" aria-hidden="true" />
+            {t('editor.dock.collapse')}
+          </button>
+          {here.map((section) => (
+            <Section
+              key={section}
+              section={section}
+              mode={mode}
+              onMode={onMode}
+              slotRef={
+                section === 'sketch'
+                  ? setSketchSlot
+                  : section === 'paint'
+                    ? setPaintSlot
+                    : undefined
+              }
+            >
+              {section === 'blocks' ? blocks : section === 'settings' ? settings : undefined}
+            </Section>
+          ))}
+          <button
+            type="button"
+            className="button button--small button--ghost dock__all"
+            onClick={() => {
+              moveAll(other);
+              announce(t(`editor.dock.movedAll.${other}`));
+            }}
+          >
+            <Arrow className="icon" aria-hidden="true" />
+            {t(`editor.dock.moveAll.${other}`)}
+          </button>
+        </div>
+      </section>
     );
   };
 
@@ -179,9 +366,21 @@ export function Dock({
   return (
     <SlotContext.Provider value={slots}>
       <div
+        ref={workspace}
         className="editor__workspace editor__workspace--dock"
         data-left={left !== null}
         data-right={right !== null}
+        style={
+          {
+            '--dock-columns': [
+              left ? (collapsed.left ? '3.5rem' : `${shown.left}%`) : null,
+              'minmax(0, 1fr)',
+              right ? (collapsed.right ? '3.5rem' : `${shown.right}%`) : null,
+            ]
+              .filter(Boolean)
+              .join(' '),
+          } as CSSProperties
+        }
       >
         {left}
         <div className="dock-center">{children}</div>

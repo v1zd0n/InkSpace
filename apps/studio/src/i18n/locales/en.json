@@ -1242,6 +1242,20 @@
       "movedAll": {
         "left": "Every section is on the left.",
         "right": "Every section is on the right."
+      },
+      "width": {
+        "left": "Width of the left strip",
+        "right": "Width of the right strip"
+      },
+      "widthNow": "{{percent}} % of the screen",
+      "widthHelp": "Drag to change the width. The arrow keys move it, Enter folds the strip, a double click brings it back to half.",
+      "collapse": "Fold the strip",
+      "collapsed": "The strip is folded. The site has the whole screen.",
+      "expand": "Unfold the strip",
+      "expanded": "The strip is unfolded.",
+      "column": {
+        "left": "Left strip",
+        "right": "Right strip"
       }
     }
   },
