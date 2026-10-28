@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 
@@ -37,6 +38,16 @@ function isNotFound(error: unknown): boolean {
   return isRouteErrorResponse(error) && error.status === 404;
 }
 
+/**
+ * In development, writes an unexpected error to the console: the page itself only says that
+ * something went wrong, so this is where the cause can be seen.
+ */
+export function useLogRouteError(error: unknown) {
+  useEffect(() => {
+    if (import.meta.env.DEV && !isNotFound(error)) console.error('Route error:', error);
+  }, [error]);
+}
+
 /** Shown while the first page loads. */
 export function LoadingPage() {
   const { t } = useTranslation();
@@ -59,6 +70,7 @@ export function NotFoundPage() {
 /** Error boundary of the whole app. It replaces the root layout, so it brings its own skip link. */
 export function RouteErrorPage() {
   const error = useRouteError();
+  useLogRouteError(error);
 
   return (
     <>
@@ -73,6 +85,7 @@ export function RouteErrorPage() {
 /** Error boundary of the project pages, e.g. for a project that does not exist. */
 export function ProjectErrorPage() {
   const error = useRouteError();
+  useLogRouteError(error);
 
   return (
     <PublicLayout>
