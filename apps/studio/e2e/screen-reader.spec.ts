@@ -54,7 +54,6 @@ test('the settings of a block are grouped and every field is labelled', async ({
       - tablist "Настройки":
         - tab "Блок" [selected]
         - tab "Тема на сайта"
-        - tab "Асистент"
       - tabpanel "Блок":
         - paragraph: "Избран блок: Заглавие"
         - group "Съдържание":

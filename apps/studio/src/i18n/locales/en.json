@@ -750,7 +750,7 @@
       "undoneState": "Undone.",
       "stale": "The page changed and this proposal no longer fits. Ask the assistant again.",
       "stepLabel": "the assistant’s changes",
-      "previewNote": "The preview shows the assistant’s proposal. Accept or discard it in the Assistant panel.",
+      "previewNote": "The preview shows the assistant’s proposal. Accept or discard it in the chat with the assistant.",
       "previewLabel": "Proposed: {{name}}",
       "quoted": "“{{name}}”",
       "place": {
@@ -769,7 +769,11 @@
           "mobile": "Will change the look of {{name}} on phones."
         },
         "updateMeta": "Will change the editor notes of {{name}}."
-      }
+      },
+      "open": "Ask the assistant",
+      "close": "Close the chat",
+      "tagline": "Helps you change the site in words",
+      "placeholder": "Write what to change…"
     },
     "publishing": {
       "working": "Publishing…",

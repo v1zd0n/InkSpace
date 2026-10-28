@@ -10,14 +10,14 @@ test.describe('the assistant', () => {
   });
 
   test('asks, shows and accepts or undoes a change by keyboard only', async ({ page }) => {
-    // Settings panel tabs: Block → Theme → Assistant with the arrow keys.
-    await page.getByRole('tab', { name: 'Блок', exact: true }).focus();
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Асистент' })).toBeFocused();
-
+    // The button with the snail opens the chat, and the message field takes focus.
+    const launcher = page.getByRole('button', { name: 'Попитай асистента' });
+    await launcher.focus();
+    await page.keyboard.press('Enter');
+    const chat = page.getByRole('region', { name: 'Асистент' });
+    await expect(chat).toBeVisible();
     const input = page.getByRole('textbox', { name: 'Вашата молба' });
-    await input.focus();
+    await expect(input).toBeFocused();
     await page.keyboard.type('Добави форма за контакт');
     await page.keyboard.press('Enter');
 
@@ -44,13 +44,18 @@ test.describe('the assistant', () => {
     await expect(proposal.getByText('Отменено.')).toBeVisible();
     await expect(input).toBeFocused();
     await expect(frame.locator('form')).toHaveCount(0);
+
+    // Escape closes the chat, back to the button.
+    await page.keyboard.press('Escape');
+    await expect(chat).toBeHidden();
+    await expect(launcher).toBeFocused();
   });
 
   test('offers suggestions and keeps the editor working when offline', async ({
     page,
     context,
   }) => {
-    await page.getByRole('tab', { name: 'Асистент' }).click();
+    await page.getByRole('button', { name: 'Попитай асистента' }).click();
     await page.getByRole('button', { name: 'Направи текста по-голям' }).click();
     await expect(
       page

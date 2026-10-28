@@ -12,12 +12,12 @@ import { type AssistantMessage, messageContent } from './proposal';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
-/** The editor of the demo blog with the Assistant tab open. */
+/** The editor of the demo blog with the chat with the assistant open. */
 async function openAssistant() {
   loginAsDemo();
   const { user } = renderApp('/p/demo-blog/edit');
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
-  await user.click(screen.getByRole('tab', { name: 'Асистент' }));
+  await user.click(screen.getByRole('button', { name: 'Попитай асистента' }));
   return { user, log: screen.getByRole('log', { name: 'Разговор с асистента' }) };
 }
 
@@ -44,7 +44,63 @@ describe('messageContent', () => {
   });
 });
 
-describe('the assistant panel', () => {
+describe('the chat window', () => {
+  it('opens from the button with the snail, takes focus and closes back to the button', async () => {
+    loginAsDemo();
+    const { user } = renderApp('/p/demo-blog/edit');
+    await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    const launcher = screen.getByRole('button', { name: 'Попитай асистента' });
+    expect(launcher).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Асистент' })).toBeNull();
+
+    await user.click(launcher);
+    const chat = screen.getByRole('region', { name: 'Асистент' });
+    expect(launcher).toHaveAttribute('aria-expanded', 'true');
+    expect(within(chat).getByRole('textbox', { name: 'Вашата молба' })).toHaveFocus();
+    // The pictures of the snail are decoration: the words say who it is.
+    expect(within(chat).getByRole('heading', { level: 2, name: 'Асистент' })).toBeInTheDocument();
+    for (const picture of chat.querySelectorAll('img')) expect(picture).toHaveAttribute('alt', '');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Асистент' })).toBeNull();
+    expect(launcher).toHaveFocus();
+
+    await user.click(launcher);
+    await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
+    expect(screen.queryByRole('region', { name: 'Асистент' })).toBeNull();
+    expect(launcher).toHaveFocus();
+  });
+
+  it('keeps the conversation while it is closed', async () => {
+    const { user, log } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'какво можеш?{Enter}');
+    expect(await within(log).findByText(/Мога да променя страницата/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
+    await user.click(screen.getByRole('button', { name: 'Попитай асистента' }));
+    expect(within(log).getByText(/Мога да променя страницата/)).toBeInTheDocument();
+  });
+
+  it('shows the dots of someone typing until the answer starts', async () => {
+    let answer: () => void = () => {};
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        return undefined;
+      }),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'какво можеш?{Enter}');
+    await waitFor(() => expect(document.querySelector('.assistant-typing')).not.toBeNull());
+    expect(document.querySelector('.assistant-typing')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Спри' })).toBeInTheDocument();
+
+    answer();
+    await waitFor(() => expect(document.querySelector('.assistant-typing')).toBeNull());
+  });
+});
+
+describe('the assistant', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });

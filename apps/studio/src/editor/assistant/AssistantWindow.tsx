@@ -1,7 +1,7 @@
 import { useChat } from '@ai-sdk/react';
 import { announce } from '@ssb/a11y';
 import { DefaultChatTransport } from 'ai';
-import { CircleCheck, CircleSlash, RotateCcw, Send, Sparkles, Square, Undo2 } from 'lucide-react';
+import { CircleCheck, CircleSlash, RotateCcw, Send, Square, Undo2, X } from 'lucide-react';
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -15,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
+import avatar from '../../art/avatar.webp';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
@@ -152,20 +153,25 @@ function Message({
   const mine = message.role === 'user';
   return (
     <li className={`assistant-message assistant-message--${mine ? 'user' : 'assistant'}`}>
-      <p className="assistant-message__who">
-        {mine ? t('editor.assistant.you') : t('editor.assistant.name')}
-      </p>
-      {text.split(/\n+/).map((paragraph, index) => (
-        <p key={index} className="assistant-message__text">
-          {paragraph}
+      {!mine && <img className="assistant-message__avatar" src={avatar} alt="" />}
+      <div className="assistant-message__bubble">
+        {/* Who speaks, for screen readers: the eyes see it in the side and the colour. */}
+        <p className="visually-hidden">
+          {mine ? t('editor.assistant.you') : t('editor.assistant.name')}
         </p>
-      ))}
-      {proposal && onDone && <ProposalCard proposal={proposal} onDone={onDone} />}
+        {text.split(/\n+/).map((paragraph, index) => (
+          <p key={index} className="assistant-message__text">
+            {paragraph}
+          </p>
+        ))}
+        {proposal && onDone && <ProposalCard proposal={proposal} onDone={onDone} />}
+      </div>
     </li>
   );
 }
 
-function AssistantChat({ projectId }: { projectId: string }) {
+/** The conversation with the assistant: its messages, the suggestions and the message field. */
+export function AssistantChat({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const online = useOnline();
   const inputId = useId();
@@ -217,8 +223,7 @@ function AssistantChat({ projectId }: { projectId: string }) {
   // Leaving the editor forgets the proposals; the conversation goes with the panel.
   useEffect(() => () => useAssistantStore.getState().reset(), []);
 
-  // New words, or an answer that just finished: keep the latest message in view (the panel
-  // scrolls as a whole, so there is no second scroll box to reach by keyboard).
+  // New words, or an answer that just finished: keep the latest message in view.
   useLayoutEffect(() => {
     const items = scrollRef.current?.querySelectorAll('.assistant-message');
     items?.[items.length - 1]?.scrollIntoView({ block: 'nearest' });
@@ -233,6 +238,8 @@ function AssistantChat({ projectId }: { projectId: string }) {
     }
     setEmpty(false);
     setDraft('');
+    // A suggestion goes away once sent, so focus waits in the field for the next words.
+    inputRef.current?.focus();
     void sendMessage({ text: request });
   };
 
@@ -254,13 +261,32 @@ function AssistantChat({ projectId }: { projectId: string }) {
 
   return (
     <div className="assistant" data-focus-fallback>
-      <p className="assistant__intro">
-        <Sparkles className="icon" aria-hidden="true" />
-        {t('editor.assistant.intro')}
-      </p>
-
       <div ref={scrollRef} className="assistant__conversation">
-        {messages.length === 0 && <p className="assistant__empty">{t('editor.assistant.empty')}</p>}
+        {messages.length === 0 && (
+          <div className="assistant__hello">
+            <img className="assistant__hello-avatar" src={avatar} alt="" />
+            <p className="assistant__hello-text">{t('editor.assistant.intro')}</p>
+            <p className="assistant__empty">{t('editor.assistant.empty')}</p>
+            {/* Ideas to start with; they go once the conversation has begun. */}
+            <ul
+              aria-label={t('editor.assistant.suggestionsLabel')}
+              className="assistant__suggestions"
+            >
+              {suggestionKeys.map((key) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={!online || busy}
+                    onClick={() => send(t(`editor.assistant.suggestions.${key}`))}
+                  >
+                    {t(`editor.assistant.suggestions.${key}`)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div role="log" aria-label={t('editor.assistant.log')} className="assistant__log">
           <ol>
             {finished.map((message) => (
@@ -272,6 +298,17 @@ function AssistantChat({ projectId }: { projectId: string }) {
           <ol aria-hidden="true" className="assistant__log assistant__log--streaming">
             <Message message={streaming} />
           </ol>
+        )}
+        {/* Asked, nothing written yet: the dots of someone typing (the status says it in words). */}
+        {status === 'submitted' && (
+          <div className="assistant-typing" aria-hidden="true">
+            <img className="assistant-message__avatar" src={avatar} alt="" />
+            <span className="assistant-typing__dots">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
         )}
       </div>
 
@@ -300,33 +337,19 @@ function AssistantChat({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      <ul aria-label={t('editor.assistant.suggestionsLabel')} className="assistant__suggestions">
-        {suggestionKeys.map((key) => (
-          <li key={key}>
-            <button
-              type="button"
-              className="chip"
-              disabled={!online || busy}
-              onClick={() => send(t(`editor.assistant.suggestions.${key}`))}
-            >
-              {t(`editor.assistant.suggestions.${key}`)}
-            </button>
-          </li>
-        ))}
-      </ul>
-
       <form className="assistant__form" onSubmit={submit} noValidate>
-        <label htmlFor={inputId} className="field__label">
+        <label htmlFor={inputId} className="visually-hidden">
           {t('editor.assistant.inputLabel')}
         </label>
-        <p id={`${inputId}-hint`} className="field__hint">
+        <p id={`${inputId}-hint`} className="visually-hidden">
           {t('editor.assistant.inputHint')}
         </p>
         <textarea
           ref={inputRef}
           id={inputId}
           data-focus-fallback-target
-          rows={3}
+          rows={2}
+          placeholder={t('editor.assistant.placeholder')}
           className="field__input assistant__input"
           value={draft}
           aria-invalid={empty || undefined}
@@ -342,14 +365,25 @@ function AssistantChat({ projectId }: { projectId: string }) {
           </p>
         )}
         <div className="assistant__form-actions">
-          <button type="submit" className="button button--primary" disabled={!online || busy}>
-            <Send className="icon" aria-hidden="true" />
-            {t('editor.assistant.send')}
-          </button>
-          {busy && (
-            <button type="button" className="button" onClick={() => void stop()}>
+          {busy ? (
+            <button
+              type="button"
+              className="assistant__round"
+              aria-label={t('editor.assistant.stop')}
+              title={t('editor.assistant.stop')}
+              onClick={() => void stop()}
+            >
               <Square className="icon" aria-hidden="true" />
-              {t('editor.assistant.stop')}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="assistant__round assistant__round--send"
+              aria-label={t('editor.assistant.send')}
+              title={t('editor.assistant.send')}
+              disabled={!online}
+            >
+              <Send className="icon" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -359,11 +393,85 @@ function AssistantChat({ projectId }: { projectId: string }) {
 }
 
 /**
- * The assistant (A18): people ask for a change in words, the answer streams in, and proposed
- * changes show in the preview and as a list in words, to accept as one undo step or discard.
- * The editor works the same without it (offline, or when the assistant is down).
+ * The assistant (A18) as a chat window over the site, opened by the button with its picture in
+ * the corner: people ask for a change in words, the answer streams in, and proposed changes show
+ * in the preview and as a list in words, to accept as one undo step or discard. The window keeps
+ * the conversation while it is closed; Escape closes it and focus goes back to the button. The
+ * editor works the same without it (offline, or when the assistant is down).
  */
-export function AssistantPanel() {
+export function AssistantWindow() {
+  const { t } = useTranslation();
   const projectId = useEditorStore((state) => state.projectId);
-  return projectId ? <AssistantChat key={projectId} projectId={projectId} /> : null;
+  const open = useAssistantStore((state) => state.open);
+  const setOpen = useAssistantStore((state) => state.setOpen);
+  const windowRef = useRef<HTMLElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const windowId = useId();
+
+  // Opened: the message field takes focus.
+  useEffect(() => {
+    if (open) windowRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+  }, [open]);
+
+  // Escape in the window closes it, back to the button.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || !windowRef.current?.contains(event.target as Node)) return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      setOpen(false);
+      launcherRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setOpen]);
+
+  if (!projectId) return null;
+  return (
+    <>
+      <section
+        ref={windowRef}
+        id={windowId}
+        className="chat-window"
+        aria-labelledby={titleId}
+        hidden={!open}
+      >
+        <header className="chat-window__head">
+          <img className="chat-window__avatar" src={avatar} alt="" />
+          <div className="chat-window__titles">
+            <h2 id={titleId} className="chat-window__title">
+              {t('editor.assistant.name')}
+            </h2>
+            <p className="chat-window__tagline">{t('editor.assistant.tagline')}</p>
+          </div>
+          <button
+            type="button"
+            className="chat-window__close"
+            aria-label={t('editor.assistant.close')}
+            title={t('editor.assistant.close')}
+            onClick={() => {
+              setOpen(false);
+              launcherRef.current?.focus();
+            }}
+          >
+            <X className="icon" aria-hidden="true" />
+          </button>
+        </header>
+        <AssistantChat key={projectId} projectId={projectId} />
+      </section>
+      <button
+        ref={launcherRef}
+        type="button"
+        className="chat-launcher"
+        data-open={open}
+        aria-expanded={open}
+        aria-controls={windowId}
+        onClick={() => setOpen(!open)}
+      >
+        <img className="chat-launcher__avatar" src={avatar} alt="" />
+        <span className="chat-launcher__label">{t('editor.assistant.open')}</span>
+      </button>
+    </>
+  );
 }

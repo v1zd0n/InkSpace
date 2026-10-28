@@ -112,13 +112,15 @@ describe('voice control in the editor', () => {
     );
   });
 
-  it('gives words that are no command to the assistant and opens its tab', async () => {
+  it('gives words that are no command to the assistant and opens its chat', async () => {
     const { user } = await openEditor();
     await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
     act(() => latest().hear('напиши стихотворение за морето'));
-    expect(
-      await screen.findByRole('tab', { name: 'Асистент', selected: true }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Асистент' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Попитай асистента' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     const log = screen.getByRole('log', { name: 'Разговор с асистента' });
     expect(await within(log).findByText('напиши стихотворение за морето')).toBeInTheDocument();
   });

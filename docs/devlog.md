@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-28
 
+- The chat with the assistant: a window over the site, opened by a button in its corner with the project's snail, with bubbles for both sides, the snail beside its answers, moving dots while it thinks and a round send button. Focus goes into the field when it opens and back to the button with Escape; the conversation stays while it is closed. It replaces the assistant's tab in the settings.
+
 - Drawn icons in the editor: five icon sheets drawn for the studio were cut into 74 pictures – the sections, the sketch and painting tools, the brushes, the hand, the editor's buttons – and stand in for the line icons, which come back in high contrast.
 - Hard: one sheet had a dark pink background close to the coral of the icons, so removing the background by its colour ate the coral too; the background is now only the pink connected to the edges, plus the pure magenta of holes, and the half-transparent edge is un-mixed from the pink.
 

@@ -5,6 +5,7 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
+import { AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -67,6 +68,7 @@ export function EditorPage() {
           ) : (
             <PreviewArea />
           )}
+          <AssistantWindow />
         </Dock>
       </MoveProvider>
     </div>

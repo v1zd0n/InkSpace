@@ -26,7 +26,7 @@ import { useAssistantStore } from '../assistant/assistantStore';
 import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
-import { holdDelay, useSettingsTab, type VoiceProblem, useVoiceStore } from './voiceStore';
+import { holdDelay, type VoiceProblem, useVoiceStore } from './voiceStore';
 import { DrawnIcon } from '../../art/DrawnIcon';
 
 /** The block words of the grammar plus the names of every block definition in the registry. */
@@ -84,7 +84,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
       askAssistant: (text) => {
         if (!navigator.onLine) return false;
         useAssistantStore.getState().ask(text);
-        useSettingsTab.getState().setTab('assistant');
+        useAssistantStore.getState().setOpen(true);
         return true;
       },
     };

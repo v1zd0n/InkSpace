@@ -14,7 +14,10 @@ interface AssistantState {
   steps: Readonly<Record<string, HistoryEntry>>;
   /** A request from elsewhere (a voice phrase that is no command) for the chat to send. */
   request: string | null;
+  /** Whether the chat window is open. */
+  open: boolean;
   ask(text: string | null): void;
+  setOpen(open: boolean): void;
   show(proposal: Proposal): void;
   decide(proposalId: string, decision: Decision, step?: HistoryEntry): void;
   reset(): void;
@@ -26,7 +29,9 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   decisions: {},
   steps: {},
   request: null,
+  open: false,
   ask: (request) => set({ request }),
+  setOpen: (open) => set({ open }),
   show: (proposal) => set({ shown: proposal }),
   decide: (proposalId, decision, step) =>
     set((state) => ({
@@ -34,5 +39,5 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       decisions: { ...state.decisions, [proposalId]: decision },
       steps: step ? { ...state.steps, [proposalId]: step } : state.steps,
     })),
-  reset: () => set({ shown: null, decisions: {}, steps: {}, request: null }),
+  reset: () => set({ shown: null, decisions: {}, steps: {}, request: null, open: false }),
 }));

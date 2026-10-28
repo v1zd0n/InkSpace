@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
 import { Tabs } from '../components/Tabs';
-import { AssistantPanel } from './assistant/AssistantPanel';
 import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
 import { useSettingsTab } from './voice/voiceStore';
@@ -200,11 +199,6 @@ export function SettingsContent({
           ),
         },
         { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
-        {
-          id: 'assistant',
-          label: t('editor.settingsTabs.assistant'),
-          content: <AssistantPanel />,
-        },
         { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
         { id: 'visitor', label: t('editor.settingsTabs.visitor'), content: <VisitorView /> },
       ]}
