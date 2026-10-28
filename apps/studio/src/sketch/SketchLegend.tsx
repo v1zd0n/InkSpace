@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { blockTypeName } from '../editor/blockLabels';
 import { legendEntries, signaturePaths, signatureWords } from './legend';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 /**
  * "Как се рисува": every symbol the meaning rules know, drawn and said in words, with the block
@@ -17,7 +18,7 @@ export function SketchLegend() {
   return (
     <details className="sketch-legend">
       <summary className="sketch-legend__summary">
-        <BookOpen className="icon" aria-hidden="true" />
+        <DrawnIcon name="sketch-legend" icon={BookOpen} />
         {t('sketch.legend.title')}
       </summary>
       <p className="sketch-legend__intro">{t('sketch.legend.intro')}</p>

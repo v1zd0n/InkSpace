@@ -27,6 +27,7 @@ import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
 import { holdDelay, useSettingsTab, type VoiceProblem, useVoiceStore } from './voiceStore';
+import { DrawnIcon } from '../../art/DrawnIcon';
 
 /** The block words of the grammar plus the names of every block definition in the registry. */
 export function blockVocabulary(): VocabularyEntry[] {
@@ -232,7 +233,7 @@ export function VoiceButton() {
       {listening ? (
         <MicOff className="icon" aria-hidden="true" />
       ) : (
-        <Mic className="icon" aria-hidden="true" />
+        <DrawnIcon name="editor-voice" icon={Mic} />
       )}
       <span className="visually-hidden">
         {listening ? t('editor.voice.buttonListening') : t('editor.voice.button')}

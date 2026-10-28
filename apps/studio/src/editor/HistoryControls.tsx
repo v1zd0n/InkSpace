@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { selectCanRedo, selectCanUndo, useEditorStore } from './editorStore';
 import { TimeMachineButton } from './TimeMachine';
 import { useHistoryActions } from './useHistory';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 /**
  * Undo and redo buttons. Without a step to undo or redo they stay focusable (aria-disabled)
@@ -25,7 +26,7 @@ export function HistoryControls() {
         title={t('editor.undo')}
         onClick={undo}
       >
-        <Undo2 className="icon" aria-hidden="true" />
+        <DrawnIcon name="undo" icon={Undo2} />
         <span className="button__text">{t('editor.undo')}</span>
       </button>
       <button
@@ -36,7 +37,7 @@ export function HistoryControls() {
         title={t('editor.redo')}
         onClick={redo}
       >
-        <Redo2 className="icon" aria-hidden="true" />
+        <DrawnIcon name="redo" icon={Redo2} />
         <span className="button__text">{t('editor.redo')}</span>
       </button>
       <TimeMachineButton />

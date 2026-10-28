@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { devices, useEditorStore } from './editorStore';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 const icons = { desktop: Monitor, tablet: Tablet, phone: Smartphone } as const;
 
@@ -31,7 +32,7 @@ export function DeviceSwitch() {
             />
             {/* On narrow screens only the icon shows; the name stays for screen readers. */}
             <span className="segmented__label" title={label}>
-              <Icon className="icon" aria-hidden="true" />
+              <DrawnIcon name={`device-${option}`} icon={Icon} />
               <span className="segmented__text">{label}</span>
             </span>
           </label>

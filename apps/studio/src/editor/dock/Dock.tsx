@@ -39,6 +39,7 @@ import {
   startWidth,
   useDock,
 } from './dockStore';
+import { DrawnIcon } from '../../art/DrawnIcon';
 
 const icons = {
   blocks: LayoutTemplate,
@@ -194,7 +195,7 @@ function Section({
               }
             }}
           >
-            <Icon className="icon" aria-hidden="true" />
+            <DrawnIcon name={`mode-${section}`} icon={Icon} size="large" />
             <span>{name}</span>
             <ChevronDown className="icon dock-section__chevron" aria-hidden="true" />
           </button>
@@ -209,7 +210,7 @@ function Section({
             announce(t(`editor.dock.moved.${other}`, { name }));
           }}
         >
-          <ArrowLeftRight className="icon" aria-hidden="true" />
+          <DrawnIcon name="dock-move" icon={ArrowLeftRight} />
         </button>
       </div>
       <div id={bodyId} ref={slotRef} className="dock-section__body" hidden={!open}>
@@ -280,7 +281,7 @@ export function Dock({
             announce(t('editor.dock.expanded'));
           }}
         >
-          <Open className="icon" aria-hidden="true" />
+          <DrawnIcon name="dock-expand" icon={Open} size="large" />
         </button>
         {here.map((section) => {
           const Icon = icons[section];
@@ -302,7 +303,7 @@ export function Dock({
                 setCollapsed(side, false);
               }}
             >
-              <Icon className="icon" aria-hidden="true" />
+              <DrawnIcon name={`mode-${section}`} icon={Icon} size="large" />
             </button>
           );
         })}
@@ -325,7 +326,7 @@ export function Dock({
               announce(t('editor.dock.collapsed'));
             }}
           >
-            <Close className="icon" aria-hidden="true" />
+            <DrawnIcon name="dock-collapse" icon={Close} />
             {t('editor.dock.collapse')}
           </button>
           {here.map((section) => (
@@ -353,7 +354,7 @@ export function Dock({
               announce(t(`editor.dock.movedAll.${other}`));
             }}
           >
-            <Arrow className="icon" aria-hidden="true" />
+            <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
             {t(`editor.dock.moveAll.${other}`)}
           </button>
         </div>

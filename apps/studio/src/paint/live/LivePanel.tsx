@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { PaintTool } from '../PaintEngine';
 import { handModes, voiceModes } from './liveDriver';
 import type { DeviceState, LiveTools } from './useLiveTools';
+import { DrawnIcon } from '../../art/DrawnIcon';
 
 /** How a device is, in words: its state, or why it could not start. */
 function deviceState(t: TFunction, device: 'camera' | 'microphone', state: DeviceState): string {
@@ -67,7 +68,7 @@ export function LivePanel({
           {cameraOn ? (
             <CameraOff className="icon" aria-hidden="true" />
           ) : (
-            <Camera className="icon" aria-hidden="true" />
+            <DrawnIcon name="live-camera" icon={Camera} />
           )}
           {t(cameraOn ? 'paint.live.camera.off' : 'paint.live.camera.on')}
         </button>
@@ -83,7 +84,7 @@ export function LivePanel({
           {microphone === 'on' ? (
             <MicOff className="icon" aria-hidden="true" />
           ) : (
-            <Mic className="icon" aria-hidden="true" />
+            <DrawnIcon name="live-microphone" icon={Mic} />
           )}
           {t(microphone === 'on' ? 'paint.live.microphone.off' : 'paint.live.microphone.on')}
         </button>

@@ -66,6 +66,7 @@ import { drawnExtent, type PlacedBox, shapeAnchor, sketchPlacement } from './ske
 import { sketchStorage } from './sketchStorage';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 const tremorKey = 'ssb.sketch.tremor';
 const liveKey = 'ssb.sketch.live';
@@ -466,7 +467,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
           disabled={empty}
           onClick={convert}
         >
-          <Wand2 className="icon" aria-hidden="true" />
+          <DrawnIcon name="sketch-convert" icon={Wand2} size="large" />
           {t('sketch.convert.button')}
         </button>
         {notice && <p className="sketch-convert__help">{notice}</p>}

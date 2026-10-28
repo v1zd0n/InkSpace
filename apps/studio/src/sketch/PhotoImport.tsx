@@ -10,6 +10,7 @@ import { useFocusWrap } from '../components/useFocusWrap';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { newSketchId } from './SketchBoard';
 import { describeSketch } from './sketchTexts';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 const errorCodes = [
   'unsupported_type',
@@ -357,7 +358,7 @@ export function PhotoImport({ projectId, sheet, onPlace }: PhotoImportProps) {
   return (
     <section className="photo-import" aria-labelledby={headingId}>
       <h2 id={headingId} className="photo-import__title">
-        <Camera className="icon" aria-hidden="true" />
+        <DrawnIcon name="sketch-photo" icon={Camera} size="large" />
         {t('sketch.photo.title')}
       </h2>
       <p className="photo-import__intro">{t('sketch.photo.intro')}</p>

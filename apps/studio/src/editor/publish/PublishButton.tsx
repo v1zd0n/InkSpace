@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { useFocusWrap } from '../../components/useFocusWrap';
 import { paths } from '../../paths';
 import { type PublishOutcome, usePublish } from './usePublish';
+import { DrawnIcon } from '../../art/DrawnIcon';
 
 /** Why publishing waited for the changes to be saved first, in words. */
 function unsavedReason(status: string): 'offline' | 'conflict' | 'other' {
@@ -126,7 +127,7 @@ export function PublishButton({ projectId }: { projectId: string }) {
           if (!busy) void publish();
         }}
       >
-        <Rocket className="icon" aria-hidden="true" />
+        <DrawnIcon name="editor-publish" icon={Rocket} />
         {busy ? t('editor.publishing.working') : t('editor.publish')}
       </button>
       <PublishDialog

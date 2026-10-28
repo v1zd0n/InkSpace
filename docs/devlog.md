@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-28
+
+- Drawn icons in the editor: five icon sheets drawn for the studio were cut into 74 pictures – the sections, the sketch and painting tools, the brushes, the hand, the editor's buttons – and stand in for the line icons, which come back in high contrast.
+- Hard: one sheet had a dark pink background close to the coral of the icons, so removing the background by its colour ate the coral too; the background is now only the pink connected to the edges, plus the pure magenta of holes, and the half-transparent edge is un-mixed from the pink.
+
 ## 2026-10-27
 
 - The sections beside the site take half the screen to start and are as wide as people make them: their edge is dragged, or moved with the keyboard through a native slider in it, and the whole column folds to a strip of icons so the site gets the whole screen.

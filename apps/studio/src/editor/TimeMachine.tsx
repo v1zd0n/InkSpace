@@ -6,6 +6,7 @@ import { create } from 'zustand';
 
 import { useEditorStore } from './editorStore';
 import { allSteps, pageAtStep, stepAge } from './historySteps';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 interface TimeMachineState {
   open: boolean;
@@ -41,7 +42,7 @@ export function TimeMachineButton() {
         announce(t(open ? 'editor.timeMachine.closed' : 'editor.timeMachine.opened'));
       }}
     >
-      <History className="icon" aria-hidden="true" />
+      <DrawnIcon name="editor-time-machine" icon={History} />
       <span className="button__text">{t('editor.timeMachine.button')}</span>
     </button>
   );
@@ -129,7 +130,7 @@ export function TimeMachine() {
     <section id={timeMachineId} className="time-machine" aria-labelledby={headingId} ref={stripRef}>
       <div className="time-machine__head">
         <h3 id={headingId} className="time-machine__title">
-          <History className="icon" aria-hidden="true" />
+          <DrawnIcon name="editor-time-machine" icon={History} />
           {t('editor.timeMachine.title')}
         </h3>
         <p className="time-machine__position">{position}</p>

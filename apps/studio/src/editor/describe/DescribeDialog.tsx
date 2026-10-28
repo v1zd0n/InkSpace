@@ -11,6 +11,7 @@ import { useEditorStore } from '../editorStore';
 import { describePageSentences } from './describePage';
 import { useDescribeStore } from './describeStore';
 import { readAloud, stopReading, useReadAloud } from './readAloud';
+import { DrawnIcon } from '../../art/DrawnIcon';
 
 const levels = ['summary', 'detailed'] as const satisfies readonly DescribeLevel[];
 
@@ -53,7 +54,7 @@ export function DescribeButton() {
       title={t('editor.describe.dialog.openTitle')}
       onClick={show}
     >
-      <BookOpenText className="icon" aria-hidden="true" />
+      <DrawnIcon name="editor-describe" icon={BookOpenText} />
       <span className="visually-hidden">{t('editor.describe.dialog.open')}</span>
     </button>
   );
@@ -269,7 +270,7 @@ export function DescribeDialog({ projectId }: { projectId: string }) {
             {speaking ? (
               <Square className="icon" aria-hidden="true" />
             ) : (
-              <Volume2 className="icon" aria-hidden="true" />
+              <DrawnIcon name="editor-read-aloud" icon={Volume2} />
             )}
             {t(
               speaking ? 'editor.describe.dialog.stopReading' : 'editor.describe.dialog.readAloud',

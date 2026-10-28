@@ -33,7 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { type PaintOptions, type PaintTool, paintTools } from './PaintEngine';
 import { PaintGlyph } from './PaintGlyph';
 import { fontChoices, type FontChoice } from './paintFonts';
-import { toolPicture } from './toolArt';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 const toolIcons: Record<PaintTool, LucideIcon> = {
   brush: Paintbrush,
@@ -158,14 +158,9 @@ export function PaintTools(props: PaintToolsProps) {
   const usesColour = !['eraser', 'select', 'eyedropper'].includes(options.tool);
 
   // A drawn picture of the tool when there is one, else its line icon.
-  const icon = (Icon: LucideIcon, picture: string) => {
-    const src = toolPicture(picture);
-    return src ? (
-      <img className="paint-choice__picture" src={src} alt="" />
-    ) : (
-      <Icon className="icon" aria-hidden="true" />
-    );
-  };
+  const icon = (Icon: LucideIcon, picture: string) => (
+    <DrawnIcon name={picture} icon={Icon} size="large" />
+  );
 
   return (
     <div className="paint-tools">
@@ -345,7 +340,7 @@ export function PaintTools(props: PaintToolsProps) {
           aria-keyshortcuts="Control+Z Meta+Z"
           onClick={props.onUndo}
         >
-          <Undo2 className="icon" aria-hidden="true" />
+          <DrawnIcon name="undo" icon={Undo2} />
           {t('editor.undo')}
         </button>
         <button
@@ -355,7 +350,7 @@ export function PaintTools(props: PaintToolsProps) {
           aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
           onClick={props.onRedo}
         >
-          <Redo2 className="icon" aria-hidden="true" />
+          <DrawnIcon name="redo" icon={Redo2} />
           {t('editor.redo')}
         </button>
       </div>
@@ -368,7 +363,7 @@ export function PaintTools(props: PaintToolsProps) {
           disabled={nextPaintZoom(props.zoom, 'out') === props.zoom}
           onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'out'))}
         >
-          <ZoomOut className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-out" icon={ZoomOut} />
         </button>
         <output className="sketch-zoom__value" aria-live="polite">
           {t('sketch.zoom.value', { percent: Math.round(props.zoom * 100) })}
@@ -380,7 +375,7 @@ export function PaintTools(props: PaintToolsProps) {
           disabled={nextPaintZoom(props.zoom, 'in') === props.zoom}
           onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'in'))}
         >
-          <ZoomIn className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-in" icon={ZoomIn} />
         </button>
         <button
           type="button"
@@ -388,7 +383,7 @@ export function PaintTools(props: PaintToolsProps) {
           disabled={props.zoom === 1}
           onClick={() => props.onZoom(1)}
         >
-          <Maximize className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-fit" icon={Maximize} />
           {t('paint.fit')}
         </button>
       </div>
@@ -399,7 +394,7 @@ export function PaintTools(props: PaintToolsProps) {
         disabled={!props.canClear}
         onClick={props.onClear}
       >
-        <Trash2 className="icon" aria-hidden="true" />
+        <DrawnIcon name="clear" icon={Trash2} />
         {t('paint.clear.button')}
       </button>
     </div>

@@ -195,9 +195,25 @@ describe('the paint mode', () => {
 });
 
 describe('parts of the paint mode', () => {
-  it('shows line icons until the drawn pictures of the tools are added', () => {
-    expect(toolPicture('tool-brush')).toBeUndefined();
-    expect(toolPicture('mode-paint')).toBeUndefined();
+  it('has a drawn picture of every tool and brush', () => {
+    for (const tool of [
+      'brush',
+      'line',
+      'shape',
+      'burst',
+      'fill',
+      'text',
+      'select',
+      'eyedropper',
+      'eraser',
+      'particles',
+      'hand',
+      'voice',
+    ])
+      expect(toolPicture(`tool-${tool}`), tool).toBeDefined();
+    for (const brush of ['brush', 'pen', 'pencil', 'marker', 'calligraphy', 'spray', 'neon'])
+      expect(toolPicture(`brush-${brush}`), brush).toBeDefined();
+    expect(toolPicture('tool-nothing')).toBeUndefined();
   });
 
   it('turns a pointer position into a point of the painting', () => {

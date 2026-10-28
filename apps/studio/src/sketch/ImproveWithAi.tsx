@@ -12,6 +12,7 @@ import { useFocusWrap } from '../components/useFocusWrap';
 import { blockTypeName } from '../editor/blockLabels';
 import { useOnline } from '../utils/useOnline';
 import { sketchPicture } from './sketchPicture';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 type Problem = 'ai_unavailable' | 'offline' | 'other';
 
@@ -339,7 +340,7 @@ export function ImproveWithAi({
         disabled={disabled || !online}
         onClick={() => setOpen(true)}
       >
-        <Sparkles className="icon" aria-hidden="true" />
+        <DrawnIcon name="sketch-ai" icon={Sparkles} />
         {t('sketch.improve.button')}
       </button>
       <p id={helpId} className="sketch-convert__help">

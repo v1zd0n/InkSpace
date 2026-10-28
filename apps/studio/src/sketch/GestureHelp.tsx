@@ -1,5 +1,6 @@
 import { WandSparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 /** The marks of each gesture, drawn small (only for the eyes: the words say the same). */
 const symbols = {
@@ -19,7 +20,7 @@ export function GestureHelp() {
   return (
     <details className="sketch-legend">
       <summary className="sketch-legend__summary">
-        <WandSparkles className="icon" aria-hidden="true" />
+        <DrawnIcon name="sketch-gesture" icon={WandSparkles} />
         {t('sketch.gestures.help')}
       </summary>
       <p className="sketch-legend__intro">{t('sketch.gestures.intro')}</p>

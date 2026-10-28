@@ -517,17 +517,6 @@
 }
 
 /* The drawn pictures of the tools and the modes, where they exist (paint/toolArt.ts). */
-.paint-choice__picture {
-  width: 2rem;
-  height: 2rem;
-  object-fit: contain;
-}
-
-.mode-switch__picture {
-  width: 1.5rem;
-  height: 1.5rem;
-  object-fit: contain;
-}
 
 /* ---------------------------------------------------------------- painting over the site */
 

@@ -16,6 +16,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type SketchTool, sketchTools } from './SketchBoard';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 const toolIcons = {
   pen: Pencil,
@@ -73,7 +74,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
                 className="segmented__input"
               />
               <span className="segmented__label">
-                <Icon className="icon" aria-hidden="true" />
+                <DrawnIcon name={`sketch-${tool}`} icon={Icon} size="large" />
                 {t(`sketch.tools.${tool}`)}
               </span>
             </label>
@@ -89,7 +90,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
           aria-keyshortcuts="Control+Z Meta+Z"
           onClick={props.onUndo}
         >
-          <Undo2 className="icon" aria-hidden="true" />
+          <DrawnIcon name="undo" icon={Undo2} />
           {t('editor.undo')}
         </button>
         <button
@@ -99,7 +100,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
           aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
           onClick={props.onRedo}
         >
-          <Redo2 className="icon" aria-hidden="true" />
+          <DrawnIcon name="redo" icon={Redo2} />
           {t('editor.redo')}
         </button>
       </div>
@@ -112,7 +113,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
           disabled={nextZoom(props.zoom, 'out') === props.zoom}
           onClick={() => props.onZoom(nextZoom(props.zoom, 'out'))}
         >
-          <ZoomOut className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-out" icon={ZoomOut} />
         </button>
         <output className="sketch-zoom__value" aria-live="polite">
           {t('sketch.zoom.value', { percent: Math.round(props.zoom * 100) })}
@@ -124,7 +125,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
           disabled={nextZoom(props.zoom, 'in') === props.zoom}
           onClick={() => props.onZoom(nextZoom(props.zoom, 'in'))}
         >
-          <ZoomIn className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-in" icon={ZoomIn} />
         </button>
         <button
           type="button"
@@ -132,7 +133,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
           disabled={props.zoom === 1}
           onClick={() => props.onZoom(1)}
         >
-          <Maximize className="icon" aria-hidden="true" />
+          <DrawnIcon name="zoom-fit" icon={Maximize} />
           {t('sketch.zoom.fit')}
         </button>
       </div>
@@ -185,7 +186,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
         disabled={!props.canClear}
         onClick={props.onClear}
       >
-        <Trash2 className="icon" aria-hidden="true" />
+        <DrawnIcon name="clear" icon={Trash2} />
         {t('sketch.clear.button')}
       </button>
     </div>

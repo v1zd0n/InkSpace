@@ -2019,3 +2019,33 @@ ol.assistant__log {
     display: none;
   }
 }
+
+/* Drawn icons: the drawing in its place, the line icon kept for high contrast. */
+.drawn-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.drawn-icon__picture {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
+.drawn-icon[data-size='large'] .drawn-icon__picture {
+  width: 2rem;
+  height: 2rem;
+}
+
+.drawn-icon__line {
+  display: none;
+}
+
+:root[data-contrast='high'] .drawn-icon__picture {
+  display: none;
+}
+
+:root[data-contrast='high'] .drawn-icon__line {
+  display: block;
+}

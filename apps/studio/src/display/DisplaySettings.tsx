@@ -9,6 +9,7 @@ import { paths } from '../paths';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { systemQueries, useDisplayStore } from './displayStore';
 import { type DisplayMode, displayModes } from './preferences';
+import { DrawnIcon } from '../art/DrawnIcon';
 
 /** One mode as a switch with its name, what it does and, if the system forces it, why. */
 function ModeSwitch({ mode }: { mode: DisplayMode }) {
@@ -138,7 +139,7 @@ export function DisplaySettingsButton({ compact = false }: { compact?: boolean }
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Accessibility className="icon" aria-hidden="true" />
+        <DrawnIcon name="editor-accessibility" icon={Accessibility} />
         <span className={compact ? 'visually-hidden' : 'display-button__text'}>
           {t('display.open')}
         </span>
