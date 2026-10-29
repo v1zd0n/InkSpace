@@ -2,28 +2,57 @@
 
 ## Purpose
 
-Publishes built sites to hosting. It has adapters for our own subdomain, Cloudflare, Vercel, FTP/SFTP, Netlify, GitHub Pages and ZIP download.
+Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far (B8): download as ZIP, our own subdomain, Netlify. Later: Vercel (B12), Cloudflare, FTP/SFTP, GitHub Pages.
 
 ## Inputs
 
-What it receives, with types.
+- `DeployRequest { site, files }`:
+  - `site`: the site's short name (the subdomain, the ZIP's name).
+  - `files`: `buildSite(...).files` of `@ssb/build`, a map of paths with `/` to text or bytes. It must contain `index.html`.
+- Adapter settings, given when the adapter is made:
+  - `zipAdapter()`: none.
+  - `subdomainAdapter({ root, baseDomain })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`).
+  - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
 
 ## Outputs
 
-What it returns or produces.
+```ts
+interface DeployAdapter {
+  readonly name: string;
+  deploy(request: DeployRequest): Promise<DeployResult>;
+}
+interface DeployResult {
+  adapter: string; // 'zip' | 'subdomain' | 'netlify' | …
+  id: string; // the host's deploy id, or a generated one
+  url: string | null; // the public address ending with '/', null for ZIP
+  fileCount: number;
+  download?: { fileName: string; bytes: Uint8Array }; // ZIP only
+}
+```
+
+- Failures are `DeployError` with a `code`: `no_index`, `bad_path`, `bad_site_name`, `host_failed`, `timeout`.
+- Helpers: `checkFiles`, `contentType`, `sha1`, `toBytes`, `isValidSubdomain`.
 
 ## Depends on
 
-Other packages.
+- fflate (MIT) for ZIP files; Node's `crypto`, `fs` and `fetch`.
+- No other workspace package: the files come from `@ssb/build`, but only as a map.
 
 ## Rules
 
-Constraints and edge cases.
+- Every adapter first runs `checkFiles`: a site without `index.html` or with a path that could leave its folder (`..`, `.`, empty parts, `\`, `:`, a leading `/`) is refused and nothing is uploaded.
+- Subdomain: the name is one DNS label (lower-case letters, digits, inner hyphens, at most 63 characters) and not one of ours (`www`, `api`, `app`, `studio`, `admin`, `mail`, `static`, `cdn`). The new files are written into a fresh folder that then replaces the old one by renaming, so visitors never get a mix, and files of the old version do not stay behind.
+- Netlify: the file digest API. The list of paths with their SHA-1 goes first; only the contents Netlify asks for are uploaded, each content once even if several paths share it; then the deploy is checked until it is `ready` (error → `host_failed`, still not ready after `maxPolls` → `timeout`).
+- No real tokens in the code or the tests; tests use a stand-in for the host API, and no test goes to the internet.
 
 ## Done when
 
-Testable acceptance criteria.
+- ZIP: unzipping gives back exactly the files.
+- Subdomain: the folder has exactly the new files after a second deploy; bad names are refused.
+- Netlify: the calls are the ones the API documents (create with digests, upload the required files, check the state), with the token; host errors and time-outs are reported.
 
 ## Out of scope
 
-What this package does NOT do.
+- Building the files (`services/build`) and loading the site (`services/api`'s publish endpoint).
+- Serving the subdomain folders (the web server's configuration), TLS certificates and custom domains.
+- Keeping older publications to bring back (the API keeps them).

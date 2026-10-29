@@ -15,3 +15,9 @@ pre-push:
   jobs:
     - name: typecheck
       run: pnpm turbo typecheck
+
+commit-msg:
+  jobs:
+    # Commits are written in our own names: lines crediting an AI tool are removed.
+    - name: no-ai-trailer
+      run: node tools/strip-ai-trailer.mjs {1}
