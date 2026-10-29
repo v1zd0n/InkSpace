@@ -713,6 +713,12 @@
       "historyReplace": "changing “{{name}}” to “{{other}}”"
     },
     "assistant": {
+      "drawing": {
+        "title": "Drew: {{name}}",
+        "style": "{{style}}, strokes: {{count}}.",
+        "again": "Draw it again",
+        "remove": "Remove the drawing"
+      },
       "tab": "Assistant",
       "name": "Assistant",
       "you": "You",
@@ -2640,6 +2646,7 @@
       "moved": "“{{name}}” is now {{where}}.",
       "sized": "“{{name}}” now takes {{share}} % of the width.",
       "rotated": "“{{name}}” turned to {{degrees}}°.",
+      "recolored": "“{{name}}” is now {{colour}}.",
       "removed": "Removed “{{name}}”.",
       "flattened": "“{{name}}” is now part of the painting and no longer moves on its own.",
       "restyled": "Drew “{{name}}” again – {{style}}.",

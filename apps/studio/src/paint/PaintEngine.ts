@@ -184,7 +184,7 @@ export class PaintEngine {
   private drawingList: Drawing[] = [];
   private selected: string | null = null;
   /** A drawing being drawn in front of people (by the assistant), up to `progress` strokes. */
-  private sketching: { drawing: Drawing; progress: number } | null = null;
+  private sketching: { drawing: Drawing; progress: number; pen: boolean } | null = null;
   private penImage: CanvasImageSource | null = null;
   private drawingCache = new WeakMap<Drawing, PaintOp[]>();
 
@@ -404,7 +404,7 @@ export class PaintEngine {
 
   /** The pen at the tip of the line being drawn: the assistant's snail, or a dot without it. */
   private drawPen(ctx: CanvasRenderingContext2D): void {
-    if (!this.sketching) return;
+    if (!this.sketching?.pen) return;
     const point = drawingPen(this.sketching.drawing, this.sketching.progress);
     if (!point) return;
     ctx.save();
@@ -436,9 +436,12 @@ export class PaintEngine {
     this.penImage = image;
   }
 
-  /** Shows a drawing being drawn, up to `progress` strokes; null when it is done or stopped. */
-  sketchDrawing(drawing: Drawing | null, progress = 0): void {
-    this.sketching = drawing ? { drawing, progress } : null;
+  /**
+   * Shows a drawing being drawn, up to `progress` strokes, with the pen at its tip (none with less
+   * motion); null when it is done or stopped.
+   */
+  sketchDrawing(drawing: Drawing | null, progress = 0, pen = true): void {
+    this.sketching = drawing ? { drawing, progress, pen } : null;
     this.requestRender();
   }
 

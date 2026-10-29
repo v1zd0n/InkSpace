@@ -1,0 +1,170 @@
+import { prepareAnnouncer } from '@ssb/a11y';
+import { waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { installFakeCanvas } from '../../test/fakeCanvas';
+import { PaintEngine, type PaintOptions, type PaintTool } from '../PaintEngine';
+import {
+  applyDrawingChange,
+  drawAgain,
+  receiveDrawingPart,
+  resetDrawing,
+  stopDrawing,
+} from './drawingConductor';
+import { canvasContext, usePaintBridge } from './paintBridge';
+
+const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
+
+const options: PaintOptions = {
+  tool: 'brush',
+  brush: 'brush',
+  line: 'straight',
+  shape: 'rect',
+  filled: false,
+  paint: { color: '#2a2522', size: 8, opacity: 1 },
+  symmetry: false,
+  font: 'sans-serif',
+};
+
+const stroke = (points: string) => ({ points, brush: 'pen', color: '#2a2522', width: 2 });
+const start = {
+  id: 'd1',
+  name: 'Ракета',
+  style: { kind: 'outline' as const },
+  place: 'top-left' as const,
+  size: 0.5,
+};
+
+let uninstall: () => void = () => undefined;
+let engine: PaintEngine;
+let tools: PaintTool[] = [];
+
+beforeEach(() => {
+  uninstall = installFakeCanvas();
+  prepareAnnouncer();
+  // Less motion: every stroke appears whole, so the test needs no timing.
+  document.documentElement.dataset.motion = 'reduced';
+  tools = [];
+  engine = new PaintEngine(1000, 600, 'transparent', options, {
+    change: () => undefined,
+    pick: () => undefined,
+    askText: () => undefined,
+    floating: () => undefined,
+  });
+  usePaintBridge.getState().connect(engine, (tool) => tools.push(tool));
+});
+
+afterEach(() => {
+  resetDrawing();
+  usePaintBridge.getState().disconnect(engine);
+  delete document.documentElement.dataset.motion;
+  uninstall();
+});
+
+describe('drawing what the assistant sends', () => {
+  it('draws the strokes as they come and keeps the drawing, selected, when it is whole', async () => {
+    receiveDrawingPart({ type: 'data-drawing-start', data: start });
+    await waitFor(() => expect(liveText()).toBe('Асистентът рисува „Ракета“…'));
+    receiveDrawingPart({
+      type: 'data-stroke',
+      data: { drawingId: 'd1', index: 0, stroke: stroke('10,10 90,90') },
+    });
+    receiveDrawingPart({
+      type: 'data-stroke',
+      data: { drawingId: 'd1', index: 1, stroke: stroke('90,10 10,90') },
+    });
+    receiveDrawingPart({
+      type: 'data-drawing',
+      data: { ...start, strokes: [stroke('10,10 90,90'), stroke('90,10 10,90')] },
+    });
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+    const [drawing] = engine.drawings;
+    expect(drawing).toMatchObject({ id: 'd1', name: 'Ракета', rotation: 0 });
+    expect(drawing!.strokes).toHaveLength(2);
+    // Top left, a margin from the edges, half of the smaller side.
+    expect(drawing!.box).toEqual({ x: 36, y: 36, width: 300, height: 300 });
+    expect(engine.selectedDrawing?.id).toBe('d1');
+    expect(tools).toEqual(['select']);
+    await waitFor(() =>
+      expect(liveText()).toBe(
+        'Готово: „Ракета“ е нарисувана горе вляво, 30 % от ширината. Можете да я местите.',
+      ),
+    );
+    expect(canvasContext()).toMatchObject({
+      width: 1000,
+      drawings: [{ id: 'd1', name: 'Ракета', x: 36, width: 300 }],
+      selected: 'd1',
+    });
+  });
+
+  it('keeps what was drawn when the answer stops early, and nothing when nothing came', async () => {
+    receiveDrawingPart({ type: 'data-drawing-start', data: start });
+    receiveDrawingPart({
+      type: 'data-stroke',
+      data: { drawingId: 'd1', index: 0, stroke: stroke('10,10 90,90') },
+    });
+    await waitFor(() => expect(liveText()).toBe('Асистентът рисува „Ракета“…'));
+    stopDrawing();
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+    expect(engine.drawings[0]!.strokes).toHaveLength(1);
+
+    receiveDrawingPart({ type: 'data-drawing-start', data: { ...start, id: 'd2' } });
+    await waitFor(() => expect(liveText()).toBe('Асистентът рисува „Ракета“…'));
+    stopDrawing();
+    await waitFor(() => expect(liveText()).toBe('Рисуването на „Ракета“ спря.'));
+    expect(engine.drawings).toHaveLength(1);
+  });
+
+  it('leaves out parts that are not what they say', async () => {
+    receiveDrawingPart({ type: 'data-drawing-start', data: { id: 'x' } });
+    receiveDrawingPart({ type: 'data-stroke', data: { drawingId: 'nothing', index: 0 } });
+    receiveDrawingPart({ type: 'data-other', data: {} });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(engine.drawings).toEqual([]);
+  });
+
+  it('draws a drawing again as a new one', async () => {
+    await drawAgain({ ...start, strokes: [stroke('10,10 90,90')] });
+    await drawAgain({ ...start, strokes: [stroke('10,10 90,90')] });
+    await waitFor(() => expect(engine.drawings).toHaveLength(2));
+    expect(new Set(engine.drawings.map((drawing) => drawing.id)).size).toBe(2);
+  });
+});
+
+describe('changing drawings', () => {
+  beforeEach(async () => {
+    receiveDrawingPart({
+      type: 'data-drawing',
+      data: { ...start, strokes: [stroke('10,10 90,90')] },
+    });
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+  });
+
+  it('moves, sizes, turns and recolours the drawing it names, and says so', async () => {
+    expect(await applyDrawingChange({ change: 'right', amount: 100, target: 'Ракета' })).toBe(true);
+    expect(engine.drawings[0]!.box.x).toBe(136);
+    await waitFor(() => expect(liveText()).toBe('„Ракета“ вече е горе вляво, 30 % от ширината.'));
+    await applyDrawingChange({ change: 'bigger', amount: 2 });
+    expect(engine.drawings[0]!.box.width).toBe(600);
+    await waitFor(() => expect(liveText()).toBe('„Ракета“ вече заема 60 % от ширината.'));
+    await applyDrawingChange({ change: 'rotate' });
+    expect(engine.drawings[0]!.rotation).toBe(30);
+    await applyDrawingChange({ change: 'recolor', color: '#e63946' });
+    expect(engine.drawings[0]!.strokes[0]!.color).toBe('#e63946');
+    await waitFor(() => expect(liveText()).toBe('„Ракета“ вече е в червено.'));
+    await applyDrawingChange({ change: 'restyle', style: { kind: 'sketch' } });
+    expect(engine.drawings[0]!.style.kind).toBe('sketch');
+  });
+
+  it('removes or puts a drawing into the painting; a name it does not know changes nothing', async () => {
+    expect(await applyDrawingChange({ change: 'left', target: 'Дракон' })).toBe(false);
+    await applyDrawingChange({ change: 'flatten' });
+    expect(engine.drawings).toEqual([]);
+    await waitFor(() =>
+      expect(liveText()).toBe('„Ракета“ вече е част от рисунката и не се мести отделно.'),
+    );
+    engine.undo();
+    await applyDrawingChange({ change: 'remove', target: 'd1' });
+    expect(engine.drawings).toEqual([]);
+  });
+});

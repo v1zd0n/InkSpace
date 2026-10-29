@@ -4,12 +4,13 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- The assistant draws: asked for a rocket, it draws one over the site stroke by stroke, the snail's brush at the tip of the line, in a sketch, an outline, an illustration or a style said in words. What it draws stays a thing of its own – moved, sized, turned, recoloured and restyled by keyboard, buttons, typed words or voice, one undo step each – until it is put into the painting. Offline, about 85 things are drawn from the lines of their icons.
+- Hard: the painting is pixels, so a drawing kept as strokes had to live beside it – in every history step, in the file for the site and in the saved painting – and the first drawing landed in the wrong place while the paint mode was still laying itself out, so the assistant waits for the painting to be ready.
 - B12 Vercel adapter: the same `deploy({ site, files })` as the others. It asks Vercel for a deployment with the hashes of all files, uploads only the contents Vercel says are missing (each once), asks again and waits until the deployment is ready; tested against a stand-in for the Vercel API, with no account.
 - Hard: Vercel tells which files it lacks only as an error answer (`missing_files`), so the adapter treats that one error as the next step instead of a failure.
 - B: a commit-msg hook (lefthook, `tools/strip-ai-trailer.mjs`) removes lines that credit an AI tool ("Co-Authored-By: Claude …", "Generated with …") from commit messages; people named as co-authors stay. Its tests run with `pnpm test:scripts` in CI.
 - B14 Assistant base (services/agent): the model calls tools that read the page outline (with block ids) and propose operations from packages/schema; each operation is checked with `operationSchema` and `checkOp` against the page as the earlier ones made it, and the whole batch once more at the end. The model is an interface; a scripted fake model drives the tests, with no API key.
 - Hard: the model needs the ids of blocks it just inserted, so `insert_block` answers the new id and later tools work on the proposal's copy of the page.
-
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
 - B9 Feature modules (services/runtime): a module is blocks + public endpoints + the data of its Management panel + settings, defined with `defineModule` and checked when the server starts; `dispatch` runs an endpoint with the site's settings and a store that only holds that site's data, and the catalog gives the API's module list.
 - Hard: typing each endpoint's body by its own schema inside one list; a small route builder (`r.post(path, schema, handler)`) lets TypeScript infer it per endpoint.

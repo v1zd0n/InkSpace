@@ -26,6 +26,7 @@ import {
   paintingStorage,
 } from './paintingStorage';
 import { DrawingsList } from './drawings/DrawingsList';
+import { usePaintBridge } from './drawings/paintBridge';
 import { PaintSide } from './PaintSide';
 import { type FloatingAction, PaintStage } from './PaintStage';
 import { describeMarks, describePainting } from './paintTexts';
@@ -176,6 +177,20 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   }, [surface]);
 
   useEffect(() => () => engine?.destroy(), [engine]);
+  // The assistant reaches the painting through the bridge while the mode is open and its
+  // painting is ready (over the site: once the page is laid under it).
+  const paintReady = !onSite || site.ready;
+  useEffect(() => {
+    if (!engine || !paintReady) return;
+    usePaintBridge
+      .getState()
+      .connect(engine, (tool) => setOptions((current) => ({ ...current, tool })));
+    return () => usePaintBridge.getState().disconnect(engine);
+  }, [engine, paintReady]);
+  const drawings = state?.drawings;
+  useEffect(() => {
+    if (drawings) usePaintBridge.getState().setDrawings(drawings);
+  }, [drawings]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
   const live = useLiveTools(engine, options.tool, videoRef, handRef);

@@ -6,6 +6,8 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
+import { resetDrawing } from '../paint/drawings/drawingConductor';
+import { usePaintBridge } from '../paint/drawings/paintBridge';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
@@ -46,8 +48,19 @@ export function EditorPage() {
   );
   useSelectionAnnouncements();
   const assistantOpen = useAssistantStore((state) => state.open);
-  // Leaving the project forgets the assistant's conversation and proposals.
-  useEffect(() => () => useAssistantStore.getState().reset(), [project.id]);
+  // Leaving the project forgets the assistant's conversation, proposals and drawing.
+  useEffect(
+    () => () => {
+      useAssistantStore.getState().reset();
+      resetDrawing();
+    },
+    [project.id],
+  );
+  // The assistant opens the paint mode when it draws.
+  useEffect(() => {
+    usePaintBridge.getState().setOpenPaint(() => setMode('paint'));
+    return () => usePaintBridge.getState().setOpenPaint(null);
+  }, [setMode]);
   useHistoryShortcuts(mode === 'blocks');
   useReviewShortcut();
   useDescribeShortcut();

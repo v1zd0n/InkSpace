@@ -1,0 +1,358 @@
+import { announce } from '@ssb/a11y';
+import {
+  type Box,
+  colorFamily,
+  type Drawing,
+  type DrawingStroke,
+  lineLength,
+  moveDrawing,
+  placeBox,
+  recolorDrawing,
+  restyleDrawing,
+  rotateDrawing,
+  scaleDrawing,
+  strokeLine,
+} from '@ssb/paint';
+
+import avatar from '../../art/avatar.webp';
+import {
+  type DrawingChange,
+  drawingChangeSchema,
+  type DrawingPart,
+  drawingPartSchema,
+  type DrawingStart,
+  drawingStartSchema,
+  strokePartSchema,
+} from '../../editor/assistant/drawingParts';
+import { i18n } from '../../i18n';
+import type { PaintEngine } from '../PaintEngine';
+import { drawingWhere } from './DrawingsList';
+import { strokeOf } from './drawingSchema';
+import { usePaintBridge, whenPaintReady } from './paintBridge';
+
+/**
+ * Draws what the assistant sends in front of people: each stroke as it arrives, the line growing
+ * from its start at a hand's speed with the snail's brush at its tip, the next one after it. When
+ * the last stroke is done, the drawing becomes a thing of the painting (one step to undo), selected
+ * and ready to move. With less motion every stroke appears whole, without the pen.
+ */
+
+/** Painting pixels a millisecond, and the least time a stroke takes. */
+const speed = 0.9;
+const shortest = 140;
+
+interface Run {
+  start: DrawingStart;
+  strokes: (DrawingStroke | undefined)[];
+  done: boolean;
+  engine: PaintEngine | null;
+  drawing: Drawing | null;
+  progress: number;
+  last: number;
+  frame: number;
+}
+
+let run: Run | null = null;
+let pen: HTMLImageElement | null = null;
+
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, options);
+const lessMotion = () => document.documentElement.dataset.motion === 'reduced';
+
+function penImage(): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  if (!pen) {
+    pen = new Image();
+    pen.src = avatar;
+  }
+  return pen;
+}
+
+/** The strokes that have come so far, without a gap. */
+function arrived(current: Run): DrawingStroke[] {
+  const strokes: DrawingStroke[] = [];
+  for (const stroke of current.strokes) {
+    if (!stroke) break;
+    strokes.push(stroke);
+  }
+  return strokes;
+}
+
+/** The part of the painting in view, in its pixels; undefined when it cannot be measured. */
+function inView(engine: PaintEngine): Box | undefined {
+  const canvas = document.querySelector<HTMLCanvasElement>('.paint-stage__canvas');
+  const area = canvas?.closest('.paint-stage') ?? canvas?.parentElement;
+  if (!canvas || !area) return undefined;
+  const sheet = canvas.getBoundingClientRect();
+  const frame = area.getBoundingClientRect();
+  if (sheet.width <= 0 || frame.width <= 0) return undefined;
+  const scale = sheet.width / engine.width;
+  const left = Math.max(sheet.left, frame.left, 0);
+  const top = Math.max(sheet.top, frame.top, 0);
+  const right = Math.min(sheet.right, frame.right, window.innerWidth);
+  const bottom = Math.min(sheet.bottom, frame.bottom, window.innerHeight);
+  if (right - left < 40 || bottom - top < 40) return undefined;
+  return {
+    x: (left - sheet.left) / scale,
+    y: (top - sheet.top) / scale,
+    width: (right - left) / scale,
+    height: (bottom - top) / scale,
+  };
+}
+
+function schedule(current: Run): void {
+  if (current.frame || typeof requestAnimationFrame === 'undefined') return;
+  current.frame = requestAnimationFrame((time) => {
+    current.frame = 0;
+    step(current, time);
+  });
+}
+
+function step(current: Run, time: number): void {
+  if (run !== current || !current.engine || !current.drawing) return;
+  const strokes = arrived(current);
+  const elapsed = current.last ? Math.min(100, time - current.last) : 16;
+  current.last = time;
+  const drawing = { ...current.drawing, strokes };
+  if (lessMotion()) {
+    current.progress = strokes.length;
+  } else {
+    let left = elapsed;
+    while (left > 0 && current.progress < strokes.length) {
+      const index = Math.floor(current.progress);
+      const length = lineLength(strokeLine(drawing, strokes[index]!));
+      const duration = Math.max(shortest, length / speed);
+      const share = Math.min(index + 1 - current.progress, left / duration);
+      current.progress += share;
+      left -= share * duration;
+    }
+  }
+  current.engine.sketchDrawing(drawing, current.progress, !lessMotion());
+  if (current.done && current.progress >= strokes.length) {
+    complete(current);
+    return;
+  }
+  schedule(current);
+}
+
+/** The drawing is drawn: it joins the painting, selected, with the select tool to move it. */
+function complete(current: Run): void {
+  if (run === current) run = null;
+  const engine = current.engine;
+  if (!engine || !current.drawing) return;
+  const strokes = arrived(current);
+  if (strokes.length === 0) {
+    engine.sketchDrawing(null);
+    announce(t('paint.drawings.stopped', { name: current.start.name }));
+    return;
+  }
+  const drawing = { ...current.drawing, strokes };
+  engine.addDrawing(drawing);
+  usePaintBridge.getState().chooseTool?.('select');
+  announce(
+    t('paint.drawings.drawn', {
+      name: drawing.name,
+      where: drawingWhere(i18n.t, drawing, { width: engine.width, height: engine.height }),
+    }),
+  );
+}
+
+/** A new drawing starts: the paint mode opens if it is closed, and the drawing finds its place. */
+export async function startDrawing(start: DrawingStart): Promise<void> {
+  if (run && run.start.id !== start.id) {
+    // Another drawing was still being drawn: it ends with what came of it.
+    const previous = run;
+    previous.done = true;
+    previous.progress = arrived(previous).length;
+    complete(previous);
+  }
+  const current: Run = {
+    start,
+    strokes: [],
+    done: false,
+    engine: null,
+    drawing: null,
+    progress: 0,
+    last: 0,
+    frame: 0,
+  };
+  run = current;
+  announce(t('paint.drawings.drawing', { name: start.name }));
+  const engine = await whenPaintReady();
+  if (run !== current) return;
+  current.engine = engine;
+  engine.setPenImage(penImage());
+  const box = placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
+  current.drawing = {
+    id: start.id,
+    name: start.name,
+    style: start.style,
+    box,
+    rotation: 0,
+    strokes: [],
+  };
+  schedule(current);
+}
+
+/** A stroke of the drawing being drawn has come. */
+export function addStroke(drawingId: string, index: number, data: unknown): void {
+  if (!run || run.start.id !== drawingId) return;
+  const parsed = strokePartSchema.shape.stroke.safeParse(data);
+  const stroke = parsed.success ? strokeOf(parsed.data) : null;
+  if (!stroke) return;
+  run.strokes[index] = stroke;
+  schedule(run);
+}
+
+/** The whole drawing has come: it is drawn to its end (and drawn at all, if it was not begun). */
+export async function endDrawing(part: DrawingPart): Promise<void> {
+  if (!run || run.start.id !== part.id) await startDrawing(part);
+  const current = run;
+  if (!current || current.start.id !== part.id) return;
+  part.strokes.forEach((data, index) => {
+    const stroke = strokeOf(data);
+    if (stroke) current.strokes[index] = stroke;
+  });
+  current.done = true;
+  schedule(current);
+}
+
+/** The answer ended (or was stopped) before the drawing did: it keeps what was drawn. */
+export function stopDrawing(): void {
+  if (!run) return;
+  run.done = true;
+  schedule(run);
+}
+
+let drawnAgain = 0;
+
+/** The same drawing drawn again, as a new one, in front of people. */
+export async function drawAgain(part: DrawingPart): Promise<void> {
+  drawnAgain += 1;
+  await endDrawing({ ...part, id: `${part.id}-again-${drawnAgain}` });
+}
+
+/** The drawing a change is for: by id or name, else the selected one, else the newest. */
+function drawingFor(engine: PaintEngine, target: string | undefined): Drawing | null {
+  const all = engine.drawings;
+  if (target) {
+    const said = target.toLowerCase();
+    return (
+      all.find((drawing) => drawing.id === target) ??
+      all.find((drawing) => drawing.name.toLowerCase() === said) ??
+      all.find((drawing) => drawing.name.toLowerCase().startsWith(said.slice(0, 4))) ??
+      null
+    );
+  }
+  return engine.selectedDrawing ?? all[all.length - 1] ?? null;
+}
+
+/** Applies a change of a drawing (from the assistant, the voice or typed words) and says it. */
+export async function applyDrawingChange(change: DrawingChange): Promise<boolean> {
+  const engine = await whenPaintReady();
+  const drawing = drawingFor(engine, change.target);
+  if (!drawing) return false;
+  const size = { width: engine.width, height: engine.height };
+  const name = drawing.name;
+  if (change.change === 'remove') {
+    engine.removeDrawing(drawing.id);
+    announce(t('paint.drawings.removed', { name }));
+    return true;
+  }
+  if (change.change === 'flatten') {
+    engine.flattenDrawing(drawing.id);
+    announce(t('paint.drawings.flattened', { name }));
+    return true;
+  }
+  const amount = change.amount;
+  const next = engine.changeDrawing(drawing.id, (current) => {
+    switch (change.change) {
+      case 'left':
+        return moveDrawing(current, -(amount ?? 80), 0);
+      case 'right':
+        return moveDrawing(current, amount ?? 80, 0);
+      case 'up':
+        return moveDrawing(current, 0, -(amount ?? 80));
+      case 'down':
+        return moveDrawing(current, 0, amount ?? 80);
+      case 'bigger':
+        return scaleDrawing(current, Math.max(1.05, amount ?? 1.3));
+      case 'smaller':
+        return scaleDrawing(current, 1 / Math.max(1.05, amount ?? 1.3));
+      case 'rotate':
+        return rotateDrawing(current, amount ?? 30);
+      case 'recolor':
+        return change.color ? recolorDrawing(current, change.color) : current;
+      case 'restyle':
+        return change.style ? restyleDrawing(current, change.style) : current;
+      default:
+        return current;
+    }
+  });
+  if (!next) return false;
+  engine.selectDrawing(next.id);
+  switch (change.change) {
+    case 'bigger':
+    case 'smaller':
+      announce(
+        t('paint.drawings.sized', {
+          name,
+          share: Math.round((next.box.width / size.width) * 100),
+        }),
+      );
+      break;
+    case 'rotate':
+      announce(t('paint.drawings.rotated', { name, degrees: Math.round(next.rotation) }));
+      break;
+    case 'recolor':
+      announce(
+        t('paint.drawings.recolored', {
+          name,
+          colour: t(`paint.colours.${colorFamily(change.color ?? '#2a2522')}`),
+        }),
+      );
+      break;
+    case 'restyle':
+      announce(
+        t('paint.drawings.restyled', {
+          name,
+          style: change.style?.description ?? t(`paint.drawings.styles.${next.style.kind}`),
+        }),
+      );
+      break;
+    default:
+      announce(t('paint.drawings.moved', { name, where: drawingWhere(i18n.t, next, size) }));
+  }
+  return true;
+}
+
+/** A data part of the assistant's answer about drawings, wherever it comes from. */
+export function receiveDrawingPart(part: { type: string; data?: unknown }): void {
+  switch (part.type) {
+    case 'data-drawing-start': {
+      const parsed = drawingStartSchema.safeParse(part.data);
+      if (parsed.success) void startDrawing(parsed.data);
+      break;
+    }
+    case 'data-stroke': {
+      const parsed = strokePartSchema.safeParse(part.data);
+      if (parsed.success) addStroke(parsed.data.drawingId, parsed.data.index, parsed.data.stroke);
+      break;
+    }
+    case 'data-drawing': {
+      const parsed = drawingPartSchema.safeParse(part.data);
+      if (parsed.success) void endDrawing(parsed.data);
+      break;
+    }
+    case 'data-drawing-change': {
+      const parsed = drawingChangeSchema.safeParse(part.data);
+      if (parsed.success) void applyDrawingChange(parsed.data);
+      break;
+    }
+  }
+}
+
+/** Forgets a drawing being drawn (leaving the editor); what was drawn stays where it was. */
+export function resetDrawing(): void {
+  if (run?.frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(run.frame);
+  run = null;
+}
