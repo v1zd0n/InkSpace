@@ -141,3 +141,5 @@ One line per decision: date - decision - why.
 - 2026-10-29 - Hosting adapters share one method, `deploy({ site, files }) → { url, id, … }`, and take the built files as a map - the API publishes the same way to every host, and the deploy service needs neither the database nor the build.
 - 2026-10-29 - Host APIs are reached through an injected `fetch` and tested against stand-ins that answer like the documented API - no test needs an account, a token or the internet.
 - 2026-10-29 - Our own subdomains are folders the web server serves (`<root>/<name>/`), swapped whole by renaming - the simplest way to have no half-published site; object storage can replace the folder later behind the same interface.
+- 2026-10-29 - Module endpoints are plain functions returning `{ status, body }`, not Fastify routes - modules are tested without a server, and the site runtime (B10) decides how they are reached, limited and protected in one place.
+- 2026-10-29 - A module that is off for a site answers 404, like an unknown one - a published site's visitors cannot tell which modules exist, and switching a module off stops its endpoints at once.
