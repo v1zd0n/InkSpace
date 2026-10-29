@@ -8,3 +8,23 @@ export {
 } from './modules/registry.js';
 export { dispatch, type ModuleCall } from './modules/dispatch.js';
 export { memoryModuleStore } from './modules/store.js';
+export {
+  buildRuntime,
+  HONEYPOT_FIELD,
+  TURNSTILE_FIELD,
+  type RuntimeOptions,
+} from './server/server.js';
+export { createRateLimiter, type RateLimiter } from './server/rate-limit.js';
+export {
+  createSiteKey,
+  isSiteKey,
+  memorySiteDirectory,
+  type RuntimeSite,
+  type SiteDirectory,
+} from './server/sites.js';
+export {
+  cloudflareTurnstile,
+  fakeTurnstile,
+  TURNSTILE_TEST_TOKEN,
+  type TurnstileVerifier,
+} from './server/turnstile.js';

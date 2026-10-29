@@ -140,3 +140,7 @@ One line per decision: date - decision - why.
 - 2026-10-25 - A drawing over the site is kept as one transparent picture per section, not one over the whole page - a section's drawing moves and disappears with it, and the page stays made of blocks that operations can change and undo.
 - 2026-10-29 - Module endpoints are plain functions returning `{ status, body }`, not Fastify routes - modules are tested without a server, and the site runtime (B10) decides how they are reached, limited and protected in one place.
 - 2026-10-29 - A module that is off for a site answers 404, like an unknown one - a published site's visitors cannot tell which modules exist, and switching a module off stops its endpoints at once.
+- 2026-10-29 - Site keys are public, unguessable ids (`site_` + 16 random bytes), not secrets - they sit in the published pages anyway; what protects a site is CORS to its own addresses, the rate limit and the spam checks.
+- 2026-10-29 - A filled honeypot gets `200 { ok: true }` and nothing is kept - an error would teach the bot which field to leave empty.
+- 2026-10-29 - The rate limit is a fixed window per address and site in the runtime's memory - one runtime process is enough for the project; a shared counter can replace it behind the same interface.
+- 2026-10-29 - Requests without an `Origin` header pass the CORS check - browsers always send it on posts and cross-site calls, so only non-browser clients lack it, and CORS cannot stop those anyway; the rate limit and spam checks still apply.

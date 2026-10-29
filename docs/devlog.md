@@ -5,6 +5,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 ## 2026-10-29
 
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
+- B10 Site runtime: a public server for published sites, `/sites/<site key>/m/<module>/<path>`, that checks the site key, allows calls only from the site's own addresses (CORS), limits requests per visitor and site (429 with Retry-After), and for posts checks a hidden honeypot field and, when on, Cloudflare Turnstile (mocked with Cloudflare's dummy token). Plain HTML form posts work too, so forms need no JavaScript.
+- Hard: a bot must not learn it was caught, so a filled honeypot answers like a success and keeps nothing.
 - B9 Feature modules (services/runtime): a module is blocks + public endpoints + the data of its Management panel + settings, defined with `defineModule` and checked when the server starts; `dispatch` runs an endpoint with the site's settings and a store that only holds that site's data, and the catalog gives the API's module list.
 - Hard: typing each endpoint's body by its own schema inside one list; a small route builder (`r.post(path, schema, handler)`) lets TypeScript infer it per endpoint.
 - The chat now works in place of the strip's sections, as wide as the strip, and the strip's edge has a handle that can be seen (it was a thin line before). The conversation lives in the assistant's store, so moving the sections to the other side keeps it.
