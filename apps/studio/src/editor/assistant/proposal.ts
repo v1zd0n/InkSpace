@@ -13,6 +13,7 @@ import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
 import { blockLabels, blockTypeName } from '../blockLabels';
+import type { DrawingChange, DrawingPart, DrawingStart, StrokePart } from './drawingParts';
 import { layerLabel } from '../layers/layerRows';
 
 /**
@@ -27,21 +28,33 @@ export const proposalSchema = z.object({
 });
 export type Proposal = z.infer<typeof proposalSchema>;
 
-/** A message of the chat; assistant answers may carry a proposal. */
-export type AssistantMessage = UIMessage<never, { proposal: Proposal }>;
+/** A message of the chat; assistant answers may carry a proposal, or draw. */
+export type AssistantMessage = UIMessage<
+  never,
+  {
+    proposal: Proposal;
+    'drawing-start': DrawingStart;
+    stroke: StrokePart;
+    drawing: DrawingPart;
+    'drawing-change': DrawingChange;
+  }
+>;
 
-/** The text of a message, and its proposal if it has one. */
+/** The text of a message, its proposal and the drawing it made, if it has them. */
 export function messageContent(message: AssistantMessage): {
   text: string;
   proposal: Proposal | null;
+  drawing: DrawingPart | null;
 } {
   let text = '';
   let proposal: Proposal | null = null;
+  let drawing: DrawingPart | null = null;
   for (const part of message.parts) {
     if (part.type === 'text') text += part.text;
     else if (part.type === 'data-proposal') proposal = part.data;
+    else if (part.type === 'data-drawing') drawing = part.data;
   }
-  return { text: text.trim(), proposal };
+  return { text: text.trim(), proposal, drawing };
 }
 
 /** The proposal applied to a copy of the page, and the blocks it adds or changes. */

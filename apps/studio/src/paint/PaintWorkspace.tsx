@@ -25,6 +25,8 @@ import {
   type PaintingEntry,
   paintingStorage,
 } from './paintingStorage';
+import { DrawingsList } from './drawings/DrawingsList';
+import { usePaintBridge } from './drawings/paintBridge';
 import { PaintSide } from './PaintSide';
 import { type FloatingAction, PaintStage } from './PaintStage';
 import { describeMarks, describePainting } from './paintTexts';
@@ -175,6 +177,20 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   }, [surface]);
 
   useEffect(() => () => engine?.destroy(), [engine]);
+  // The assistant reaches the painting through the bridge while the mode is open and its
+  // painting is ready (over the site: once the page is laid under it).
+  const paintReady = !onSite || site.ready;
+  useEffect(() => {
+    if (!engine || !paintReady) return;
+    usePaintBridge
+      .getState()
+      .connect(engine, (tool) => setOptions((current) => ({ ...current, tool })));
+    return () => usePaintBridge.getState().disconnect(engine);
+  }, [engine, paintReady]);
+  const drawings = state?.drawings;
+  useEffect(() => {
+    if (drawings) usePaintBridge.getState().setDrawings(drawings);
+  }, [drawings]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
   const live = useLiveTools(engine, options.tool, videoRef, handRef);
@@ -196,7 +212,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
         if (cancelled) return;
         if (intoEngine) {
           engine.setBackground(latest.background);
-          engine.load(image, latest.actions, latest.width, latest.height);
+          engine.load(image, latest.actions, latest.width, latest.height, latest.drawings);
         }
         setMeta(entryOf(latest));
       } else {
@@ -224,6 +240,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
       height: engine.height,
       image: engine.actions.length ? await engine.layerBlob() : null,
       actions: [...engine.actions],
+      drawings: [...engine.drawings],
       updatedAt: Date.now(),
     };
     const keptAt = versionRef.current;
@@ -348,16 +365,24 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const sections = useMemo(() => (page ? drawableSections(page) : []), [page]);
   const sectionIds = useMemo(() => sections.map((section) => section.id), [sections]);
   const drawnSections = sections.filter((section) => section.props.drawing).length;
+  const drawnThings = state?.drawings.length
+    ? t('paint.drawings.list', {
+        list: state.drawings.map((drawing) => drawing.name).join(', '),
+      })
+    : '';
   const description = onSite
     ? [
         t('paint.site.describe', { count: sections.length }),
         drawnSections ? t('paint.site.describeDrawn', { count: drawnSections }) : '',
         describeMarks(t, summary) ?? t('paint.site.noMarks'),
+        drawnThings,
       ]
         .filter(Boolean)
         .join(' ')
     : meta
-      ? describePainting(t, summary, { width, height, background: meta.background })
+      ? [describePainting(t, summary, { width, height, background: meta.background }), drawnThings]
+          .filter(Boolean)
+          .join(' ')
       : '';
 
   /** Which section of the page a point of the painting is in, in words. */
@@ -422,7 +447,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     const image = painting?.image ? await pictureOf(painting.image) : null;
     const shape = painting ?? meta ?? freshPainting(t('paint.side.firstName'));
     engine.setBackground(shape.background);
-    engine.load(image, painting?.actions ?? [], shape.width, shape.height);
+    engine.load(image, painting?.actions ?? [], shape.width, shape.height, painting?.drawings);
     if (!meta) setMeta(shape);
     announce(t('paint.site.toPicture', { name: shape.name || t('paint.side.untitled') }));
   };
@@ -433,7 +458,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
       if (!painting) return;
       const image = painting.image ? await pictureOf(painting.image) : null;
       engine.setBackground(painting.background);
-      engine.load(image, painting.actions, painting.width, painting.height);
+      engine.load(image, painting.actions, painting.width, painting.height, painting.drawings);
       setMeta(entryOf(painting));
       announce(t('paint.side.opened', { name: painting.name || t('paint.side.untitled') }));
     });
@@ -560,6 +585,11 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
             </LivePanel>
           )
         }
+      />
+      <DrawingsList
+        engine={engine}
+        drawings={state?.drawings ?? []}
+        selectedId={state?.selectedDrawing ?? null}
       />
       <details className="paint-keys">
         <summary>{t('paint.keys.title')}</summary>

@@ -2467,3 +2467,24 @@ ol.assistant__log {
     min-height: min(34rem, calc(100dvh - 7rem));
   }
 }
+
+/* What the assistant drew, in its answer. */
+.assistant-drawing {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: #fff8f1;
+  border: 2px dashed #ff8a7a;
+  border-radius: var(--radius);
+}
+
+.assistant-drawing__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.assistant-drawing__text {
+  margin: 0;
+  font-size: var(--text-sm);
+}

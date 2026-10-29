@@ -17,10 +17,13 @@ import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
+import { drawAgain, receiveDrawingPart, stopDrawing } from '../../paint/drawings/drawingConductor';
+import { canvasContext, usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
 import { useAssistantStore } from './assistantStore';
+import { type DrawingPart, drawingDataSchemas } from './drawingParts';
 import {
   type AssistantMessage,
   describeProposal,
@@ -141,6 +144,50 @@ function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void
   );
 }
 
+/** What the assistant drew, with drawing it again and taking it away. */
+function DrawingCard({ drawing }: { drawing: DrawingPart }) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const engine = usePaintBridge((state) => state.engine);
+  const there = usePaintBridge((state) => state.drawings.some((item) => item.id === drawing.id));
+  return (
+    <section className="assistant-drawing" aria-labelledby={titleId}>
+      <h3 id={titleId} className="assistant-drawing__title">
+        {t('editor.assistant.drawing.title', { name: drawing.name })}
+      </h3>
+      <p className="assistant-drawing__text">
+        {t('editor.assistant.drawing.style', {
+          style: drawing.style.description ?? t(`paint.drawings.styles.${drawing.style.kind}`),
+          count: drawing.strokes.length,
+        })}
+      </p>
+      <div className="assistant-proposal__actions">
+        <button
+          type="button"
+          className="button button--small"
+          onClick={() => void drawAgain(drawing)}
+        >
+          <RotateCcw className="icon" aria-hidden="true" />
+          {t('editor.assistant.drawing.again')}
+        </button>
+        {engine && there && (
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            onClick={() => {
+              if (engine.removeDrawing(drawing.id)) {
+                announce(t('paint.drawings.removed', { name: drawing.name }));
+              }
+            }}
+          >
+            {t('editor.assistant.drawing.remove')}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Message({
   message,
   onDone,
@@ -150,7 +197,7 @@ function Message({
   onDone?: () => void;
 }) {
   const { t } = useTranslation();
-  const { text, proposal } = messageContent(message);
+  const { text, proposal, drawing } = messageContent(message);
   const mine = message.role === 'user';
   return (
     <li className={`assistant-message assistant-message--${mine ? 'user' : 'assistant'}`}>
@@ -166,6 +213,7 @@ function Message({
           </p>
         ))}
         {proposal && onDone && <ProposalCard proposal={proposal} onDone={onDone} />}
+        {drawing && onDone && <DrawingCard drawing={drawing} />}
       </div>
     </li>
   );
@@ -195,10 +243,18 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         // The page in the editor right now, and the language to answer in.
         body: () => {
           const { page, pageVersion } = useEditorStore.getState();
-          return { pageId: page?.id, pageVersion, language: i18n.language };
+          const canvas = canvasContext();
+          return {
+            pageId: page?.id,
+            pageVersion,
+            language: i18n.language,
+            ...(canvas ? { canvas } : {}),
+          };
         },
       }),
-      dataPartSchemas: { proposal: proposalSchema },
+      dataPartSchemas: { proposal: proposalSchema, ...drawingDataSchemas },
+      // What the assistant draws goes onto the painting as it comes.
+      onData: receiveDrawingPart,
     });
     useAssistantStore.getState().keepChat(created);
     return created;
@@ -206,6 +262,11 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const { messages, sendMessage, status, error, regenerate, stop, clearError } =
     useChat<AssistantMessage>({ chat });
   const busy = status === 'submitted' || status === 'streaming';
+
+  // An answer that ends (or is stopped) before its drawing does keeps what was drawn of it.
+  useEffect(() => {
+    if (!busy) stopDrawing();
+  }, [busy]);
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);

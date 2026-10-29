@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl } from '../api/client';
 import type { AssistantMessage, Proposal } from '../editor/assistant/proposal';
+import { drawingChangeFromWords } from '../paint/drawings/drawingWords';
+import { libraryDrawing } from '../paint/library/drawingLibrary';
 import type { MockDb } from './db';
 
 /**
@@ -40,6 +42,10 @@ const texts = {
     aboutTitle: 'За мен',
     aboutText: 'Няколко изречения за вас: с какво се занимавате и какво ще намерят хората тук.',
     imageAlt: 'Място за ваша снимка',
+    drawing: 'Рисувам: {name}.',
+    unknownDrawing:
+      'Още не мога да нарисувам това без истинския асистент. Опитайте с нещо познато: ракета, къща, котка, слънце, цвете, кола или сърце.',
+    changed: 'Готово.',
   },
   en: {
     biggerText:
@@ -60,6 +66,10 @@ const texts = {
     aboutTitle: 'About me',
     aboutText: 'A few sentences about you: what you do and what people will find here.',
     imageAlt: 'A place for your photo',
+    drawing: 'Drawing: {name}.',
+    unknownDrawing:
+      'I cannot draw that yet without the real assistant. Try something familiar: a rocket, a house, a cat, the sun, a flower, a car or a heart.',
+    changed: 'Done.',
   },
 } as const;
 
@@ -159,7 +169,53 @@ const requestSchema = z.object({
   messages: z.array(z.object({ role: z.string(), parts: z.array(z.unknown()) })).min(1),
   pageId: z.string().min(1),
   language: z.enum(['bg', 'en']).catch('bg'),
+  // The painting while it is open: the drawings on it, which changes in words can name.
+  canvas: z
+    .object({ drawings: z.array(z.object({ id: z.string(), name: z.string() }).loose()) })
+    .loose()
+    .optional(),
 });
+
+/** Asks to draw something ("нарисувай ракета", "draw a cat"). */
+const drawRequest = /нарисувай|начертай|рисувай|скицирай|draw|sketch/i;
+
+type Writer = Parameters<
+  Parameters<typeof createUIMessageStream<AssistantMessage>>[0]['execute']
+>[0]['writer'];
+
+/**
+ * Draws from the library like the real assistant draws: the start of the drawing, its strokes
+ * one by one (transient), then the whole drawing. Nothing the library knows: it says so.
+ */
+async function drawFromLibrary(
+  writer: Writer,
+  said: string,
+  language: Language,
+  pace: () => Promise<unknown>,
+): Promise<void> {
+  const say = texts[language];
+  const drawing = await libraryDrawing(said, language);
+  writer.write({ type: 'text-start', id: 'answer' });
+  writer.write({
+    type: 'text-delta',
+    id: 'answer',
+    delta: drawing ? say.drawing.replace('{name}', drawing.name) : say.unknownDrawing,
+  });
+  writer.write({ type: 'text-end', id: 'answer' });
+  if (!drawing) return;
+  const id = `drawing-${createBlockId()}`;
+  const { name, style, place, size, strokes } = drawing;
+  writer.write({
+    type: 'data-drawing-start',
+    data: { id, name, style, place, size },
+    transient: true,
+  });
+  for (const [index, stroke] of strokes.entries()) {
+    await pace();
+    writer.write({ type: 'data-stroke', data: { drawingId: id, index, stroke }, transient: true });
+  }
+  writer.write({ type: 'data-drawing', id, data: { id, name, style, place, size, strokes } });
+}
 
 /** The words of the last message people wrote. */
 function lastRequest(messages: z.infer<typeof requestSchema>['messages']): string {
@@ -192,6 +248,28 @@ export function assistantHandlers(db: MockDb, pace: () => Promise<unknown>) {
         if (!parsed.success) return errorResponse(400, 'validation_failed');
         const stored = db.getPage(user.id, params.projectId, parsed.data.pageId);
         if (!stored) return errorResponse(404, 'not_found');
+
+        // Drawing on the painting: a change of a drawing there, or a new drawing.
+        const said = lastRequest(parsed.data.messages);
+        const language = parsed.data.language;
+        const change = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
+        if (change || drawRequest.test(said)) {
+          const stream = createUIMessageStream<AssistantMessage>({
+            execute: async ({ writer }) => {
+              writer.write({ type: 'start' });
+              if (change) {
+                writer.write({ type: 'text-start', id: 'answer' });
+                writer.write({ type: 'text-delta', id: 'answer', delta: texts[language].changed });
+                writer.write({ type: 'text-end', id: 'answer' });
+                writer.write({ type: 'data-drawing-change', data: change, transient: true });
+              } else {
+                await drawFromLibrary(writer, said, language, pace);
+              }
+              writer.write({ type: 'finish' });
+            },
+          });
+          return createUIMessageStreamResponse({ stream });
+        }
 
         const { text, operations } = planReply(
           stored.page,

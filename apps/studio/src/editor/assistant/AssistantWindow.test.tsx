@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { apiUrl } from '../../api/client';
+import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import { server } from '../../test/server';
 import { useDock } from '../dock/dockStore';
@@ -41,7 +42,11 @@ describe('messageContent', () => {
         { type: 'text', text: 'Вижте прегледа.' },
       ],
     };
-    expect(messageContent(message)).toEqual({ text: 'Добре. Вижте прегледа.', proposal });
+    expect(messageContent(message)).toEqual({
+      text: 'Добре. Вижте прегледа.',
+      proposal,
+      drawing: null,
+    });
   });
 });
 
@@ -139,6 +144,49 @@ describe('the chat window', () => {
 
     answer();
     await waitFor(() => expect(document.querySelector('.assistant-typing')).toBeNull());
+  });
+});
+
+describe('drawing with the assistant', () => {
+  it('draws on the painting what is asked, in front of people, and moves it when asked', async () => {
+    const uninstall = installFakeCanvas();
+    // Less motion: the strokes appear whole, so the test needs no timing.
+    document.documentElement.dataset.motion = 'reduced';
+    try {
+      const { user, log } = await openAssistant();
+      const input = screen.getByRole('textbox', { name: 'Вашата молба' });
+      await user.type(input, 'нарисувай ракета горе вляво{Enter}');
+
+      // The paint mode opens, and the answer says what it drew.
+      expect(
+        await within(log).findByRole('region', { name: 'Нарисувах: Ракета' }),
+      ).toHaveTextContent('Илюстрация');
+      expect(screen.getByRole('button', { name: 'Рисунка', hidden: true })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      // The drawing is on the painting, listed with where it is (the test page has no layout, so
+      // where that is differs from a browser).
+      expect(
+        await screen.findByRole('button', { name: /^Ракета – /, hidden: true }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await waitFor(() => expect(liveText()).toMatch(/^Готово: „Ракета“ е нарисувана /));
+
+      await user.type(input, 'премести ракетата надясно много{Enter}');
+      await waitFor(() => expect(liveText()).toMatch(/^„Ракета“ вече е /));
+    } finally {
+      delete document.documentElement.dataset.motion;
+      uninstall();
+    }
+  });
+
+  it('says what it cannot draw without the real assistant', async () => {
+    const { user, log } = await openAssistant();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Вашата молба' }),
+      'нарисувай дракон{Enter}',
+    );
+    expect(await within(log).findByText(/Още не мога да нарисувам това/)).toBeInTheDocument();
   });
 });
 

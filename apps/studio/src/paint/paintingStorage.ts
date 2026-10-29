@@ -1,6 +1,8 @@
-import type { PaintAction } from '@ssb/paint';
+import type { Drawing, PaintAction } from '@ssb/paint';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { z } from 'zod';
+
+import { readDrawings } from './drawings/drawingSchema';
 
 /** A painting of a project, kept in the browser. */
 export interface Painting {
@@ -13,13 +15,15 @@ export interface Painting {
   /** The painted layer as PNG (without the background); null while it is empty. */
   image: Blob | null;
   actions: PaintAction[];
+  /** The drawings over it, which stay movable (kept as strokes, not in the picture). */
+  drawings?: Drawing[];
   updatedAt: number;
   /** Where the painting went on the site the last time it was placed there. */
   placed?: { url: string; blockId?: string };
 }
 
 /** What is kept of every painting in the list (without its picture, so the list is light). */
-export type PaintingEntry = Omit<Painting, 'image' | 'actions'>;
+export type PaintingEntry = Omit<Painting, 'image' | 'actions' | 'drawings'>;
 
 const entrySchema = z.object({
   id: z.string().min(1),
@@ -81,12 +85,17 @@ export function createPaintingStorage(
         const value: unknown = await get(itemKey(projectId, id), db());
         const entry = entrySchema.safeParse(value);
         if (!entry.success || typeof value !== 'object' || value === null) return null;
-        const { image, actions } = value as { image?: unknown; actions?: unknown };
+        const { image, actions, drawings } = value as {
+          image?: unknown;
+          actions?: unknown;
+          drawings?: unknown;
+        };
         const parsedActions = z.array(actionSchema).safeParse(actions);
         return {
           ...entry.data,
           image: image instanceof Blob ? image : null,
           actions: parsedActions.success ? (parsedActions.data as PaintAction[]) : [],
+          drawings: readDrawings(drawings),
         };
       } catch {
         return null;
