@@ -13,6 +13,7 @@ export type PaintAction =
   | { tool: 'text'; text: string; color: string }
   | { tool: 'particles'; color: string }
   | { tool: 'picture' }
+  | { tool: 'drawing'; name: string; color: string }
   | { tool: 'erase' };
 
 /** What is on a painting, counted from its actions. */

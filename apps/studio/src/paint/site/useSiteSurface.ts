@@ -165,6 +165,7 @@ export function useSiteSurface({
     const page = useEditorStore.getState().page;
     if (!engine || !current || !page || keptRef.current === null) return false;
     engine.commitFloating();
+    engine.flattenDrawings();
     const keptAt = engine.changes;
     // Every band is read now: the painting may change, or go, while the bands upload.
     const bands = current.bands.map((band) => ({

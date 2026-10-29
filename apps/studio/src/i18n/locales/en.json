@@ -2602,6 +2602,51 @@
     }
   },
   "paint": {
+    "drawings": {
+      "list": "Drawn things: {{list}}.",
+      "title": "Drawn things",
+      "empty": "The things the assistant draws will be here. Ask it in the chat or by voice, for example “draw a rocket”.",
+      "where": "{{row}} {{column}}, {{share}} % of the width",
+      "rows": {
+        "top": "at the top",
+        "middle": "in the middle",
+        "bottom": "at the bottom"
+      },
+      "columns": {
+        "left": "on the left",
+        "centre": "in the centre",
+        "right": "on the right"
+      },
+      "item": "{{name}} – {{where}}",
+      "selected": "Selected: “{{name}}”, {{where}}.",
+      "change": "Change “{{name}}”",
+      "keys": "The arrows move it (Shift – further), + and − change its size, R turns it, Delete removes it. With the Select tool it can be dragged with the mouse.",
+      "left": "Left",
+      "right": "Right",
+      "up": "Up",
+      "down": "Down",
+      "bigger": "Bigger",
+      "smaller": "Smaller",
+      "rotate": "Turn",
+      "remove": "Remove",
+      "flatten": "Put into the painting",
+      "style": "Style",
+      "styles": {
+        "sketch": "Sketch",
+        "outline": "Outline",
+        "illustration": "Illustration",
+        "custom": "Own style"
+      },
+      "moved": "“{{name}}” is now {{where}}.",
+      "sized": "“{{name}}” now takes {{share}} % of the width.",
+      "rotated": "“{{name}}” turned to {{degrees}}°.",
+      "removed": "Removed “{{name}}”.",
+      "flattened": "“{{name}}” is now part of the painting and no longer moves on its own.",
+      "restyled": "Drew “{{name}}” again – {{style}}.",
+      "drawing": "The assistant is drawing “{{name}}”…",
+      "drawn": "Done: “{{name}}” is drawn {{where}}. You can move it.",
+      "stopped": "Drawing “{{name}}” stopped."
+    },
     "title": "Painting for “{{name}}”",
     "documentTitle": "Painting – {{name}}",
     "noCanvas": "This browser cannot paint. Try a recent Chrome, Edge, Firefox or Safari.",

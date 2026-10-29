@@ -8,15 +8,21 @@ import {
   clampBox,
   type DragMode,
   dragBox,
+  type Drawing,
+  drawingBounds,
+  drawingOps,
+  drawingPen,
   eraserSegment,
   floodFill,
   grabAt,
   handlesOf,
   hexToRgb,
+  hitDrawing,
   historyBudget,
   type LineKind,
   lineOps,
   mirrorOps,
+  moveDrawing,
   type Paint,
   type PaintAction,
   type PaintOp,
@@ -26,6 +32,7 @@ import {
   pushSnapshot,
   redoSnapshot,
   rgbToHex,
+  scaleDrawing,
   type ShapeKind,
   shapeOps,
   type Snapshots,
@@ -75,10 +82,11 @@ export interface PaintOptions {
   font: string;
 }
 
-/** A painting at one moment: its pixels and what was done to it. */
+/** A painting at one moment: its pixels, its drawings and what was done to it. */
 interface Snapshot {
   image: ImageData;
   actions: PaintAction[];
+  drawings: Drawing[];
 }
 
 /** A piece lifted off the painting (or a pasted picture) that floats until it is placed. */
@@ -93,7 +101,8 @@ type Drag =
   | { kind: 'stroke'; last: Point; drawn: boolean }
   | { kind: 'two-point'; start: Point; end: Point }
   | { kind: 'marquee'; start: Point; end: Point }
-  | { kind: 'floating'; mode: DragMode; start: Point; box: Box };
+  | { kind: 'floating'; mode: DragMode; start: Point; box: Box }
+  | { kind: 'drawing'; mode: DragMode; start: Point; drawing: Drawing; moved: boolean };
 
 /** What the workspace shows of the painting. */
 export interface PaintState {
@@ -104,6 +113,10 @@ export interface PaintState {
   height: number;
   /** How many times the painting has changed since the engine was made. */
   changes: number;
+  /** The drawings over the painting, the last one on top. */
+  drawings: readonly Drawing[];
+  /** The id of the drawing that is selected, if any. */
+  selectedDrawing: string | null;
 }
 
 export interface PaintEvents {
@@ -168,6 +181,12 @@ export class PaintEngine {
   private scale = 1;
   private strokeAction: PaintAction | null = null;
   private random: () => number;
+  private drawingList: Drawing[] = [];
+  private selected: string | null = null;
+  /** A drawing being drawn in front of people (by the assistant), up to `progress` strokes. */
+  private sketching: { drawing: Drawing; progress: number } | null = null;
+  private penImage: CanvasImageSource | null = null;
+  private drawingCache = new WeakMap<Drawing, PaintOp[]>();
 
   constructor(
     width: number,
@@ -261,6 +280,7 @@ export class PaintEngine {
     ctx.clearRect(0, 0, this.width, this.height);
     this.drawBackground(ctx, true);
     ctx.drawImage(this.layer, 0, 0);
+    this.drawDrawings(ctx);
     const line = 1.5 / this.scale;
 
     // What is being drawn and is not on the layer yet.
@@ -342,7 +362,153 @@ export class PaintEngine {
       ctx.stroke();
       ctx.restore();
     }
+    this.drawSelectedDrawing(ctx, line);
+    this.drawPen(ctx);
     if (this.cursor) this.drawCursor(ctx, this.cursor, line);
+  }
+
+  private opsOf(drawing: Drawing): PaintOp[] {
+    let ops = this.drawingCache.get(drawing);
+    if (!ops) {
+      ops = drawingOps(drawing);
+      this.drawingCache.set(drawing, ops);
+    }
+    return ops;
+  }
+
+  /** The drawings over the layer, and the one being drawn so far. */
+  private drawDrawings(ctx: CanvasRenderingContext2D): void {
+    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    if (this.sketching) {
+      applyOps(ctx, drawingOps(this.sketching.drawing, this.sketching.progress));
+    }
+  }
+
+  private drawSelectedDrawing(ctx: CanvasRenderingContext2D, line: number): void {
+    const drawing = this.drawingList.find((item) => item.id === this.selected);
+    if (!drawing) return;
+    const box = drawingBounds(drawing);
+    this.outline(ctx, box, line);
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#2a2522';
+    ctx.lineWidth = line;
+    const half = 5 / this.scale;
+    const handles = handlesOf(box);
+    for (const handle of [handles.nw, handles.ne, handles.se, handles.sw]) {
+      ctx.fillRect(handle.x - half, handle.y - half, half * 2, half * 2);
+      ctx.strokeRect(handle.x - half, handle.y - half, half * 2, half * 2);
+    }
+    ctx.restore();
+  }
+
+  /** The pen at the tip of the line being drawn: the assistant's snail, or a dot without it. */
+  private drawPen(ctx: CanvasRenderingContext2D): void {
+    if (!this.sketching) return;
+    const point = drawingPen(this.sketching.drawing, this.sketching.progress);
+    if (!point) return;
+    ctx.save();
+    if (this.penImage) {
+      const size = 72 / this.scale;
+      // The brush in the snail's hand is at its lower left.
+      ctx.drawImage(this.penImage, point.x - size * 0.12, point.y - size * 0.82, size, size);
+    } else {
+      ctx.fillStyle = '#d9412f';
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 6 / this.scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------- drawings
+
+  get drawings(): readonly Drawing[] {
+    return this.drawingList;
+  }
+
+  get selectedDrawing(): Drawing | null {
+    return this.drawingList.find((drawing) => drawing.id === this.selected) ?? null;
+  }
+
+  /** The picture of the pen that draws in front of people (the assistant's snail). */
+  setPenImage(image: CanvasImageSource | null): void {
+    this.penImage = image;
+  }
+
+  /** Shows a drawing being drawn, up to `progress` strokes; null when it is done or stopped. */
+  sketchDrawing(drawing: Drawing | null, progress = 0): void {
+    this.sketching = drawing ? { drawing, progress } : null;
+    this.requestRender();
+  }
+
+  /** Selects a drawing (null: none). */
+  selectDrawing(id: string | null): void {
+    const next = id && this.drawingList.some((drawing) => drawing.id === id) ? id : null;
+    if (next === this.selected) return;
+    this.selected = next;
+    this.emit(false);
+    this.requestRender();
+  }
+
+  /** A new drawing on top of the others, selected; one step to undo. */
+  addDrawing(drawing: Drawing): void {
+    this.sketching = null;
+    this.drawingList = [...this.drawingList.filter((item) => item.id !== drawing.id), drawing];
+    this.selected = drawing.id;
+    const color = drawing.strokes[0]?.color ?? this.options.paint.color;
+    this.commit({ tool: 'drawing', name: drawing.name, color });
+  }
+
+  /** A drawing changed (moved, sized, turned, coloured, restyled); one step to undo. */
+  changeDrawing(id: string, change: (drawing: Drawing) => Drawing): Drawing | null {
+    const drawing = this.drawingList.find((item) => item.id === id);
+    if (!drawing) return null;
+    const next = change(drawing);
+    this.drawingList = this.drawingList.map((item) => (item.id === id ? next : item));
+    this.commit(null);
+    return next;
+  }
+
+  /** Takes a drawing away; one step to undo. */
+  removeDrawing(id: string): boolean {
+    if (!this.drawingList.some((drawing) => drawing.id === id)) return false;
+    this.drawingList = this.drawingList.filter((drawing) => drawing.id !== id);
+    if (this.selected === id) this.selected = null;
+    this.commit(null);
+    return true;
+  }
+
+  /** Puts a drawing into the painting's pixels, where it can no longer be moved; one step. */
+  flattenDrawing(id: string): boolean {
+    const drawing = this.drawingList.find((item) => item.id === id);
+    if (!drawing) return false;
+    applyOps(this.layerCtx, this.opsOf(drawing));
+    this.drawingList = this.drawingList.filter((item) => item.id !== id);
+    if (this.selected === id) this.selected = null;
+    this.commit(null);
+    return true;
+  }
+
+  /** Puts every drawing into the pixels (what the site keeps is pixels); one step, if any. */
+  flattenDrawings(): boolean {
+    if (this.drawingList.length === 0) return false;
+    for (const drawing of this.drawingList) applyOps(this.layerCtx, this.opsOf(drawing));
+    this.drawingList = [];
+    this.selected = null;
+    this.commit(null);
+    return true;
+  }
+
+  /** Shows a drawing moved by the hand while it holds it, not yet a step. */
+  previewDrawing(drawing: Drawing): void {
+    this.drawingList = this.drawingList.map((item) => (item.id === drawing.id ? drawing : item));
+    this.requestRender();
+  }
+
+  /** What the hand moved becomes one step. */
+  commitDrawing(): void {
+    this.commit(null);
   }
 
   private previewTwoPoint(ctx: CanvasRenderingContext2D, start: Point, end: Point): void {
@@ -455,7 +621,11 @@ export class PaintEngine {
   // ---------------------------------------------------------------- history
 
   private snapshot(actions: PaintAction[]): Snapshot {
-    return { image: this.layerCtx.getImageData(0, 0, this.width, this.height), actions };
+    return {
+      image: this.layerCtx.getImageData(0, 0, this.width, this.height),
+      actions,
+      drawings: [...this.drawingList],
+    };
   }
 
   get actions(): readonly PaintAction[] {
@@ -471,7 +641,12 @@ export class PaintEngine {
   }
 
   private notify(): void {
-    this.changes += 1;
+    this.emit(true);
+  }
+
+  /** Tells the workspace what the painting is now; `changed` when the painting itself changed. */
+  private emit(changed: boolean): void {
+    if (changed) this.changes += 1;
     this.events.change({
       canUndo: this.canUndo,
       canRedo: this.canRedo,
@@ -479,6 +654,8 @@ export class PaintEngine {
       width: this.width,
       height: this.height,
       changes: this.changes,
+      drawings: this.drawingList,
+      selectedDrawing: this.selected,
     });
   }
 
@@ -500,6 +677,8 @@ export class PaintEngine {
       this.setSize(snapshot.image.width, snapshot.image.height);
     }
     this.layerCtx.putImageData(snapshot.image, 0, 0);
+    this.drawingList = [...snapshot.drawings];
+    if (!this.drawingList.some((drawing) => drawing.id === this.selected)) this.selected = null;
   }
 
   undo(): boolean {
@@ -618,8 +797,25 @@ export class PaintEngine {
           );
         }
         break;
+      case 'drawing': {
+        const dx = point.x - drag.start.x;
+        const dy = point.y - drag.start.y;
+        if (Math.hypot(dx, dy) > 1) drag.moved = true;
+        this.previewDrawing(this.draggedDrawing(drag.drawing, drag.mode, dx, dy));
+        break;
+      }
     }
     this.requestRender();
+  }
+
+  /** A drawing moved from inside, or sized from a corner (around its middle, as it keeps its
+   * shape). */
+  private draggedDrawing(start: Drawing, mode: DragMode, dx: number, dy: number): Drawing {
+    if (mode === 'move' || mode.length === 1) return moveDrawing(start, dx, dy);
+    const bounds = drawingBounds(start);
+    const box = dragBox(bounds, mode, dx, dy);
+    const factor = Math.max(box.width / bounds.width, box.height / bounds.height);
+    return scaleDrawing(start, factor);
   }
 
   release(point?: Point): void {
@@ -641,12 +837,17 @@ export class PaintEngine {
       case 'floating':
         this.requestRender();
         break;
+      case 'drawing':
+        if (drag.moved) this.commit(null);
+        else this.requestRender();
+        break;
     }
   }
 
   /** Stops what the pointer was doing without keeping it (e.g. the pointer was cancelled). */
   cancelGesture(): void {
     if (this.drag?.kind === 'stroke') this.commit(this.strokeAction);
+    if (this.drag?.kind === 'drawing') this.previewDrawing(this.drag.drawing);
     this.drag = null;
     this.strokeAction = null;
     this.requestRender();
@@ -715,6 +916,20 @@ export class PaintEngine {
   }
 
   private pressSelect(point: Point): void {
+    // A drawing is grabbed by a corner of the selected one, or anywhere inside one.
+    const selected = this.selectedDrawing;
+    const corner = selected && grabAt(drawingBounds(selected), point, handleReach / this.scale);
+    const drawing =
+      corner && corner !== 'move' && corner.length === 2
+        ? selected
+        : hitDrawing(this.drawingList, point);
+    if (drawing && !this.floatingPiece) {
+      const mode: DragMode = drawing === selected && corner ? corner : 'move';
+      this.selectDrawing(drawing.id);
+      this.drag = { kind: 'drawing', mode, start: point, drawing, moved: false };
+      return;
+    }
+    this.selectDrawing(null);
     if (this.floatingPiece) {
       const mode = grabAt(this.floatingPiece.box, point, handleReach / this.scale);
       if (mode) {
@@ -847,9 +1062,11 @@ export class PaintEngine {
     this.commit(null);
   }
 
-  /** Paints the whole painting over; one step to undo. */
+  /** Paints the whole painting over and takes its drawings away; one step to undo. */
   clear(): void {
     this.floatingPiece = null;
+    this.drawingList = [];
+    this.selected = null;
     this.events.floating(false);
     this.layerCtx.clearRect(0, 0, this.width, this.height);
     this.commit({ tool: 'erase' });
@@ -861,9 +1078,13 @@ export class PaintEngine {
     actions: PaintAction[],
     width: number,
     height: number,
+    drawings: Drawing[] = [],
   ): void {
     this.floatingPiece = null;
     this.drag = null;
+    this.sketching = null;
+    this.selected = null;
+    this.drawingList = [...drawings];
     this.setSize(width, height);
     this.layerCtx.clearRect(0, 0, width, height);
     if (image) this.layerCtx.drawImage(image, 0, 0, width, height);
@@ -881,6 +1102,7 @@ export class PaintEngine {
     const ctx = context(out);
     if (withBackground) this.drawBackground(ctx, false);
     ctx.drawImage(this.layer, 0, 0);
+    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
     if (this.floatingPiece) {
       const { image, box } = this.floatingPiece;
       ctx.drawImage(image, box.x, box.y, box.width, box.height);
@@ -888,9 +1110,16 @@ export class PaintEngine {
     return new Promise((resolve) => out.toBlob(resolve, type, 0.92));
   }
 
-  /** The pixels of a band of the layer, from `top`, `height` high and the whole width. */
+  /** The pixels of a band of the layer and its drawings, from `top`, `height` high, whole width. */
   bandPixels(top: number, height: number): ImageData {
-    return this.layerCtx.getImageData(0, top, this.width, Math.max(1, height));
+    if (this.drawingList.length === 0) {
+      return this.layerCtx.getImageData(0, top, this.width, Math.max(1, height));
+    }
+    const out = canvas(this.width, this.height);
+    const ctx = context(out);
+    ctx.drawImage(this.layer, 0, 0);
+    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    return ctx.getImageData(0, top, this.width, Math.max(1, height));
   }
 
   /** Painting over the site: no chequer under the layer, and the parts outside sections hatched. */
@@ -911,6 +1140,7 @@ export class PaintEngine {
     const ctx = context(out);
     this.drawBackground(ctx, false);
     ctx.drawImage(this.layer, 0, 0);
+    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
     return ctx.getImageData(0, 0, this.width, this.height);
   }
 }

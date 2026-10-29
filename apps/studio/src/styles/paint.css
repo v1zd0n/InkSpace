@@ -658,3 +658,77 @@
 .paint-live__modes {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* The drawings over the painting (what the assistant drew): a list, and what changes them. */
+.paint-drawings {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.paint-drawings__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.paint-drawings__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paint-drawings__item {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--at-graphite, #2a2522);
+  text-align: left;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1.5px solid rgb(42 37 34 / 18%);
+  border-radius: 0.7rem;
+}
+
+.paint-drawings__item[aria-pressed='true'] {
+  font-weight: 700;
+  background: #fff1e6;
+  border-color: var(--at-graphite, #2a2522);
+}
+
+.paint-drawings__item:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.paint-drawings__tools {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.paint-drawings__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.paint-drawings__styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paint-drawings__styles legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
