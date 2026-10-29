@@ -1,3 +1,5 @@
-export function deployPackageName(): string {
-  return '@ssb/deploy';
-}
+export * from './types.js';
+export { checkFiles, contentType, sha1, toBytes } from './files.js';
+export { zipAdapter } from './zip.js';
+export { isValidSubdomain, subdomainAdapter, type SubdomainOptions } from './subdomain.js';
+export { netlifyAdapter, type NetlifyOptions } from './netlify.js';
