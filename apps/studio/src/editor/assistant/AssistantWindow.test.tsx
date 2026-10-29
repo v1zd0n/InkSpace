@@ -72,24 +72,45 @@ describe('the chat window', () => {
     expect(launcher).toHaveFocus();
   });
 
-  it('sits in the corner of the strip beside the site, folded or not', async () => {
+  it('sits in the corner of the strip and opens the chat in place of its sections', async () => {
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const right = screen.getByRole('region', { name: 'Дясна лента' });
-    expect(within(right).getByRole('button', { name: 'Попитай асистента' })).toBeInTheDocument();
+    await user.click(within(right).getByRole('button', { name: 'Попитай асистента' }));
+    expect(within(right).getByRole('region', { name: 'Асистент' })).toBeInTheDocument();
+    // The sections wait behind the chat (their tools keep running).
+    expect(within(right).queryByRole('button', { name: 'Блокове' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
+    expect(within(right).getByRole('button', { name: 'Блокове' })).toBeInTheDocument();
 
+    // A folded strip opens for the chat and folds again after it.
     act(() => useDock.getState().setCollapsed('right', true));
-    expect(within(right).getByRole('button', { name: 'Попитай асистента' })).toBeInTheDocument();
+    await user.click(within(right).getByRole('button', { name: 'Попитай асистента' }));
+    expect(within(right).getByRole('region', { name: 'Асистент' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(within(right).getByRole('button', { name: 'Разгъни лентата' })).toBeInTheDocument();
+    expect(within(right).getByRole('button', { name: 'Попитай асистента' })).toHaveFocus();
+
+    act(() => {
+      useDock.getState().setCollapsed('right', false);
+      useDock.getState().moveAll('left');
+    });
+    const left = screen.getByRole('region', { name: 'Лява лента' });
+    await user.click(within(left).getByRole('button', { name: 'Попитай асистента' }));
+    expect(within(left).getByRole('region', { name: 'Асистент' })).toBeInTheDocument();
+    act(() => useDock.getState().moveAll('right'));
+  });
+
+  it('keeps the conversation when the chat moves to the other strip', async () => {
+    const { user, log } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'какво можеш?{Enter}');
+    expect(await within(log).findByText(/Мога да променя страницата/)).toBeInTheDocument();
 
     act(() => useDock.getState().moveAll('left'));
     const left = screen.getByRole('region', { name: 'Лява лента' });
-    await user.click(within(left).getByRole('button', { name: 'Попитай асистента' }));
-    expect(screen.getByRole('region', { name: 'Асистент' })).toHaveAttribute('data-side', 'left');
-    act(() => {
-      useDock.getState().moveAll('right');
-      useDock.getState().setCollapsed('right', false);
-    });
+    expect(within(left).getByText(/Мога да променя страницата/)).toBeInTheDocument();
+    act(() => useDock.getState().moveAll('right'));
   });
 
   it('keeps the conversation while it is closed', async () => {
@@ -223,6 +244,7 @@ describe('the assistant', () => {
     expect(screen.getByRole('button', { name: 'Изпрати' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Добави форма за контакт' })).toBeDisabled();
     // The editor itself still works.
+    await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
     await user.click(screen.getByRole('tab', { name: 'Блок' }));
     expect(screen.getByRole('tab', { name: 'Блок' })).toHaveAttribute('aria-selected', 'true');
   });

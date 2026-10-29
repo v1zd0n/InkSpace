@@ -1,4 +1,4 @@
-import { useChat } from '@ai-sdk/react';
+import { Chat, useChat } from '@ai-sdk/react';
 import { announce } from '@ssb/a11y';
 import { DefaultChatTransport } from 'ai';
 import { CircleCheck, CircleSlash, RotateCcw, Send, Square, Undo2, X } from 'lucide-react';
@@ -9,16 +9,15 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
 import { useOnline } from '../../utils/useOnline';
-import { cornerSide, useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
 import { useAssistantStore } from './assistantStore';
@@ -182,9 +181,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const [draft, setDraft] = useState('');
   const [empty, setEmpty] = useState(false);
 
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport<AssistantMessage>({
+  // The conversation of this project, kept in the store (it outlives this component).
+  const [chat] = useState(() => {
+    const kept = useAssistantStore.getState().chat;
+    if (kept?.id === `assistant-${projectId}`) return kept;
+    const created = new Chat<AssistantMessage>({
+      id: `assistant-${projectId}`,
+      transport: new DefaultChatTransport<AssistantMessage>({
         api: apiUrl(`/projects/${encodeURIComponent(projectId)}/assistant/chat`),
         credentials: 'include',
         // Look fetch up on every call, so mocks installed after start-up still see the requests.
@@ -195,14 +198,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
           return { pageId: page?.id, pageVersion, language: i18n.language };
         },
       }),
-    [projectId, i18n],
-  );
-  const { messages, sendMessage, status, error, regenerate, stop, clearError } =
-    useChat<AssistantMessage>({
-      id: `assistant-${projectId}`,
-      transport,
       dataPartSchemas: { proposal: proposalSchema },
     });
+    useAssistantStore.getState().keepChat(created);
+    return created;
+  });
+  const { messages, sendMessage, status, error, regenerate, stop, clearError } =
+    useChat<AssistantMessage>({ chat });
   const busy = status === 'submitted' || status === 'streaming';
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
@@ -221,9 +223,6 @@ export function AssistantChat({ projectId }: { projectId: string }) {
     useAssistantStore.getState().ask(null);
     void sendMessage({ text: request });
   }, [request, busy, online, sendMessage]);
-
-  // Leaving the editor forgets the proposals; the conversation goes with the panel.
-  useEffect(() => () => useAssistantStore.getState().reset(), []);
 
   // New words, or an answer that just finished: keep the latest message in view.
   useLayoutEffect(() => {
@@ -394,13 +393,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   );
 }
 
-/** The ids that tie the button to the window (there is one editor at a time). */
+/** The ids that tie the button to the chat (there is one editor at a time). */
 const launcherId = 'assistant-launcher';
 const windowId = 'assistant-window';
 
 /**
  * The button of the assistant: the snail alone, in the bottom right corner of the sections beside
- * the site. It opens the chat window and closes it again.
+ * the site. It opens the chat in their place.
  */
 export function AssistantLauncher() {
   const { t } = useTranslation();
@@ -427,23 +426,23 @@ export function AssistantLauncher() {
 }
 
 /**
- * The assistant (A18) as a chat window over the site, on the side of its button: people ask for
- * a change in words, the answer streams in, and proposed changes show in the preview and as a
- * list in words, to accept as one undo step or discard. The window keeps the conversation while
- * it is closed; Escape closes it and focus goes back to the button. The editor works the same
- * without it (offline, or when the assistant is down).
+ * The assistant (A18): a chat in place of the sections beside the site, as wide as their strip.
+ * People ask for a change in words, the answer streams in, and proposed changes show in the
+ * preview and as a list in words, to accept as one undo step or discard. The conversation stays
+ * while the chat is closed; Escape closes it and focus goes back to the button. The editor works
+ * the same without it (offline, or when the assistant is down).
  */
 export function AssistantWindow() {
   const { t } = useTranslation();
   const projectId = useEditorStore((state) => state.projectId);
   const open = useAssistantStore((state) => state.open);
   const setOpen = useAssistantStore((state) => state.setOpen);
-  const side = useDock((state) => cornerSide(state.sides));
   const windowRef = useRef<HTMLElement>(null);
   const titleId = useId();
 
   const close = () => {
-    setOpen(false);
+    // The sections and their button come back first, so focus has somewhere to go.
+    flushSync(() => setOpen(false));
     document.getElementById(launcherId)?.focus();
   };
 
@@ -452,7 +451,7 @@ export function AssistantWindow() {
     if (open) windowRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
   }, [open]);
 
-  // Escape in the window closes it, back to the button.
+  // Escape in the chat closes it, back to the button.
   const onEscape = useEffectEvent(close);
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -471,7 +470,6 @@ export function AssistantWindow() {
       ref={windowRef}
       id={windowId}
       className="chat-window"
-      data-side={side}
       aria-labelledby={titleId}
       hidden={!open}
     >

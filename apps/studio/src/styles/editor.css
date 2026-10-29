@@ -1921,17 +1921,26 @@ ol.assistant__log {
   top: 0;
   bottom: 0;
   z-index: 5;
-  width: 14px;
+  width: 1.25rem;
   cursor: col-resize;
   touch-action: none;
 }
 
+/* The edge lies inside the column, in a margin of its own, so its handle shows whole. */
 .dock-splitter--right {
-  left: -7px;
+  left: 0;
 }
 
 .dock-splitter--left {
-  right: -7px;
+  right: 0;
+}
+
+.dock--right:not([data-collapsed='true']) {
+  padding-left: 1.25rem;
+}
+
+.dock--left:not([data-collapsed='true']) {
+  padding-right: 1.25rem;
 }
 
 .dock-splitter__grip {
@@ -1956,10 +1965,15 @@ ol.assistant__log {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 4px;
-  height: 3.5rem;
-  background: rgb(42 37 34 / 35%);
+  width: 12px;
+  height: 4.5rem;
+  background:
+    radial-gradient(circle, var(--at-graphite, #2a2522) 1.5px, transparent 2px) center / 6px 8px
+      repeat-y,
+    #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
   border-radius: 999px;
+  box-shadow: 0 2px 0 var(--at-graphite, #2a2522);
   translate: -50% -50%;
   transition:
     background 150ms ease,
@@ -1969,7 +1983,27 @@ ol.assistant__log {
 .dock-splitter:hover::after,
 .dock-splitter:focus-within::after {
   height: 6rem;
-  background: var(--at-graphite, #2a2522);
+  background:
+    radial-gradient(circle, #fffdf8 1.5px, transparent 2px) center / 6px 8px repeat-y,
+    #ff5a5a;
+}
+
+/* The edge itself shows as a line while the pointer is on it. */
+.dock-splitter::before {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: transparent;
+  translate: -50% 0;
+}
+
+.dock-splitter:hover::before,
+.dock-splitter:focus-within::before {
+  background: rgb(42 37 34 / 45%);
 }
 
 .dock-splitter:has(:focus-visible) {
@@ -2128,29 +2162,29 @@ ol.assistant__log {
   }
 }
 
-/* The window over the site, at the bottom on the side of its button. */
-.chat-window {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  z-index: 21;
+/* The chat in place of the sections: the whole height of the strip, as wide as it is. */
+.dock__cover {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  width: min(25rem, calc(100% - 2 * var(--space-4)));
-  height: min(38rem, calc(100% - 2 * var(--space-4)));
+  min-height: 0;
+}
+
+.dock__cover[hidden] {
+  display: none;
+}
+
+.chat-window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   background: #fffdf8;
   border: 2px solid var(--at-graphite, #2a2522);
-  border-radius: 1.4rem;
-  box-shadow:
-    0 4px 0 var(--at-graphite, #2a2522),
-    0 30px 60px -24px rgb(70 45 20 / 60%);
+  border-radius: 1rem;
+  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
   animation: chat-window-in 200ms ease-out;
-}
-
-.chat-window[data-side='left'] {
-  right: auto;
-  left: var(--space-4);
 }
 
 .chat-window[hidden] {
@@ -2160,8 +2194,6 @@ ol.assistant__log {
 @keyframes chat-window-in {
   from {
     opacity: 0;
-    translate: 0 12px;
-    scale: 0.97;
   }
 }
 
@@ -2431,13 +2463,7 @@ ol.assistant__log {
 }
 
 @media (max-width: 56rem) {
-  .chat-window,
-  .chat-window[data-side='left'] {
-    position: fixed;
-    right: var(--space-2);
-    bottom: var(--space-2);
-    left: auto;
-    width: calc(100% - 2 * var(--space-2));
-    height: min(34rem, calc(100dvh - 7rem));
+  .chat-window {
+    min-height: min(34rem, calc(100dvh - 7rem));
   }
 }

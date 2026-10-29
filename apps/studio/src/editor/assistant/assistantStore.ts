@@ -1,7 +1,8 @@
+import type { Chat } from '@ai-sdk/react';
 import { create } from 'zustand';
 
 import type { HistoryEntry } from '../editorStore';
-import type { Proposal } from './proposal';
+import type { AssistantMessage, Proposal } from './proposal';
 
 export type Decision = 'accepted' | 'discarded' | 'undone';
 
@@ -14,9 +15,12 @@ interface AssistantState {
   steps: Readonly<Record<string, HistoryEntry>>;
   /** A request from elsewhere (a voice phrase that is no command) for the chat to send. */
   request: string | null;
-  /** Whether the chat window is open. */
+  /** Whether the chat is open (in place of the sections beside the site). */
   open: boolean;
+  /** The conversation, kept here so it stays when the chat moves to the other side. */
+  chat: Chat<AssistantMessage> | null;
   ask(text: string | null): void;
+  keepChat(chat: Chat<AssistantMessage>): void;
   setOpen(open: boolean): void;
   show(proposal: Proposal): void;
   decide(proposalId: string, decision: Decision, step?: HistoryEntry): void;
@@ -30,7 +34,9 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   steps: {},
   request: null,
   open: false,
+  chat: null,
   ask: (request) => set({ request }),
+  keepChat: (chat) => set({ chat }),
   setOpen: (open) => set({ open }),
   show: (proposal) => set({ shown: proposal }),
   decide: (proposalId, decision, step) =>
@@ -39,5 +45,6 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       decisions: { ...state.decisions, [proposalId]: decision },
       steps: step ? { ...state.steps, [proposalId]: step } : state.steps,
     })),
-  reset: () => set({ shown: null, decisions: {}, steps: {}, request: null, open: false }),
+  reset: () =>
+    set({ shown: null, decisions: {}, steps: {}, request: null, open: false, chat: null }),
 }));

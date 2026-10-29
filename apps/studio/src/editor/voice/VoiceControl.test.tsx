@@ -117,7 +117,8 @@ describe('voice control in the editor', () => {
     await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
     act(() => latest().hear('напиши стихотворение за морето'));
     expect(await screen.findByRole('region', { name: 'Асистент' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Попитай асистента' })).toHaveAttribute(
+    // The chat is in place of the sections, its button with them.
+    expect(screen.getByRole('button', { name: 'Попитай асистента', hidden: true })).toHaveAttribute(
       'aria-expanded',
       'true',
     );

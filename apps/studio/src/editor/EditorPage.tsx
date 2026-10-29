@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
@@ -5,6 +6,7 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
+import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
@@ -43,6 +45,9 @@ export function EditorPage() {
     ),
   );
   useSelectionAnnouncements();
+  const assistantOpen = useAssistantStore((state) => state.open);
+  // Leaving the project forgets the assistant's conversation and proposals.
+  useEffect(() => () => useAssistantStore.getState().reset(), [project.id]);
   useHistoryShortcuts(mode === 'blocks');
   useReviewShortcut();
   useDescribeShortcut();
@@ -61,6 +66,8 @@ export function EditorPage() {
           blocks={(titleId) => <BlocksContent labelledBy={titleId} />}
           settings={(titleId) => <SettingsContent labelledBy={titleId} onMode={setMode} />}
           corner={<AssistantLauncher />}
+          cover={<AssistantWindow />}
+          covered={assistantOpen}
         >
           {mode === 'sketch' ? (
             <SketchWorkspace projectId={project.id} />
@@ -69,7 +76,6 @@ export function EditorPage() {
           ) : (
             <PreviewArea />
           )}
-          <AssistantWindow />
         </Dock>
       </MoveProvider>
     </div>

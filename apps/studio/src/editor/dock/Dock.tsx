@@ -226,7 +226,9 @@ function Section({
  * "Настройки". Opening one of the first three is working on the site that way (the site in the
  * middle follows); every section can be folded to its title and moved to the other side, and
  * all of them to one side, which this browser remembers. The corner (the assistant's button) sits
- * at the bottom right of the right column, or of the left one when every section is there.
+ * at the bottom right of the right column, or of the left one when every section is there; the
+ * cover (the assistant's chat) takes the place of that column's sections while `covered`, and
+ * unfolds the column for that time.
  */
 export function Dock({
   mode,
@@ -234,6 +236,8 @@ export function Dock({
   blocks,
   settings,
   corner,
+  cover,
+  covered = false,
   children,
 }: {
   mode: EditorMode;
@@ -244,6 +248,9 @@ export function Dock({
   settings(titleId: string): ReactNode;
   /** Shown in the bottom corner of a column, folded or not. */
   corner?: ReactNode;
+  /** Shown in place of the sections of the corner's column while `covered`. */
+  cover?: ReactNode;
+  covered?: boolean;
   /** The site, as the way of working shows it. */
   children: ReactNode;
 }) {
@@ -264,15 +271,20 @@ export function Dock({
   const [paintSlot, setPaintSlot] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ sketch: sketchSlot, paint: paintSlot }), [sketchSlot, paintSlot]);
 
+  // A folded column shows its strip of icons, unless the cover opened it for a while.
+  const railShown = (side: DockSide) => collapsed[side] && !(covered && cornerSide(sides) === side);
+
   const column = (side: DockSide) => {
     const here = dockSections.filter((section) => sides[section] === side);
     if (here.length === 0) return null;
     const other: DockSide = side === 'left' ? 'right' : 'left';
     const Arrow = other === 'left' ? PanelLeft : PanelRight;
-    const folded = collapsed[side];
+    const isCorner = cornerSide(sides) === side;
+    const coveredHere = isCorner && covered;
+    const folded = railShown(side);
     const Close = side === 'right' ? PanelRightClose : PanelLeftClose;
     const Open = side === 'right' ? PanelRightOpen : PanelLeftOpen;
-    const ownCorner = cornerSide(sides) === side ? corner : null;
+    const ownCorner = isCorner ? corner : null;
     // Folded, the column is a strip of its sections' icons; its sections stay (hidden), so the
     // camera and what is typed in them go on.
     const rail = folded && (
@@ -324,7 +336,12 @@ export function Dock({
       >
         {rail}
         {!folded && <Splitter side={side} width={shown[side]} workspace={workspace} />}
-        <div className="dock__sections" hidden={folded}>
+        {isCorner && cover && (
+          <div className="dock__cover" hidden={!coveredHere}>
+            {cover}
+          </div>
+        )}
+        <div className="dock__sections" hidden={folded || coveredHere}>
           <button
             type="button"
             className="button button--small button--ghost dock__collapse"
@@ -365,7 +382,7 @@ export function Dock({
               <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
               {t(`editor.dock.moveAll.${other}`)}
             </button>
-            {ownCorner && <div className="dock__corner">{ownCorner}</div>}
+            {ownCorner && !folded && <div className="dock__corner">{ownCorner}</div>}
           </div>
         </div>
       </section>
@@ -384,9 +401,9 @@ export function Dock({
         style={
           {
             '--dock-columns': [
-              left ? (collapsed.left ? '3.5rem' : `${shown.left}%`) : null,
+              left ? (railShown('left') ? '3.5rem' : `${shown.left}%`) : null,
               'minmax(0, 1fr)',
-              right ? (collapsed.right ? '3.5rem' : `${shown.right}%`) : null,
+              right ? (railShown('right') ? '3.5rem' : `${shown.right}%`) : null,
             ]
               .filter(Boolean)
               .join(' '),
