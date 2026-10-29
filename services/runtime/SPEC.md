@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The server part of published sites. Built so far: the feature module system (B9) and the public server for sites (B10). A feature module is one piece of a site that needs a server: blocks it brings + public endpoints for visitors + the data of its panel in the Management tab + its settings. Contact forms (B11), visitor stats (B13), and later events, newsletter and gallery are modules.
+The server part of published sites. Built so far: the feature module system (B9), the public server for sites (B10) and the contact form module (B11). A feature module is one piece of a site that needs a server: blocks it brings + public endpoints for visitors + the data of its panel in the Management tab + its settings. Contact forms (B11), visitor stats (B13), and later events, newsletter and gallery are modules.
 
 ## Inputs
 
@@ -67,6 +67,49 @@ const guestbook = defineModule({
 - `turnstile: TurnstileVerifier { verify(token, ip) }`: `fakeTurnstile()` accepts only Cloudflare's dummy token `XXXX.DUMMY.TOKEN.XXXX`; `cloudflareTurnstile({ secret })` asks Cloudflare's `siteverify` (secret from `.env`, `TURNSTILE_SECRET`; not used in tests).
 - Errors: `404 not_found`, `403 origin_not_allowed`, `429 rate_limited` with `Retry-After`, `400 spam_check_failed`, and the module's own answers.
 
+### Owner endpoints (B11)
+
+Modules can also have `manage: (r) => [...]` routes for the site's owner. Only the API reaches them, after it has checked the owner's session and role, with the service token (`manageToken`, from `.env` as `RUNTIME_MANAGE_TOKEN`) in `Authorization: Bearer …`:
+
+| Request                                                            | Answer                                        |
+| ------------------------------------------------------------------ | --------------------------------------------- |
+| `GET /manage/sites/<site id>/modules?language=bg\|en`              | `{ items: FeatureModule[] }` (the API's list) |
+| `GET /manage/sites/<site id>/panels/<module id>`                   | the module's panel data, 404 when none or off |
+| `GET/POST/PUT/DELETE /manage/sites/<site id>/m/<module id>/<path>` | the module's owner endpoint                   |
+
+A wrong or missing token is `401 unauthorized`. A handler may answer with its own headers and a text body (a CSV file).
+
+### The contact form module (B11)
+
+`contactFormModule({ mailer })`, id `contact-form`, for the `contact-form` block.
+
+- Settings: `{ recipient: email | null, language: 'bg' | 'en' }` (defaults `null`, `bg`); `recipient` is the API's `FormSettings.recipient`.
+- `POST /sites/<key>/m/contact-form/submit` with `{ formId, name, email, message }` (`formId` is the block's id) → `201 { ok: true }`. The limits are the block's: name ≤ 100, email ≤ 254 and valid, message ≤ 5000; everything trimmed, and control characters in one-line fields (name, formId) become spaces, so nothing can add an email header.
+- The message is kept first, then emailed to `recipient` with the sender as `Reply-To`. No recipient: kept, no email. The email fails: still kept (and logged), the visitor still gets 201, the owner sees it in the Management tab.
+- Owner endpoints: `GET …/m/contact-form/submissions[?formId=…]` → `{ items: Submission[] }` newest first (`Submission { id, formId, receivedAt, name, email, message }` of openapi.yaml), and `GET …/submissions/csv[?formId=…]` → `submissions.csv`.
+- Panel data: `{ recipient, forms: { [formId]: count }, total }`.
+- CSV: RFC 4180 (commas, quotes doubled, CRLF), a UTF-8 BOM so Excel shows Cyrillic, and a `'` before any cell starting with `=`, `+`, `-`, `@`, tab or CR, so no spreadsheet runs a visitor's text as a formula.
+- `Mailer { send({ to, subject, text, replyTo }) }`: `memoryMailer()` for tests, `consoleMailer()` for local trying; the real provider (SMTP or an email API with its key in `.env`) goes behind the same interface.
+
+### Trying it locally
+
+```sh
+# Terminal 1: the service token is any word you choose (without it: dev-manage-token)
+RUNTIME_MANAGE_TOKEN=pick-a-word pnpm --filter @ssb/runtime dev   # http://127.0.0.1:3002
+
+# Terminal 2: a visitor sends a message to the demo site
+curl -X POST http://127.0.0.1:3002/sites/site_demo000000000000000000/m/contact-form/submit \
+  -H "content-type: application/json" \
+  -d '{"formId":"form-1","name":"Ана","email":"ana@example.bg","message":"Здравейте"}'
+
+# The owner's list and CSV (what the API will call)
+TOKEN=pick-a-word
+curl -H "authorization: Bearer $TOKEN" http://127.0.0.1:3002/manage/sites/demo/m/contact-form/submissions
+curl -H "authorization: Bearer $TOKEN" http://127.0.0.1:3002/manage/sites/demo/m/contact-form/submissions/csv
+```
+
+The email to the owner is printed in the terminal; everything is in memory and gone after a restart.
+
 ## Depends on
 
 - zod, fastify, @fastify/formbody (MIT). No database yet; no other workspace package (block types are passed in as `blockTypes`).
@@ -87,6 +130,7 @@ const guestbook = defineModule({
 - A test module (a guestbook) runs through `dispatch`: its endpoint saves and lists data per site, uses the site's settings, 404 when off, 400 with fields for a bad body, 500 without details when it throws.
 - Broken definitions are refused by `createModuleRegistry`.
 - The catalog matches the API's `FeatureModule`; panel data is loaded with the site's own store.
+- Contact form (B11): a message is kept and emailed with Reply-To; kept without a recipient and when the email fails; bad fields are 400; the list is newest first per form; the CSV quotes, defuses formulas and has a BOM; nothing is readable without the service token.
 - Server (B10): through `app.inject`, a known key runs the endpoint and an unknown one is 404; JSON and plain form posts work; CORS answers and preflights only for the site's origins; over the limit is 429 with `Retry-After` and passes again later; a filled honeypot saves nothing; Turnstile is needed for posts when on and never for reads.
 
 ## Out of scope
@@ -94,5 +138,5 @@ const guestbook = defineModule({
 - Keeping the published sites' list (keys, origins, modules) in the database: the API, when publishing is connected.
 - A rate limit shared by several runtime processes (needs a shared counter).
 
-- Real modules: contact form (B11), visitor stats (B13).
+- Visitor stats (B13). A PostgreSQL module store and a real email provider: when the API connects publishing to the runtime.
 - Storing which modules a project has on (the API's `modules` endpoints) and the studio's panels (A17).
