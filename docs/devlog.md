@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- B12 Vercel adapter: the same `deploy({ site, files })` as the others. It asks Vercel for a deployment with the hashes of all files, uploads only the contents Vercel says are missing (each once), asks again and waits until the deployment is ready; tested against a stand-in for the Vercel API, with no account.
+- Hard: Vercel tells which files it lacks only as an error answer (`missing_files`), so the adapter treats that one error as the next step instead of a failure.
 - B: a commit-msg hook (lefthook, `tools/strip-ai-trailer.mjs`) removes lines that credit an AI tool ("Co-Authored-By: Claude …", "Generated with …") from commit messages; people named as co-authors stay. Its tests run with `pnpm test:scripts` in CI.
 
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.

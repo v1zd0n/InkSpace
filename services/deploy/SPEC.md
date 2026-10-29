@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far (B8): download as ZIP, our own subdomain, Netlify. Later: Vercel (B12), Cloudflare, FTP/SFTP, GitHub Pages.
+Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far: download as ZIP, our own subdomain, Netlify (B8) and Vercel (B12). Later: Cloudflare, FTP/SFTP, GitHub Pages.
 
 ## Inputs
 
@@ -13,6 +13,7 @@ Puts a built site online. Every hosting adapter has the same small interface, so
   - `zipAdapter()`: none.
   - `subdomainAdapter({ root, baseDomain })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`).
   - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
+  - `vercelAdapter({ token, project, teamId?, apiUrl?, fetch?, pollMs?, maxPolls? })`: the same for Vercel; `teamId` when the project belongs to a team.
 
 ## Outputs
 
@@ -22,7 +23,7 @@ interface DeployAdapter {
   deploy(request: DeployRequest): Promise<DeployResult>;
 }
 interface DeployResult {
-  adapter: string; // 'zip' | 'subdomain' | 'netlify' | …
+  adapter: string; // 'zip' | 'subdomain' | 'netlify' | 'vercel' | …
   id: string; // the host's deploy id, or a generated one
   url: string | null; // the public address ending with '/', null for ZIP
   fileCount: number;
@@ -43,12 +44,14 @@ interface DeployResult {
 - Every adapter first runs `checkFiles`: a site without `index.html` or with a path that could leave its folder (`..`, `.`, empty parts, `\`, `:`, a leading `/`) is refused and nothing is uploaded.
 - Subdomain: the name is one DNS label (lower-case letters, digits, inner hyphens, at most 63 characters) and not one of ours (`www`, `api`, `app`, `studio`, `admin`, `mail`, `static`, `cdn`). The new files are written into a fresh folder that then replaces the old one by renaming, so visitors never get a mix, and files of the old version do not stay behind.
 - Netlify: the file digest API. The list of paths with their SHA-1 goes first; only the contents Netlify asks for are uploaded, each content once even if several paths share it; then the deploy is checked until it is `ready` (error → `host_failed`, still not ready after `maxPolls` → `timeout`).
+- Vercel: the REST API's file flow. `POST /v13/deployments` with every path, its SHA-1 and size; Vercel answers `400 missing_files` with the contents it lacks; those are uploaded once each to `POST /v2/files` (header `x-vercel-digest`), and the deployment is asked for again. Then `GET /v13/deployments/{id}` until `READY` (`ERROR` or `CANCELED` → `host_failed`, too long → `timeout`). `projectSettings.framework: null` because the files are already built.
 - No real tokens in the code or the tests; tests use a stand-in for the host API, and no test goes to the internet.
 
 ## Done when
 
 - ZIP: unzipping gives back exactly the files.
 - Subdomain: the folder has exactly the new files after a second deploy; bad names are refused.
+- Vercel: missing contents are uploaded once each and nothing when Vercel has them all; the team id goes with every call; a refused token, a failed deployment and a time-out are reported; a site without `index.html` never reaches Vercel.
 - Netlify: the calls are the ones the API documents (create with digests, upload the required files, check the state), with the token; host errors and time-outs are reported.
 
 ## Out of scope
