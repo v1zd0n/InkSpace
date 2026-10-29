@@ -8,6 +8,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
 - The chat now works in place of the strip's sections, as wide as the strip, and the strip's edge has a handle that can be seen (it was a thin line before). The conversation lives in the assistant's store, so moving the sections to the other side keeps it.
+- B8 Deploy: one interface for every host (`deploy({ site, files })` → address, id, file count) and three adapters - download as ZIP, our own subdomain (a folder swapped whole by renaming, so visitors never see half a site) and Netlify (sends the file hashes, uploads only what Netlify lacks, waits until ready).
+- Hard: testing a host without an account; the adapter takes `fetch` as a setting and the tests give it a stand-in that answers like the documented Netlify API.
 
 ## 2026-10-28
 
