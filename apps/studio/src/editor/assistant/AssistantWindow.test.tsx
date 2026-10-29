@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl } from '../../api/client';
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
-import { server } from '../../test/server';
+import { assistantHandlers } from '../../mocks/assistant';
+import { mockDb, server } from '../../test/server';
 import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useAssistantStore } from './assistantStore';
@@ -174,6 +175,79 @@ describe('drawing with the assistant', () => {
 
       await user.type(input, 'премести ракетата надясно много{Enter}');
       await waitFor(() => expect(liveText()).toMatch(/^„Ракета“ вече е /));
+    } finally {
+      delete document.documentElement.dataset.motion;
+      uninstall();
+    }
+  });
+
+  it('sends a drawing request to the real drawing assistant when there is one', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: async (agentUrl, body) => {
+          sent.push({ agentUrl, body });
+          return new Response(
+            [
+              'data: {"type":"start"}',
+              'data: {"type":"text-start","id":"t"}',
+              'data: {"type":"text-delta","id":"t","delta":"Рисувам котка."}',
+              'data: {"type":"text-end","id":"t"}',
+              'data: {"type":"finish"}',
+              'data: [DONE]',
+              '',
+            ].join('\n\n'),
+            {
+              headers: {
+                'content-type': 'text/event-stream',
+                'x-vercel-ai-ui-message-stream': 'v1',
+              },
+            },
+          );
+        },
+      }),
+    );
+    const { user, log } = await openAssistant();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Вашата молба' }),
+      'нарисувай котка{Enter}',
+    );
+    expect(await within(log).findByText('Рисувам котка.')).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        agentUrl: 'http://agent.test',
+        body: expect.objectContaining({
+          language: 'bg',
+          messages: [expect.objectContaining({ role: 'user' })],
+        }),
+      },
+    ]);
+  });
+
+  it('draws from the library when the assistant cannot answer', async () => {
+    const uninstall = installFakeCanvas();
+    document.documentElement.dataset.motion = 'reduced';
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () =>
+        HttpResponse.json({ code: 'assistant_unavailable', message: 'down' }, { status: 503 }),
+      ),
+    );
+    try {
+      const { user } = await openAssistant();
+      await user.type(
+        screen.getByRole('textbox', { name: 'Вашата молба' }),
+        'нарисувай ракета{Enter}',
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent('Асистентът не отговори');
+      expect(
+        await screen.findByRole('button', { name: /^Ракета – /, hidden: true }),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(liveText()).toMatch(
+          /^Асистентът не е на линия, затова нарисувах „Ракета“ от библиотеката – /,
+        ),
+      );
     } finally {
       delete document.documentElement.dataset.motion;
       uninstall();

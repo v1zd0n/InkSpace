@@ -25,6 +25,7 @@ import {
   strokePartSchema,
 } from '../../editor/assistant/drawingParts';
 import { i18n } from '../../i18n';
+import { libraryDrawing } from '../library/drawingLibrary';
 import type { PaintEngine } from '../PaintEngine';
 import { drawingWhere } from './DrawingsList';
 import { strokeOf } from './drawingSchema';
@@ -43,6 +44,8 @@ const shortest = 140;
 
 interface Run {
   start: DrawingStart;
+  /** Drawn from the library because the assistant could not answer (it says so at the end). */
+  fromLibrary: boolean;
   strokes: (DrawingStroke | undefined)[];
   done: boolean;
   engine: PaintEngine | null;
@@ -149,7 +152,7 @@ function complete(current: Run): void {
   engine.addDrawing(drawing);
   usePaintBridge.getState().chooseTool?.('select');
   announce(
-    t('paint.drawings.drawn', {
+    t(current.fromLibrary ? 'paint.drawings.fromLibrary' : 'paint.drawings.drawn', {
       name: drawing.name,
       where: drawingWhere(i18n.t, drawing, { width: engine.width, height: engine.height }),
     }),
@@ -167,6 +170,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   }
   const current: Run = {
     start,
+    fromLibrary: false,
     strokes: [],
     done: false,
     engine: null,
@@ -204,10 +208,11 @@ export function addStroke(drawingId: string, index: number, data: unknown): void
 }
 
 /** The whole drawing has come: it is drawn to its end (and drawn at all, if it was not begun). */
-export async function endDrawing(part: DrawingPart): Promise<void> {
+export async function endDrawing(part: DrawingPart, fromLibrary = false): Promise<void> {
   if (!run || run.start.id !== part.id) await startDrawing(part);
   const current = run;
   if (!current || current.start.id !== part.id) return;
+  current.fromLibrary = fromLibrary;
   part.strokes.forEach((data, index) => {
     const stroke = strokeOf(data);
     if (stroke) current.strokes[index] = stroke;
@@ -349,6 +354,21 @@ export function receiveDrawingPart(part: { type: string; data?: unknown }): void
       break;
     }
   }
+}
+
+let drawnFromLibrary = 0;
+
+/**
+ * Draws a request from the library when the assistant cannot answer (offline, or it is down):
+ * the same drawing in front of people, and it says where it came from. False when the library
+ * does not know the thing.
+ */
+export async function drawFromLibrary(text: string, language: string): Promise<boolean> {
+  const found = await libraryDrawing(text, language);
+  if (!found) return false;
+  drawnFromLibrary += 1;
+  await endDrawing({ id: `library-${drawnFromLibrary}`, ...found }, true);
+  return true;
 }
 
 /** Forgets a drawing being drawn (leaving the editor); what was drawn stays where it was. */

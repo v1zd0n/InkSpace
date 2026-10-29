@@ -18,6 +18,11 @@ const colourWords: readonly [RegExp, string][] = [
   [/черен|черн|black/, '#2a2522'],
 ];
 
+/** Whether words ask for something to be drawn ("нарисувай ракета", "draw a cat"). */
+export function asksToDraw(text: string): boolean {
+  return /нарисувай|начертай|рисувай|скицирай|draw|sketch/i.test(text);
+}
+
 /** A colour named in words, as `#rrggbb`; null for none. */
 export function colourFromWords(text: string): string | null {
   const said = text.toLowerCase();

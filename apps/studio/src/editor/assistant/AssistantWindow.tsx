@@ -17,7 +17,13 @@ import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
-import { drawAgain, receiveDrawingPart, stopDrawing } from '../../paint/drawings/drawingConductor';
+import {
+  drawAgain,
+  drawFromLibrary,
+  receiveDrawingPart,
+  stopDrawing,
+} from '../../paint/drawings/drawingConductor';
+import { asksToDraw } from '../../paint/drawings/drawingWords';
 import { canvasContext, usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
@@ -267,6 +273,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (!busy) stopDrawing();
   }, [busy]);
+
+  // The assistant could not answer a request to draw: the library draws it if it knows it.
+  const failedRequest = error ? messages.findLast((message) => message.role === 'user') : null;
+  const failedText = failedRequest ? messageContent(failedRequest).text : '';
+  useEffect(() => {
+    if (failedText && asksToDraw(failedText)) void drawFromLibrary(failedText, i18n.language);
+  }, [failedText, i18n]);
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);

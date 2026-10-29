@@ -2647,6 +2647,7 @@
       "sized": "“{{name}}” now takes {{share}} % of the width.",
       "rotated": "“{{name}}” turned to {{degrees}}°.",
       "recolored": "“{{name}}” is now {{colour}}.",
+      "fromLibrary": "The assistant is not available, so I drew “{{name}}” from the library – {{where}}.",
       "removed": "Removed “{{name}}”.",
       "flattened": "“{{name}}” is now part of the painting and no longer moves on its own.",
       "restyled": "Drew “{{name}}” again – {{style}}.",
