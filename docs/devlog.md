@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- B: a commit-msg hook (lefthook, `tools/strip-ai-trailer.mjs`) removes lines that credit an AI tool ("Co-Authored-By: Claude …", "Generated with …") from commit messages; people named as co-authors stay. Its tests run with `pnpm test:scripts` in CI.
+
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
 - The chat now works in place of the strip's sections, as wide as the strip, and the strip's edge has a handle that can be seen (it was a thin line before). The conversation lives in the assistant's store, so moving the sections to the other side keeps it.
 
