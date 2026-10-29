@@ -3,19 +3,26 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
+    "dev": "tsx src/devServer.ts",
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "0.134.0",
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
+    "ai": "7.0.116",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
+    "tsx": "4.23.15",
     "vitest": "^5.0.3"
   }
 }

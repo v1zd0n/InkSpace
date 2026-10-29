@@ -16,3 +16,39 @@ export {
 } from './model.js';
 export { pageOutline } from './outline.js';
 export { type AgentTool, createTools, propose, type ToolResult, type Workspace } from './tools.js';
+export { anthropicMessages, anthropicModel, type MessagesClient } from './anthropicModel.js';
+export { drawingSystemPrompt } from './drawing/drawingPrompt.js';
+export {
+  type ChangeDrawingInput,
+  changeDrawingInput,
+  type DrawingHead,
+  drawingTools,
+  type DrawPictureInput,
+  drawPictureInput,
+  type StrokeData,
+} from './drawing/drawingTools.js';
+export { StrokeScanner } from './drawing/strokeScanner.js';
+export {
+  type CanvasInfo,
+  canvasText,
+  type ChatTurn,
+  type DrawEvent,
+  drawingMessages,
+  type DrawingTurnOptions,
+  type StreamingClient,
+  streamDrawingTurn,
+} from './drawing/streamDrawing.js';
+export {
+  canvasOf,
+  type ChatRequest,
+  chatRequestSchema,
+  drawingTexts,
+  turnsFromMessages,
+} from './drawing/turns.js';
+export {
+  drawingResponse,
+  type DrawingStreamOptions,
+  drawingUIStream,
+  type PageAnswer,
+} from './drawing/uiStream.js';
+export { type AssistantBackend, claudeAssistant } from './backend.js';
