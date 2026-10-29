@@ -141,3 +141,5 @@ One line per decision: date - decision - why.
 - 2026-10-29 - Hosting adapters share one method, `deploy({ site, files }) → { url, id, … }`, and take the built files as a map - the API publishes the same way to every host, and the deploy service needs neither the database nor the build.
 - 2026-10-29 - Host APIs are reached through an injected `fetch` and tested against stand-ins that answer like the documented API - no test needs an account, a token or the internet.
 - 2026-10-29 - Our own subdomains are folders the web server serves (`<root>/<name>/`), swapped whole by renaming - the simplest way to have no half-published site; object storage can replace the folder later behind the same interface.
+- 2026-10-29 - The agent checks every operation when the model proposes it, and tells the model what is wrong - the model can correct itself in the same turn, and the studio only ever gets proposals that apply (it still checks them too).
+- 2026-10-29 - The AI model is one method, `generate({ system, messages, tools })`, with a scripted fake for tests - tests run without a key or the internet, and any provider fits behind it.

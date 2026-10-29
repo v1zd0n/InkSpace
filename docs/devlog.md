@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- B14 Assistant base (services/agent): the model calls tools that read the page outline (with block ids) and propose operations from packages/schema; each operation is checked with `operationSchema` and `checkOp` against the page as the earlier ones made it, and the whole batch once more at the end. The model is an interface; a scripted fake model drives the tests, with no API key.
+- Hard: the model needs the ids of blocks it just inserted, so `insert_block` answers the new id and later tools work on the proposal's copy of the page.
 - B: a commit-msg hook (lefthook, `tools/strip-ai-trailer.mjs`) removes lines that credit an AI tool ("Co-Authored-By: Claude …", "Generated with …") from commit messages; people named as co-authors stay. Its tests run with `pnpm test:scripts` in CI.
 
 - The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
