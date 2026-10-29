@@ -957,6 +957,11 @@
       "helpSpoken": "You can say, for example: add a heading, delete, move up, make the text bigger, make it blue, undo, next block, describe the page, publish. The whole list is in the Voice tab.",
       "stopped": "I stopped listening.",
       "askingAssistant": "That is not a command, so I am asking the assistant: “{{heard}}”.",
+      "askingToDraw": "I asked the assistant to draw it.",
+      "drawingChanged": "Done – look at the drawing.",
+      "noDrawing": "There is no such drawing on the painting.",
+      "drawnOffline": "There is no connection, so I am drawing from the library.",
+      "cannotDrawOffline": "There is no connection, and the library does not know how to draw that.",
       "notUnderstood": "I did not understand “{{heard}}”. Say “help” to hear what I can do.",
       "noPage": "The page is still loading."
     },
@@ -2989,7 +2994,9 @@
       "hand": {
         "none": "not seen",
         "seen": "I can see your hand.",
-        "lost": "I cannot see your hand."
+        "lost": "I cannot see your hand.",
+        "holding": "Your hand holds “{{name}}”. Move it and let go by opening your fingers.",
+        "dropped": "You let go of “{{name}}” here."
       },
       "gesture": {
         "none": "not seen",

@@ -503,6 +503,11 @@ export class PaintEngine {
     return true;
   }
 
+  /** The topmost drawing at a point of the painting, if any. */
+  drawingAt(point: Point): Drawing | null {
+    return hitDrawing(this.drawingList, point);
+  }
+
   /** Shows a drawing moved by the hand while it holds it, not yet a step. */
   previewDrawing(drawing: Drawing): void {
     this.drawingList = this.drawingList.map((item) => (item.id === drawing.id ? drawing : item));

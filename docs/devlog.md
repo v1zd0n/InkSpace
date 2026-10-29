@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-30
+
+- The hand and the voice move drawings: a pinch on a drawing takes it and the hand carries it until it opens (one undo step), and the voice changes a named drawing ("премести ракетата наляво", "направи котката по-голяма") before the editor's commands could take the words for a block. Offline, "нарисувай ракета" by voice is drawn from the library.
+
 ## 2026-10-29
 
 - The assistant draws: asked for a rocket, it draws one over the site stroke by stroke, the snail's brush at the tip of the line, in a sketch, an outline, an illustration or a style said in words. What it draws stays a thing of its own – moved, sized, turned, recoloured and restyled by keyboard, buttons, typed words or voice, one undo step each – until it is put into the painting. Offline, about 85 things are drawn from the lines of their icons.
