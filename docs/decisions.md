@@ -100,6 +100,8 @@ One line per decision: date - decision - why.
 - 2026-10-11 - A new API key is shown once, in full, with a copy button - the server should keep only a hash of it, and people are told plainly to copy it now.
 - 2026-10-12 - The assistant chat uses the AI SDK (`@ai-sdk/react` and `ai`, Apache-2.0) - the plan names `useChat`, B's agent can answer with the same library on the server, and the stream format is documented and tested, so neither side has to invent one.
 - 2026-10-12 - The assistant proposes page operations instead of changing the page - every page change goes through operations, people see and accept each change, and accepting is one ordinary undo step that saves like any edit.
+- 2026-10-29 - The agent checks every operation when the model proposes it, and tells the model what is wrong - the model can correct itself in the same turn, and the studio only ever gets proposals that apply (it still checks them too).
+- 2026-10-29 - The AI model is one method, `generate({ system, messages, tools })`, with a scripted fake for tests - tests run without a key or the internet, and any provider fits behind it.
 - 2026-10-12 - An answer is added to the chat's live log only when it is complete - a live region that grows word by word makes screen readers repeat or cut the answer; the words still appear on screen as they stream.
 - 2026-10-12 - The preview shows a proposal on a copy of the page, made with the same operations - people see the result before they decide, and the page in the store (and on the server) stays untouched until they accept.
 - 2026-10-12 - The proposal's plain-words list is written by the studio from the operations, not by the model - it always matches what Accept will do, and it is translated like every other text.

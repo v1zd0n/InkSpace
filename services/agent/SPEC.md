@@ -2,28 +2,58 @@
 
 ## Purpose
 
-The AI assistant. Its tools only emit page operations, and it uses retrieval (RAG) over pgvector for context.
+The AI assistant's base (B14). The assistant never changes a page: the model calls tools that read the page and propose operations from `@ssb/schema`, each operation is checked before it joins the proposal, and the studio shows the proposal for people to accept (one undo step). The model sits behind an interface, with a fake model for tests, so nothing here needs an API key. Retrieval (RAG over pgvector) comes later.
 
 ## Inputs
 
-What it receives, with types.
+- `runAssistant({ model, page, registry, messages, maxSteps = 8 })`:
+  - `model: AiModel { generate({ system, messages, tools }) → { text?, toolCalls } }`.
+  - `page`: the page the person is looking at (`Page` of `@ssb/schema`); it is never changed.
+  - `registry`: the block registry of `@ssb/blocks`.
+  - `messages: ChatMessage[]`: the conversation so far (`user`, `assistant` with `toolCalls`, `tool` with `toolCallId`).
+- `fakeModel(script)`: answers the n-th request with the n-th step of the script (a turn, or a function of the request that can read earlier tool answers); records every request.
 
 ## Outputs
 
-What it returns or produces.
+- `AssistantResult { text, proposal: { pageId, operations } | null, stoppedEarly }`. `proposal` is null when nothing changes.
+- `AssistantUnavailableError` when the model fails (the API answers `503 assistant_unavailable`).
+- `pageOutline(page)`: one line per block, `[id] type h1: text`, indented by depth.
+- `createTools(registry)`, `propose(workspace, op, registry)`, `systemPrompt`.
+
+### The tools
+
+| Tool               | Input                                 | Does                                                             |
+| ------------------ | ------------------------------------- | ---------------------------------------------------------------- |
+| `read_outline`     | –                                     | The outline with ids, including the changes proposed so far      |
+| `read_block`       | `id`                                  | One block: type, props, style, ids of its children               |
+| `list_block_types` | –                                     | The block types with their purpose and allowed children          |
+| `update_props`     | `id`, `props`                         | Proposes `updateProps`                                           |
+| `insert_block`     | `parentId`, `index`, `type`, `props?` | Proposes `insert` of a new block with its defaults; gives its id |
+| `move_block`       | `id`, `newParentId`, `index`          | Proposes `move`                                                  |
+| `remove_block`     | `id`                                  | Proposes `remove`                                                |
+
+Each tool answers `{ ok: true, … }` or `{ ok: false, error }`; the model reads the error and can try again. Tool inputs go to the model as JSON Schema (`z.toJSONSchema`).
 
 ## Depends on
 
-Other packages.
+- `@ssb/schema`: `operationSchema`, `checkOp`, `applyOp`, `applyOps`, `validate`, `findBlock`, `walk`.
+- `@ssb/blocks`: `registry`, `newBlock`.
+- zod (MIT).
 
 ## Rules
 
-Constraints and edge cases.
+- Every operation is checked twice before it can be proposed: its shape with `operationSchema`, then `checkOp` against the page as the earlier proposed operations have made it (the block exists, the child is allowed there, props fit the block's schema, no new rule is broken). Only then is it applied to the working copy and added.
+- Operations build on each other: a block inserted by `insert_block` can be changed by the next call.
+- At the end, the whole batch is applied to the original page and validated once more; if that ever fails, nothing is proposed.
+- Unknown tools and inputs that do not fit get an error answer, never an exception; the loop goes on.
+- At most `maxSteps` model requests per turn, so a model that keeps calling tools cannot run forever (`stoppedEarly`).
+- No real model, key or network in tests.
 
 ## Done when
 
-Testable acceptance criteria.
+- With the fake model: a proposal from reading the outline and changing a heading, the page untouched; wrong operations (empty heading, unknown block, unknown type, a child where none is allowed) answered with errors and left out; insert-then-change works; move and remove; no proposal without changes; tools sent with JSON Schemas; unknown tools and bad input answered; the step limit; a failing model reported as unavailable.
 
 ## Out of scope
 
-What this package does NOT do.
+- The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.
+- A real model provider and its key, retrieval (RAG, pgvector), site operations (colours, fonts).
