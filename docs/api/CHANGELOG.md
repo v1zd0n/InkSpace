@@ -4,6 +4,19 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.14.0-draft (the assistant draws) - by A, needs review by B
+
+- `POST /projects/{projectId}/assistant/chat` is built (`services/api/src/assistant/routes.ts`)
+  on `@ssb/agent`: Claude draws with the tool `draw_picture`, whose input streams as it is made
+  (eager input streaming), so each stroke reaches the studio while the rest is still written;
+  a request about the page goes to the page assistant of B14 (`runAssistant`) with Claude behind
+  its model interface. Without `ANTHROPIC_API_KEY` the endpoint answers `503` as before.
+- The request may carry `canvas` (the painting's size, its drawings and the selected one).
+- New data parts of the answer: `data-drawing-start` and `data-stroke` (transient),
+  `data-drawing` (kept) and `data-drawing-change` (transient); schemas `AssistantDrawingStart`,
+  `AssistantStroke`, `AssistantStrokeData`, `AssistantDrawing`, `AssistantDrawingChange`.
+- New answer `429 rate_limited` (20 requests a minute per person).
+
 ## 0.13.0-draft (B5, picture uploads) - by B
 
 - `POST /projects/{projectId}/media` is built. `Media` gets optional `width`, `height` and

@@ -195,6 +195,52 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/pages/{pageId}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    /** Every saved version of a page, the newest first */
+    get: operations['listPageVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/pages/{pageId}/versions/{version}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+        /** @description The version to bring back. */
+        version: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring back the page of an older version, saved as a new version
+     * @description The API applies the inverse operations of every later version, newest first, which gives
+     *     exactly the old page, and saves it as a new version. Nothing is deleted from the history.
+     */
+    post: operations['restorePageVersion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/publish': {
     parameters: {
       query?: never;
@@ -601,14 +647,23 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Ask the assistant for a change of the open page; the answer streams
+     * Ask the assistant to draw on the page or change it; the answer streams
      * @description The request is what the AI SDK's `DefaultChatTransport` sends (`id`, `messages`,
-     *     `trigger`, `messageId`) plus the open page and the studio's language. The answer is
-     *     the AI SDK UI message stream (server-sent events, header
-     *     `x-vercel-ai-ui-message-stream: v1`): text parts, and at most one `data-proposal`
-     *     part whose `data` is an `AssistantProposal`. The assistant never changes the page
-     *     itself; people accept or discard the proposal in the studio, which then saves the
-     *     operations like any other change.
+     *     `trigger`, `messageId`) plus the open page, the studio's language and, while the paint
+     *     mode is open, the painting with its drawings. The answer is the AI SDK UI message
+     *     stream (server-sent events, header `x-vercel-ai-ui-message-stream: v1`) with text parts
+     *     and these data parts:
+     *
+     *     - at most one `data-proposal` (`AssistantProposal`) for a change of the page;
+     *     - when it draws: `data-drawing-start` (`AssistantDrawingStart`, transient), one
+     *       `data-stroke` per stroke as soon as it is made (`AssistantStroke`, transient: drawn,
+     *       not kept in the conversation) and the whole `data-drawing` (`AssistantDrawing`, kept);
+     *     - `data-drawing-change` (`AssistantDrawingChange`, transient) for a drawing already
+     *       on the painting ("move the rocket left").
+     *
+     *     The assistant never changes the page itself; people accept or discard the proposal in
+     *     the studio, which then saves the operations like any other change. Drawings stay on the
+     *     studio's painting until people put them on the site.
      */
     post: operations['assistantChat'];
     delete?: never;
@@ -914,6 +969,7 @@ export interface components {
       homePageId: string;
       /** @description Public address of the published site; null if it was never published. */
       url: string | null;
+      role?: components['schemas']['Role'];
     };
     ProjectList: {
       items: components['schemas']['Project'][];
@@ -1055,7 +1111,10 @@ export interface components {
       days: components['schemas']['DayVisits'][];
       pages: components['schemas']['PageVisits'][];
     };
-    /** @enum {string} */
+    /**
+     * @description The role of a user in a project. owner: everything; editor: read and change pages; viewer: read only.
+     * @enum {string}
+     */
     Role: 'owner' | 'editor' | 'viewer';
     TeamMember: {
       id: string;
@@ -1164,6 +1223,95 @@ export interface components {
        * @enum {string}
        */
       language: 'bg' | 'en';
+      /** @description The painting while the paint mode is open, so changes can name drawings. */
+      canvas?: {
+        width: number;
+        height: number;
+        drawings: {
+          id: string;
+          name: string;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+        }[];
+        selected: string | null;
+      };
+    };
+    /**
+     * @description One stroke of a drawing: points on the 0–100 grid of the drawing's box as text
+     *     ("x,y x,y …", up to 60 points), one of the paint mode's brushes, a colour, a width in
+     *     grid units and an optional fill of a closed stroke.
+     */
+    AssistantStrokeData: {
+      points: string;
+      /** @enum {string} */
+      brush: 'brush' | 'pen' | 'pencil' | 'marker' | 'calligraphy' | 'spray' | 'neon';
+      color: string;
+      width: number;
+      fill?: string;
+      closed?: boolean;
+    };
+    /** @description The start of a drawing (`data-drawing-start`). */
+    AssistantDrawingStart: {
+      id: string;
+      /** @description What it is, in the language of the request. */
+      name: string;
+      style: {
+        /** @enum {string} */
+        kind: 'sketch' | 'outline' | 'illustration' | 'custom';
+        /** @description For `custom`, the style in the words of the request. */
+        description?: string;
+      };
+      /** @enum {string} */
+      place?:
+        | 'center'
+        | 'top'
+        | 'bottom'
+        | 'left'
+        | 'right'
+        | 'top-left'
+        | 'top-right'
+        | 'bottom-left'
+        | 'bottom-right';
+      /** @description A share of the visible painting. */
+      size?: number;
+    };
+    /** @description One stroke as soon as it is made (`data-stroke`, transient). */
+    AssistantStroke: {
+      drawingId: string;
+      index: number;
+      stroke: components['schemas']['AssistantStrokeData'];
+    };
+    /** @description The whole drawing at its end (`data-drawing`, kept in the conversation). */
+    AssistantDrawing: components['schemas']['AssistantDrawingStart'] & {
+      strokes: components['schemas']['AssistantStrokeData'][];
+    };
+    /** @description A change of a drawing already on the painting (`data-drawing-change`). */
+    AssistantDrawingChange: {
+      /** @description The drawing's id or name; none means the selected one, else the newest. */
+      target?: string;
+      /** @enum {string} */
+      change:
+        | 'left'
+        | 'right'
+        | 'up'
+        | 'down'
+        | 'bigger'
+        | 'smaller'
+        | 'rotate'
+        | 'recolor'
+        | 'restyle'
+        | 'remove'
+        | 'flatten';
+      /** @description Pixels for a move, a factor for a size, degrees for a turn. */
+      amount?: number;
+      color?: string;
+      style?: {
+        /** @enum {string} */
+        kind?: 'sketch' | 'outline' | 'illustration' | 'custom';
+        description?: string;
+      };
     };
     /**
      * @description A draft, scheduled for `publishAt`, or published (online since `publishedAt`).
@@ -1229,9 +1377,19 @@ export interface components {
     };
     Media: {
       id: string;
+      /** @description `/media/<id>.<ext>`; public, served by the API and copied into published sites. */
       url: string;
+      /** @description Read from the file's bytes, not from its name. */
       contentType: string;
       size: number;
+      width?: number;
+      height?: number;
+      /** @description Smaller WebP versions (480, 960 and 1600 px wide, only those narrower than the picture; none for GIFs). */
+      variants?: {
+        url: string;
+        width: number;
+        height: number;
+      }[];
     };
     AltTextRequest: {
       /** @description The picture's `url` from uploadMedia, or a data URL. */
@@ -1340,6 +1498,31 @@ export interface components {
     ModuleChange: {
       enabled: boolean;
     };
+    PageVersion: {
+      version: number;
+      /**
+       * @description create: the new page; edit: saved operations; restore: an older version brought back.
+       * @enum {string}
+       */
+      kind: 'create' | 'edit' | 'restore';
+      operationCount: number;
+      /** @description For a restore, the version that was brought back; otherwise null. */
+      restoredFrom: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Who saved it; null if the account was deleted. */
+      author: {
+        id: string;
+        name: string;
+      } | null;
+    };
+    PageVersionList: {
+      items: components['schemas']['PageVersion'][];
+    };
+    RestoreVersionRequest: {
+      /** @description The current page version the editor has. */
+      baseVersion: number;
+    };
     PublishResult: {
       /** Format: date-time */
       publishedAt: string;
@@ -1368,6 +1551,15 @@ export interface components {
     };
     /** @description There is no valid session (`code` = `unauthorized`). */
     Unauthorized: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Your role in this project does not allow this (`code` = `forbidden`). */
+    Forbidden: {
       headers: {
         [name: string]: unknown;
       };
@@ -1632,6 +1824,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       /** @description The site changed since `baseVersion` (`code` = `version_conflict`). */
       409: {
@@ -1704,6 +1897,82 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description The page changed since `baseVersion` (`code` = `version_conflict`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionConflict'];
+        };
+      };
+    };
+  };
+  listPageVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The versions. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageVersionList'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  restorePageVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+        /** @description The version to bring back. */
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RestoreVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Restored; the page and its new version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageDocument'];
+        };
+      };
+      /** @description The page already has this version (`code` = `already_current`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       /** @description The page changed since `baseVersion` (`code` = `version_conflict`). */
       409: {
@@ -2426,6 +2695,15 @@ export interface operations {
       400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
+      /** @description Too many requests in a minute (`rate_limited`); the model is paid per use. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description The assistant is not available right now (`assistant_unavailable`). */
       503: {
         headers: {

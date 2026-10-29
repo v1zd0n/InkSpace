@@ -42,7 +42,6 @@ const notBuiltYet = [
   'get /projects/{projectId}/modules',
   'patch /projects/{projectId}/modules/{moduleId}',
   // Assistant and sketch helpers (services/agent, services/vision)
-  'post /projects/{projectId}/assistant/chat',
   'post /projects/{projectId}/assistant/describe',
   'post /projects/{projectId}/assistant/alt-text',
   'post /projects/{projectId}/assistant/clean-text',

@@ -1,3 +1,6 @@
+import { registry } from '@ssb/blocks';
+import { claudeAssistant } from '@ssb/agent';
+
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
@@ -7,7 +10,13 @@ import { s3Storage } from './media/storage.js';
 const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
 const storage = s3Storage(config.storage);
-const app = await buildApp({ db: database.db, storage, secureCookies: config.secureCookies });
+const assistant = config.assistant ? claudeAssistant({ ...config.assistant, registry }) : null;
+const app = await buildApp({
+  db: database.db,
+  storage,
+  secureCookies: config.secureCookies,
+  assistant,
+});
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

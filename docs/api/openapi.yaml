@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.13.0-draft
+  version: 0.14.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -950,15 +950,24 @@ paths:
     post:
       tags: [assistant]
       operationId: assistantChat
-      summary: Ask the assistant for a change of the open page; the answer streams
+      summary: Ask the assistant to draw on the page or change it; the answer streams
       description: |
         The request is what the AI SDK's `DefaultChatTransport` sends (`id`, `messages`,
-        `trigger`, `messageId`) plus the open page and the studio's language. The answer is
-        the AI SDK UI message stream (server-sent events, header
-        `x-vercel-ai-ui-message-stream: v1`): text parts, and at most one `data-proposal`
-        part whose `data` is an `AssistantProposal`. The assistant never changes the page
-        itself; people accept or discard the proposal in the studio, which then saves the
-        operations like any other change.
+        `trigger`, `messageId`) plus the open page, the studio's language and, while the paint
+        mode is open, the painting with its drawings. The answer is the AI SDK UI message
+        stream (server-sent events, header `x-vercel-ai-ui-message-stream: v1`) with text parts
+        and these data parts:
+
+        - at most one `data-proposal` (`AssistantProposal`) for a change of the page;
+        - when it draws: `data-drawing-start` (`AssistantDrawingStart`, transient), one
+          `data-stroke` per stroke as soon as it is made (`AssistantStroke`, transient: drawn,
+          not kept in the conversation) and the whole `data-drawing` (`AssistantDrawing`, kept);
+        - `data-drawing-change` (`AssistantDrawingChange`, transient) for a drawing already
+          on the painting ("move the rocket left").
+
+        The assistant never changes the page itself; people accept or discard the proposal in
+        the studio, which then saves the operations like any other change. Drawings stay on the
+        studio's painting until people put them on the site.
       requestBody:
         required: true
         content:
@@ -978,6 +987,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          description: Too many requests in a minute (`rate_limited`); the model is paid per use.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
           description: The assistant is not available right now (`assistant_unavailable`).
           content:
@@ -2039,6 +2054,140 @@ components:
           type: string
           enum: [bg, en]
           default: bg
+        canvas:
+          description: The painting while the paint mode is open, so changes can name drawings.
+          type: object
+          required: [width, height, drawings, selected]
+          properties:
+            width:
+              type: number
+            height:
+              type: number
+            drawings:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                required: [id, name, x, y, width, height]
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  x:
+                    type: number
+                  y:
+                    type: number
+                  width:
+                    type: number
+                  height:
+                    type: number
+            selected:
+              type: string
+              nullable: true
+    AssistantStrokeData:
+      description: |
+        One stroke of a drawing: points on the 0–100 grid of the drawing's box as text
+        ("x,y x,y …", up to 60 points), one of the paint mode's brushes, a colour, a width in
+        grid units and an optional fill of a closed stroke.
+      type: object
+      required: [points, brush, color, width]
+      properties:
+        points:
+          type: string
+          maxLength: 960
+        brush:
+          type: string
+          enum: [brush, pen, pencil, marker, calligraphy, spray, neon]
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        width:
+          type: number
+          minimum: 0.3
+          maximum: 8
+        fill:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        closed:
+          type: boolean
+    AssistantDrawingStart:
+      description: The start of a drawing (`data-drawing-start`).
+      type: object
+      required: [id, name, style]
+      properties:
+        id:
+          type: string
+        name:
+          description: What it is, in the language of the request.
+          type: string
+        style:
+          type: object
+          required: [kind]
+          properties:
+            kind:
+              type: string
+              enum: [sketch, outline, illustration, custom]
+            description:
+              description: For `custom`, the style in the words of the request.
+              type: string
+        place:
+          type: string
+          enum: [center, top, bottom, left, right, top-left, top-right, bottom-left, bottom-right]
+        size:
+          description: A share of the visible painting.
+          type: number
+          minimum: 0.1
+          maximum: 0.8
+    AssistantStroke:
+      description: One stroke as soon as it is made (`data-stroke`, transient).
+      type: object
+      required: [drawingId, index, stroke]
+      properties:
+        drawingId:
+          type: string
+        index:
+          type: integer
+          minimum: 0
+        stroke:
+          $ref: '#/components/schemas/AssistantStrokeData'
+    AssistantDrawing:
+      description: The whole drawing at its end (`data-drawing`, kept in the conversation).
+      allOf:
+        - $ref: '#/components/schemas/AssistantDrawingStart'
+        - type: object
+          required: [strokes]
+          properties:
+            strokes:
+              type: array
+              maxItems: 120
+              items:
+                $ref: '#/components/schemas/AssistantStrokeData'
+    AssistantDrawingChange:
+      description: A change of a drawing already on the painting (`data-drawing-change`).
+      type: object
+      required: [change]
+      properties:
+        target:
+          description: The drawing's id or name; none means the selected one, else the newest.
+          type: string
+        change:
+          type: string
+          enum: [left, right, up, down, bigger, smaller, rotate, recolor, restyle, remove, flatten]
+        amount:
+          description: Pixels for a move, a factor for a size, degrees for a turn.
+          type: number
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        style:
+          type: object
+          properties:
+            kind:
+              type: string
+              enum: [sketch, outline, illustration, custom]
+            description:
+              type: string
     PostStatus:
       description: A draft, scheduled for `publishAt`, or published (online since `publishedAt`).
       type: string

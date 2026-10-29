@@ -9,7 +9,7 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 - HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
 - The session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
 - Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
-- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`.
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`; `ANTHROPIC_API_KEY` and `ASSISTANT_MODEL` for the assistant (without a key it answers 503).
 - Pictures as `multipart/form-data` (field `file`).
 
 ## Outputs
@@ -29,9 +29,10 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 | `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
 | `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
 | `GET /media/{name}`                                        | A stored picture or version (public)               | –           |
+| `POST /api/projects/{projectId}/assistant/chat`            | The assistant draws or proposes changes (streamed) | viewer      |
 | `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –           |
 
-Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`).
+Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`, `rate_limited`, `assistant_unavailable`).
 
 ## Depends on
 
@@ -65,6 +66,6 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 
 ## Out of scope
 
-- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
+- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the assistant's own logic (`services/agent`; the API only checks the person and streams its answer), listing and deleting pictures (later).
 - Managing members through the API (inviting people, changing roles) and deleting projects or accounts: later tasks.
 - Rate limiting of login attempts: later, before the API is public.

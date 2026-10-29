@@ -42,6 +42,21 @@ describe('loadConfig', () => {
     });
   });
 
+  it('reads the key and model of the assistant, and has no assistant without a key', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).assistant).toBeNull();
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', ANTHROPIC_API_KEY: ' key ' })
+        .assistant,
+    ).toEqual({ apiKey: 'key', model: 'claude-opus-5-5' });
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        ANTHROPIC_API_KEY: 'key',
+        ASSISTANT_MODEL: 'claude-sonnet-5-5',
+      }).assistant?.model,
+    ).toBe('claude-sonnet-5-5');
+  });
+
   it('uses port 3000 and plain cookies in development', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' });
     expect(config.port).toBe(3000);

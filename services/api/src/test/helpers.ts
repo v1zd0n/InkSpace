@@ -3,7 +3,7 @@ import type { Block, Operation } from '@ssb/schema';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 
-import { buildApp } from '../app.js';
+import { type AppOptions, buildApp } from '../app.js';
 import { loadConfig, testDatabaseUrl } from '../config.js';
 import { createDatabase, type Database } from '../db/client.js';
 import { resetDatabase } from '../db/reset.js';
@@ -19,7 +19,7 @@ export interface TestContext {
  * Builds the API on the real test database (see globalSetup.ts) for one test file and empties
  * every table before each test, so tests never see each other's data.
  */
-export function useTestApp(): TestContext {
+export function useTestApp(options: Partial<Omit<AppOptions, 'db' | 'storage'>> = {}): TestContext {
   const context = {} as TestContext;
   let close: (() => Promise<void>) | undefined;
 
@@ -27,7 +27,12 @@ export function useTestApp(): TestContext {
     const database = createDatabase(testDatabaseUrl(loadConfig().databaseUrl));
     close = database.close;
     context.db = database.db;
-    context.app = await buildApp({ db: database.db, storage: memoryStorage(), logger: false });
+    context.app = await buildApp({
+      db: database.db,
+      storage: memoryStorage(),
+      logger: false,
+      ...options,
+    });
   });
 
   beforeEach(async () => {

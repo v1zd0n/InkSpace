@@ -8,6 +8,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- The assistant draws with Claude: `services/agent` streams the strokes of a `draw_picture` tool call as the model writes them (each stroke is sent the moment its JSON closes), and `services/api` builds the chat endpoint around it; a request about the page goes to B's page assistant through a `change_page` tool. Without a key the endpoint answers 503 and the studio draws from its library.
+- Hard: with eager input streaming the API no longer checks the tool input, so partial JSON is read by hand – strings may hold braces – and every stroke is checked before it goes out.
 - The assistant draws: asked for a rocket, it draws one over the site stroke by stroke, the snail's brush at the tip of the line, in a sketch, an outline, an illustration or a style said in words. What it draws stays a thing of its own – moved, sized, turned, recoloured and restyled by keyboard, buttons, typed words or voice, one undo step each – until it is put into the painting. Offline, about 85 things are drawn from the lines of their icons.
 - Hard: the painting is pixels, so a drawing kept as strokes had to live beside it – in every history step, in the file for the site and in the saved painting – and the first drawing landed in the wrong place while the paint mode was still laying itself out, so the assistant waits for the painting to be ready.
 - B12 Vercel adapter: the same `deploy({ site, files })` as the others. It asks Vercel for a deployment with the hashes of all files, uploads only the contents Vercel says are missing (each once), asks again and waits until the deployment is ready; tested against a stand-in for the Vercel API, with no account.

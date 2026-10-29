@@ -12,6 +12,9 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 
+import type { AssistantBackend } from '@ssb/agent';
+
+import { assistantRoutes } from './assistant/routes.js';
 import { authRoutes } from './auth/routes.js';
 import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
@@ -35,6 +38,8 @@ export interface AppOptions {
   storage: FileStorage;
   /** Send the session cookie only over HTTPS (production). */
   secureCookies?: boolean;
+  /** The assistant with its model; without it the assistant answers 503. */
+  assistant?: AssistantBackend | null;
   logger?: boolean;
 }
 
@@ -50,6 +55,7 @@ export async function buildApp({
   db,
   storage,
   secureCookies = false,
+  assistant = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
@@ -155,6 +161,7 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(assistantRoutes, { db, assistant });
     },
     { prefix: '/api' },
   );
