@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useMemo,
@@ -17,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
 import { useOnline } from '../../utils/useOnline';
+import { cornerSide, useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
 import { useAssistantStore } from './assistantStore';
@@ -392,22 +394,58 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   );
 }
 
+/** The ids that tie the button to the window (there is one editor at a time). */
+const launcherId = 'assistant-launcher';
+const windowId = 'assistant-window';
+
 /**
- * The assistant (A18) as a chat window over the site, opened by the button with its picture in
- * the corner: people ask for a change in words, the answer streams in, and proposed changes show
- * in the preview and as a list in words, to accept as one undo step or discard. The window keeps
- * the conversation while it is closed; Escape closes it and focus goes back to the button. The
- * editor works the same without it (offline, or when the assistant is down).
+ * The button of the assistant: the snail alone, in the bottom right corner of the sections beside
+ * the site. It opens the chat window and closes it again.
+ */
+export function AssistantLauncher() {
+  const { t } = useTranslation();
+  const projectId = useEditorStore((state) => state.projectId);
+  const open = useAssistantStore((state) => state.open);
+  const setOpen = useAssistantStore((state) => state.setOpen);
+
+  if (!projectId) return null;
+  return (
+    <button
+      id={launcherId}
+      type="button"
+      className="chat-launcher"
+      data-open={open}
+      aria-label={t('editor.assistant.open')}
+      title={t('editor.assistant.open')}
+      aria-expanded={open}
+      aria-controls={windowId}
+      onClick={() => setOpen(!open)}
+    >
+      <img className="chat-launcher__avatar" src={avatar} alt="" />
+    </button>
+  );
+}
+
+/**
+ * The assistant (A18) as a chat window over the site, on the side of its button: people ask for
+ * a change in words, the answer streams in, and proposed changes show in the preview and as a
+ * list in words, to accept as one undo step or discard. The window keeps the conversation while
+ * it is closed; Escape closes it and focus goes back to the button. The editor works the same
+ * without it (offline, or when the assistant is down).
  */
 export function AssistantWindow() {
   const { t } = useTranslation();
   const projectId = useEditorStore((state) => state.projectId);
   const open = useAssistantStore((state) => state.open);
   const setOpen = useAssistantStore((state) => state.setOpen);
+  const side = useDock((state) => cornerSide(state.sides));
   const windowRef = useRef<HTMLElement>(null);
-  const launcherRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const windowId = useId();
+
+  const close = () => {
+    setOpen(false);
+    document.getElementById(launcherId)?.focus();
+  };
 
   // Opened: the message field takes focus.
   useEffect(() => {
@@ -415,63 +453,47 @@ export function AssistantWindow() {
   }, [open]);
 
   // Escape in the window closes it, back to the button.
+  const onEscape = useEffectEvent(close);
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || !windowRef.current?.contains(event.target as Node)) return;
       if (document.querySelector('dialog[open]')) return;
       event.preventDefault();
-      setOpen(false);
-      launcherRef.current?.focus();
+      onEscape();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setOpen]);
+  }, []);
 
   if (!projectId) return null;
   return (
-    <>
-      <section
-        ref={windowRef}
-        id={windowId}
-        className="chat-window"
-        aria-labelledby={titleId}
-        hidden={!open}
-      >
-        <header className="chat-window__head">
-          <img className="chat-window__avatar" src={avatar} alt="" />
-          <div className="chat-window__titles">
-            <h2 id={titleId} className="chat-window__title">
-              {t('editor.assistant.name')}
-            </h2>
-            <p className="chat-window__tagline">{t('editor.assistant.tagline')}</p>
-          </div>
-          <button
-            type="button"
-            className="chat-window__close"
-            aria-label={t('editor.assistant.close')}
-            title={t('editor.assistant.close')}
-            onClick={() => {
-              setOpen(false);
-              launcherRef.current?.focus();
-            }}
-          >
-            <X className="icon" aria-hidden="true" />
-          </button>
-        </header>
-        <AssistantChat key={projectId} projectId={projectId} />
-      </section>
-      <button
-        ref={launcherRef}
-        type="button"
-        className="chat-launcher"
-        data-open={open}
-        aria-expanded={open}
-        aria-controls={windowId}
-        onClick={() => setOpen(!open)}
-      >
-        <img className="chat-launcher__avatar" src={avatar} alt="" />
-        <span className="chat-launcher__label">{t('editor.assistant.open')}</span>
-      </button>
-    </>
+    <section
+      ref={windowRef}
+      id={windowId}
+      className="chat-window"
+      data-side={side}
+      aria-labelledby={titleId}
+      hidden={!open}
+    >
+      <header className="chat-window__head">
+        <img className="chat-window__avatar" src={avatar} alt="" />
+        <div className="chat-window__titles">
+          <h2 id={titleId} className="chat-window__title">
+            {t('editor.assistant.name')}
+          </h2>
+          <p className="chat-window__tagline">{t('editor.assistant.tagline')}</p>
+        </div>
+        <button
+          type="button"
+          className="chat-window__close"
+          aria-label={t('editor.assistant.close')}
+          title={t('editor.assistant.close')}
+          onClick={close}
+        >
+          <X className="icon" aria-hidden="true" />
+        </button>
+      </header>
+      <AssistantChat key={projectId} projectId={projectId} />
+    </section>
   );
 }

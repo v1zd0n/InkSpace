@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { EditorMode } from '../editorMode';
 import {
+  cornerSide,
   type DockSection,
   dockSections,
   type DockSide,
@@ -224,13 +225,15 @@ function Section({
  * The site in the middle and its sections beside it – "Блокове", "Скица", "Рисунка" and
  * "Настройки". Opening one of the first three is working on the site that way (the site in the
  * middle follows); every section can be folded to its title and moved to the other side, and
- * all of them to one side, which this browser remembers.
+ * all of them to one side, which this browser remembers. The corner (the assistant's button) sits
+ * at the bottom right of the right column, or of the left one when every section is there.
  */
 export function Dock({
   mode,
   onMode,
   blocks,
   settings,
+  corner,
   children,
 }: {
   mode: EditorMode;
@@ -239,6 +242,8 @@ export function Dock({
   blocks(titleId: string): ReactNode;
   /** The settings section's content, given the id of its title. */
   settings(titleId: string): ReactNode;
+  /** Shown in the bottom corner of a column, folded or not. */
+  corner?: ReactNode;
   /** The site, as the way of working shows it. */
   children: ReactNode;
 }) {
@@ -267,6 +272,7 @@ export function Dock({
     const folded = collapsed[side];
     const Close = side === 'right' ? PanelRightClose : PanelLeftClose;
     const Open = side === 'right' ? PanelRightOpen : PanelLeftOpen;
+    const ownCorner = cornerSide(sides) === side ? corner : null;
     // Folded, the column is a strip of its sections' icons; its sections stay (hidden), so the
     // camera and what is typed in them go on.
     const rail = folded && (
@@ -307,6 +313,7 @@ export function Dock({
             </button>
           );
         })}
+        {ownCorner && <div className="dock-rail__corner">{ownCorner}</div>}
       </div>
     );
     return (
@@ -346,17 +353,20 @@ export function Dock({
               {section === 'blocks' ? blocks : section === 'settings' ? settings : undefined}
             </Section>
           ))}
-          <button
-            type="button"
-            className="button button--small button--ghost dock__all"
-            onClick={() => {
-              moveAll(other);
-              announce(t(`editor.dock.movedAll.${other}`));
-            }}
-          >
-            <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
-            {t(`editor.dock.moveAll.${other}`)}
-          </button>
+          <div className="dock__foot">
+            <button
+              type="button"
+              className="button button--small button--ghost dock__all"
+              onClick={() => {
+                moveAll(other);
+                announce(t(`editor.dock.movedAll.${other}`));
+              }}
+            >
+              <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
+              {t(`editor.dock.moveAll.${other}`)}
+            </button>
+            {ownCorner && <div className="dock__corner">{ownCorner}</div>}
+          </div>
         </div>
       </section>
     );

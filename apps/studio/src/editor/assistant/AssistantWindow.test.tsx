@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl } from '../../api/client';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import { server } from '../../test/server';
+import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useAssistantStore } from './assistantStore';
 import { type AssistantMessage, messageContent } from './proposal';
@@ -69,6 +70,26 @@ describe('the chat window', () => {
     await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
     expect(screen.queryByRole('region', { name: 'Асистент' })).toBeNull();
     expect(launcher).toHaveFocus();
+  });
+
+  it('sits in the corner of the strip beside the site, folded or not', async () => {
+    loginAsDemo();
+    const { user } = renderApp('/p/demo-blog/edit');
+    await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    const right = screen.getByRole('region', { name: 'Дясна лента' });
+    expect(within(right).getByRole('button', { name: 'Попитай асистента' })).toBeInTheDocument();
+
+    act(() => useDock.getState().setCollapsed('right', true));
+    expect(within(right).getByRole('button', { name: 'Попитай асистента' })).toBeInTheDocument();
+
+    act(() => useDock.getState().moveAll('left'));
+    const left = screen.getByRole('region', { name: 'Лява лента' });
+    await user.click(within(left).getByRole('button', { name: 'Попитай асистента' }));
+    expect(screen.getByRole('region', { name: 'Асистент' })).toHaveAttribute('data-side', 'left');
+    act(() => {
+      useDock.getState().moveAll('right');
+      useDock.getState().setCollapsed('right', false);
+    });
   });
 
   it('keeps the conversation while it is closed', async () => {

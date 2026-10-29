@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
-import { readLayout, shownWidths, useDock } from './dockStore';
+import { cornerSide, readLayout, shownWidths, useDock } from './dockStore';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -15,6 +15,17 @@ beforeEach(() => {
 afterEach(() => {
   uninstall();
   act(() => useDock.getState().moveAll('right'));
+});
+
+describe('cornerSide', () => {
+  it('is the right column while it has a section, else the left one', () => {
+    const sides = { blocks: 'right', sketch: 'right', paint: 'right', settings: 'right' } as const;
+    expect(cornerSide(sides)).toBe('right');
+    expect(cornerSide({ ...sides, blocks: 'left', sketch: 'left' })).toBe('right');
+    expect(cornerSide({ blocks: 'left', sketch: 'left', paint: 'left', settings: 'left' })).toBe(
+      'left',
+    );
+  });
 });
 
 describe('the sections beside the site', () => {

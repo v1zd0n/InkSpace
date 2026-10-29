@@ -5,7 +5,7 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
-import { AssistantWindow } from './assistant/AssistantWindow';
+import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -60,6 +60,7 @@ export function EditorPage() {
           onMode={setMode}
           blocks={(titleId) => <BlocksContent labelledBy={titleId} />}
           settings={(titleId) => <SettingsContent labelledBy={titleId} onMode={setMode} />}
+          corner={<AssistantLauncher />}
         >
           {mode === 'sketch' ? (
             <SketchWorkspace projectId={project.id} />

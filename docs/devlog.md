@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-10-29
+
+- The assistant's button moved into the strip of sections, in its bottom right corner (the left strip when every section is there, and at the bottom of the folded strip): only the snail, without words on the screen and without moving.
+
 ## 2026-10-28
 
 - The chat with the assistant: a window over the site, opened by a button in its corner with the project's snail, with bubbles for both sides, the snail beside its answers, moving dots while it thinks and a round send button. Focus goes into the field when it opens and back to the button with Escape; the conversation stays while it is closed. It replaces the assistant's tab in the settings.

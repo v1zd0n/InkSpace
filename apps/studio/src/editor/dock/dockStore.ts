@@ -78,6 +78,11 @@ export function shownWidths(
   return { left: left * factor, right: right * factor };
 }
 
+/** The column whose bottom right corner holds the button of the assistant: the right one if any. */
+export function cornerSide(sides: Record<DockSection, DockSide>): DockSide {
+  return dockSections.some((section) => sides[section] === 'right') ? 'right' : 'left';
+}
+
 interface DockState extends DockLayout {
   /** The section goes to the other side of the site. */
   move(section: DockSection): void;
