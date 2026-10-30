@@ -4,6 +4,7 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
+import { mockMissingHeader } from './src/mocks/mockRecovery';
 
 /**
  * During `vite dev` only: pictures for /media/* until B4 exists. Pictures uploaded through the
@@ -59,12 +60,36 @@ function mockMedia(): Plugin {
   };
 }
 
+/**
+ * During `vite dev` only: an API request that reaches the dev server got past the mock API's
+ * service worker (the browser stopped and restarted it). Answer it so the studio can tell: it
+ * brings the mock back and asks again (src/mocks/mockRecovery.ts), instead of reading a 404 or
+ * the studio's own page as the API's answer.
+ */
+function mockMissing(): Plugin {
+  return {
+    name: 'ssb-mock-missing',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api', (_request, response) => {
+        response.statusCode = 503;
+        response.setHeader(mockMissingHeader, '1');
+        response.setHeader('content-type', 'application/json');
+        response.end(
+          JSON.stringify({ code: 'mock_missing', message: 'The mock API is not active' }),
+        );
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     // Serves the mock service worker script during `vite dev` only; production builds never get it.
     { ...msw({ mode: 'worker-only' }), apply: 'serve' },
     mockMedia(),
+    mockMissing(),
   ],
   server: {
     // Transform the entry and the mock API before the first request, so a cold start is quick.
