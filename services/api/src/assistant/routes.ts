@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 
 import {
+  afterFirstEvent,
   type AssistantBackend,
   AssistantUnavailableError,
   canvasOf,
@@ -37,27 +38,14 @@ const unavailable = () =>
 const tooMany = () =>
   new HttpError(429, 'rate_limited', 'Too many requests to the assistant; wait a minute');
 
-/** The first event of a turn first, so a model that cannot answer is a 503, not a broken stream. */
+/** The first event, or 503 when the model fails before anything was answered. */
 async function started(events: AsyncIterable<DrawEvent>): Promise<AsyncIterable<DrawEvent>> {
-  const iterator = events[Symbol.asyncIterator]();
-  let first: IteratorResult<DrawEvent>;
   try {
-    first = await iterator.next();
+    return await afterFirstEvent(events);
   } catch (error) {
     if (error instanceof AssistantUnavailableError) throw unavailable();
     throw error;
   }
-  return {
-    async *[Symbol.asyncIterator]() {
-      if (first.done) return;
-      yield first.value;
-      for (;;) {
-        const next = await iterator.next();
-        if (next.done) return;
-        yield next.value;
-      }
-    },
-  };
 }
 
 export const assistantRoutes: FastifyPluginAsyncZod<AssistantOptions> = async (

@@ -55,6 +55,7 @@ export {
   turnsFromMessages,
 } from './drawing/turns.js';
 export {
+  afterFirstEvent,
   drawingResponse,
   type DrawingStreamOptions,
   drawingUIStream,

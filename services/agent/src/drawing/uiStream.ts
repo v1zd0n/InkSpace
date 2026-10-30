@@ -111,6 +111,27 @@ export function drawingUIStream({
   });
 }
 
+/**
+ * Waits for the first event, so a model that fails at once is an error before anything is
+ * answered (the API and the dev server answer 503, and the studio draws from its library); the
+ * events after it come as they are made.
+ */
+export async function afterFirstEvent<T>(events: AsyncIterable<T>): Promise<AsyncIterable<T>> {
+  const iterator = events[Symbol.asyncIterator]();
+  const first = await iterator.next();
+  return {
+    async *[Symbol.asyncIterator]() {
+      if (first.done) return;
+      yield first.value;
+      for (;;) {
+        const next = await iterator.next();
+        if (next.done) return;
+        yield next.value;
+      }
+    },
+  };
+}
+
 /** The same as an HTTP answer (a `Response` with the stream's headers). */
 export function drawingResponse(options: DrawingStreamOptions): Response {
   return createUIMessageStreamResponse({ stream: drawingUIStream(options) });

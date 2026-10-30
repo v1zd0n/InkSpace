@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { drawingProvider } from './backend.js';
 import { canvasOf, chatRequestSchema, drawingTexts, turnsFromMessages } from './drawing/turns.js';
-import { drawingResponse } from './drawing/uiStream.js';
+import { afterFirstEvent, drawingResponse } from './drawing/uiStream.js';
 
 /**
  * The drawing assistant on its own, for development (`pnpm dev` starts it): the studio's mock
@@ -59,13 +59,25 @@ const server = createServer((request, response) => {
       const { language } = parsed.data;
       const abort = new AbortController();
       response.on('close', () => abort.abort());
+      let events;
+      try {
+        events = await afterFirstEvent(
+          provider.drawTurn({
+            turns: turnsFromMessages(parsed.data.messages),
+            canvas: canvasOf(parsed.data),
+            language,
+            signal: abort.signal,
+          }),
+        );
+      } catch (error) {
+        // The model failed at once (a wrong key, no billing): the studio draws from its library.
+        const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+        console.error('The model did not answer:', cause instanceof Error ? cause.message : cause);
+        sendJson(response, 503, { code: 'assistant_unavailable', message: 'The model failed' });
+        return;
+      }
       const answer = drawingResponse({
-        events: provider.drawTurn({
-          turns: turnsFromMessages(parsed.data.messages),
-          canvas: canvasOf(parsed.data),
-          language,
-          signal: abort.signal,
-        }),
+        events,
         failedText: drawingTexts[language].failed,
         noPageText: drawingTexts[language].noPage,
       });

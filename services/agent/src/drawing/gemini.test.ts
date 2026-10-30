@@ -10,6 +10,7 @@ import {
   streamGeminiDrawingTurn,
 } from './geminiDrawing.js';
 import { LineReader } from './lineReader.js';
+import { afterFirstEvent } from './uiStream.js';
 import { canvasText, type DrawEvent } from './streamDrawing.js';
 
 const stroke = (points: string) => ({
@@ -452,5 +453,35 @@ describe('assistantSettings', () => {
       name: 'gemini',
       model: 'gemini-flash-latest',
     });
+  });
+});
+
+describe('afterFirstEvent', () => {
+  it('fails before anything is answered when the first event fails, and passes on the rest', async () => {
+    async function* failing(): AsyncGenerator<number> {
+      yield* [];
+      throw new AssistantUnavailableError(new Error('no billing'));
+    }
+    await expect(afterFirstEvent(failing())).rejects.toBeInstanceOf(AssistantUnavailableError);
+
+    let made = 0;
+    async function* counting(): AsyncGenerator<number> {
+      for (; made < 3;) {
+        made += 1;
+        yield made;
+      }
+    }
+    const events = await afterFirstEvent(counting());
+    // Only the first was asked for so far.
+    expect(made).toBe(1);
+    const all: number[] = [];
+    for await (const event of events) all.push(event);
+    expect(all).toEqual([1, 2, 3]);
+    async function* nothing(): AsyncGenerator<number> {
+      yield* [];
+    }
+    const none: number[] = [];
+    for await (const event of await afterFirstEvent(nothing())) none.push(event);
+    expect(none).toEqual([]);
   });
 });
