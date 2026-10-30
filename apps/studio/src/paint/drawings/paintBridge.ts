@@ -2,6 +2,7 @@ import type { Drawing } from '@ssb/paint';
 import { create } from 'zustand';
 
 import type { PaintEngine, PaintTool } from '../PaintEngine';
+import { type StrokeData, strokeData } from './drawingSchema';
 
 /**
  * What lets the assistant reach the painting: the paint mode's engine while it is open, the way to
@@ -68,9 +69,21 @@ export async function whenPaintReady(): Promise<PaintEngine> {
 export interface CanvasContext {
   width: number;
   height: number;
-  drawings: { id: string; name: string; x: number; y: number; width: number; height: number }[];
+  drawings: {
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    /** The strokes of the selected and the newest drawings, so the assistant can change them. */
+    strokes?: StrokeData[];
+  }[];
   selected: string | null;
 }
+
+/** How many of the newest drawings go with their strokes (besides the selected one). */
+const redrawable = 3;
 
 export function canvasContext(): CanvasContext | null {
   const engine = usePaintBridge.getState().engine;
@@ -78,13 +91,16 @@ export function canvasContext(): CanvasContext | null {
   return {
     width: engine.width,
     height: engine.height,
-    drawings: engine.drawings.map(({ id, name, box }) => ({
+    drawings: engine.drawings.map(({ id, name, box, strokes }, index, all) => ({
       id,
       name,
       x: Math.round(box.x),
       y: Math.round(box.y),
       width: Math.round(box.width),
       height: Math.round(box.height),
+      ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
+        ? { strokes: strokes.map(strokeData) }
+        : {}),
     })),
     selected: engine.selectedDrawing?.id ?? null,
   };

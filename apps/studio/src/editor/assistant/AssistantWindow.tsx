@@ -155,7 +155,9 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
   const { t } = useTranslation();
   const titleId = useId();
   const engine = usePaintBridge((state) => state.engine);
-  const there = usePaintBridge((state) => state.drawings.some((item) => item.id === drawing.id));
+  // A drawing drawn again in the place of another keeps the other's id on the painting.
+  const onPainting = drawing.replaces ?? drawing.id;
+  const there = usePaintBridge((state) => state.drawings.some((item) => item.id === onPainting));
   return (
     <section className="assistant-drawing" aria-labelledby={titleId}>
       <h3 id={titleId} className="assistant-drawing__title">
@@ -181,7 +183,7 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
             type="button"
             className="button button--small button--ghost"
             onClick={() => {
-              if (engine.removeDrawing(drawing.id)) {
+              if (engine.removeDrawing(onPainting)) {
                 announce(t('paint.drawings.removed', { name: drawing.name }));
               }
             }}

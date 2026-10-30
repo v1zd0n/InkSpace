@@ -92,9 +92,66 @@ describe('drawing what the assistant sends', () => {
     );
     expect(canvasContext()).toMatchObject({
       width: 1000,
-      drawings: [{ id: 'd1', name: 'Ракета', x: 36, width: 300 }],
+      drawings: [
+        {
+          id: 'd1',
+          name: 'Ракета',
+          x: 36,
+          width: 300,
+          // Its strokes go with it, so the assistant can draw it again changed.
+          strokes: [stroke('10,10 90,90'), stroke('90,10 10,90')],
+        },
+      ],
       selected: 'd1',
     });
+  });
+
+  it('draws a drawing again changed in its place, as one step to undo', async () => {
+    receiveDrawingPart({
+      type: 'data-drawing',
+      data: { ...start, strokes: [stroke('10,10 90,90')] },
+    });
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+    engine.changeDrawing('d1', (drawing) => ({ ...drawing, rotation: 30 }));
+    const before = engine.drawings[0]!;
+
+    receiveDrawingPart({
+      type: 'data-drawing-start',
+      data: { ...start, id: 'd2', place: 'bottom-right', replaces: 'd1' },
+    });
+    // The old one is hidden while the new one is drawn over its place.
+    await waitFor(() => expect(engine.drawings[0]!.strokes).toEqual([]));
+    receiveDrawingPart({
+      type: 'data-drawing',
+      data: {
+        ...start,
+        id: 'd2',
+        replaces: 'd1',
+        strokes: [stroke('10,10 90,90'), stroke('50,0 50,100')],
+      },
+    });
+    await waitFor(() => expect(engine.drawings[0]!.strokes).toHaveLength(2));
+    expect(engine.drawings).toHaveLength(1);
+    expect(engine.drawings[0]).toMatchObject({ id: 'd1', box: before.box, rotation: 30 });
+    expect(engine.selectedDrawing?.id).toBe('d1');
+    await waitFor(() =>
+      expect(liveText()).toBe(
+        'Готово: „Ракета“ е нарисувана наново на мястото си. Отмяната връща старата.',
+      ),
+    );
+
+    engine.undo();
+    expect(engine.drawings).toEqual([before]);
+  });
+
+  it('sends the strokes of the selected and the three newest drawings only', async () => {
+    for (const id of ['a', 'b', 'c', 'd', 'e']) {
+      await drawAgain({ ...start, id, strokes: [stroke('10,10 90,90')] });
+    }
+    await waitFor(() => expect(engine.drawings).toHaveLength(5));
+    engine.selectDrawing(engine.drawings[0]!.id);
+    const sent = canvasContext()!.drawings.map((drawing) => Boolean(drawing.strokes));
+    expect(sent).toEqual([true, false, true, true, true]);
   });
 
   it('keeps what was drawn when the answer stops early, and nothing when nothing came', async () => {

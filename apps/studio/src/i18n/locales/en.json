@@ -2658,6 +2658,7 @@
       "restyled": "Drew “{{name}}” again – {{style}}.",
       "drawing": "The assistant is drawing “{{name}}”…",
       "drawn": "Done: “{{name}}” is drawn {{where}}. You can move it.",
+      "redrawn": "Done: “{{name}}” is drawn again in its place. Undo brings the old one back.",
       "stopped": "Drawing “{{name}}” stopped."
     },
     "title": "Painting for “{{name}}”",

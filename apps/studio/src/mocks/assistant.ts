@@ -44,7 +44,7 @@ const texts = {
     imageAlt: 'Място за ваша снимка',
     drawing: 'Рисувам: {name}.',
     unknownDrawing:
-      'Още не мога да нарисувам това без истинския асистент. Опитайте с нещо познато: ракета, къща, котка, слънце, цвете, кола или сърце.',
+      'Изкуственият интелект не е свързан, затова рисувам само неща от библиотеката: ракета, къща, котка, слънце, цвете, кола, сърце и други. За да рисувам всичко, сложете ключ в .env и пуснете pnpm dev.',
     changed: 'Готово.',
   },
   en: {
@@ -68,7 +68,7 @@ const texts = {
     imageAlt: 'A place for your photo',
     drawing: 'Drawing: {name}.',
     unknownDrawing:
-      'I cannot draw that yet without the real assistant. Try something familiar: a rocket, a house, a cat, the sun, a flower, a car or a heart.',
+      'The AI is not connected, so I only draw things from the library: a rocket, a house, a cat, the sun, a flower, a car, a heart and more. To draw anything, put a key in .env and run pnpm dev.',
     changed: 'Done.',
   },
 } as const;
@@ -230,6 +230,16 @@ function errorResponse(status: number, code: string) {
   return HttpResponse.json(body, { status });
 }
 
+/**
+ * Where the drawing assistant of services/agent listens in development (`pnpm dev` starts it):
+ * `VITE_AGENT_URL`, else its own port. Never in tests, which give their own.
+ */
+function defaultAgentUrl(): string | undefined {
+  const url = import.meta.env.VITE_AGENT_URL as string | undefined;
+  if (url || import.meta.env.MODE === 'test') return url || undefined;
+  return 'http://127.0.0.1:8100';
+}
+
 /** Sends a drawing request to the drawing assistant of services/agent, past the mock. */
 async function toAgent(agentUrl: string, body: unknown): Promise<Response> {
   return fetch(
@@ -259,10 +269,7 @@ export interface AssistantMockOptions {
 export function assistantHandlers(
   db: MockDb,
   pace: () => Promise<unknown>,
-  {
-    agentUrl = import.meta.env.VITE_AGENT_URL as string | undefined,
-    send = toAgent,
-  }: AssistantMockOptions = {},
+  { agentUrl = defaultAgentUrl(), send = toAgent }: AssistantMockOptions = {},
 ) {
   return [
     http.post<{ projectId: string }>(
@@ -279,14 +286,15 @@ export function assistantHandlers(
         const said = lastRequest(parsed.data.messages);
         const language = parsed.data.language;
         const change = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
-        if (agentUrl && (change || asksToDraw(said))) {
-          // The real drawing assistant (Claude), past the mock.
-          try {
-            const { messages, canvas } = parsed.data;
-            return await send(agentUrl, { messages, language, canvas });
-          } catch {
-            return errorResponse(503, 'assistant_unavailable');
-          }
+        // While the painting is open, everything but a change the mock makes on the page is for
+        // the drawing assistant ("добави пламъци на ракетата").
+        const forPage = planReply(stored.page, said, language).operations.length > 0;
+        if (agentUrl && (change || asksToDraw(said) || (parsed.data.canvas && !forPage))) {
+          // The real drawing assistant, past the mock; when it is not running or has no key,
+          // the mock answers.
+          const { messages, canvas } = parsed.data;
+          const answer = await send(agentUrl, { messages, language, canvas }).catch(() => null);
+          if (answer?.ok) return answer;
         }
         if (change || asksToDraw(said)) {
           const stream = createUIMessageStream<AssistantMessage>({
