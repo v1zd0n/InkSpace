@@ -76,6 +76,11 @@ export const drawingHeadSchema = z.object({
     .max(0.8)
     .optional()
     .describe('A share of the visible painting, 0.35 when nothing is asked.'),
+  replaces: z
+    .string()
+    .max(120)
+    .optional()
+    .describe('The id of a drawing this one is a changed version of; it takes its place.'),
 });
 export type DrawingHead = z.infer<typeof drawingHeadSchema>;
 
@@ -126,7 +131,7 @@ export const drawingTools: DrawingToolSpec[] = [
   {
     name: 'draw_picture',
     description:
-      'Draws a picture on the painting over the page, stroke by stroke, in front of the person.',
+      'Draws a picture on the painting over the page, stroke by stroke, in front of the person, or draws a drawing already there again, changed ("replaces").',
     input_schema: jsonSchema(drawPictureInput),
     eager_input_streaming: true,
   },

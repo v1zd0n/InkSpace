@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { type AssistantSettings, assistantSettings } from '@ssb/agent';
+
 export interface Config {
   databaseUrl: string;
   host: string;
@@ -15,8 +17,12 @@ export interface Config {
     secretAccessKey: string;
     bucket: string;
   };
-  /** The assistant's model (Claude); null without `ANTHROPIC_API_KEY`, and it answers 503. */
-  assistant: { apiKey: string; model: string } | null;
+  /**
+   * The assistant's model: `ASSISTANT_PROVIDER` (claude or gemini) with its key
+   * (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) and `ASSISTANT_MODEL`; null without a key, and it
+   * answers 503.
+   */
+  assistant: AssistantSettings | null;
 }
 
 /** The repository's .env (from .env.example), shared with docker compose. */
@@ -48,11 +54,10 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secretAccessKey: env.S3_SECRET_KEY ?? '', // gitleaks:allow (read from .env, not a secret)
     bucket: env.S3_BUCKET ?? 'ssb-assets',
   };
-  const apiKey = env.ANTHROPIC_API_KEY?.trim();
   return {
     databaseUrl,
     storage,
-    assistant: apiKey ? { apiKey, model: env.ASSISTANT_MODEL ?? 'claude-opus-5-5' } : null,
+    assistant: assistantSettings(env),
     host: env.API_HOST ?? '127.0.0.1',
     port: Number(env.API_PORT ?? 3000),
     secureCookies: env.NODE_ENV === 'production',

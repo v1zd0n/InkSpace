@@ -16,6 +16,11 @@ endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md
   `data-drawing` (kept) and `data-drawing-change` (transient); schemas `AssistantDrawingStart`,
   `AssistantStroke`, `AssistantStrokeData`, `AssistantDrawing`, `AssistantDrawingChange`.
 - New answer `429 rate_limited` (20 requests a minute per person).
+- The assistant runs on Claude or Gemini (`ASSISTANT_PROVIDER`, `GEMINI_API_KEY`); Gemini writes the
+  drawing as lines, read as they stream, so the answer is the same.
+- A drawing can be drawn again changed ("add stars around the rocket"): `replaces` in
+  `AssistantDrawingStart` names the drawing it takes the place of, and the drawings in `canvas` may
+  carry their `strokes` (`AssistantStrokeData`) so the model can draw them again.
 
 ## 0.13.0-draft (B5, picture uploads) - by B
 

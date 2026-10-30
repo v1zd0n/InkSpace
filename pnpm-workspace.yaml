@@ -6,3 +6,7 @@ allowBuilds:
   # esbuild (used by tsx) ships its binary as an optional dependency; its install script is not needed.
   esbuild: false
   lefthook: false
+  # The Gemini SDK (services/agent): its preinstall is a no-op, and protobufjs's postinstall only
+  # checks the versions of its own dependencies.
+  '@google/genai': false
+  protobufjs: false

@@ -2082,6 +2082,12 @@ components:
                     type: number
                   height:
                     type: number
+                  strokes:
+                    description: The strokes of the selected and the newest drawings, to draw them again changed.
+                    type: array
+                    maxItems: 120
+                    items:
+                      $ref: '#/components/schemas/AssistantStrokeData'
             selected:
               type: string
               nullable: true
@@ -2139,6 +2145,9 @@ components:
           type: number
           minimum: 0.1
           maximum: 0.8
+        replaces:
+          description: The id of a drawing on the painting this one is a changed version of; it takes its place.
+          type: string
     AssistantStroke:
       description: One stroke as soon as it is made (`data-stroke`, transient).
       type: object

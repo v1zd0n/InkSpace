@@ -42,12 +42,19 @@ describe('loadConfig', () => {
     });
   });
 
-  it('reads the key and model of the assistant, and has no assistant without a key', () => {
+  it('reads the provider, key and model of the assistant, and has no assistant without a key', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).assistant).toBeNull();
     expect(
       loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', ANTHROPIC_API_KEY: ' key ' })
         .assistant,
-    ).toEqual({ apiKey: 'key', model: 'claude-opus-5-5' });
+    ).toEqual({ provider: 'claude', apiKey: 'key' });
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        ASSISTANT_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'key',
+      }).assistant,
+    ).toEqual({ provider: 'gemini', apiKey: 'key' });
     expect(
       loadConfig({
         DATABASE_URL: 'postgres://localhost/ssb',

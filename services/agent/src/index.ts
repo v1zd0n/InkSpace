@@ -17,7 +17,15 @@ export {
 export { pageOutline } from './outline.js';
 export { type AgentTool, createTools, propose, type ToolResult, type Workspace } from './tools.js';
 export { anthropicMessages, anthropicModel, type MessagesClient } from './anthropicModel.js';
-export { drawingSystemPrompt } from './drawing/drawingPrompt.js';
+export { drawingSystemPrompt, lineDrawingPrompt } from './drawing/drawingPrompt.js';
+export {
+  type GeminiDrawingOptions,
+  geminiContents,
+  type GeminiStreamingClient,
+  streamGeminiDrawingTurn,
+} from './drawing/geminiDrawing.js';
+export { LineReader } from './drawing/lineReader.js';
+export { type GeminiClient, geminiMessages, geminiModel } from './geminiModel.js';
 export {
   type ChangeDrawingInput,
   changeDrawingInput,
@@ -34,6 +42,7 @@ export {
   type ChatTurn,
   type DrawEvent,
   drawingMessages,
+  recentTurns,
   type DrawingTurnOptions,
   type StreamingClient,
   streamDrawingTurn,
@@ -51,4 +60,13 @@ export {
   drawingUIStream,
   type PageAnswer,
 } from './drawing/uiStream.js';
-export { type AssistantBackend, claudeAssistant } from './backend.js';
+export {
+  type AssistantBackend,
+  type AssistantSettings,
+  assistantSettings,
+  claudeAssistant,
+  createAssistant,
+  defaultModels,
+  drawingProvider,
+  type DrawTurnOptions,
+} from './backend.js';

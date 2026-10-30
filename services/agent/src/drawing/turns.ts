@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { strokeSchema } from './drawingTools.js';
 import type { CanvasInfo, ChatTurn } from './streamDrawing.js';
 
 /** The request of the studio's chat (`AssistantChatRequest` in docs/api/openapi.yaml). */
@@ -24,6 +25,7 @@ export const chatRequestSchema = z.object({
             y: z.number(),
             width: z.number(),
             height: z.number(),
+            strokes: z.array(strokeSchema).max(120).optional(),
           }),
         )
         .max(100),

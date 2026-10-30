@@ -19,7 +19,16 @@ import { StrokeScanner } from './strokeScanner.js';
 export interface CanvasInfo {
   width: number;
   height: number;
-  drawings: { id: string; name: string; x: number; y: number; width: number; height: number }[];
+  drawings: {
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    /** Its strokes, so it can be drawn again changed (the studio sends those of recent ones). */
+    strokes?: StrokeData[];
+  }[];
   selected: string | null;
 }
 
@@ -64,9 +73,27 @@ export function canvasText(canvas: CanvasInfo | null): string {
     lines.push(
       `Drawing [${drawing.id}] "${drawing.name}" at ${drawing.x},${drawing.y}, ${drawing.width} × ${drawing.height}.`,
     );
+    if (drawing.strokes?.length) {
+      lines.push('Its strokes:', ...drawing.strokes.map((stroke) => JSON.stringify(stroke)));
+    }
   }
   if (canvas.selected) lines.push(`Selected: [${canvas.selected}].`);
   return lines.join('\n');
+}
+
+/**
+ * The last 12 turns of the conversation, starting with the person (the APIs want that), and
+ * what to add to the last request: the painting and the language to answer in.
+ */
+export function recentTurns(
+  turns: ChatTurn[],
+  canvas: CanvasInfo | null,
+  language: 'bg' | 'en',
+): { turns: ChatTurn[]; context: string } {
+  const recent = turns.filter((turn) => turn.text.trim()).slice(-12);
+  while (recent[0]?.role === 'assistant') recent.shift();
+  const answerIn = language === 'bg' ? 'Bulgarian' : 'English';
+  return { turns: recent, context: `${canvasText(canvas)}\nAnswer in ${answerIn}.` };
 }
 
 /** The conversation as the Messages API takes it: the last request with the painting. */
@@ -75,9 +102,7 @@ export function drawingMessages(
   canvas: CanvasInfo | null,
   language: 'bg' | 'en',
 ): Anthropic.Beta.BetaMessageParam[] {
-  const recent = turns.filter((turn) => turn.text.trim()).slice(-12);
-  // The API wants the first message from the person.
-  while (recent[0]?.role === 'assistant') recent.shift();
+  const { turns: recent, context } = recentTurns(turns, canvas, language);
   return recent.map((turn, index) => {
     if (index < recent.length - 1 || turn.role !== 'user') {
       return { role: turn.role, content: turn.text };
@@ -86,10 +111,7 @@ export function drawingMessages(
       role: 'user',
       content: [
         { type: 'text', text: turn.text },
-        {
-          type: 'text',
-          text: `${canvasText(canvas)}\nAnswer in ${language === 'bg' ? 'Bulgarian' : 'English'}.`,
-        },
+        { type: 'text', text: context },
       ],
     };
   });

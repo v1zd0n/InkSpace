@@ -1234,6 +1234,8 @@ export interface components {
           y: number;
           width: number;
           height: number;
+          /** @description The strokes of the selected and the newest drawings, to draw them again changed. */
+          strokes?: components['schemas']['AssistantStrokeData'][];
         }[];
         selected: string | null;
       };
@@ -1276,6 +1278,8 @@ export interface components {
         | 'bottom-right';
       /** @description A share of the visible painting. */
       size?: number;
+      /** @description The id of a drawing on the painting this one is a changed version of; it takes its place. */
+      replaces?: string;
     };
     /** @description One stroke as soon as it is made (`data-stroke`, transient). */
     AssistantStroke: {

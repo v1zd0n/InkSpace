@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.134.0",
+    "@google/genai": "2.30.0",
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
     "ai": "7.0.116",

@@ -1,5 +1,5 @@
 import { registry } from '@ssb/blocks';
-import { claudeAssistant } from '@ssb/agent';
+import { createAssistant } from '@ssb/agent';
 
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -10,7 +10,7 @@ import { s3Storage } from './media/storage.js';
 const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
 const storage = s3Storage(config.storage);
-const assistant = config.assistant ? claudeAssistant({ ...config.assistant, registry }) : null;
+const assistant = config.assistant ? createAssistant({ ...config.assistant, registry }) : null;
 const app = await buildApp({
   db: database.db,
   storage,
