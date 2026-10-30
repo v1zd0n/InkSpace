@@ -46,6 +46,8 @@ interface Run {
   start: DrawingStart;
   /** Drawn from the library because the assistant could not answer (it says so at the end). */
   fromLibrary: boolean;
+  /** The drawing this one is drawn again for (hidden while it is drawn), if any. */
+  replaced: Drawing | null;
   strokes: (DrawingStroke | undefined)[];
   done: boolean;
   engine: PaintEngine | null;
@@ -143,12 +145,23 @@ function complete(current: Run): void {
   const engine = current.engine;
   if (!engine || !current.drawing) return;
   const strokes = arrived(current);
+  const replaced = current.replaced;
+  // What was hidden while it was drawn again comes back as it was, so one step undoes the change.
+  if (replaced) engine.previewDrawing(replaced);
   if (strokes.length === 0) {
     engine.sketchDrawing(null);
     announce(t('paint.drawings.stopped', { name: current.start.name }));
     return;
   }
   const drawing = { ...current.drawing, strokes };
+  if (replaced) {
+    engine.sketchDrawing(null);
+    engine.changeDrawing(replaced.id, () => ({ ...drawing, id: replaced.id }));
+    engine.selectDrawing(replaced.id);
+    usePaintBridge.getState().chooseTool?.('select');
+    announce(t('paint.drawings.redrawn', { name: drawing.name }));
+    return;
+  }
   engine.addDrawing(drawing);
   usePaintBridge.getState().chooseTool?.('select');
   announce(
@@ -171,6 +184,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   const current: Run = {
     start,
     fromLibrary: false,
+    replaced: null,
     strokes: [],
     done: false,
     engine: null,
@@ -185,13 +199,20 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   if (run !== current) return;
   current.engine = engine;
   engine.setPenImage(penImage());
-  const box = placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
+  // Drawn again changed: in the place of the old one, which is hidden until it is done.
+  const replaced = start.replaces
+    ? (engine.drawings.find((drawing) => drawing.id === start.replaces) ?? null)
+    : null;
+  current.replaced = replaced;
+  if (replaced) engine.previewDrawing({ ...replaced, strokes: [] });
+  const box =
+    replaced?.box ?? placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
   current.drawing = {
     id: start.id,
     name: start.name,
     style: start.style,
     box,
-    rotation: 0,
+    rotation: replaced?.rotation ?? 0,
     strokes: [],
   };
   schedule(current);
@@ -233,7 +254,8 @@ let drawnAgain = 0;
 /** The same drawing drawn again, as a new one, in front of people. */
 export async function drawAgain(part: DrawingPart): Promise<void> {
   drawnAgain += 1;
-  await endDrawing({ ...part, id: `${part.id}-again-${drawnAgain}` });
+  // A new drawing, even when this one was drawn in the place of another.
+  await endDrawing({ ...part, id: `${part.id}-again-${drawnAgain}`, replaces: undefined });
 }
 
 /** The drawing a change is for: by id or name, else the selected one, else the newest. */
