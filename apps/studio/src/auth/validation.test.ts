@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkUsername,
   fieldErrorKey,
   fieldErrorKeys,
   fieldErrorsFromApi,
   hasErrors,
   validateLogin,
   validateRegistration,
+  validateSignUp,
 } from './validation';
 
 describe('validateLogin', () => {
@@ -58,11 +60,34 @@ describe('hasErrors', () => {
   });
 });
 
+describe('usernames', () => {
+  it('takes 3 to 20 small Latin letters, digits, _ and ., in any case', () => {
+    expect(checkUsername('maria_ivanova.2')).toBeUndefined();
+    expect(checkUsername('Maria')).toBeUndefined();
+    expect(checkUsername('  ')).toBe('required');
+    expect(checkUsername('ab')).toBe('too_short');
+    expect(checkUsername('a'.repeat(21))).toBe('too_long');
+    expect(checkUsername('мария')).toBe('invalid_username');
+    expect(checkUsername('ana ivanova')).toBe('invalid_username');
+  });
+
+  it('checks the username together with the rest of a new account', () => {
+    const account = { name: 'Ана', email: 'ana@primer.bg', password: 'dobra-parola' };
+    expect(validateSignUp({ ...account, username: 'ana' })).toEqual({});
+    expect(validateSignUp({ ...account, username: '', password: 'kas' })).toEqual({
+      username: 'required',
+      password: 'too_short',
+    });
+  });
+});
+
 describe('fieldErrorKey', () => {
   it('maps every field error to a translation key', () => {
     expect(fieldErrorKey('name', 'required')).toBe('auth.errors.nameRequired');
     expect(fieldErrorKey('email', 'invalid_email')).toBe('auth.errors.emailInvalid');
     expect(fieldErrorKey('password', 'too_short')).toBe('auth.errors.passwordTooShort');
+    expect(fieldErrorKey('username', 'taken')).toBe('auth.errors.usernameTaken');
+    expect(fieldErrorKey('email', 'taken')).toBe('auth.errors.emailTaken');
   });
 
   it('falls back to a general message for combinations that cannot happen', () => {

@@ -1,14 +1,12 @@
+import { isApiRequest } from '../api/apiRequest';
+
 /**
  * The dev server's answer to an API request that reached it: the mock API's service worker let
  * the request through. Vite serves it only during `vite dev` (vite.config.ts).
  */
 export const mockMissingHeader = 'x-ssb-mock-missing';
 
-/** Whether a request is for the API of this origin (`/api/…`). */
-export function isApiRequest(url: string, origin: string): boolean {
-  const target = new URL(url, origin);
-  return target.origin === origin && target.pathname.startsWith('/api/');
-}
+export { isApiRequest };
 
 /**
  * A fetch that brings the mock API back when it was lost, and asks again once.

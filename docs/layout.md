@@ -20,6 +20,7 @@ services/
   deploy/            # B: hosting adapters (own subdomain, Cloudflare, Vercel, FTP/SFTP, Netlify, GitHub Pages, ZIP)
   agent/             # B: AI assistant (tools that emit operations) + RAG (pgvector)
   vision/            # A: Python FastAPI + OpenCV service for photos of paper sketches (A22)
+supabase/            # A: Supabase project (accounts, profiles, friends, drawing together): migrations
 docs/                # NOIT documentation, devlog, decisions, specs
 ```
 

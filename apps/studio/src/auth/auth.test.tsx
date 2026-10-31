@@ -2,8 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { demoAccount } from '../mocks/db';
+import { currentUser } from '../supabase/auth';
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { mockDb } from '../test/server';
+import { mockSupabase } from '../test/server';
 
 async function fillLogin(user: ReturnType<typeof renderApp>['user'], password: string) {
   await user.type(await screen.findByLabelText('Имейл'), demoAccount.email);
@@ -50,7 +51,7 @@ describe('login', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Имейлът или паролата не са верни.');
     expect(screen.getByLabelText('Имейл')).toHaveValue(demoAccount.email);
-    expect(mockDb.sessionUser()).toBeNull();
+    expect(await currentUser()).toBeNull();
   });
 
   it('sends logged-in users from the login page to their projects', async () => {
@@ -68,6 +69,7 @@ describe('registration', () => {
     const { user } = renderApp('/register');
 
     await user.type(await screen.findByLabelText('Име'), 'Иван');
+    await user.type(screen.getByLabelText('Потребителско име'), 'Ivan.P');
     await user.type(screen.getByLabelText('Имейл'), 'ivan@primer.bg');
     await user.type(screen.getByLabelText('Парола'), 'tainaparola');
     await user.click(screen.getByRole('button', { name: 'Създай профил' }));
@@ -77,6 +79,11 @@ describe('registration', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Все още нямате сайтове.')).toBeInTheDocument();
     expect(screen.getByText('Влезли сте като Иван')).toBeInTheDocument();
+    // The profile has the username in small letters, for friends to find it.
+    const profile = [...mockSupabase.state.profiles.values()].find(
+      (p) => p.display_name === 'Иван',
+    );
+    expect(profile?.username).toBe('ivan.p');
   });
 
   it('tells the password rule up front and checks it', async () => {
@@ -86,6 +93,7 @@ describe('registration', () => {
     expect(password).toHaveAccessibleDescription('Поне 8 знака.');
 
     await user.type(screen.getByLabelText('Име'), 'Иван');
+    await user.type(screen.getByLabelText('Потребителско име'), 'ivan');
     await user.type(screen.getByLabelText('Имейл'), 'ivan@primer.bg');
     await user.type(password, '1234');
     await user.click(screen.getByRole('button', { name: 'Създай профил' }));
@@ -100,6 +108,7 @@ describe('registration', () => {
     const { user } = renderApp('/register');
 
     await user.type(await screen.findByLabelText('Име'), 'Друг');
+    await user.type(screen.getByLabelText('Потребителско име'), 'drug');
     await user.type(screen.getByLabelText('Имейл'), demoAccount.email);
     await user.type(screen.getByLabelText('Парола'), 'tainaparola');
     await user.click(screen.getByRole('button', { name: 'Създай профил' }));
@@ -142,7 +151,7 @@ describe('logout', () => {
       }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
-    expect(mockDb.sessionUser()).toBeNull();
+    expect(await currentUser()).toBeNull();
   });
 });
 
@@ -154,5 +163,75 @@ describe('login and registration frame', () => {
 
     expect(screen.getByText('Работи с клавиатура и екранен четец')).toBeInTheDocument();
     expect(heading.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('accounts with Supabase', () => {
+  it('marks a username that is taken, after asking before the account is made', async () => {
+    const { user } = renderApp('/register');
+
+    await user.type(await screen.findByLabelText('Име'), 'Друг');
+    const username = screen.getByLabelText('Потребителско име');
+    expect(username).toHaveAccessibleDescription(
+      'По него ви намират приятелите. Малки латински букви, цифри, _ и . – от 3 до 20 знака.',
+    );
+    await user.type(username, 'Demo');
+    await user.type(screen.getByLabelText('Имейл'), 'drug@primer.bg');
+    await user.type(screen.getByLabelText('Парола'), 'tainaparola');
+    await user.click(screen.getByRole('button', { name: 'Създай профил' }));
+
+    await waitFor(() => expect(username).toHaveFocus());
+    expect(username).toHaveAccessibleDescription(
+      expect.stringContaining('Това потребителско име е заето. Изберете друго.'),
+    );
+    expect([...mockSupabase.state.users.values()].map((account) => account.email)).not.toContain(
+      'drug@primer.bg',
+    );
+  });
+
+  it('sends the e-mail with a link to a new password without telling whether the account exists', async () => {
+    const { user } = renderApp('/login');
+    await user.click(await screen.findByRole('link', { name: 'Забравена парола?' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Забравена парола' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Изпрати връзката' }));
+    await waitFor(() => expect(screen.getByLabelText('Имейл')).toHaveFocus());
+
+    await user.type(screen.getByLabelText('Имейл'), 'nyakoy@primer.bg');
+    await user.click(screen.getByRole('button', { name: 'Изпрати връзката' }));
+    const sent = await screen.findByRole('status');
+    expect(sent).toHaveTextContent(
+      'Ако има профил с имейл nyakoy@primer.bg, след малко ще получите писмо',
+    );
+    await waitFor(() => expect(sent).toHaveFocus());
+  });
+
+  it('takes a new password after the link, and says when the link is old', async () => {
+    const old = renderApp('/reset-password');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Връзката е стара или вече е използвана.',
+    );
+    old.router.dispose();
+
+    loginAsDemo();
+    const { user } = renderApp('/reset-password');
+    await user.type(await screen.findByLabelText('Нова парола'), 'novaparola1');
+    await user.click(screen.getByRole('button', { name: 'Запази паролата' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Паролата е сменена. Вече сте влезли.',
+    );
+    expect(mockSupabase.state.users.get('user-demo')?.password).toBe('novaparola1');
+  });
+
+  it('comes back from Google or GitHub signed in, or says it did not work', async () => {
+    loginAsDemo();
+    const signedIn = renderApp('/auth/callback?redirectTo=%2Fnew');
+    await waitFor(() => expect(signedIn.router.state.location.pathname).toBe('/new'));
+    signedIn.router.dispose();
+
+    renderApp('/auth/callback?error=access_denied');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Входът не успя или беше отказан.');
   });
 });

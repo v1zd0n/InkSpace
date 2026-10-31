@@ -271,11 +271,12 @@
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "No account yet?",
-      "registerLink": "Create an account"
+      "registerLink": "Create an account",
+      "forgot": "Forgot your password?"
     },
     "register": {
       "title": "Create an account",
-      "intro": "The account is free. You only need a name, an email and a password.",
+      "intro": "An account is free. All it takes is a name, a username, an email and a password.",
       "submit": "Create account",
       "submitting": "Creating…",
       "haveAccount": "Already have an account?",
@@ -285,7 +286,10 @@
       "name": "Name",
       "email": "Email",
       "password": "Password",
-      "newPasswordHint": "At least 8 characters."
+      "newPasswordHint": "At least 8 characters.",
+      "username": "Username",
+      "usernameHint": "Friends find you by it. Small Latin letters, digits, _ and . – 3 to 20 characters.",
+      "newPassword": "New password"
     },
     "errors": {
       "nameRequired": "Enter your name.",
@@ -298,7 +302,15 @@
       "passwordTooLong": "The password must be 200 characters or fewer.",
       "invalidCredentials": "The email or password is not correct.",
       "emailTaken": "There is already an account with this email. Log in or use another email.",
-      "unexpected": "Something went wrong. Please try again in a moment."
+      "unexpected": "Something went wrong. Please try again in a moment.",
+      "usernameRequired": "Choose a username.",
+      "usernameInvalid": "Use only small Latin letters, digits, _ and .",
+      "usernameTooShort": "The username must be at least 3 characters.",
+      "usernameTooLong": "The username must be at most 20 characters.",
+      "usernameTaken": "This username is taken. Choose another one.",
+      "weakPassword": "The password is too easy. Choose a longer or more varied one.",
+      "tooManyAttempts": "Too many attempts. Wait a little and try again.",
+      "providerFailed": "We could not open the sign-in. Please try again."
     },
     "story": {
       "badge": "Accessible website builder",
@@ -309,6 +321,35 @@
         "access": "Works with a keyboard and a screen reader",
         "publish": "Publish in one click"
       }
+    },
+    "providers": {
+      "or": "or",
+      "continue": "Continue with {{provider}}",
+      "opening": "Opening the sign-in with {{provider}}…",
+      "openingShort": "Opening {{provider}}…"
+    },
+    "forgot": {
+      "title": "Forgotten password",
+      "intro": "Type the email of your account and we will send you a link to a new password.",
+      "submit": "Send the link",
+      "submitting": "Sending…",
+      "sent": "If there is an account with the email {{email}}, a message with a link to a new password is on its way.",
+      "back": "Back to the login"
+    },
+    "reset": {
+      "title": "New password",
+      "intro": "Choose a new password for your account.",
+      "submit": "Save the password",
+      "submitting": "Saving…",
+      "done": "The password is changed. You are logged in.",
+      "toProjects": "To the projects",
+      "noSession": "The link is old or has been used already.",
+      "again": "Ask for a new link"
+    },
+    "callback": {
+      "title": "Login",
+      "failed": "The login did not work or was refused.",
+      "back": "Back to the login"
     }
   },
   "projects": {

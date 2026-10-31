@@ -1,19 +1,19 @@
 import { type MiddlewareFunction, redirect } from 'react-router';
 
-import { getCurrentUser } from '../api/auth';
 import type { User } from '../api/client';
 import { loginPathFor } from '../paths';
+import { currentUser } from '../supabase/auth';
 import { safeRedirectPath } from './safeRedirect';
 import { useSessionStore } from './sessionStore';
 
 let pendingCheck: Promise<User | null> | null = null;
 
-/** The logged-in user. Asks the API only the first time; later calls use the session store. */
+/** The logged-in user. Asks Supabase only the first time; later calls use the session store. */
 export async function ensureSession(): Promise<User | null> {
   const { status, user } = useSessionStore.getState();
   if (status !== 'unknown') return user;
 
-  pendingCheck ??= getCurrentUser().finally(() => {
+  pendingCheck ??= currentUser().finally(() => {
     pendingCheck = null;
   });
   const current = await pendingCheck;

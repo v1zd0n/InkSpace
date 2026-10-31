@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, configure } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
 import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
@@ -12,7 +12,9 @@ import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
 import { useSessionStore } from '../session/sessionStore';
-import { mockDb, server } from './server';
+import { accessToken } from '../supabase/auth';
+import { authorizedFetch } from '../supabase/authorizedFetch';
+import { mockDb, mockSupabase, server } from './server';
 
 // findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer,
 // and much longer when typecheck and lint run at the same time (as in CI).
@@ -21,12 +23,18 @@ configure({ asyncUtilTimeout: 10_000 });
 beforeAll(() => {
   // A request without a mock handler fails the test instead of reaching the network.
   server.listen({ onUnhandledFrame: 'error' });
+  // Like main.tsx: requests to the API say who sends them (the Supabase session).
+  vi.stubGlobal(
+    'fetch',
+    authorizedFetch(globalThis.fetch.bind(globalThis), accessToken, window.location.origin),
+  );
 });
 
 afterEach(async () => {
   cleanup();
   server.resetHandlers();
   mockDb.reset();
+  mockSupabase.reset();
   useDisplayStore.getState().reset();
   window.localStorage.clear();
   useSessionStore.getState().reset();

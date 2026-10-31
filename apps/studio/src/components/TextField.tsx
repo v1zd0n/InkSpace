@@ -11,6 +11,9 @@ interface TextFieldProps {
   /** Error message; marks the field invalid and is read out together with it. */
   error?: string;
   defaultValue?: string;
+  /** For names typed as they are (usernames): no capital first letter, no spelling marks. */
+  autoCapitalize?: 'none' | 'sentences';
+  spellCheck?: boolean;
 }
 
 /** A labelled input whose hint and error are linked to it with aria-describedby. */
@@ -23,6 +26,8 @@ export function TextField({
   hint,
   error,
   defaultValue,
+  autoCapitalize,
+  spellCheck,
 }: TextFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -48,6 +53,8 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         defaultValue={defaultValue}
+        autoCapitalize={autoCapitalize}
+        spellCheck={spellCheck}
         className="field__input"
       />
       {error && (

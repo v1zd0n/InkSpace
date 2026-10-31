@@ -10,6 +10,11 @@ export const paths = {
   login: '/login',
   register: '/register',
   logout: '/logout',
+  forgotPassword: '/forgot-password',
+  /** Where the e-mail's link to a new password leads. */
+  resetPassword: '/reset-password',
+  /** Where Google and GitHub send people back after signing in. */
+  authCallback: '/auth/callback',
   projects: '/projects',
   newSite: '/new',
   /** Development only (A12). */

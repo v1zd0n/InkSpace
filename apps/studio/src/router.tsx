@@ -1,8 +1,21 @@
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
 import { AccessibilityPage } from './accessibility/AccessibilityPage';
-import { loginAction, logoutAction, registerAction } from './auth/actions';
+import {
+  forgotPasswordAction,
+  loginAction,
+  logoutAction,
+  registerAction,
+  resetPasswordAction,
+} from './auth/actions';
 import { LoginPage } from './auth/LoginPage';
+import {
+  AuthCallbackPage,
+  authCallbackLoader,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  resetPasswordLoader,
+} from './auth/PasswordPages';
 import { RegisterPage } from './auth/RegisterPage';
 import { BlogPage } from './blog/BlogPage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
@@ -35,7 +48,10 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  * All studio routes:
  *   /                              start page: the idea, and the way in (everyone)
  *   /accessibility                 accessibility statement and problem reports (everyone)
- *   /login, /register              guests only
+ *   /login, /register              guests only (Supabase Auth: e-mail, Google, GitHub)
+ *   /forgot-password               guests only: the e-mail with a link to a new password
+ *   /reset-password                the new password, after that link
+ *   /auth/callback                 where Google and GitHub send people back
  *   /projects                      project list
  *   /new                           guided wizard (A16)
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
@@ -86,6 +102,19 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'login', Component: LoginPage, action: loginAction },
           { path: 'register', Component: RegisterPage, action: registerAction },
+          { path: 'forgot-password', Component: ForgotPasswordPage, action: forgotPasswordAction },
+        ],
+      },
+      {
+        Component: PublicLayout,
+        children: [
+          {
+            path: 'reset-password',
+            Component: ResetPasswordPage,
+            loader: resetPasswordLoader,
+            action: resetPasswordAction,
+          },
+          { path: 'auth/callback', Component: AuthCallbackPage, loader: authCallbackLoader },
         ],
       },
       { path: 'logout', action: logoutAction, loader: () => redirect(paths.home) },

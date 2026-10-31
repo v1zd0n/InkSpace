@@ -32,7 +32,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                                                     |
 | `src/session`    | Who is logged in (Zustand store), route guards, safe redirects                                          |
 | `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
-| `src/auth`       | Login and registration pages, form checks                                                               |
+| `src/auth`       | Login, registration and password pages, sign-in with Google and GitHub, form checks                     |
+| `src/supabase`   | The Supabase client (the project, or the stand-in without keys), accounts, signed API requests          |
 | `src/projects`   | Project list and the project loaders                                                                    |
 | `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
 | `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
@@ -53,6 +54,9 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/`                      | Start page: the idea, the way in | Everyone    |
 | `/accessibility`         | Accessibility statement, reports | Everyone    |
 | `/login`, `/register`    | Log in, create an account        | Guests only |
+| `/forgot-password`       | E-mail with a new-password link  | Guests only |
+| `/reset-password`        | The new password, after the link | Everyone    |
+| `/auth/callback`         | Back from Google or GitHub       | Everyone    |
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
 | `/p/:projectId/edit`     | Editor (`?mode=sketch`: sketch)  | Logged in   |
@@ -69,6 +73,8 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | Anything else            | "Page not found"                 | Everyone    |
 
 Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
+
+Accounts are Supabase Auth (supabase/README.md): e-mail and password, or Google and GitHub, which come back to `/auth/callback` with a code supabase-js exchanges for a session (PKCE). Registration asks for a username as well (3–20 small Latin letters, digits, _ and .; it is checked before the account is made, and friends find people by it); there is no e-mail to confirm for now. The session stays in the browser; every request to the API of the projects carries it as `Authorization: Bearer …` (`supabase/authorizedFetch.ts`), and the mock API knows people by it (the demo e-mail is the demo account with its sample projects). Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the root `.env`, in tests and in the e2e tests (`VITE_SUPABASE_MOCK=1`) the studio talks to the stand-in Supabase of `src/mocks/supabase` at `/__supabase` (in the dev server, so the browsers of an e2e test share it; through MSW in unit tests).
 
 The start page (`src/landing/LandingPage.tsx`) is a designer's desk you scroll along (the atelier): one birch desk under everything, and on it the objects of each chapter, cut out of generated pictures with one soft shadow (`src/landing/media/atelier`, `art.ts`). Text always stands on paper or the light desk, never on cork; titles in Unbounded, handwritten notes in Caveat, the rest in Manrope (all with the common letter forms; the easier-to-read font of "Достъпност" replaces them all). docs/landing/atelier.md has the plan and the picture prompts.
 

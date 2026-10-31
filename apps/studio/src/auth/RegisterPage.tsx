@@ -8,6 +8,7 @@ import { paths } from '../paths';
 import type { registerAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
 import { AuthShell } from './AuthShell';
+import { ProviderButtons } from './ProviderButtons';
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -34,6 +35,17 @@ export function RegisterPage() {
             error={fieldError('name')}
           />
           <TextField
+            name="username"
+            label={t('auth.fields.username')}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            hint={t('auth.fields.usernameHint')}
+            defaultValue={result?.values.username}
+            error={fieldError('username')}
+          />
+          <TextField
             name="email"
             type="email"
             label={t('auth.fields.email')}
@@ -55,6 +67,7 @@ export function RegisterPage() {
             {submitting ? t('auth.register.submitting') : t('auth.register.submit')}
           </button>
         </Form>
+        <ProviderButtons />
         <p className="auth-card__switch">
           {t('auth.register.haveAccount')}{' '}
           <Link to={{ pathname: paths.login, search }}>{t('auth.register.loginLink')}</Link>

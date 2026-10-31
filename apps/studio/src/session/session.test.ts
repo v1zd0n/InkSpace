@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { demoAccount } from '../mocks/db';
-import { mockDb } from '../test/server';
+import { loginAsDemo } from '../test/renderApp';
 import { ensureSession, redirectIfLoggedIn, requireUser } from './session';
 import { useSessionStore } from './sessionStore';
 
+/** The demo account signed in with Supabase, as the studio sees it. */
 function startDemoSession() {
-  const demo = mockDb.findUserByEmail(demoAccount.email);
-  if (!demo) throw new Error('demo user missing');
-  mockDb.startSession(demo.id);
-  return demo;
+  const demo = loginAsDemo();
+  return { id: demo.id, email: demo.email, name: demo.name };
 }
 
 async function thrownBy(promise: Promise<unknown>): Promise<unknown> {
@@ -38,7 +36,7 @@ describe('session store', () => {
 });
 
 describe('ensureSession', () => {
-  it('asks the API once and remembers the answer', async () => {
+  it('asks Supabase once and remembers the answer', async () => {
     const demo = startDemoSession();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
@@ -48,7 +46,11 @@ describe('ensureSession', () => {
     expect(first).toEqual(demo);
     expect(second).toEqual(demo);
     expect(third).toEqual(demo);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // The session is in the browser; only the profile's name is asked for, once.
+    const asked = fetchSpy.mock.calls.map(([input]) =>
+      String(input instanceof Request ? input.url : input),
+    );
+    expect(asked.filter((url) => url.includes('/rpc/my_profile'))).toHaveLength(1);
   });
 
   it('returns null when nobody is logged in', async () => {

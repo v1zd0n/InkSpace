@@ -15,8 +15,10 @@ import {
 import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
+import { readToken } from '../supabase/token';
 import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
 import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
+import { demoAccount, demoUserId } from './demoAccount';
 import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 
 /**
@@ -70,12 +72,7 @@ interface MockData {
   feedback?: StoredFeedback[];
 }
 
-/** Ready-made account for trying the studio with `pnpm dev`. */
-export const demoAccount = {
-  name: 'Демо потребител',
-  email: 'demo@primer.bg',
-  password: 'demo-parola',
-} as const;
+export { demoAccount, demoUserId } from './demoAccount';
 
 const storageKey = 'ssb.mock-api';
 
@@ -89,7 +86,7 @@ function demoProject(
 ): StoredProject {
   return {
     id,
-    ownerId: 'user-demo',
+    ownerId: demoUserId,
     name,
     ...dates,
     homePageId: page.id,
@@ -120,7 +117,7 @@ function demoBlogManagement(): ManageData {
 function seed(): MockData {
   return {
     formatVersion,
-    users: [{ id: 'user-demo', ...demoAccount }],
+    users: [{ id: demoUserId, ...demoAccount }],
     projects: [
       {
         ...demoProject('demo-blog', 'Моят блог', fixtures.blogHome, {
@@ -200,6 +197,12 @@ export interface MockDb extends ManageDb, BlogDb {
   checkCredentials(email: string, password: string): User | undefined;
   createUser(account: { name: string; email: string; password: string }): User;
   sessionUser(): User | null;
+  /**
+   * Who sends the requests: the Supabase access token of their `Authorization` header (null:
+   * none, then the session of the login form counts). An account the mock does not know yet is
+   * added, the demo e-mail being the demo account with its sample projects.
+   */
+  useBearer(token: string | null): void;
   startSession(userId: string): void;
   endSession(): void;
   listProjects(userId: string): Project[];
@@ -235,6 +238,8 @@ export interface MockDb extends ManageDb, BlogDb {
 /** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
 export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
   let data = load(storage) ?? seed();
+  // Comes with every request, so it is not saved.
+  let bearerUserId: string | null = null;
 
   function save() {
     writeStorage(storage, storageKey, JSON.stringify(data));
@@ -261,6 +266,7 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
     ...blog,
     reset() {
       data = seed();
+      bearerUserId = null;
       save();
     },
 
@@ -287,8 +293,31 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
     },
 
     sessionUser() {
-      const user = data.users.find((candidate) => candidate.id === data.sessionUserId);
+      const id = bearerUserId ?? data.sessionUserId;
+      const user = data.users.find((candidate) => candidate.id === id);
       return user ? publicUser(user) : null;
+    },
+
+    useBearer(token) {
+      const claims = token ? readToken(token) : null;
+      if (!claims) {
+        bearerUserId = null;
+        return;
+      }
+      const email = claims.email ?? '';
+      const id = sameEmail(email, demoAccount.email) ? demoUserId : claims.sub;
+      if (!data.users.some((user) => user.id === id)) {
+        const name = claims.user_metadata?.display_name;
+        data.users.push({
+          id,
+          name: typeof name === 'string' && name.trim() ? name.trim() : email,
+          email,
+          // Signs in with Supabase only, never with the old login form.
+          password: '',
+        });
+        save();
+      }
+      bearerUserId = id;
     },
 
     startSession(userId) {
