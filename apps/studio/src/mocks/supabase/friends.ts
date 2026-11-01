@@ -315,6 +315,9 @@ export const friendRpcs: Record<string, Rpc> = {
         kind: item.kind,
         actor: personJson(context.state, item.actorId),
         room_id: item.roomId,
+        room_title: item.roomId
+          ? (context.state.rooms.rooms.get(item.roomId)?.title ?? null)
+          : null,
         read: item.read,
         created_at: item.createdAt,
       }));

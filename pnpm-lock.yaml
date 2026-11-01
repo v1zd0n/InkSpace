@@ -256,6 +256,9 @@ importers:
       '@ssb/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
+      '@ssb/collab':
+        specifier: workspace:*
+        version: link:../../packages/collab
       '@ssb/paint':
         specifier: workspace:*
         version: link:../../packages/paint
@@ -353,6 +356,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.0)
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.1.2(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -377,6 +383,9 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.1)(happy-dom@21.0.3)(jsdom@30.1.2)(msw@3.0.2(@types/node@24.19.1)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+      ws:
+        specifier: 8.22.0
+        version: 8.22.0
 
   packages/a11y:
     devDependencies:
@@ -402,6 +411,22 @@ importers:
       html-validate:
         specifier: ^11.16.2
         version: 11.16.2(vitest@5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/collab:
+    dependencies:
+      '@ssb/paint':
+        specifier: workspace:*
+        version: link:../paint
+      '@ssb/sketch':
+        specifier: workspace:*
+        version: link:../sketch
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))

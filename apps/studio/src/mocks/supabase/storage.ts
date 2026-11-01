@@ -1,4 +1,5 @@
 import { caller, json } from './auth';
+import { isRoomMember } from './rooms';
 import type { MockAuthUser, MockState } from './state';
 
 /**
@@ -9,17 +10,32 @@ import type { MockAuthUser, MockState } from './state';
 
 const buckets: Record<string, { public: boolean; maxBytes: number; types: readonly string[] }> = {
   avatars: { public: true, maxBytes: 1_048_576, types: ['image/webp', 'image/png', 'image/jpeg'] },
+  rooms: { public: false, maxBytes: 5_242_880, types: ['image/png', 'image/webp'] },
 };
 
 function storageError(status: number, error: string, message: string): Response {
   return json({ statusCode: String(status), error, message }, status);
 }
 
+const roomOf = (path: string) => path.split('/')[0] ?? '';
+
 /** Whether a person may write this path of a bucket. */
-function mayWrite(user: MockAuthUser | null, bucket: string, path: string): boolean {
+function mayWrite(
+  state: MockState,
+  user: MockAuthUser | null,
+  bucket: string,
+  path: string,
+): boolean {
   if (!user) return false;
   if (bucket === 'avatars') return path.startsWith(`${user.id}/`);
+  if (bucket === 'rooms') return isRoomMember(state, roomOf(path), user.id);
   return false;
+}
+
+/** Whether a person may see a file of a bucket that is not public. */
+function mayRead(state: MockState, user: MockAuthUser | null, bucket: string, path: string) {
+  if (!user) return false;
+  return bucket === 'rooms' ? isRoomMember(state, roomOf(path), user.id) : true;
 }
 
 async function fileOf(request: Request): Promise<{ type: string; bytes: Uint8Array } | null> {
@@ -67,7 +83,7 @@ export async function handleStorage(
     const input = (await request.json().catch(() => ({}))) as { prefixes?: unknown };
     const paths = Array.isArray(input.prefixes) ? input.prefixes.map(String) : [];
     const removed = paths.filter(
-      (path) => mayWrite(user, bucket, path) && state.files.delete(`${bucket}/${path}`),
+      (path) => mayWrite(state, user, bucket, path) && state.files.delete(`${bucket}/${path}`),
     );
     return json(removed.map((name) => ({ name, bucket_id: bucket })));
   }
@@ -79,13 +95,14 @@ export async function handleStorage(
 
   if (method === 'GET') {
     const file = state.files.get(`${bucket}/${path}`);
-    if (!file || (!rules.public && !user))
+    if (!file || (!rules.public && !mayRead(state, user, bucket, path))) {
       return storageError(404, 'not_found', 'Object not found');
+    }
     return new Response(file.bytes.slice().buffer, { headers: { 'content-type': file.type } });
   }
 
   if (method === 'POST' || method === 'PUT') {
-    if (!mayWrite(user, bucket, path)) {
+    if (!mayWrite(state, user, bucket, path)) {
       return storageError(403, 'Unauthorized', 'new row violates row-level security policy');
     }
     const upsert = request.headers.get('x-upsert') === 'true' || method === 'PUT';

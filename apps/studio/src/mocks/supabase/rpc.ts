@@ -1,6 +1,7 @@
 import { demoUserId } from '../demoAccount';
 import { caller, json } from './auth';
 import { friendRpcs, relationWith } from './friends';
+import { roomRpcs } from './rooms';
 import { type Args, type Rpc, RpcError, type RpcContext, signedIn, text } from './rpcBase';
 import { type MockState, usernamePattern } from './state';
 
@@ -26,6 +27,7 @@ function myProfile({ state }: RpcContext, id: string) {
 
 export const rpcs: Record<string, Rpc> = {
   ...friendRpcs,
+  ...roomRpcs,
 
   username_available({ state }, args) {
     const candidate = (text(args.candidate) ?? '').toLowerCase();

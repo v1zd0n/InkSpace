@@ -1,5 +1,6 @@
 import { demoAccount, demoUserId } from '../demoAccount';
 import { emptyFriends, type MockFriends } from './friends';
+import { emptyRooms, type MockRooms } from './rooms';
 
 /**
  * What the stand-in Supabase keeps: accounts, profiles and files, in memory. It answers like
@@ -51,6 +52,8 @@ export interface MockState {
   files: Map<string, MockFile>;
   /** Requests, friendships, blocks, invite links and notifications. */
   friends: MockFriends;
+  /** Rooms, their people, the steps of their drawing and their chat. */
+  rooms: MockRooms;
 }
 
 /** The rules of a username, as in the database: a-z, 0-9, _ and ., 3 to 20 characters. */
@@ -122,6 +125,7 @@ export function createState(): MockState {
     codes: new Map(),
     files: new Map(),
     friends: emptyFriends(),
+    rooms: emptyRooms(),
   };
   addAccount(state, {
     id: demoUserId,

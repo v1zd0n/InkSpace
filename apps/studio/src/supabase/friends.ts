@@ -53,6 +53,8 @@ export interface AppNotification {
   kind: (typeof notificationKinds)[number];
   actor: Person | null;
   roomId: string | null;
+  /** The room of an invitation to draw together. */
+  roomTitle: string | null;
   read: boolean;
   createdAt: string;
 }
@@ -226,6 +228,7 @@ export async function myNotifications(): Promise<AppNotification[]> {
         kind: z.enum(notificationKinds),
         actor: personSchema.nullable(),
         room_id: z.string().nullable(),
+        room_title: z.string().nullable().optional(),
         read: z.boolean(),
         created_at: z.string(),
       }),
@@ -236,6 +239,7 @@ export async function myNotifications(): Promise<AppNotification[]> {
     kind: item.kind,
     actor: item.actor ? personOf(item.actor) : null,
     roomId: item.room_id,
+    roomTitle: item.room_title ?? null,
     read: item.read,
     createdAt: item.created_at,
   }));

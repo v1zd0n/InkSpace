@@ -12,6 +12,7 @@ packages/
   paint/             # A: the paint mode's tools as drawing instructions, the bucket, selections, history, colours
   a11y/              # A: accessibility helpers (announce(), describePage())
   voice/             # A: voice command grammar and speech helpers
+  collab/            # A: drawing together: room messages (checked), live pace, step order, shared sketch
   content/           # B: blog/content model shared by api and build
 services/
   api/               # B: Fastify REST API - users, projects, pages, versions, assets (PostgreSQL + Drizzle)

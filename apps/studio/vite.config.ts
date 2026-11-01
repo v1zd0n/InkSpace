@@ -1,12 +1,16 @@
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 import type { Plugin } from 'vite';
+import { WebSocketServer } from 'ws';
 import { defineConfig } from 'vitest/config';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
+import { createHub, type HubClient } from './src/mocks/realtime/hub';
 import { createMockSupabase } from './src/mocks/supabase/index';
+import { isRoomMember } from './src/mocks/supabase/rooms';
 import { standInPath } from './src/supabase/standIn';
+import { readToken } from './src/supabase/token';
 
 /**
  * During `vite dev` only: pictures for /media/* until B4 exists. Pictures uploaded through the
@@ -88,7 +92,9 @@ function mockMissing(): Plugin {
 /**
  * During `vite dev` only: the stand-in Supabase at `/__supabase` (src/mocks/supabase), for the
  * studio without the project's keys and for the e2e tests (`VITE_SUPABASE_MOCK=1`). It lives in
- * the dev server, so every browser and tab shares its accounts, like a real server.
+ * the dev server, so every browser and tab shares its accounts, like a real server. Its Realtime
+ * for rooms is a WebSocket at `/__together` (src/mocks/realtime/hub.ts): only a room's members
+ * join its topic, as with Supabase's private channels.
  */
 function mockSupabase(): Plugin {
   return {
@@ -126,6 +132,37 @@ function mockSupabase(): Plugin {
             response.end(String(error));
           }
         })();
+      });
+
+      const hub = createHub((topic, userId) => {
+        const room = /^room:([0-9a-f-]{36})$/.exec(topic)?.[1];
+        return room !== undefined && isRoomMember(standIn.state, room, userId);
+      });
+      const sockets = new WebSocketServer({ noServer: true });
+      server.httpServer?.on('upgrade', (request, socket, head) => {
+        if (!request.url?.startsWith('/__together')) return;
+        sockets.handleUpgrade(request, socket, head, (ws) => {
+          const client: HubClient = { deliver: (message) => ws.send(JSON.stringify(message)) };
+          ws.on('message', (data) => {
+            let message: { type?: unknown; topic?: unknown; token?: unknown; event?: unknown };
+            try {
+              message = JSON.parse(String(data)) as typeof message;
+            } catch {
+              return;
+            }
+            const topic = typeof message.topic === 'string' ? message.topic : '';
+            if (message.type === 'join') {
+              const claims = readToken(typeof message.token === 'string' ? message.token : '');
+              const ok = claims !== null && hub.join(topic, client, claims.sub);
+              ws.send(JSON.stringify({ type: 'joined', topic, ok }));
+            } else if (message.type === 'leave') {
+              hub.leave(topic, client);
+            } else if (message.type === 'send') {
+              hub.send(topic, client, message.event);
+            }
+          });
+          ws.on('close', () => hub.leaveAll(client));
+        });
       });
     },
   };

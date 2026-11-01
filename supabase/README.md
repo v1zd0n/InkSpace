@@ -28,4 +28,5 @@ Realtime). The projects stay in `services/api`, which accepts the Supabase sessi
 - Google and GitHub: an OAuth client whose redirect URI is
   `https://<project ref>.supabase.co/auth/v1/callback`; its client id and secret go into the
   provider's settings in Supabase, never into the repository.
-- Realtime: "Allow public access" off, so only private channels with their policies work.
+- Realtime: "Allow public access" off, so only private channels with their policies work (a
+  room's channel is `room:<id>`; only its members receive and send).
