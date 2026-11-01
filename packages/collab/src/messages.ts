@@ -159,10 +159,10 @@ export const roomEventSchema = z.discriminatedUnion('t', [
     description: descriptionSchema.optional(),
     candidate: candidateSchema.nullable().optional(),
   }),
-  /** The owner closed the room, or sent someone out of it. */
+  /** The owner closed the room, sent someone out of it, or changed the page under the drawing. */
   z.object({
     t: z.literal('room'),
-    kind: z.enum(['closed', 'removed']),
+    kind: z.enum(['closed', 'removed', 'page']),
     person: z.string().max(80).optional(),
   }),
 ]);

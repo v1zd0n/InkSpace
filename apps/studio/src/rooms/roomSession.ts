@@ -18,6 +18,7 @@ import {
   sendMessage,
   snapshotsOf,
   stepsSince,
+  updateRoomPage,
 } from '../supabase/rooms';
 import { iceServers, Mesh } from './mesh';
 import { channels, type RoomChannel } from './roomChannel';
@@ -226,6 +227,26 @@ export function sendLive(event: LiveEvent): void {
   }
 }
 
+let pageTimer: ReturnType<typeof setTimeout> | null = null;
+/** How long the owner's page rests before the guests get it (a few changes at once). */
+export const pageDelayMs = 1000;
+
+/**
+ * The owner's page or site changed (the sketch became blocks, say): the guests' copy is updated
+ * a moment later, and they are told to read it again. Nothing for a guest, or outside a room.
+ */
+export function sharePage(page: unknown, site: unknown): void {
+  const { room, me, phase } = useRoom.getState();
+  if (!wiring || !room || room.owner.id !== me || phase !== 'live') return;
+  if (pageTimer) clearTimeout(pageTimer);
+  pageTimer = setTimeout(() => {
+    pageTimer = null;
+    void updateRoomPage(room.id, page, site)
+      .then(() => wiring?.channel.send({ t: 'room', kind: 'page' }))
+      .catch(() => undefined);
+  }, pageDelayMs);
+}
+
 /** A surface takes part in the room: it gets the history at once, then every step. */
 export function attachSurface(adapter: SurfaceAdapter): () => void {
   const wired = wiring;
@@ -287,10 +308,10 @@ function onEvent(event: RoomEvent, from: string): void {
     }
     case 'room': {
       const { me, room } = useRoom.getState();
-      if (event.kind === 'closed' && from === room?.owner.id) end('closed');
-      else if (event.kind === 'removed' && event.person === me && from === room?.owner.id) {
-        end('removed');
-      } else if (event.kind === 'removed') void refreshRoom();
+      if (from !== room?.owner.id) break;
+      if (event.kind === 'closed') end('closed');
+      else if (event.kind === 'removed' && event.person === me) end('removed');
+      else void refreshRoom();
       break;
     }
     default:
@@ -337,6 +358,8 @@ function end(reason: RoomEnd): void {
   wiring = null;
   if (catchUp) clearTimeout(catchUp);
   catchUp = null;
+  if (pageTimer) clearTimeout(pageTimer);
+  pageTimer = null;
   if (wired) {
     if (wired.saving) clearTimeout(wired.saving);
     for (const stop of wired.stop) stop();

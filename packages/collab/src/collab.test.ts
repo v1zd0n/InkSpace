@@ -203,6 +203,17 @@ describe('SharedSketch', () => {
     ]);
     expect(sketch.apply('ana', { kind: 'paint-clear' })).toBe(false);
   });
+
+  it('lets the owner take away anyone’s, and gives each person’s part', () => {
+    const sketch = new SharedSketch('owner');
+    sketch.apply('ana', { kind: 'sketch-add', strokes: [stroke('a1', 1)] });
+    sketch.apply('owner', { kind: 'sketch-add', strokes: [stroke('o1', 2)] });
+    expect(sketch.partOf('ana', true).strokes.map((item) => item.id)).toEqual(['a1']);
+    expect(sketch.partOf('ana', false).strokes.map((item) => item.id)).toEqual(['o1']);
+    expect(sketch.apply('ana', { kind: 'sketch-remove', ids: ['o1'] })).toBe(false);
+    expect(sketch.apply('owner', { kind: 'sketch-remove', ids: ['a1', 'o1'] })).toBe(true);
+    expect(sketch.strokeList()).toEqual([]);
+  });
 });
 
 describe('people of a room', () => {

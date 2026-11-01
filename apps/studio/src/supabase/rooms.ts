@@ -172,6 +172,15 @@ export async function closeRoom(roomId: string): Promise<void> {
   await call('close_room', { room: roomId }, z.null());
 }
 
+/** The owner's page and site under the drawing, for the guests (after the page changed). */
+export async function updateRoomPage(roomId: string, page: unknown, site?: unknown): Promise<void> {
+  await call(
+    'update_room_page',
+    { room: roomId, new_page: page, new_site: site ?? null },
+    z.null(),
+  );
+}
+
 export async function removeFromRoom(roomId: string, person: string): Promise<Room> {
   return roomOf(await call('remove_from_room', { room: roomId, person }, roomSchema));
 }

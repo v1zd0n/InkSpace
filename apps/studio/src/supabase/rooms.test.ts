@@ -22,6 +22,7 @@ import {
   sendMessage,
   snapshotsOf,
   stepsSince,
+  updateRoomPage,
   uploadRoomPicture,
 } from './rooms';
 
@@ -70,6 +71,18 @@ describe('rooms', () => {
     expect(joined.members.map((member) => member.status)).toEqual(['joined', 'joined']);
     // The invitation is answered: it goes (the friend's news stays).
     expect((await myNotifications()).map((item) => item.kind)).toEqual(['friend_accepted']);
+  });
+
+  it("keeps the owner's page up to date for the guests, and only the owner's", async () => {
+    const anaId = await anaAsFriend();
+    const made = await createRoom({ ...room, page: { root: { v: 1 } }, site: { s: 1 } });
+    await inviteToRoom(made.id, [anaId]);
+    await updateRoomPage(made.id, { root: { v: 2 } });
+    loginAs(anaId);
+    const joined = await joinRoom(made.id);
+    expect(joined.page).toEqual({ root: { v: 2 } });
+    expect(joined.site).toEqual({ s: 1 });
+    await expect(updateRoomPage(made.id, {})).rejects.toEqual(new RoomsFailure('roomNotFound'));
   });
 
   it('invites only friends, four people at most', async () => {

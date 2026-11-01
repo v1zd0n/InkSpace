@@ -19,7 +19,14 @@ import { memoryChannels } from '../test/memoryRooms';
 import { loginAs, loginAsDemo } from '../test/renderApp';
 import { mockSupabase } from '../test/server';
 import { channels } from './roomChannel';
-import { attachSurface, sendLive, sendStep, type SurfaceAdapter, useRoom } from './roomSession';
+import {
+  attachSurface,
+  sendLive,
+  sendStep,
+  sharePage,
+  type SurfaceAdapter,
+  useRoom,
+} from './roomSession';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 const clear: Change = { kind: 'paint-clear' };
@@ -256,6 +263,31 @@ describe('being in a room', () => {
     ana2.channel.send({ t: 'room', kind: 'closed' });
     expect(useRoom.getState()).toMatchObject({ phase: 'ended', ended: 'closed', here: [] });
     await waitFor(() => expect(liveText()).toBe('Домакинът приключи рисуването.'));
+  });
+
+  it("shares the owner's page with the guests, who read it again when told", async () => {
+    const { room, hub, anaId } = await roomOf('demo');
+    await useRoom.getState().enter(room, demoUserId);
+    const ana = await browserOf(hub, room.id, anaId);
+    sharePage({ root: { v: 1 } }, null);
+    sharePage({ root: { v: 2 } }, null);
+    await waitFor(() => expect(ana.received).toContainEqual({ t: 'room', kind: 'page' }), {
+      timeout: 4000,
+    });
+    expect(ana.received.filter((event) => event.t === 'room')).toHaveLength(1);
+    expect(mockSupabase.state.rooms.rooms.get(room.id)?.page).toEqual({ root: { v: 2 } });
+  });
+
+  it('a guest reads the page again when the owner says it changed', async () => {
+    const { room, hub, anaId } = await roomOf('ana');
+    await useRoom.getState().enter(room, demoUserId);
+    const ana = await browserOf(hub, room.id, anaId);
+    mockSupabase.state.rooms.rooms.get(room.id)!.page = { root: { new: true } };
+    ana.channel.send({ t: 'room', kind: 'page' });
+    await waitFor(() => expect(useRoom.getState().room?.page).toEqual({ root: { new: true } }));
+    // Nothing to share for a guest.
+    sharePage({ root: {} }, null);
+    expect(mockSupabase.state.rooms.rooms.get(room.id)?.page).toEqual({ root: { new: true } });
   });
 
   it('a guest who leaves is out of the room until invited again', async () => {

@@ -17,6 +17,9 @@ export class SharedSketch {
   /** How many shapes each person has placed so far (their own order, the same everywhere). */
   private readonly placed = new Map<string, number>();
 
+  /** `owner`: the room's owner, who may also take away anyone's (turning the sketch into blocks). */
+  constructor(private readonly owner?: string) {}
+
   /** Applies one step of someone; true when the sketch changed. */
   apply(author: string, change: Change): boolean {
     let changed = false;
@@ -41,12 +44,23 @@ export class SharedSketch {
         changed = true;
       }
     } else if (change.kind === 'sketch-remove') {
+      const mayRemove = (owner: string | undefined) =>
+        owner !== undefined && (owner === author || author === this.owner);
       for (const id of change.ids) {
-        if (this.strokes.get(id)?.author === author) changed = this.strokes.delete(id) || changed;
-        if (this.shapes.get(id)?.author === author) changed = this.shapes.delete(id) || changed;
+        if (mayRemove(this.strokes.get(id)?.author)) changed = this.strokes.delete(id) || changed;
+        if (mayRemove(this.shapes.get(id)?.author)) changed = this.shapes.delete(id) || changed;
       }
     }
     return changed;
+  }
+
+  /** The strokes and shapes of one person (`mine`) or of everyone else. */
+  partOf(person: string, mine: boolean): { strokes: Stroke[]; shapes: PlacedShape[] } {
+    const keep = (author: string) => (author === person) === mine;
+    return {
+      strokes: this.strokeList().filter((stroke) => keep(this.strokes.get(stroke.id)!.author)),
+      shapes: this.shapeList().filter((shape) => keep(this.shapes.get(shape.id)!.author)),
+    };
   }
 
   /** Who drew a stroke or placed a shape, if it is there. */

@@ -7,7 +7,7 @@ import { i18n } from '../i18n';
 import { usePaintBridge } from '../paint/drawings/paintBridge';
 import { useSessionStore } from '../session/sessionStore';
 import { createRoom, joinRoom } from '../supabase/rooms';
-import { useRoom } from './roomSession';
+import { sharePage, useRoom } from './roomSession';
 
 /** The size of the painting a room shares: the open painting's, or a page's. */
 function paintingSize(): { width: number; height: number } {
@@ -46,6 +46,17 @@ export function useEditorRoom(projectId: string) {
       current = false;
     };
   }, [roomId, me, setParams]);
+
+  // The guests draw over the page as it is now: every change of it is shared with them.
+  useEffect(
+    () =>
+      useEditorStore.subscribe((state, before) => {
+        if (state.page !== before.page || state.site !== before.site) {
+          sharePage(state.page, state.site);
+        }
+      }),
+    [],
+  );
 
   // Leaving the project leaves its room (the owner can come back to it from the address).
   useEffect(

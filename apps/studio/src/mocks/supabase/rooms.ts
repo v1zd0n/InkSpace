@@ -214,6 +214,14 @@ export const roomRpcs: Record<string, Rpc> = {
     return null;
   },
 
+  update_room_page(context, args) {
+    const me = signedIn(context).id;
+    const room = ownerOnly(context.state, text(args.room) ?? '', me);
+    room.page = args.new_page ?? null;
+    if (args.new_site !== null && args.new_site !== undefined) room.site = args.new_site;
+    return null;
+  },
+
   remove_from_room(context, args) {
     const me = signedIn(context).id;
     const roomId = text(args.room) ?? '';
