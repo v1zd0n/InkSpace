@@ -3372,7 +3372,10 @@
     "page": {
       "host": "Host: {{name}}",
       "sketch": "The sketch",
-      "noPage": "The host's page is not here yet: you draw on a blank sheet."
+      "noPage": "The host's page is not here yet: you draw on a blank sheet.",
+      "paint": "The painting",
+      "surfaces": "What you draw",
+      "download": "Download the picture"
     },
     "list": {
       "title": "Drawing together",
@@ -3400,6 +3403,10 @@
       "clearTitle": "Clear your lines and shapes?",
       "clearText": "Only yours go. What the others drew stays.",
       "cleared": "Your lines and shapes are cleared."
+    },
+    "paint": {
+      "clearTitle": "Clear your painting?",
+      "clearText": "Only your layer goes. What the others painted stays."
     }
   }
 }

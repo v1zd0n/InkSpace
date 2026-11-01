@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
@@ -8,9 +8,45 @@ import { paths } from '../paths';
 import { ensureSession } from '../session/session';
 import { useSessionStore } from '../session/sessionStore';
 import { joinRoom, RoomsFailure, type RoomsProblem } from '../supabase/rooms';
+import { Tabs } from '../components/Tabs';
+import { GuestPaint } from './GuestPaint';
 import { GuestSketch } from './GuestSketch';
 import { useRoom } from './roomSession';
 import { TogetherPanel } from './TogetherPanel';
+
+/**
+ * What a guest draws: the sketch or the painting over the owner's page (only the open one is
+ * there, so the others see which one they are on).
+ */
+function RoomSurfaces() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState('sketch');
+  const labelId = useId();
+  return (
+    <>
+      <h2 id={labelId} className="visually-hidden">
+        {t('rooms.page.surfaces')}
+      </h2>
+      <Tabs
+        labelledBy={labelId}
+        activeId={open}
+        onActiveChange={setOpen}
+        tabs={[
+          {
+            id: 'sketch',
+            label: t('rooms.page.sketch'),
+            content: open === 'sketch' && <GuestSketch />,
+          },
+          {
+            id: 'paint',
+            label: t('rooms.page.paint'),
+            content: open === 'paint' && <GuestPaint />,
+          },
+        ]}
+      />
+    </>
+  );
+}
 
 /** A friend's room: coming in, or why one cannot. */
 export async function roomLoader({ params }: LoaderFunctionArgs) {
@@ -70,7 +106,7 @@ export function RoomPage() {
               <Link to={paths.friends}>{t('notifications.toFriends')}</Link>
             </p>
           ) : live ? (
-            <GuestSketch />
+            <RoomSurfaces />
           ) : (
             <p className="together-note">{t('rooms.connecting')}</p>
           )}
