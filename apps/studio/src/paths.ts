@@ -16,6 +16,13 @@ export const paths = {
   /** Where Google and GitHub send people back after signing in. */
   authCallback: '/auth/callback',
   projects: '/projects',
+  /** The signed-in person's own profile. */
+  profile: '/profile',
+  /** Someone's public profile. */
+  person: (username: string) => generatePath('/u/:username', { username }),
+  friends: '/friends',
+  /** A link that makes the one who opens it a friend of the one who sent it. */
+  invite: (code: string) => generatePath('/invite/:code', { code }),
   newSite: '/new',
   /** Development only (A12). */
   templates: '/dev/templates',

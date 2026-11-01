@@ -21,7 +21,9 @@
     "signedInAs": "Signed in as {{name}}",
     "logout": "Log out",
     "login": "Log in",
-    "register": "Create an account"
+    "register": "Create an account",
+    "profile": "My profile",
+    "friends": "Friends"
   },
   "landing": {
     "title": "Home",
@@ -3144,5 +3146,166 @@
       "small": "“{{name}}”: {{width}} by {{height}} pixels.",
       "unnamed": "no name"
     }
+  },
+  "profile": {
+    "title": "My profile",
+    "who": "@{{username}} · {{email}}.",
+    "seePublic": "See how others see it",
+    "notReady": "The profile is not ready yet. Please try again in a moment.",
+    "picture": {
+      "title": "Picture",
+      "alt": "Your picture",
+      "none": "No picture yet; the first letters of your name are shown.",
+      "choose": "Choose a picture",
+      "hint": "PNG, JPEG, WebP or GIF up to 10 MB. The square in its middle is used.",
+      "save": "Save the picture",
+      "remove": "Remove the picture",
+      "saved": "The picture is saved.",
+      "removed": "The picture is removed."
+    },
+    "details": {
+      "title": "About you",
+      "bio": "A few words about you",
+      "bioHint": "{{count}} of {{max}} characters. Your friends see them.",
+      "showOnline": "Show my friends when I am here",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "The profile is saved."
+    },
+    "password": {
+      "title": "Password",
+      "intro": "Change your password. If you log in with Google or GitHub, you can then log in with your email as well.",
+      "save": "Change the password",
+      "saved": "The password is changed."
+    },
+    "delete": {
+      "title": "Deleting the account",
+      "intro": "Deletes your account, picture and friendships for good. Your sites stay until you delete them.",
+      "open": "Delete the account…",
+      "confirmTitle": "Delete the account for good?",
+      "confirmText": "This cannot be undone.",
+      "confirmLabel": "To confirm, type your username: {{username}}",
+      "confirm": "Delete for good",
+      "cancel": "Cancel",
+      "done": "The account is deleted."
+    },
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name must be at most 60 characters.",
+      "bioTooLong": "The words about you must be at most 160 characters.",
+      "pictureMissing": "Choose a picture.",
+      "pictureInvalid": "This picture does not work. Choose a PNG, JPEG, WebP or GIF up to 10 MB.",
+      "confirmMismatch": "The username does not match.",
+      "unexpected": "Something went wrong. Please try again in a moment."
+    }
+  },
+  "person": {
+    "missingTitle": "No such profile",
+    "missing": "The username may be misspelt, or the account was deleted.",
+    "noBio": "No words about themselves yet.",
+    "editOwn": "This is you – change your profile"
+  },
+  "friends": {
+    "title": "Friends",
+    "find": {
+      "title": "Find friends",
+      "label": "Username or name",
+      "hint": "At least 2 letters. Usernames are found by their start, names by any part.",
+      "submit": "Search",
+      "results": "People found",
+      "count_one": "We found 1 person.",
+      "count_other": "We found {{count}} people."
+    },
+    "requests": {
+      "title": "Friend requests",
+      "none": "No new requests.",
+      "incoming": "Requests you got",
+      "outgoing": "Requests you sent"
+    },
+    "list": {
+      "title_one": "Friends (1)",
+      "title_other": "Friends ({{count}})",
+      "label": "Your friends",
+      "none": "No friends yet. Find them by username or send them a link.",
+      "online": "Online",
+      "offline": "Not online"
+    },
+    "invite": {
+      "title": "Invite with a link",
+      "intro": "Anyone who opens the link becomes your friend. The link works for 7 days.",
+      "create": "Make a link",
+      "again": "Make a new link",
+      "link": "Invite link",
+      "copy": "Copy the link",
+      "copied": "Copied",
+      "share": "Share",
+      "shareTitle": "An invitation to Sketch Site Builder"
+    },
+    "invitePage": {
+      "title": "{{name}} invites you to be friends",
+      "missingTitle": "No such invitation",
+      "intro": "Friends on Sketch Site Builder with @{{username}}: you draw together and chat while you draw.",
+      "accept": "Accept the invitation",
+      "accepting": "Accepting…",
+      "signInFirst": "To accept, log in or make an account. You will come back here after."
+    },
+    "actions": {
+      "add": "Add",
+      "addNamed": "Add {{name}} as a friend",
+      "accept": "Accept",
+      "acceptNamed": "Accept the request of {{name}}",
+      "decline": "Decline",
+      "declineNamed": "Decline the request of {{name}}",
+      "cancel": "Cancel the request",
+      "cancelNamed": "Cancel the request to {{name}}",
+      "remove": "Remove",
+      "removeNamed": "Remove {{name}} from your friends",
+      "block": "Block",
+      "blockNamed": "Block {{name}}",
+      "unblock": "Unblock",
+      "unblockNamed": "Unblock {{name}}"
+    },
+    "status": {
+      "sent": "Request sent",
+      "friend": "You are friends"
+    },
+    "done": {
+      "add": "You sent {{name}} a friend request.",
+      "accept": "You and {{name}} are friends now.",
+      "decline": "You declined the request of {{name}}.",
+      "cancel": "You cancelled the request to {{name}}.",
+      "remove": "{{name}} is no longer one of your friends.",
+      "block": "You blocked {{name}}.",
+      "unblock": "You unblocked {{name}}.",
+      "invite": "The link is ready. It works for 7 days.",
+      "inviteAccepted": "You and {{name}} are friends now.",
+      "copied": "The link is copied."
+    },
+    "problems": {
+      "personNotFound": "We did not find such a person.",
+      "ownProfile": "This is you.",
+      "requestNotFound": "This request is gone.",
+      "inviteNotFound": "There is no such invitation, or it no longer works.",
+      "inviteExpired": "The invitation has expired. Ask for a new one.",
+      "ownInvite": "This is your own link – send it to a friend.",
+      "tooManyInvites": "You have too many links. Wait for some to expire.",
+      "notSignedIn": "Log in to go on.",
+      "unexpected": "Something went wrong. Please try again in a moment."
+    }
+  },
+  "notifications": {
+    "button": "Notifications",
+    "buttonNew_one": "Notifications, 1 new",
+    "buttonNew_other": "Notifications, {{count}} new",
+    "title": "Notifications",
+    "none": "You have no notifications.",
+    "new": "New:",
+    "someone": "Someone",
+    "friendRequest": "{{name}} wants to be friends.",
+    "friendAccepted": "{{name}} accepted your friend request.",
+    "roomInvite": "{{name}} invites you to draw together.",
+    "seeProfile": "The profile of {{name}}",
+    "toFriends": "All friends",
+    "close": "Close"
   }
 }

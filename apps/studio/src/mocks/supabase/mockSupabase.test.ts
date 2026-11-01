@@ -169,19 +169,24 @@ describe('the stand-in Supabase: profiles', () => {
     expect(usernameFrom(state, '', 'ab', () => 0)).toBe('artistab');
   });
 
-  it('keeps preferences and deletes an account with its profile', async () => {
+  it("keeps preferences (not the shared demo account's) and deletes an account", async () => {
+    const ana = client();
+    await ana.auth.signUp({ email: 'ana@primer.bg', password: 'dobra-parola' });
+    await ana.rpc('save_my_preferences', { new_preferences: { contrast: 'high' } });
+    expect((await ana.rpc('my_profile')).data).toMatchObject({
+      preferences: { contrast: 'high' },
+    });
+    expect((await ana.rpc('save_my_preferences', { new_preferences: [1] })).error?.message).toBe(
+      'invalid_preferences',
+    );
+
     const demo = client();
     await demo.auth.signInWithPassword({
       email: demoAccount.email,
       password: demoAccount.password,
     });
     await demo.rpc('save_my_preferences', { new_preferences: { contrast: 'high' } });
-    expect((await demo.rpc('my_profile')).data).toMatchObject({
-      preferences: { contrast: 'high' },
-    });
-    expect((await demo.rpc('save_my_preferences', { new_preferences: [1] })).error?.message).toBe(
-      'invalid_preferences',
-    );
+    expect((await demo.rpc('my_profile')).data).toMatchObject({ preferences: {} });
     await demo.rpc('delete_my_account');
     expect(mock.state.profiles.has(demoUserId)).toBe(false);
     const gone = await client().auth.signInWithPassword({

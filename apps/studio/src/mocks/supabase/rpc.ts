@@ -1,37 +1,13 @@
+import { demoUserId } from '../demoAccount';
 import { caller, json } from './auth';
-import { type MockAuthUser, type MockState, usernamePattern } from './state';
+import { friendRpcs, relationWith } from './friends';
+import { type Args, type Rpc, RpcError, type RpcContext, signedIn, text } from './rpcBase';
+import { type MockState, usernamePattern } from './state';
 
 /**
  * The stand-in of the database functions (`/rest/v1/rpc/<name>`): the same names, arguments,
  * answers and error codes as supabase/migrations, so the studio cannot tell them apart.
  */
-
-/** A function's error: PostgREST answers it with the code as the message. */
-export class RpcError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status = 400,
-  ) {
-    super(code);
-  }
-}
-
-export interface RpcContext {
-  state: MockState;
-  /** The signed-in account, or null for a request with only the publishable key. */
-  user: MockAuthUser | null;
-}
-
-type Args = Record<string, unknown>;
-type Rpc = (context: RpcContext, args: Args) => unknown;
-
-const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
-
-function signedIn({ user }: RpcContext): MockAuthUser {
-  // Functions only for the signed-in: PostgREST refuses the anonymous role.
-  if (!user) throw new RpcError('42501', 401);
-  return user;
-}
 
 function myProfile({ state }: RpcContext, id: string) {
   const profile = state.profiles.get(id);
@@ -49,6 +25,8 @@ function myProfile({ state }: RpcContext, id: string) {
 }
 
 export const rpcs: Record<string, Rpc> = {
+  ...friendRpcs,
+
   username_available({ state }, args) {
     const candidate = (text(args.candidate) ?? '').toLowerCase();
     return (
@@ -104,6 +82,9 @@ export const rpcs: Record<string, Rpc> = {
     ) {
       throw new RpcError('invalid_preferences');
     }
+    // Every browser of the dev server and the e2e tests shares the demo account: its settings
+    // are not kept, so the language one test switches to never reaches another.
+    if (me.id === demoUserId) return null;
     const settings = context.state.settings.get(me.id);
     if (settings) settings.preferences = preferences as Record<string, unknown>;
     return null;
@@ -117,12 +98,20 @@ export const rpcs: Record<string, Rpc> = {
   },
 
   profile_by_username(context, args) {
-    signedIn(context);
+    const me = signedIn(context).id;
     const wanted = (text(args.wanted) ?? '').toLowerCase();
     const profile = [...context.state.profiles.values()].find((item) => item.username === wanted);
-    if (!profile) return null;
+    // Someone who blocked the person is not there for them.
+    if (!profile || context.state.friends.blocks.has(`${profile.id}>${me}`)) return null;
     const { id, username, display_name, bio, avatar_path } = profile;
-    return { id, username, display_name, bio, avatar_path };
+    return {
+      id,
+      username,
+      display_name,
+      bio,
+      avatar_path,
+      relation: relationWith(context.state, me, id),
+    };
   },
 
   delete_my_account(context) {
@@ -134,6 +123,23 @@ export const rpcs: Record<string, Rpc> = {
     for (const [token, owner] of state.refreshTokens) {
       if (owner === me.id) state.refreshTokens.delete(token);
     }
+    // Everything of the account goes with it, as the database's cascades do.
+    const { friends } = state;
+    for (const key of friends.requests.keys()) {
+      if (key.split('>').includes(me.id)) friends.requests.delete(key);
+    }
+    for (const key of friends.friendships.keys()) {
+      if (key.split('|').includes(me.id)) friends.friendships.delete(key);
+    }
+    for (const key of friends.blocks) {
+      if (key.split('>').includes(me.id)) friends.blocks.delete(key);
+    }
+    for (const [code, invite] of friends.invites) {
+      if (invite.inviter === me.id) friends.invites.delete(code);
+    }
+    friends.notifications = friends.notifications.filter(
+      (item) => item.userId !== me.id && item.actorId !== me.id,
+    );
     return null;
   },
 };

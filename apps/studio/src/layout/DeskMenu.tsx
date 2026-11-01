@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form, NavLink } from 'react-router';
 
+import { Avatar } from '../components/Avatar';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useFocusWrap } from '../components/useFocusWrap';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
@@ -10,15 +11,7 @@ import { picture } from '../landing/art';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 
-/** Two letters for the avatar, e.g. "ДП" for "Демо потребител". */
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : [parts[0]];
-  return letters
-    .map((part) => part?.[0] ?? '')
-    .join('')
-    .toLocaleUpperCase();
-}
+export { initials } from '../components/Avatar';
 
 /** A part of the page the menu can go to: the id of its element and its name. */
 export interface MenuChapter {
@@ -37,6 +30,7 @@ export interface MenuChapter {
 export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
   const { t } = useTranslation();
   const user = useSessionStore((state) => state.user);
+  const profile = useSessionStore((state) => state.profile);
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -102,9 +96,7 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
 
           {user && (
             <p className="desk-menu__user">
-              <span className="avatar" aria-hidden="true">
-                {initials(user.name)}
-              </span>
+              <Avatar name={user.name} path={profile?.avatarPath ?? null} />
               {t('nav.signedInAs', { name: user.name })}
             </p>
           )}
@@ -152,6 +144,16 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
                   <li>
                     <NavLink to={paths.newSite} onClick={leave}>
                       {t('nav.newSite')}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to={paths.friends} onClick={leave}>
+                      {t('nav.friends')}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to={paths.profile} onClick={leave}>
+                      {t('nav.profile')}
                     </NavLink>
                   </li>
                 </>

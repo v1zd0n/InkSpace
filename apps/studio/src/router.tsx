@@ -18,6 +18,9 @@ import {
 } from './auth/PasswordPages';
 import { RegisterPage } from './auth/RegisterPage';
 import { BlogPage } from './blog/BlogPage';
+import { friendsAction, friendsLoader, inviteAction, inviteLoader } from './friends/friendsActions';
+import { FriendsPage } from './friends/FriendsPage';
+import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
 import { LandingPage } from './landing/LandingPage';
@@ -41,6 +44,9 @@ import { ProjectsPage } from './projects/ProjectsPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { PreviewPage, previewLoader } from './preview/PreviewPage';
+import { PersonPage, personLoader } from './profile/PersonPage';
+import { profileAction, profileLoader } from './profile/profileActions';
+import { ProfilePage } from './profile/ProfilePage';
 import { WizardPage } from './wizard/WizardPage';
 import { WizardReadyPage } from './wizard/WizardReadyPage';
 
@@ -53,6 +59,10 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  *   /reset-password                the new password, after that link
  *   /auth/callback                 where Google and GitHub send people back
  *   /projects                      project list
+ *   /profile                       the signed-in person's profile, password and account
+ *   /u/:username                   someone's public profile
+ *   /friends                       finding people, friend requests, friends, an invite link
+ *   /invite/:code                  a friend's invite link (everyone; accepting needs an account)
  *   /new                           guided wizard (A16)
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
  *   /lab/collect, /lab/label       collecting and labelling drawings for the test set (A21)
@@ -115,6 +125,12 @@ export const routes: RouteObject[] = [
             action: resetPasswordAction,
           },
           { path: 'auth/callback', Component: AuthCallbackPage, loader: authCallbackLoader },
+          {
+            path: 'invite/:code',
+            Component: InvitePage,
+            loader: inviteLoader,
+            action: inviteAction,
+          },
         ],
       },
       { path: 'logout', action: logoutAction, loader: () => redirect(paths.home) },
@@ -125,6 +141,19 @@ export const routes: RouteObject[] = [
             Component: AppLayout,
             children: [
               { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
+              {
+                path: 'profile',
+                Component: ProfilePage,
+                loader: profileLoader,
+                action: profileAction,
+              },
+              { path: 'u/:username', Component: PersonPage, loader: personLoader },
+              {
+                path: 'friends',
+                Component: FriendsPage,
+                loader: friendsLoader,
+                action: friendsAction,
+              },
               { path: 'new', Component: WizardPage },
               { path: 'lab/collect', Component: CollectPage },
               { path: 'lab/label', Component: LabelPage },

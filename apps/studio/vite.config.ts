@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
-import { createMockSupabase } from './src/mocks/supabase';
+import { createMockSupabase } from './src/mocks/supabase/index';
 import { standInPath } from './src/supabase/standIn';
 
 /**

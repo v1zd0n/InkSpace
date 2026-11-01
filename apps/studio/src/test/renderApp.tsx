@@ -24,6 +24,11 @@ export function loginAsDemo() {
   const demo = mockDb.findUserByEmail(demoAccount.email);
   if (!demo) throw new Error('The mock API has no demo account');
   mockDb.startSession(demo.id);
-  window.localStorage.setItem(standInStorageKey, JSON.stringify(mockSupabase.session(demoUserId)));
+  loginAs(demoUserId);
   return demo;
+}
+
+/** Signs an account of the stand-in Supabase in, as if it had logged in earlier. */
+export function loginAs(userId: string) {
+  window.localStorage.setItem(standInStorageKey, JSON.stringify(mockSupabase.session(userId)));
 }

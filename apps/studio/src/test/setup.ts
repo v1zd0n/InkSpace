@@ -8,6 +8,7 @@ import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { useDescribeStore } from '../editor/describe/describeStore';
 import { useReadAloud } from '../editor/describe/readAloud';
 import { useEditorStore } from '../editor/editorStore';
+import { useInbox } from '../friends/inbox';
 import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
@@ -38,6 +39,7 @@ afterEach(async () => {
   useDisplayStore.getState().reset();
   window.localStorage.clear();
   useSessionStore.getState().reset();
+  useInbox.getState().reset();
   autosaver.stop();
   useEditorStore.getState().reset();
   useAssistantStore.getState().reset();

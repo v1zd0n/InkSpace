@@ -2,6 +2,7 @@ import { isAuthApiError, type Session } from '@supabase/supabase-js';
 
 import type { User } from '../api/client';
 import { supabase } from './client';
+import { loadMyProfile, type Profile } from './profile';
 
 /**
  * Accounts with Supabase Auth: e-mail and password, Google and GitHub. What can go wrong comes
@@ -50,21 +51,31 @@ export function problemOf(error: unknown): AuthProblem {
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null);
 
-/** The studio's user: the account, named as its profile says (or as it signed up). */
-async function userOf(session: Session): Promise<User> {
-  const { data } = await supabase().rpc('my_profile');
-  const profile = (data ?? {}) as { display_name?: unknown };
+/** Who is signed in: the studio's user and their profile (null before the database has it). */
+export interface Account {
+  user: User;
+  profile: Profile | null;
+}
+
+/** The account of a session, named as its profile says (or as it signed up). */
+async function accountOf(session: Session): Promise<Account> {
+  const profile = await loadMyProfile();
   const metadata = (session.user.user_metadata ?? {}) as Record<string, unknown>;
   const email = session.user.email ?? '';
   const name =
-    text(profile.display_name) ?? text(metadata.display_name) ?? text(metadata.full_name) ?? email;
-  return { id: session.user.id, email, name };
+    text(profile?.displayName) ?? text(metadata.display_name) ?? text(metadata.full_name) ?? email;
+  return { user: { id: session.user.id, email, name }, profile };
+}
+
+/** Who is signed in, with their profile, or null. */
+export async function currentAccount(): Promise<Account | null> {
+  const { data } = await supabase().auth.getSession();
+  return data.session ? accountOf(data.session) : null;
 }
 
 /** Who is signed in, or null. */
 export async function currentUser(): Promise<User | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session ? userOf(data.session) : null;
+  return (await currentAccount())?.user ?? null;
 }
 
 /** The access token of the session, for the API of the projects (null when signed out). */
@@ -73,10 +84,10 @@ export async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-export async function signIn(credentials: { email: string; password: string }): Promise<User> {
+export async function signIn(credentials: { email: string; password: string }): Promise<Account> {
   const { data, error } = await supabase().auth.signInWithPassword(credentials);
   if (error || !data.session) throw new AuthFailure(problemOf(error));
-  return userOf(data.session);
+  return accountOf(data.session);
 }
 
 /** Whether a username is free (asked before signing up, so the form can say it). */
@@ -92,7 +103,7 @@ export async function signUp(account: {
   username: string;
   email: string;
   password: string;
-}): Promise<User> {
+}): Promise<Account> {
   if (!(await usernameAvailable(account.username))) throw new AuthFailure('usernameTaken');
   const { data, error } = await supabase().auth.signUp({
     email: account.email,
@@ -100,7 +111,7 @@ export async function signUp(account: {
     options: { data: { display_name: account.name, username: account.username.toLowerCase() } },
   });
   if (error || !data.session) throw new AuthFailure(problemOf(error));
-  return userOf(data.session);
+  return accountOf(data.session);
 }
 
 /** Where Google and GitHub send people back to: /auth/callback, then on to `next`. */

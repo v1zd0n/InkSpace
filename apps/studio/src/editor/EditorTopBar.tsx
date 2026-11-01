@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { Logo } from '../components/Logo';
 import { PageHeading } from '../components/PageHeading';
+import { NotificationsButton } from '../friends/NotificationsButton';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
@@ -54,6 +55,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
         <VoiceButton />
         {mode === 'blocks' && <HistoryControls />}
         {mode === 'blocks' && <DeviceSwitch />}
+        <NotificationsButton />
         <PublishButton projectId={projectId} />
       </div>
     </header>

@@ -2,23 +2,23 @@ import { type MiddlewareFunction, redirect } from 'react-router';
 
 import type { User } from '../api/client';
 import { loginPathFor } from '../paths';
-import { currentUser } from '../supabase/auth';
+import { currentAccount } from '../supabase/auth';
 import { safeRedirectPath } from './safeRedirect';
 import { useSessionStore } from './sessionStore';
 
-let pendingCheck: Promise<User | null> | null = null;
+let pendingCheck: Promise<Awaited<ReturnType<typeof currentAccount>>> | null = null;
 
 /** The logged-in user. Asks Supabase only the first time; later calls use the session store. */
 export async function ensureSession(): Promise<User | null> {
   const { status, user } = useSessionStore.getState();
   if (status !== 'unknown') return user;
 
-  pendingCheck ??= currentUser().finally(() => {
+  pendingCheck ??= currentAccount().finally(() => {
     pendingCheck = null;
   });
   const current = await pendingCheck;
-  useSessionStore.getState().setUser(current);
-  return current;
+  useSessionStore.getState().setAccount(current);
+  return current?.user ?? null;
 }
 
 /** Returns the user, or throws a redirect to the login page that comes back to `request`. */

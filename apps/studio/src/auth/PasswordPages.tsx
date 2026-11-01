@@ -16,7 +16,7 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { safeRedirectPath } from '../session/safeRedirect';
 import { useSessionStore } from '../session/sessionStore';
-import { currentUser } from '../supabase/auth';
+import { currentAccount } from '../supabase/auth';
 import type { forgotPasswordAction, resetPasswordAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
 import { AuthShell } from './AuthShell';
@@ -82,9 +82,9 @@ export function ForgotPasswordPage() {
 
 /** The link of the e-mail signs the person in; without a session it is old or used. */
 export async function resetPasswordLoader() {
-  const user = await currentUser();
-  if (user) useSessionStore.getState().setUser(user);
-  return { signedIn: Boolean(user) };
+  const account = await currentAccount();
+  if (account) useSessionStore.getState().setAccount(account);
+  return { signedIn: Boolean(account) };
 }
 
 /** /reset-password: a new password after the link of the e-mail. */
@@ -149,9 +149,9 @@ export function ResetPasswordPage() {
 export async function authCallbackLoader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   if (url.searchParams.has('error')) return { failed: true };
-  const user = await currentUser();
-  if (!user) return { failed: true };
-  useSessionStore.getState().setUser(user);
+  const account = await currentAccount();
+  if (!account) return { failed: true };
+  useSessionStore.getState().setAccount(account);
   throw redirect(safeRedirectPath(url.searchParams.get('redirectTo')));
 }
 

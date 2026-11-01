@@ -1,9 +1,10 @@
 import { demoAccount, demoUserId } from '../demoAccount';
+import { emptyFriends, type MockFriends } from './friends';
 
 /**
  * What the stand-in Supabase keeps: accounts, profiles and files, in memory. It answers like
  * the real project (supabase/migrations) for development without keys, the e2e tests and the
- * unit tests; it has no other imports, so the dev server can run it too.
+ * unit tests; it imports nothing outside the stand-in, so the dev server can run it too.
  */
 
 export type Provider = 'email' | 'google' | 'github';
@@ -48,6 +49,8 @@ export interface MockState {
   codes: Map<string, string>;
   /** Files by `<bucket>/<path>`. */
   files: Map<string, MockFile>;
+  /** Requests, friendships, blocks, invite links and notifications. */
+  friends: MockFriends;
 }
 
 /** The rules of a username, as in the database: a-z, 0-9, _ and ., 3 to 20 characters. */
@@ -118,6 +121,7 @@ export function createState(): MockState {
     refreshTokens: new Map(),
     codes: new Map(),
     files: new Map(),
+    friends: emptyFriends(),
   };
   addAccount(state, {
     id: demoUserId,

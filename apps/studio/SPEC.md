@@ -25,27 +25,29 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 
 ## Structure
 
-| Folder / file    | Contents                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `src/router.tsx` | All routes, their loaders, actions and middleware                                                       |
-| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)                                           |
-| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                                                     |
-| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects                                          |
-| `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                   |
-| `src/auth`       | Login, registration and password pages, sign-in with Google and GitHub, form checks                     |
-| `src/supabase`   | The Supabase client (the project, or the stand-in without keys), accounts, signed API requests          |
-| `src/projects`   | Project list and the project loaders                                                                    |
-| `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                        |
-| `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                     |
-| `src/paint`      | The paint mode of the editor: the painting engine, tools, dialogs, storage of the paintings             |
-| `src/blog`       | The blog (A25): the list of posts, the post editor, its dialogs, dictation and voice commands           |
-| `src/landing`    | The start page                                                                                          |
-| `src/wizard`     | Guided wizard (A16)                                                                                     |
-| `src/layout`     | Page layouts, project navigation, "not found" and error pages                                           |
-| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field, logo                               |
-| `src/styles`     | The design system: tokens, base, components, layouts, pages, editor (`index.css` imports them in order) |
-| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)                                       |
-| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows                                          |
+| Folder / file    | Contents                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/router.tsx` | All routes, their loaders, actions and middleware                                                        |
+| `src/api`        | Typed API client (`openapi.gen.ts` is generated, do not edit)                                            |
+| `src/mocks`      | Mock API: in-memory data (`db.ts`) and MSW handlers                                                      |
+| `src/session`    | Who is logged in (Zustand store), route guards, safe redirects                                           |
+| `src/editor`     | Editor frame and the editor store (project, page, selection, history)                                    |
+| `src/auth`       | Login, registration and password pages, sign-in with Google and GitHub, form checks                      |
+| `src/supabase`   | The Supabase client (the project, or the stand-in without keys), accounts, profiles, signed API requests |
+| `src/profile`    | My profile (picture, name, username, words, password, deleting the account), someone's public profile    |
+| `src/friends`    | Finding people, friend requests, friends online, invite links, blocking, the bell of notifications       |
+| `src/projects`   | Project list and the project loaders                                                                     |
+| `src/manage`     | Management tab (A17): the panel slot, the built-in panels and their shared parts                         |
+| `src/sketch`     | Drawing canvas: board, toolbar, shape palette, texts, storage (A10)                                      |
+| `src/paint`      | The paint mode of the editor: the painting engine, tools, dialogs, storage of the paintings              |
+| `src/blog`       | The blog (A25): the list of posts, the post editor, its dialogs, dictation and voice commands            |
+| `src/landing`    | The start page                                                                                           |
+| `src/wizard`     | Guided wizard (A16)                                                                                      |
+| `src/layout`     | Page layouts, project navigation, "not found" and error pages                                            |
+| `src/components` | Shared accessible pieces: skip link, page heading, tabs, text field, logo                                |
+| `src/styles`     | The design system: tokens, base, components, layouts, pages, editor (`index.css` imports them in order)  |
+| `src/i18n`       | i18next setup and the translations (`locales/bg.json`, `en.json`)                                        |
+| `e2e`            | Playwright tests: axe scan of every route, keyboard-only flows                                           |
 
 ## Routes
 
@@ -57,6 +59,10 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 | `/forgot-password`       | E-mail with a new-password link  | Guests only |
 | `/reset-password`        | The new password, after the link | Everyone    |
 | `/auth/callback`         | Back from Google or GitHub       | Everyone    |
+| `/profile`               | My profile, password, account    | Logged in   |
+| `/u/:username`           | Someone's public profile         | Logged in   |
+| `/friends`               | Friends, requests, invite links  | Logged in   |
+| `/invite/:code`          | A friend's invite link           | Everyone    |
 | `/projects`              | Project list                     | Logged in   |
 | `/new`                   | Guided wizard (A16)              | Logged in   |
 | `/p/:projectId/edit`     | Editor (`?mode=sketch`: sketch)  | Logged in   |
@@ -75,6 +81,10 @@ The web app people use to build their sites. It holds the editor, the drawing ca
 Guests who open a logged-in page go to `/login?redirectTo=…` and come back after logging in. `redirectTo` only accepts paths inside the studio. Logging out opens the start page.
 
 Accounts are Supabase Auth (supabase/README.md): e-mail and password, or Google and GitHub, which come back to `/auth/callback` with a code supabase-js exchanges for a session (PKCE). Registration asks for a username as well (3–20 small Latin letters, digits, _ and .; it is checked before the account is made, and friends find people by it); there is no e-mail to confirm for now. The session stays in the browser; every request to the API of the projects carries it as `Authorization: Bearer …` (`supabase/authorizedFetch.ts`), and the mock API knows people by it (the demo e-mail is the demo account with its sample projects). Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the root `.env`, in tests and in the e2e tests (`VITE_SUPABASE_MOCK=1`) the studio talks to the stand-in Supabase of `src/mocks/supabase` at `/__supabase` (in the dev server, so the browsers of an e2e test share it; through MSW in unit tests).
+
+My profile (`/profile`, "Моят профил" in the menu) has four parts, each its own form that says what it saved: the picture (chosen from the computer, the square in its middle kept as 256 × 256 WebP in the person's folder of the `avatars` bucket, a new name each time; "Махни снимката"; without one the first letters of the name stand in), the name, username, a few words (up to 160, the count under the field) and whether friends see the person online, the password (also to add one to an account of Google or GitHub), and deleting the account (a dialog that asks to type the username; the picture goes first, then the account with everything of it). Someone's public profile is `/u/:username`. The display modes and the language follow the person: they are kept in the profile a moment after they change, and the saved ones are brought to a device when the person signs in there (`profile/preferenceSync.ts`); the stand-in does not keep the shared demo account's, so one e2e test's language never reaches another.
+
+Friends (`/friends`, "Приятели" in the menu): a search (a username by its start, a name by any part; the number found is said once a search), the requests got and sent, the friends with "На линия" or "Не е на линия" in words (here in the last 90 seconds, for people who let friends see it: the studio says it is open every minute while its tab is visible), and an invite link that makes friends of anyone who opens it for a week (`/invite/:code` shows who invites before signing in, and an account made from there comes back to accept). Every button says whose it is ("Приеми поканата на Ана Иванова"), and the action itself says what it did, because the button may be gone by then (a request that became a friendship). Someone's public profile has the same buttons and "Блокирай": a blocked person cannot find, ask or see the one who blocked them. The bell beside the menu (and in the editor's bar) has the number of new notifications in its name, says new ones as they arrive (Realtime from the project; the stand-in is asked every 3 seconds), and opens a dialog with them, where a request can be answered; opening it marks them read.
 
 The start page (`src/landing/LandingPage.tsx`) is a designer's desk you scroll along (the atelier): one birch desk under everything, and on it the objects of each chapter, cut out of generated pictures with one soft shadow (`src/landing/media/atelier`, `art.ts`). Text always stands on paper or the light desk, never on cork; titles in Unbounded, handwritten notes in Caveat, the rest in Manrope (all with the common letter forms; the easier-to-read font of "Достъпност" replaces them all). docs/landing/atelier.md has the plan and the picture prompts.
 

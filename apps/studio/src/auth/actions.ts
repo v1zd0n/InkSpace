@@ -71,7 +71,7 @@ export async function loginAction({ request }: ActionFunctionArgs): Promise<Auth
   if (hasErrors(errors)) return { fieldErrors: fieldErrorKeys(errors), values };
 
   try {
-    useSessionStore.getState().setUser(await signIn(credentials));
+    useSessionStore.getState().setAccount(await signIn(credentials));
   } catch (error) {
     return failure(error, values);
   }
@@ -92,7 +92,7 @@ export async function registerAction({ request }: ActionFunctionArgs): Promise<A
   if (hasErrors(errors)) return { fieldErrors: fieldErrorKeys(errors), values };
 
   try {
-    useSessionStore.getState().setUser(await signUp(account));
+    useSessionStore.getState().setAccount(await signUp(account));
   } catch (error) {
     return failure(error, values);
   }
