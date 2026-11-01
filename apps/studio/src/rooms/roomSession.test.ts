@@ -21,6 +21,7 @@ import { mockSupabase } from '../test/server';
 import { channels } from './roomChannel';
 import {
   attachSurface,
+  leaveSoon,
   sendLive,
   sendStep,
   sharePage,
@@ -92,6 +93,21 @@ function recordingSurface(surface: 'paint' | 'sketch' = 'paint') {
 }
 
 describe('being in a room', () => {
+  it('reads the room again when someone invited comes in', async () => {
+    const anaId = await anaAsFriend();
+    const made = await createRoom({ title: 'Рисунка', width: 800, height: 600 });
+    const hub = createHub(() => true);
+    channels.open = memoryChannels(hub);
+    await useRoom.getState().enter(await inviteToRoom(made.id, [anaId]), demoUserId);
+    expect(useRoom.getState().room?.members[1]?.status).toBe('invited');
+    loginAs(anaId);
+    await joinRoom(made.id);
+    loginAsDemo();
+    await browserOf(hub, made.id, anaId);
+    await waitFor(() => expect(useRoom.getState().room?.members[1]?.status).toBe('joined'));
+    await waitFor(() => expect(liveText()).toBe('Ана Иванова влезе.'));
+  });
+
   it('comes in, hears who comes and goes, and tells newcomers how it is', async () => {
     const { room, hub } = await roomOf('demo');
     await useRoom.getState().enter(room, demoUserId);
@@ -288,6 +304,23 @@ describe('being in a room', () => {
     // Nothing to share for a guest.
     sharePage({ root: {} }, null);
     expect(mockSupabase.state.rooms.rooms.get(room.id)?.page).toEqual({ root: { new: true } });
+  });
+
+  it('stays in the room when its page is shown again at once, and leaves when it is gone', async () => {
+    const { room } = await roomOf('ana');
+    await useRoom.getState().enter(room, demoUserId);
+    leaveSoon();
+    await useRoom.getState().enter(room, demoUserId);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(useRoom.getState().phase).toBe('live');
+    const status = () =>
+      [...mockSupabase.state.rooms.members.values()].find((item) => item.userId === demoUserId)
+        ?.status;
+    expect(status()).toBe('joined');
+
+    leaveSoon();
+    await waitFor(() => expect(useRoom.getState().phase).toBe('idle'));
+    await waitFor(() => expect(status()).toBe('left'));
   });
 
   it('a guest who leaves is out of the room until invited again', async () => {

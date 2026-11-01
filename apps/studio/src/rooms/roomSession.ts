@@ -372,7 +372,10 @@ function onPresence(here: string[]): void {
   useRoom.setState({ here });
   wiring?.mesh?.update(here);
   if (state.phase !== 'live') return;
-  const unknown = here.some((id) => !state.room?.members.some((member) => member.id === id));
+  // Someone here the room does not know as in it yet (new, or invited a moment ago): read it again.
+  const unknown = here.some(
+    (id) => !state.room?.members.some((member) => member.id === id && member.status === 'joined'),
+  );
   const announceChanges = () => {
     for (const id of here) {
       if (!before.has(id) && id !== state.me) announce(t('rooms.came', { name: nameOf(id) }));
@@ -419,12 +422,36 @@ async function history(roomId: string) {
   return { snapshots, steps, messages };
 }
 
+let leaving: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Leaves the room a moment later, unless the same room is entered again meanwhile: a page that
+ * is shown again at once (React does that in development) stays in its room.
+ */
+export function leaveSoon(): void {
+  if (leaving) clearTimeout(leaving);
+  leaving = setTimeout(() => {
+    leaving = null;
+    if (useRoom.getState().phase !== 'idle') void useRoom.getState().leave();
+    useRoom.getState().reset();
+  }, 0);
+}
+
 export const useRoom = create<RoomStateData & RoomActions>()((set, get) => ({
   ...initial,
 
   setPanelOpen: (open) => set({ panelOpen: open }),
 
   async enter(room, me) {
+    const now = get();
+    if (leaving) {
+      clearTimeout(leaving);
+      leaving = null;
+      // Shown again at once: still in (or coming into) the same room.
+      if (now.room?.id === room.id && (now.phase === 'live' || now.phase === 'connecting')) return;
+      // Another room: the one before is left first.
+      if (now.phase !== 'idle') await get().leave();
+    }
     if (wiring) end('left');
     set({ ...initial, room, me, phase: 'connecting', panelOpen: get().panelOpen });
     try {
@@ -530,6 +557,8 @@ export const useRoom = create<RoomStateData & RoomActions>()((set, get) => ({
   },
 
   reset() {
+    if (leaving) clearTimeout(leaving);
+    leaving = null;
     if (wiring) end('left');
     set(initial);
   },

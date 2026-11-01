@@ -11,7 +11,7 @@ import { joinRoom, RoomsFailure, type RoomsProblem } from '../supabase/rooms';
 import { Tabs } from '../components/Tabs';
 import { GuestPaint } from './GuestPaint';
 import { GuestSketch } from './GuestSketch';
-import { useRoom } from './roomSession';
+import { leaveSoon, useRoom } from './roomSession';
 import { TogetherPanel } from './TogetherPanel';
 
 /**
@@ -74,9 +74,7 @@ export function RoomPage() {
   useEffect(() => {
     if (!room || !me) return undefined;
     void useRoom.getState().enter(room, me);
-    return () => {
-      void useRoom.getState().leave();
-    };
+    return leaveSoon;
   }, [room, me]);
 
   if (!room) {

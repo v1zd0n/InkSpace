@@ -36,7 +36,7 @@ function RoomPeople() {
           const now = people[member.id];
           const present = here.includes(member.id) || member.id === me;
           const state =
-            member.status === 'invited'
+            member.status === 'invited' && !present
               ? t('rooms.people.invited')
               : !present
                 ? t('rooms.people.away')
