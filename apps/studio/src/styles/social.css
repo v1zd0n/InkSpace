@@ -741,3 +741,50 @@ img.avatar {
   padding: var(--space-3);
   border-radius: 1rem;
 }
+
+/* The voice chat: who speaks has a frame and "говори" in words. */
+.together-person[data-speaking] .avatar {
+  outline: 3px solid var(--color-success);
+  outline-offset: 2px;
+}
+
+.together-voice__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.together-voice__people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-voice__person {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.together-voice__person input[type='range'] {
+  width: 100%;
+  min-height: 1.5rem;
+}
+
+.together-voice__speaking {
+  font-weight: 700;
+}
+
+.together-voice__captions h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.together-voice__captions ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

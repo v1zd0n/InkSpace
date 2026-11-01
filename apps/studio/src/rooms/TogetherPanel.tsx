@@ -8,6 +8,8 @@ import { type Friend, myFriends } from '../supabase/friends';
 import { useSessionStore } from '../session/sessionStore';
 import { RoomsFailure, type RoomsProblem } from '../supabase/rooms';
 import { useRoom } from './roomSession';
+import { RoomVoice } from './RoomVoice';
+import { useVoice } from './voice';
 
 /** What went wrong with a room, for its words (`rooms.problems.*`). */
 const problemOf = (error: unknown): RoomsProblem =>
@@ -21,6 +23,7 @@ function RoomPeople() {
   const here = useRoom((state) => state.here);
   const people = useRoom((state) => state.people);
   const remove = useRoom((state) => state.remove);
+  const speaking = useVoice((state) => state.speaking);
   const id = useId();
   if (!room) return null;
   const owner = room.owner.id === me;
@@ -41,7 +44,11 @@ function RoomPeople() {
                   ? t('rooms.people.sketching')
                   : t('rooms.people.painting');
           return (
-            <li key={member.id} className="together-person">
+            <li
+              key={member.id}
+              className="together-person"
+              data-speaking={Boolean(speaking[member.id]) || undefined}
+            >
               <span
                 className="together-person__colour"
                 style={{ background: member.color }}
@@ -58,7 +65,13 @@ function RoomPeople() {
                 <span className="together-person__state">
                   {state}
                   {now?.voice.on &&
-                    ` · ${now.voice.muted ? t('rooms.voice.mutedState') : t('rooms.voice.inState')}`}
+                    ` · ${
+                      speaking[member.id]
+                        ? t('rooms.voice.speaking')
+                        : now.voice.muted
+                          ? t('rooms.voice.mutedState')
+                          : t('rooms.voice.inState')
+                    }`}
                 </span>
               </span>
               {owner && member.role === 'guest' && (
@@ -376,6 +389,7 @@ export function TogetherPanel({
       {live && room && (
         <>
           <RoomPeople />
+          <RoomVoice />
           {owner && <InviteFriends />}
           <RoomChat />
           <div className="together__end">

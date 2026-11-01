@@ -62,6 +62,8 @@ interface RoomStateData {
   here: string[];
   messages: RoomMessage[];
   people: Record<string, PersonNow>;
+  /** What each person is saying right now, written down (live captions). */
+  captions: Record<string, { text: string; at: number }>;
   /** The panel "Заедно" is open (over the column of the sections). */
   panelOpen: boolean;
 }
@@ -89,6 +91,7 @@ const initial: RoomStateData = {
   here: [],
   messages: [],
   people: {},
+  captions: {},
   panelOpen: false,
 };
 
@@ -247,6 +250,23 @@ export function sharePage(page: unknown, site: unknown): void {
   }, pageDelayMs);
 }
 
+/** Whether I am in the voice chat, and muted (the others see it beside my name). */
+export function setVoice(voice: PersonNow['voice']): void {
+  const wired = wiring;
+  if (!wired) return;
+  useRoom.getState().setStatus({ ...wired.status, voice });
+}
+
+let lastCaption = 0;
+/** What I am saying right now, written down, for the others (at most 4 times a second). */
+export function sendCaption(text: string, final: boolean): void {
+  const wired = wiring;
+  const now = Date.now();
+  if (!wired || (!final && now - lastCaption < 250)) return;
+  lastCaption = now;
+  wired.channel.send({ t: 'caption', text: text.slice(0, 500), final });
+}
+
 /** Which surface I am on now (the others see it beside my name). */
 export function showSurface(surface: Surface): void {
   const wired = wiring;
@@ -293,6 +313,15 @@ function onEvent(event: RoomEvent, from: string): void {
           [from]: { surface: event.surface, tool: event.tool, voice: event.voice },
         },
       }));
+      break;
+    case 'caption':
+      useRoom.setState((state) => {
+        const captions = { ...state.captions };
+        // A finished phrase goes to the chat (it comes as a message); the line is cleared.
+        if (event.final || !event.text) delete captions[from];
+        else captions[from] = { text: event.text, at: Date.now() };
+        return { captions };
+      });
       break;
     case 'chat': {
       const state = useRoom.getState();
@@ -439,7 +468,7 @@ export const useRoom = create<RoomStateData & RoomActions>()((set, get) => ({
         });
       }
       wiring.stop.push(channel.onEvent(onEvent), channel.onPresence(onPresence));
-      set({ phase: 'live', messages: kept.messages });
+      set({ phase: 'live', messages: kept.messages, people: { [me]: status } });
       channel.send({ t: 'status', ...status });
       announce(t('rooms.entered', { title: room.title }));
     } catch {
@@ -493,9 +522,11 @@ export const useRoom = create<RoomStateData & RoomActions>()((set, get) => ({
   },
 
   setStatus(status) {
-    if (!wiring) return;
+    const { me } = get();
+    if (!wiring || !me) return;
     wiring.status = status;
     wiring.channel.send({ t: 'status', ...status });
+    set((state) => ({ people: { ...state.people, [me]: status } }));
   },
 
   reset() {

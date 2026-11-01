@@ -3391,7 +3391,22 @@
     },
     "voice": {
       "inState": "in the voice chat",
-      "mutedState": "microphone off"
+      "mutedState": "microphone off",
+      "title": "Voice chat",
+      "join": "Join the voice chat",
+      "mute": "Mute the microphone",
+      "leave": "Leave the voice chat",
+      "joined": "You joined the voice chat.",
+      "left": "You left the voice chat.",
+      "mutedNow": "The microphone is muted.",
+      "unmutedNow": "The microphone is on again.",
+      "speaking": "speaking",
+      "volume": "Loudness: {{name}}",
+      "problems": {
+        "denied": "The browser did not allow the microphone. Allow it from the lock beside the address and try again.",
+        "noMicrophone": "We found no microphone.",
+        "unsupported": "This browser cannot carry voice."
+      }
     },
     "sketch": {
       "notYours": "This is {{name}}'s, and only {{name}} can change it.",
@@ -3407,6 +3422,15 @@
     "paint": {
       "clearTitle": "Clear your painting?",
       "clearText": "Only your layer goes. What the others painted stays."
+    },
+    "captions": {
+      "toggle": "Live captions",
+      "note": "What you say is written down and the others see it. In Chrome, speech recognition goes through Google.",
+      "on": "Live captions are on.",
+      "denied": "The browser did not allow speech recognition.",
+      "unsupported": "This browser cannot write down what is said.",
+      "title": "Being said now",
+      "line": "{{name}}: {{text}}"
     }
   }
 }
