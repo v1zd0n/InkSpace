@@ -665,3 +665,32 @@ img.avatar {
   border-radius: 1rem;
   box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
 }
+
+/* What the others draw right now, over the sketch: their stroke and their pointer with a name. */
+.live-sketchers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.live-sketchers__strokes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.live-sketcher {
+  position: absolute;
+  padding: 0.1rem 0.45rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--at-graphite, var(--color-text));
+  white-space: nowrap;
+  background: #fffdf8;
+  border: 2px solid;
+  border-radius: 999px;
+  transform: translate(0.6rem, 0.6rem);
+}

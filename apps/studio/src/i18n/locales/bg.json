@@ -3389,6 +3389,14 @@
     "voice": {
       "inState": "в разговора",
       "mutedState": "без микрофон"
+    },
+    "sketch": {
+      "notYours": "Това е на {{name}} и само {{name}} може да го променя.",
+      "notYoursErase": "Чертите на другите може да трие само който ги е нарисувал.",
+      "byPeople": "Нарисували са: {{list}}.",
+      "personCount_one": "{{name}} – 1",
+      "personCount_other": "{{name}} – {{count}}",
+      "you": "вие"
     }
   }
 }

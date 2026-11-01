@@ -247,6 +247,13 @@ export function sharePage(page: unknown, site: unknown): void {
   }, pageDelayMs);
 }
 
+/** Which surface I am on now (the others see it beside my name). */
+export function showSurface(surface: Surface): void {
+  const wired = wiring;
+  if (!wired || wired.status.surface === surface) return;
+  useRoom.getState().setStatus({ ...wired.status, surface });
+}
+
 /** A surface takes part in the room: it gets the history at once, then every step. */
 export function attachSurface(adapter: SurfaceAdapter): () => void {
   const wired = wiring;

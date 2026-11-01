@@ -3389,6 +3389,14 @@
     "voice": {
       "inState": "in the voice chat",
       "mutedState": "microphone off"
+    },
+    "sketch": {
+      "notYours": "This is {{name}}'s, and only {{name}} can change it.",
+      "notYoursErase": "Only whoever drew a line can erase it.",
+      "byPeople": "Drawn by: {{list}}.",
+      "personCount_one": "{{name}} – 1",
+      "personCount_other": "{{name}} – {{count}}",
+      "you": "you"
     }
   }
 }

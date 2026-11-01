@@ -92,6 +92,13 @@ interface SketchBoardProps {
   onGesture?: ((stroke: Stroke) => void) | undefined;
   /** Takes keyboard users from the board to the ready-made shapes. */
   onKeyboardWay?: (() => void) | undefined;
+  /**
+   * What is drawn right now, for the others of a room: the pen's stroke so far and where the
+   * pointer is (null, null and `done`: the stroke ended or the pointer left the sheet).
+   */
+  onLive?:
+    | ((stroke: Stroke | null, cursor: { x: number; y: number } | null, done?: boolean) => void)
+    | undefined;
 }
 
 /**
@@ -116,6 +123,7 @@ export function SketchBoard({
   overlay,
   onGesture,
   onKeyboardWay,
+  onLive,
 }: SketchBoardProps) {
   const { t } = useTranslation();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -222,11 +230,13 @@ export function SketchBoard({
       const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
       onChange(eraseAt(sketch, point, eraserRadius / scale), group);
     } else if (tool === 'pen' || tool === 'gesture') {
+      const first = samplePoint(event.nativeEvent, content(), scale);
       current.current = {
         id: newSketchId('s'),
         pointer: pointerKind(event.pointerType),
-        points: [samplePoint(event.nativeEvent, content(), scale)],
+        points: [first],
       };
+      if (tool === 'pen') onLive?.(current.current, { x: first[0], y: first[1] });
       draw();
     }
   };
@@ -241,10 +251,14 @@ export function SketchBoard({
       for (const sample of events.length ? events : [event.nativeEvent]) {
         current.current.points.push(samplePoint(sample, rect, scale));
       }
+      const last = current.current.points.at(-1);
+      if (tool === 'pen' && last) onLive?.(current.current, { x: last[0], y: last[1] });
       draw();
       return;
     }
     const active = gesture.current;
+    if (!active && onLive)
+      onLive(null, toSketchPoint(event.clientX, event.clientY, content(), scale));
     if (active?.kind === 'pan') {
       board.scrollLeft = active.scrollLeft - (event.clientX - active.startX);
       board.scrollTop = active.scrollTop - (event.clientY - active.startY);
@@ -262,6 +276,7 @@ export function SketchBoard({
     if (stroke && tool === 'gesture') onGesture?.(stroke);
     else if (stroke)
       onChange({ ...latest.current.sketch, strokes: [...latest.current.sketch.strokes, stroke] });
+    if (stroke && tool === 'pen') onLive?.(null, null, true);
     draw();
   };
 
@@ -336,6 +351,7 @@ export function SketchBoard({
           onPointerMove={onPointerMove}
           onPointerUp={finish}
           onPointerCancel={finish}
+          onPointerLeave={() => onLive?.(null, null, true)}
         >
           {backdrop?.(scale)}
           {overlay?.(scale)}
