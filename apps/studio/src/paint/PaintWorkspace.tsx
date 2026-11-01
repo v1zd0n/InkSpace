@@ -37,6 +37,8 @@ import { drawableSections, sectionTitle } from './site/siteDrawing';
 import { SiteSide } from './site/SiteSide';
 import { useSiteSurface } from './site/useSiteSurface';
 import { TextDialog } from './TextDialog';
+import { LiveSketchers } from '../rooms/LiveSketchers';
+import { usePaintRoom } from '../rooms/paintSync';
 
 /** What the painting lies on: the site itself, or a picture of its own. */
 type Surface = 'site' | 'picture';
@@ -175,6 +177,8 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   useEffect(() => {
     surfaceRef.current = surface;
   }, [surface]);
+  // In a room the painting over the site is everyone's: each on a layer of their own.
+  const together = usePaintRoom({ engine, ready: onSite && site.ready, mine: 'here' });
 
   useEffect(() => () => engine?.destroy(), [engine]);
   // The assistant reaches the painting through the bridge while the mode is open and its
@@ -661,6 +665,18 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           fit={onSite ? 'width' : 'whole'}
           busy={onSite && !site.ready}
           placeOf={onSite ? placeOf : undefined}
+          overlay={
+            together && onSite
+              ? (scale) => (
+                  <LiveSketchers
+                    sketchers={together.pointers}
+                    scale={scale}
+                    width={width}
+                    height={height}
+                  />
+                )
+              : undefined
+          }
           backdrop={
             onSite && page && siteData
               ? (scale) => (
