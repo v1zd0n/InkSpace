@@ -145,29 +145,63 @@ describe('StepLog', () => {
 });
 
 describe('SharedSketch', () => {
-  it('ends the same in any order, a stroke taken away before it came staying away', () => {
-    const steps = [
-      { author: 'ana', change: { kind: 'sketch-add' as const, strokes: [stroke('s1', 100)] } },
-      { author: 'boris', change: { kind: 'sketch-add' as const, strokes: [stroke('s2', 50)] } },
-      { author: 'ana', change: { kind: 'sketch-remove' as const, ids: ['s1'] } },
-      { author: 'ana', change: { kind: 'sketch-add' as const, strokes: [stroke('s3', 200)] } },
+  it('ends the same whatever order different people’s steps come in', () => {
+    const ana = [
+      { kind: 'sketch-add' as const, strokes: [stroke('s1', 100)] },
+      { kind: 'sketch-remove' as const, ids: ['s1'] },
+      { kind: 'sketch-add' as const, strokes: [stroke('s3', 200)] },
+      {
+        kind: 'sketch-shapes' as const,
+        shapes: [{ id: 'p1', kind: 'text' as const, x: 0, y: 50, width: 100, height: 20 }],
+      },
     ];
-    const forward = new SharedSketch();
-    for (const step of steps) forward.apply(step.author, step.change);
-    const backward = new SharedSketch();
-    for (const step of [...steps].reverse()) backward.apply(step.author, step.change);
+    const boris = [
+      { kind: 'sketch-add' as const, strokes: [stroke('s2', 50)] },
+      {
+        kind: 'sketch-shapes' as const,
+        shapes: [{ id: 'h1', kind: 'heading' as const, x: 0, y: 0, width: 100, height: 40 }],
+      },
+    ];
+    const one = new SharedSketch();
+    for (const change of ana) one.apply('ana', change);
+    for (const change of boris) one.apply('boris', change);
+    const other = new SharedSketch();
+    for (const change of boris) other.apply('boris', change);
+    for (const change of ana) other.apply('ana', change);
 
-    expect(forward.list().map((item) => item.id)).toEqual(['s2', 's3']);
-    expect(backward.list()).toEqual(forward.list());
-    expect(forward.authorOf('s3')).toBe('ana');
-    expect(forward.authorOf('s1')).toBeNull();
-    expect(forward.countsByAuthor()).toEqual(
+    expect(one.strokeList().map((item) => item.id)).toEqual(['s2', 's3']);
+    expect(other.strokeList()).toEqual(one.strokeList());
+    expect(one.shapeList().map((item) => item.id)).toEqual(['p1', 'h1']);
+    expect(other.shapeList()).toEqual(one.shapeList());
+    expect(one.authorOf('s3')).toBe('ana');
+    expect(one.authorOf('h1')).toBe('boris');
+    expect(one.authorOf('s1')).toBeNull();
+    expect(one.countsByAuthor()).toEqual(
       new Map([
-        ['boris', 1],
-        ['ana', 1],
+        ['ana', 2],
+        ['boris', 2],
       ]),
     );
-    expect(forward.apply('ana', { kind: 'paint-clear' })).toBe(false);
+  });
+
+  it('brings a stroke back when its author redoes it, and never changes someone else’s', () => {
+    const sketch = new SharedSketch();
+    sketch.apply('ana', { kind: 'sketch-add', strokes: [stroke('s1', 1)] });
+    sketch.apply('ana', { kind: 'sketch-remove', ids: ['s1'] });
+    expect(sketch.apply('ana', { kind: 'sketch-add', strokes: [stroke('s1', 1)] })).toBe(true);
+    expect(sketch.apply('boris', { kind: 'sketch-remove', ids: ['s1'] })).toBe(false);
+    expect(sketch.apply('boris', { kind: 'sketch-add', strokes: [stroke('s1', 9)] })).toBe(false);
+    expect(sketch.strokeList()).toEqual([stroke('s1', 1)]);
+    // A moved shape keeps its place among the shapes.
+    const box = { id: 'b1', kind: 'box' as const, x: 0, y: 0, width: 10, height: 10 };
+    sketch.apply('ana', { kind: 'sketch-shapes', shapes: [box] });
+    sketch.apply('ana', { kind: 'sketch-shapes', shapes: [{ ...box, id: 'b2' }] });
+    sketch.apply('ana', { kind: 'sketch-shapes', shapes: [{ ...box, x: 50 }] });
+    expect(sketch.shapeList().map((item) => [item.id, item.x])).toEqual([
+      ['b1', 50],
+      ['b2', 0],
+    ]);
+    expect(sketch.apply('ana', { kind: 'paint-clear' })).toBe(false);
   });
 });
 

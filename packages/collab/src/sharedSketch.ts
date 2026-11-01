@@ -1,56 +1,80 @@
-import type { Stroke } from '@ssb/sketch';
+import type { PlacedShape, Stroke } from '@ssb/sketch';
 
 import type { Change } from './messages.js';
 
 /**
- * The sketch of a room: every stroke anyone added and nobody took away. Adding and taking away
- * work in any order (a stroke taken away before it arrived stays away), so every browser ends
- * with the same strokes, in the order they were drawn.
+ * The sketch of a room: the strokes and ready-made shapes of everyone in it. Each person adds,
+ * moves and takes away only their own, and each person's steps are applied in their order
+ * (`StepLog`), so every browser ends with the same sketch whatever order different people's
+ * steps arrive in – and undoing and redoing one's own strokes works like alone.
  */
 export class SharedSketch {
   private readonly strokes = new Map<string, { stroke: Stroke; author: string }>();
-  private readonly removed = new Set<string>();
+  private readonly shapes = new Map<
+    string,
+    { shape: PlacedShape; author: string; order: number }
+  >();
+  /** How many shapes each person has placed so far (their own order, the same everywhere). */
+  private readonly placed = new Map<string, number>();
 
-  /** Applies a step of the sketch; true when the sketch changed. */
+  /** Applies one step of someone; true when the sketch changed. */
   apply(author: string, change: Change): boolean {
+    let changed = false;
+    // Someone else's stroke or shape never changes by another's step.
+    const own = (owner: string | undefined) => owner === undefined || owner === author;
     if (change.kind === 'sketch-add') {
-      let changed = false;
       for (const stroke of change.strokes) {
-        if (this.removed.has(stroke.id) || this.strokes.has(stroke.id)) continue;
+        if (!own(this.strokes.get(stroke.id)?.author)) continue;
         this.strokes.set(stroke.id, { stroke, author });
         changed = true;
       }
-      return changed;
-    }
-    if (change.kind === 'sketch-remove') {
-      let changed = false;
-      for (const id of change.ids) {
-        this.removed.add(id);
-        if (this.strokes.delete(id)) changed = true;
+    } else if (change.kind === 'sketch-shapes') {
+      for (const shape of change.shapes) {
+        const before = this.shapes.get(shape.id);
+        if (!own(before?.author)) continue;
+        let order = before?.order;
+        if (order === undefined) {
+          order = (this.placed.get(author) ?? 0) + 1;
+          this.placed.set(author, order);
+        }
+        this.shapes.set(shape.id, { shape, author, order });
+        changed = true;
       }
-      return changed;
+    } else if (change.kind === 'sketch-remove') {
+      for (const id of change.ids) {
+        if (this.strokes.get(id)?.author === author) changed = this.strokes.delete(id) || changed;
+        if (this.shapes.get(id)?.author === author) changed = this.shapes.delete(id) || changed;
+      }
     }
-    return false;
+    return changed;
   }
 
-  /** Who drew a stroke, if it is there. */
+  /** Who drew a stroke or placed a shape, if it is there. */
   authorOf(id: string): string | null {
-    return this.strokes.get(id)?.author ?? null;
+    return this.strokes.get(id)?.author ?? this.shapes.get(id)?.author ?? null;
   }
 
   /** The strokes in the order they were drawn (the time of their first point, then their id). */
-  list(): Stroke[] {
+  strokeList(): Stroke[] {
     const start = (stroke: Stroke) => stroke.points[0]?.[2] ?? 0;
     return [...this.strokes.values()]
       .map((item) => item.stroke)
       .sort((a, b) => start(a) - start(b) || a.id.localeCompare(b.id));
   }
 
-  /** How many strokes each person drew, for the words that describe the sketch. */
+  /** The shapes: each person's in the order they placed them, people by their id. */
+  shapeList(): PlacedShape[] {
+    return [...this.shapes.values()]
+      .sort((a, b) => a.author.localeCompare(b.author) || a.order - b.order)
+      .map((item) => item.shape);
+  }
+
+  /** How many strokes and shapes each person made, for the words that describe the sketch. */
   countsByAuthor(): Map<string, number> {
     const counts = new Map<string, number>();
-    for (const { author } of this.strokes.values())
+    for (const { author } of [...this.strokes.values(), ...this.shapes.values()]) {
       counts.set(author, (counts.get(author) ?? 0) + 1);
+    }
     return counts;
   }
 }

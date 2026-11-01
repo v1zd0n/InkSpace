@@ -1,5 +1,5 @@
 import type { PaintOp } from '@ssb/paint';
-import type { Stroke } from '@ssb/sketch';
+import { type PlacedShape, shapeKinds, type Stroke } from '@ssb/sketch';
 import { z } from 'zod';
 
 /**
@@ -63,6 +63,15 @@ export const sketchStrokeSchema: z.ZodType<Stroke> = z.object({
   points: z.array(strokePointSchema).max(5000),
 });
 
+export const placedShapeSchema: z.ZodType<PlacedShape> = z.object({
+  id: z.string().min(1).max(64),
+  kind: z.enum(shapeKinds),
+  x: coordinate,
+  y: coordinate,
+  width: z.number().min(0).max(100_000),
+  height: z.number().min(0).max(100_000),
+});
+
 const boxSchema = z.object({
   x: z.number().int().min(0).max(20_000),
   y: z.number().int().min(0).max(20_000),
@@ -75,7 +84,12 @@ export type PatchBox = z.infer<typeof boxSchema>;
 export const changeSchema = z.discriminatedUnion('kind', [
   /** Strokes added to the sketch. */
   z.object({ kind: z.literal('sketch-add'), strokes: z.array(sketchStrokeSchema).min(1).max(200) }),
-  /** Strokes of the sketch taken away (by their ids). */
+  /** Ready-made shapes of the sketch placed, moved or sized (the whole shape as it is now). */
+  z.object({
+    kind: z.literal('sketch-shapes'),
+    shapes: z.array(placedShapeSchema).min(1).max(200),
+  }),
+  /** Strokes and shapes of the sketch taken away (by their ids). */
   z.object({ kind: z.literal('sketch-remove'), ids: z.array(z.string().max(64)).min(1).max(2000) }),
   /** What was painted, as drawing instructions (the same pixels everywhere). */
   z.object({ kind: z.literal('paint-ops'), ops: z.array(paintOpSchema).min(1).max(5000) }),
