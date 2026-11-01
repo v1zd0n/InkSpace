@@ -2,6 +2,16 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-01
+
+- Drawing together on Supabase: rooms of up to four friends, started from "Заедно" beside the assistant's button and joined from the bell. Everyone sketches and paints over the owner's page (the guests on `/rooms/:id`), writes in the chat and talks, with live captions. Each person keeps their own strokes, shapes and paint layer with their own undo; only the owner turns the sketch into blocks and keeps the painting on the site.
+- Hard: the painting is pixels, so every step goes either as the drawing instructions painted or as a picture of the box that changed (the bucket, a selection, undo), and each person's steps are drawn in their own order on their own layer. A picture that is still loading must not let the next stroke go first.
+- Hard: what someone draws right now goes over direct WebRTC connections, because Supabase's free plan allows 100 messages a second for the whole project; the room's channel carries the steps, the chat and the signalling. In development React shows a page twice, which left the room in the database at once, so leaving waits a moment and is called off when the same room comes back.
+
+## 2026-10-31
+
+- Accounts, profiles and friends on Supabase: sign-in with e-mail and password, Google or GitHub, a username, a profile with a picture, someone's public profile, friend requests, invite links, blocking and a bell of notifications. Every rule is a Postgres function with row level security; without keys, and in the tests, a stand-in answers like the migrations.
+
 ## 2026-10-30
 
 - The hand and the voice move drawings: a pinch on a drawing takes it and the hand carries it until it opens (one undo step), and the voice changes a named drawing ("премести ракетата наляво", "направи котката по-голяма") before the editor's commands could take the words for a block. Offline, "нарисувай ракета" by voice is drawn from the library.
