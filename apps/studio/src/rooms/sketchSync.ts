@@ -1,5 +1,6 @@
 import { type Change, createPacer, inOrder, SharedSketch } from '@ssb/collab';
 import type { PlacedShape, Sketch, Stroke } from '@ssb/sketch';
+import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { attachSurface, sendLive, sendStep, showSurface, useRoom } from './roomSession';
@@ -137,6 +138,25 @@ export function withPart(sketch: Sketch, part: SketchPart): Sketch {
   };
 }
 
+/** Who drew how much of the sketch, in words – once someone else has drawn too (else ''). */
+export function whoDrew(
+  t: TFunction,
+  counts: ReadonlyMap<string, number>,
+  me: string | null,
+  nameOf: (id: string) => string,
+): string {
+  if (![...counts.keys()].some((id) => id !== me)) return '';
+  const list = [...counts]
+    .map(([id, count]) =>
+      t('rooms.sketch.personCount', {
+        name: id === me ? t('rooms.sketch.you') : nameOf(id),
+        count,
+      }),
+    )
+    .join(', ');
+  return t('rooms.sketch.byPeople', { list });
+}
+
 /** What someone else is doing on the sketch right now. */
 export interface Sketcher {
   stroke?: Stroke | undefined;
@@ -195,6 +215,8 @@ export function useRoomSketch({
   const shared = useRef<SharedSketch | null>(null);
   // My part as the room has it; null until the room's history came.
   const sent = useRef<SketchPart | null>(null);
+  // The room's copy of my part, given to a guest's sketch, until the sketch shows it.
+  const adopting = useRef<SketchPart | null>(null);
 
   const latest = useRef({ present, mine, adopt, taken });
   useLayoutEffect(() => {
@@ -205,7 +227,13 @@ export function useRoomSketch({
   const sendMine = useCallback(() => {
     const now = latest.current.present;
     const sketch = shared.current;
-    if (!now || !sketch || !sent.current || !me) return;
+    if (!now || !sketch || !me) return;
+    if (adopting.current) {
+      if (!sameDrawing(now, adopting.current)) return;
+      sent.current = adopting.current;
+      adopting.current = null;
+    }
+    if (!sent.current) return;
     const changes = sketchSteps(sent.current, now);
     for (const change of changes) {
       if (sendStep('sketch', change) === null) return;
@@ -232,9 +260,13 @@ export function useRoomSketch({
       replay(_snapshots, steps) {
         for (const step of inOrder(steps)) sketch.apply(step.author, step.change);
         const roomMine = sketch.partOf(me, true);
-        sent.current = roomMine;
-        if (latest.current.mine === 'room') latest.current.adopt?.(roomMine);
-        else sendMine();
+        if (latest.current.mine === 'room') {
+          adopting.current = roomMine;
+          latest.current.adopt?.(roomMine);
+        } else {
+          sent.current = roomMine;
+          sendMine();
+        }
         publish();
       },
       step(author, _seq, change) {
@@ -286,6 +318,7 @@ export function useRoomSketch({
       detach();
       shared.current = null;
       sent.current = null;
+      adopting.current = null;
       setOthers(noPart);
       setCounts(new Map());
       setSketchers({});

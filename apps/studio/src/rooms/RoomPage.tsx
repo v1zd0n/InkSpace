@@ -8,6 +8,7 @@ import { paths } from '../paths';
 import { ensureSession } from '../session/session';
 import { useSessionStore } from '../session/sessionStore';
 import { joinRoom, RoomsFailure, type RoomsProblem } from '../supabase/rooms';
+import { GuestSketch } from './GuestSketch';
 import { useRoom } from './roomSession';
 import { TogetherPanel } from './TogetherPanel';
 
@@ -23,14 +24,15 @@ export async function roomLoader({ params }: LoaderFunctionArgs) {
 }
 
 /**
- * /rooms/:roomId: drawing in a friend's room – their drawing in the middle, and beside it who is
- * here, the chat and the end. Leaving the page leaves the room.
+ * /rooms/:roomId: drawing in a friend's room – the sketch over their page in the middle, and
+ * beside it who is here, the chat and the end. Leaving the page leaves the room.
  */
 export function RoomPage() {
   const { t } = useTranslation();
   const { room, problem } = useLoaderData<typeof roomLoader>();
   const me = useSessionStore((state) => state.user?.id);
   const ended = useRoom((state) => state.phase === 'ended');
+  const live = useRoom((state) => state.phase === 'live');
   useDocumentTitle(room ? room.title : t('rooms.title'));
 
   useEffect(() => {
@@ -62,15 +64,17 @@ export function RoomPage() {
         <p className="room-page__host">{t('rooms.page.host', { name: room.owner.displayName })}</p>
       </div>
       <div className="room-page__body">
-        <section className="room-page__drawing" aria-label={t('rooms.page.drawing')}>
+        <div className="room-page__drawing">
           {ended ? (
             <p>
               <Link to={paths.friends}>{t('notifications.toFriends')}</Link>
             </p>
+          ) : live ? (
+            <GuestSketch />
           ) : (
-            <p className="together-note">{t('rooms.page.drawingSoon')}</p>
+            <p className="together-note">{t('rooms.connecting')}</p>
           )}
-        </section>
+        </div>
         <aside className="room-page__side">
           <TogetherPanel />
         </aside>

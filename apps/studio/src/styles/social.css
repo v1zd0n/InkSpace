@@ -694,3 +694,50 @@ img.avatar {
   border-radius: 999px;
   transform: translate(0.6rem, 0.6rem);
 }
+
+/* The sketch of a friend's room: the tools beside the sheet (above it on narrow screens). */
+.room-page__drawing:has(.guest-sketch) {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.guest-sketch {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.guest-sketch h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.guest-sketch__body {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .guest-sketch__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.guest-sketch__tools {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: 1rem;
+}
+
+.guest-sketch__desk {
+  height: min(75vh, 48rem);
+  min-height: 24rem;
+  padding: var(--space-3);
+  border-radius: 1rem;
+}

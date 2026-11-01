@@ -27,6 +27,8 @@ const toolIcons = {
 } as const;
 
 interface SketchToolbarProps {
+  /** The tools offered (a guest of a room has no gestures, which change the page). */
+  tools?: readonly SketchTool[];
   tool: SketchTool;
   onTool(tool: SketchTool): void;
   canUndo: boolean;
@@ -37,13 +39,13 @@ interface SketchToolbarProps {
   onZoom(zoom: number): void;
   tremor: boolean;
   onTremor(on: boolean): void;
-  /** The drawing turns into blocks by itself when the pen rests. */
-  live: boolean;
-  onLive(on: boolean): void;
+  /** The drawing turns into blocks by itself when the pen rests (where it can). */
+  live?: boolean;
+  onLive?(on: boolean): void;
   canClear: boolean;
   onClear(): void;
-  showGroups: boolean;
-  onShowGroups(on: boolean): void;
+  showGroups?: boolean;
+  onShowGroups?(on: boolean): void;
 }
 
 /**
@@ -61,7 +63,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
     <div className="sketch-toolbar">
       <fieldset className="segmented">
         <legend className="visually-hidden">{t('sketch.tools.label')}</legend>
-        {sketchTools.map((tool) => {
+        {(props.tools ?? sketchTools).map((tool) => {
           const Icon = toolIcons[tool];
           return (
             <label key={tool} className="segmented__option">
@@ -152,33 +154,37 @@ export function SketchToolbar(props: SketchToolbarProps) {
         </label>
       </div>
 
-      <div className="field__switch sketch-tremor">
-        <input
-          id={liveId}
-          type="checkbox"
-          role="switch"
-          className="field__switch-input"
-          checked={props.live}
-          onChange={(event) => props.onLive(event.target.checked)}
-        />
-        <label htmlFor={liveId} className="field__label">
-          {t('sketch.live.toggle')}
-        </label>
-      </div>
+      {props.onLive && (
+        <div className="field__switch sketch-tremor">
+          <input
+            id={liveId}
+            type="checkbox"
+            role="switch"
+            className="field__switch-input"
+            checked={props.live ?? false}
+            onChange={(event) => props.onLive?.(event.target.checked)}
+          />
+          <label htmlFor={liveId} className="field__label">
+            {t('sketch.live.toggle')}
+          </label>
+        </div>
+      )}
 
-      <div className="field__switch sketch-tremor">
-        <input
-          id={groupsId}
-          type="checkbox"
-          role="switch"
-          className="field__switch-input"
-          checked={props.showGroups}
-          onChange={(event) => props.onShowGroups(event.target.checked)}
-        />
-        <label htmlFor={groupsId} className="field__label">
-          {t('sketch.groups.toggle')}
-        </label>
-      </div>
+      {props.onShowGroups && (
+        <div className="field__switch sketch-tremor">
+          <input
+            id={groupsId}
+            type="checkbox"
+            role="switch"
+            className="field__switch-input"
+            checked={props.showGroups ?? false}
+            onChange={(event) => props.onShowGroups?.(event.target.checked)}
+          />
+          <label htmlFor={groupsId} className="field__label">
+            {t('sketch.groups.toggle')}
+          </label>
+        </div>
+      )}
 
       <button
         type="button"

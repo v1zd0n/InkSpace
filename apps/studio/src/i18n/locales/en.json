@@ -3371,8 +3371,8 @@
     },
     "page": {
       "host": "Host: {{name}}",
-      "drawing": "The drawing",
-      "drawingSoon": "Here you draw together."
+      "sketch": "The sketch",
+      "noPage": "The host's page is not here yet: you draw on a blank sheet."
     },
     "list": {
       "title": "Drawing together",
@@ -3396,7 +3396,10 @@
       "byPeople": "Drawn by: {{list}}.",
       "personCount_one": "{{name}} – 1",
       "personCount_other": "{{name}} – {{count}}",
-      "you": "you"
+      "you": "you",
+      "clearTitle": "Clear your lines and shapes?",
+      "clearText": "Only yours go. What the others drew stays.",
+      "cleared": "Your lines and shapes are cleared."
     }
   }
 }

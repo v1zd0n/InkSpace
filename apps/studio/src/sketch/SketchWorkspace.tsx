@@ -76,6 +76,7 @@ import {
   sameDrawing,
   type SketchPart,
   useRoomSketch,
+  whoDrew,
   withoutIds,
   withPart,
 } from '../rooms/sketchSync';
@@ -440,22 +441,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     setGestureMark((current) => ({ id: (current?.id ?? 0) + 1, points, label, done }));
   };
 
-  /** In a room: who drew how much of the sketch, once someone else has drawn too. */
-  const drawnBy = (counts: ReadonlyMap<string, number>) => {
-    const me = useRoom.getState().me;
-    if (![...counts.keys()].some((id) => id !== me)) return '';
-    const list = [...counts]
-      .map(([id, count]) =>
-        t('rooms.sketch.personCount', {
-          name: id === me ? t('rooms.sketch.you') : personName(id),
-          count,
-        }),
-      )
-      .join(', ');
-    return t('rooms.sketch.byPeople', { list });
-  };
-
-  const byPeople = together ? drawnBy(together.counts) : '';
+  const byPeople = together ? whoDrew(t, together.counts, useRoom.getState().me, personName) : '';
 
   const setLiveAndRemember = (on: boolean) => {
     setLive(on);
