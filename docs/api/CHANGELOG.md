@@ -4,6 +4,19 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.14.0-draft (signing in with Supabase) - needs review by B
+
+- New security scheme `bearerAuth` (`Authorization: Bearer <JWT>`): the access token of a
+  Supabase session of the project, which is how the studio signs people in now. Every endpoint
+  that needs a user takes it as well as the old `sessionCookie`; nothing else changed.
+- The API checks the token's signature against the project's public keys
+  (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`), its issuer (`<SUPABASE_URL>/auth/v1`) and
+  audience (`authenticated`). The person is the `users` row whose id is the token's `sub`, made
+  on their first request (name from the account's metadata). The token's e-mail is never used to
+  reach an existing account, since Supabase does not confirm it for now.
+- A request with a token that is not valid is treated as having none (`401` where a user is
+  needed).
+
 ## 0.13.0-draft (B5, picture uploads) - by B
 
 - `POST /projects/{projectId}/media` is built. `Media` gets optional `width`, `height` and

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.13.0-draft
+  version: 0.14.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -1412,9 +1412,18 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationFailed'
 security:
+  - bearerAuth: []
   - sessionCookie: []
 components:
   securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        The access token of a Supabase session of the project (the studio's sign-in). It is
+        checked against the project's public keys; the person is the user with the token's `sub`
+        as id, made on the first request.
     sessionCookie:
       type: apiKey
       in: cookie

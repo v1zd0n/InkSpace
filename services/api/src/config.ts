@@ -7,6 +7,8 @@ export interface Config {
   port: number;
   /** Session cookies only over HTTPS. On in production; local development uses plain HTTP. */
   secureCookies: boolean;
+  /** The Supabase project whose access tokens sign people in (null: only the session cookie). */
+  supabaseUrl: string | null;
   /** The S3-compatible file storage for uploads (RustFS in docker-compose.yml). */
   storage: {
     endpoint: string;
@@ -52,6 +54,8 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     host: env.API_HOST ?? '127.0.0.1',
     port: Number(env.API_PORT ?? 3000),
     secureCookies: env.NODE_ENV === 'production',
+    // The studio's own setting is the same project.
+    supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
   };
 }
 

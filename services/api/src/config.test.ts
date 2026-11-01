@@ -42,6 +42,23 @@ describe('loadConfig', () => {
     });
   });
 
+  it("reads the Supabase project of the sign-in, the studio's setting too", () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).supabaseUrl).toBeNull();
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        VITE_SUPABASE_URL: 'https://a.supabase.co',
+      }).supabaseUrl,
+    ).toBe('https://a.supabase.co');
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        SUPABASE_URL: 'https://b.supabase.co',
+        VITE_SUPABASE_URL: 'https://a.supabase.co',
+      }).supabaseUrl,
+    ).toBe('https://b.supabase.co');
+  });
+
   it('uses port 3000 and plain cookies in development', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' });
     expect(config.port).toBe(3000);
