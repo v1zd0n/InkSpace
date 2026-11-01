@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, configure } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 
 import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
@@ -12,9 +12,12 @@ import { useInbox } from '../friends/inbox';
 import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { i18n } from '../i18n';
+import { channels } from '../rooms/roomChannel';
+import { useRoom } from '../rooms/roomSession';
 import { useSessionStore } from '../session/sessionStore';
 import { accessToken } from '../supabase/auth';
 import { authorizedFetch } from '../supabase/authorizedFetch';
+import { memoryChannels } from './memoryRooms';
 import { mockDb, mockSupabase, server } from './server';
 
 // findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer,
@@ -31,8 +34,14 @@ beforeAll(() => {
   );
 });
 
+// Rooms talk over a hub in memory (a test may put its own there).
+beforeEach(() => {
+  channels.open = memoryChannels();
+});
+
 afterEach(async () => {
   cleanup();
+  useRoom.getState().reset();
   server.resetHandlers();
   mockDb.reset();
   mockSupabase.reset();

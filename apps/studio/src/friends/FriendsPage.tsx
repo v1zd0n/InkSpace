@@ -218,6 +218,36 @@ function InviteSection() {
   );
 }
 
+/** The open rooms the person is in or invited to, to go back into. */
+function RoomsSection() {
+  const { t } = useTranslation();
+  const { rooms } = useLoaderData<typeof friendsLoader>();
+  const id = useId();
+  if (rooms.length === 0) return null;
+  return (
+    <section className="friends-section" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>{t('rooms.list.title')}</h2>
+      <ul className="person-list">
+        {rooms.map((room) => (
+          <li key={room.id} className="person-line">
+            <span className="person-line__who">
+              <strong>{room.title}</strong>
+              <span className="person-line__username">
+                {t('rooms.page.host', { name: room.owner.displayName })}
+              </span>
+            </span>
+            <span className="person-line__actions">
+              <Link className="button button--primary" to={paths.room(room.id)}>
+                {t('rooms.list.enter', { title: room.title })}
+              </Link>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** /friends: finding people, the requests, the friends and a link to invite more. */
 export function FriendsPage() {
   const { t } = useTranslation();
@@ -225,6 +255,7 @@ export function FriendsPage() {
   return (
     <div className="friends-page">
       <PageHeading>{t('friends.title')}</PageHeading>
+      <RoomsSection />
       <SearchSection />
       <RequestsSection />
       <FriendsListSection />

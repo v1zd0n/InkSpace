@@ -21,6 +21,8 @@ export const paths = {
   /** Someone's public profile. */
   person: (username: string) => generatePath('/u/:username', { username }),
   friends: '/friends',
+  /** A room of friends who draw together. */
+  room: (roomId: string) => generatePath('/rooms/:roomId', { roomId }),
   /** A link that makes the one who opens it a friend of the one who sent it. */
   invite: (code: string) => generatePath('/invite/:code', { code }),
   newSite: '/new',

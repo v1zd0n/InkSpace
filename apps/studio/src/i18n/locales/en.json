@@ -3306,6 +3306,89 @@
     "roomInvite": "{{name}} invites you to draw together.",
     "seeProfile": "The profile of {{name}}",
     "toFriends": "All friends",
-    "close": "Close"
+    "close": "Close",
+    "joinRoom": "Go into “{{title}}”"
+  },
+  "rooms": {
+    "title": "Together",
+    "launcher": "Draw together with friends",
+    "launcherLive_one": "Together: 1 person in the room",
+    "launcherLive_other": "Together: {{count}} people in the room",
+    "closePanel": "Close “Together”",
+    "someone": "Someone",
+    "connecting": "Going into the room…",
+    "entered": "You are in “{{title}}”.",
+    "came": "{{name}} came in.",
+    "went": "{{name}} left.",
+    "start": {
+      "intro": "Make a room and invite friends: you draw together on the site and the sketch, write and talk.",
+      "name": "Name of the room",
+      "defaultName": "A drawing for “{{name}}”",
+      "submit": "Start",
+      "starting": "Starting…"
+    },
+    "people": {
+      "title": "In the room",
+      "you": "{{name}} (you)",
+      "host": "host",
+      "invited": "Invited",
+      "away": "Not here",
+      "painting": "Painting",
+      "sketching": "Sketching",
+      "remove": "Send out",
+      "removeNamed": "Send {{name}} out of the room",
+      "removed": "{{name}} is no longer in the room."
+    },
+    "invite": {
+      "title": "Invite friends",
+      "choose": "Friends to invite",
+      "submit": "Invite the chosen",
+      "sent": "You invited {{names}}.",
+      "noFriends": "No friends yet. Add them from “Friends”.",
+      "allIn": "All your friends are invited."
+    },
+    "chat": {
+      "title": "Chat",
+      "empty": "No messages yet.",
+      "label": "Message",
+      "placeholder": "Write to your friends…",
+      "send": "Send",
+      "failed": "The message did not go. Please try again.",
+      "caption": "said aloud",
+      "said": "{{name}}: {{body}}",
+      "saidCaption": "{{name}} said: {{body}}"
+    },
+    "end": {
+      "close": "End the drawing",
+      "leave": "Leave the room"
+    },
+    "ended": {
+      "closed": "The host ended the drawing.",
+      "finished": "You ended drawing together.",
+      "removed": "The host sent you out of the room.",
+      "left": "You left the room.",
+      "failed": "We could not get into the room. Please try again."
+    },
+    "page": {
+      "host": "Host: {{name}}",
+      "drawing": "The drawing",
+      "drawingSoon": "Here you draw together."
+    },
+    "list": {
+      "title": "Drawing together",
+      "enter": "Go into “{{title}}”"
+    },
+    "problems": {
+      "roomNotFound": "This room is not there, or it is closed.",
+      "roomFull": "The room is full: four people draw in it at most.",
+      "notAFriend": "You can invite only friends.",
+      "tooManyRooms": "You have too many open rooms. End one of them.",
+      "notSignedIn": "Log in to go on.",
+      "unexpected": "Something went wrong. Please try again in a moment."
+    },
+    "voice": {
+      "inState": "in the voice chat",
+      "mutedState": "microphone off"
+    }
   }
 }

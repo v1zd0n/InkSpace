@@ -22,6 +22,7 @@ import {
   sendFriendRequest,
   unblockPerson,
 } from '../supabase/friends';
+import { myRooms } from '../supabase/rooms';
 import { formText } from '../utils/formData';
 
 /** Translation key of a message of the friends' pages. */
@@ -64,12 +65,13 @@ export function resultText(result: FriendsResult): string {
 export async function friendsLoader({ request }: LoaderFunctionArgs) {
   await ensureSession();
   const query = new URL(request.url).searchParams.get('q')?.trim() ?? '';
-  const [found, friends, requests] = await Promise.all([
+  const [found, friends, requests, rooms] = await Promise.all([
     query ? searchPeople(query) : Promise.resolve(null),
     myFriends(),
     myFriendRequests(),
+    myRooms(),
   ]);
-  return { query, found, friends, requests };
+  return { query, found, friends, requests, rooms };
 }
 
 const intents: readonly string[] = [

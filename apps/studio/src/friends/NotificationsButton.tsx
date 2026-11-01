@@ -12,7 +12,7 @@ import { RelationActions } from './RelationActions';
 /** When a notification came: a short date and time in the studio's language. */
 const timeFormat: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'short' };
 
-function NotificationLine({ item }: { item: AppNotification }) {
+function NotificationLine({ item, close }: { item: AppNotification; close(): void }) {
   const { t, i18n } = useTranslation();
   const when = new Date(item.createdAt);
   return (
@@ -29,6 +29,11 @@ function NotificationLine({ item }: { item: AppNotification }) {
         <div className="notification__actions">
           {item.kind === 'friend_request' && item.actor && (
             <RelationActions person={item.actor} relation="received" />
+          )}
+          {item.kind === 'room_invite' && item.roomId && (
+            <Link className="button button--primary" to={paths.room(item.roomId)} onClick={close}>
+              {t('notifications.joinRoom', { title: item.roomTitle ?? '' })}
+            </Link>
           )}
           {item.kind === 'friend_accepted' && item.actor && (
             <Link to={paths.person(item.actor.username)}>
@@ -100,7 +105,7 @@ export function NotificationsButton() {
         ) : (
           <ul className="notifications-list">
             {items.map((item) => (
-              <NotificationLine key={item.id} item={item} />
+              <NotificationLine key={item.id} item={item} close={close} />
             ))}
           </ul>
         )}

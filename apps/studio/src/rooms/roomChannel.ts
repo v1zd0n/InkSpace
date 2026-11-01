@@ -20,15 +20,26 @@ export interface RoomChannel {
 
 export type OpenChannel = (roomId: string, me: string) => Promise<RoomChannel>;
 
-/** Listeners and the last presence, shared by every kind of channel. */
+/** How many events a channel keeps while nobody listens yet. */
+const earlyEvents = 1000;
+
+/**
+ * Listeners and the last presence, shared by every kind of channel. Events that come before the
+ * first listener (while the room's history is still loading) are kept, and given to each
+ * listener that starts in the same turn as the first one (the room's and its connections'), so
+ * none is lost between opening the channel and listening to it.
+ */
 export function channelListeners() {
   const events = new Set<(event: RoomEvent, from: string) => void>();
   const presences = new Set<(here: string[]) => void>();
+  let early: [RoomEvent, string][] | null = [];
+  let closing = false;
   let here: string[] = [];
   return {
     event(raw: unknown, from: string) {
       const event = readEvent(raw);
       if (!event) return;
+      if (early && early.length < earlyEvents) early.push([event, from]);
       for (const listener of events) listener(event, from);
     },
     presence(now: string[]) {
@@ -37,6 +48,15 @@ export function channelListeners() {
     },
     onEvent(listener: (event: RoomEvent, from: string) => void) {
       events.add(listener);
+      if (early) {
+        for (const [event, from] of [...early]) listener(event, from);
+        if (!closing) {
+          closing = true;
+          queueMicrotask(() => {
+            early = null;
+          });
+        }
+      }
       return () => void events.delete(listener);
     },
     onPresence(listener: (now: string[]) => void) {
@@ -47,6 +67,7 @@ export function channelListeners() {
     clear() {
       events.clear();
       presences.clear();
+      early = null;
     },
   };
 }

@@ -45,6 +45,7 @@ import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { PreviewPage, previewLoader } from './preview/PreviewPage';
 import { PersonPage, personLoader } from './profile/PersonPage';
+import { RoomPage, roomLoader } from './rooms/RoomPage';
 import { profileAction, profileLoader } from './profile/profileActions';
 import { ProfilePage } from './profile/ProfilePage';
 import { WizardPage } from './wizard/WizardPage';
@@ -63,6 +64,7 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  *   /u/:username                   someone's public profile
  *   /friends                       finding people, friend requests, friends, an invite link
  *   /invite/:code                  a friend's invite link (everyone; accepting needs an account)
+ *   /rooms/:roomId                 a friend's room: drawing together, its people and chat
  *   /new                           guided wizard (A16)
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
  *   /lab/collect, /lab/label       collecting and labelling drawings for the test set (A21)
@@ -154,6 +156,7 @@ export const routes: RouteObject[] = [
                 loader: friendsLoader,
                 action: friendsAction,
               },
+              { path: 'rooms/:roomId', Component: RoomPage, loader: roomLoader },
               { path: 'new', Component: WizardPage },
               { path: 'lab/collect', Component: CollectPage },
               { path: 'lab/label', Component: LabelPage },
