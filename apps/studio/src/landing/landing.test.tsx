@@ -35,6 +35,8 @@ describe('start page', () => {
     );
     expect(within(hero).getByRole('link', { name: 'Вход' })).toHaveAttribute('href', '/login');
     expect(within(hero).getByRole('button', { name: 'Спри анимациите' })).toBeInTheDocument();
+    // The page speaks of accessibility in words, without the name of the guidelines.
+    expect(main).not.toHaveTextContent('WCAG');
   });
 
   it('opens a menu of the chapters and goes to the one chosen', async () => {

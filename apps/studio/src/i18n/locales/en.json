@@ -32,7 +32,6 @@
       "login": "Log in",
       "projects": "Go to my projects"
     },
-    "badge": "WCAG 2.2 AA",
     "motion": {
       "pause": "Stop the animations",
       "play": "Play the animations"
@@ -164,7 +163,7 @@
       },
       "publish": {
         "title": "Publish in one press",
-        "text": "The site goes online checked against WCAG 2.2 AA – fast and accessible on every screen."
+        "text": "The site goes online checked for accessibility – fast and easy to use on every screen."
       }
     },
     "ways": {
@@ -194,7 +193,7 @@
         "tremor": "Smoother lines for shaky hands",
         "shapes": "Ready-made shapes for people who cannot draw",
         "contrast": "High-contrast themes and readable fonts",
-        "sites": "Published sites are checked against WCAG 2.2 AA"
+        "sites": "Published sites are checked for accessibility"
       }
     },
     "who": {
@@ -236,7 +235,7 @@
         },
         "publish": {
           "q": "Where will my site be published?",
-          "a": "At an address the studio gives you, or on your own domain – the steps are in “Management”. Sites are checked against WCAG 2.2 AA."
+          "a": "At an address the studio gives you, or on your own domain – the steps are in “Management”. Sites are checked for accessibility."
         },
         "open": {
           "q": "Is it open source?",

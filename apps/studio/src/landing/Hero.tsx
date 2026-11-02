@@ -124,7 +124,6 @@ export function Hero({
       <span className="hero__light" aria-hidden="true" />
       <div className="hero__inner">
         <div className="hero__sign paper">
-          <p className="hero__stamp">{t('landing.badge')}</p>
           <img className="tape tape--left" src={art.washiCoral} alt="" />
           <img className="tape tape--right" src={art.washiGold} alt="" />
           <p className="hand hero__kicker">{t('landing.hero.kicker')}</p>

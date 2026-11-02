@@ -195,30 +195,6 @@
   container-type: inline-size;
 }
 
-/* A round stamp on the corner of the sign. */
-.hero__stamp {
-  position: absolute;
-  top: -1.4rem;
-  right: -1.2rem;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 5.4rem;
-  height: 5.4rem;
-  margin: 0;
-  padding: 0.6rem;
-  font: 800 0.72rem / 1.2 var(--at-display);
-  color: var(--at-graphite);
-  text-align: center;
-  background: var(--at-paper);
-  border: 3px solid var(--at-coral-ink);
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 3px var(--at-paper),
-    inset 0 0 0 5px var(--at-coral-ink);
-  rotate: 12deg;
-}
-
 .hero__kicker {
   margin: 0 0 0.5rem;
   font-size: 1.5rem;
