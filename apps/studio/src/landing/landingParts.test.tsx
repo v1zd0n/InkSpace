@@ -7,6 +7,7 @@ import { templates } from '../wizard/buildSite';
 import { chapterId, chapters, numbered } from './chapters';
 import { overlaps, wipe, wipeDistance } from './CoffeeCorner';
 import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
+import { afterToggle } from './FaqCards';
 import { foundBoxes, howSteps } from './HowItWorks';
 import { isStill } from './motion';
 import { watchOffscreen } from './offscreen';
@@ -367,6 +368,18 @@ describe('the red thread of the cork board', () => {
     expect(segments[1]!.rest).toContain('L580.0');
     expect(segments[1]!.swing).toBeUndefined();
     expect(segments[2]!.swing).toBeDefined();
+  });
+});
+
+describe('the questions on index cards', () => {
+  it('keeps one card open at a time', () => {
+    expect(afterToggle(null, 'html', true)).toBe('html');
+    // Another opens: it is the open one now.
+    expect(afterToggle('html', 'ai', true)).toBe('ai');
+    // The one it closed reports closing: nothing changes.
+    expect(afterToggle('ai', 'html', false)).toBe('ai');
+    // The open one is closed: none is open.
+    expect(afterToggle('ai', 'ai', false)).toBeNull();
   });
 });
 

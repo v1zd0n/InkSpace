@@ -126,6 +126,14 @@ describe('start page', () => {
     await user.click(questions[0]!);
     expect(first).toHaveAttribute('open');
     expect(within(first).getByText(/^Не\. Рисувате страницата/)).toBeVisible();
+
+    // One question at a time: the next one closes the first.
+    const second = questions[1]!.closest('details')!;
+    await user.click(questions[1]!);
+    expect(second).toHaveAttribute('open');
+    expect(first).not.toHaveAttribute('open');
+    await user.click(questions[1]!);
+    expect(second).not.toHaveAttribute('open');
   });
 
   it('offers the projects instead of the login to people who are logged in', async () => {

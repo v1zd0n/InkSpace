@@ -20,6 +20,7 @@ import { useSessionStore } from '../session/sessionStore';
 import { art, pins, washi } from './art';
 import { chapterId, numbered } from './chapters';
 import { CorkBoard } from './CorkBoard';
+import { FaqCards } from './FaqCards';
 import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
 import { LandingMotionProvider, MotionToggle, useLandingMotion } from './motion';
@@ -130,8 +131,6 @@ const audiences = [
   { key: 'events', image: art.personOrganiser },
   { key: 'everyone', image: art.personStudent },
 ] as const;
-
-export const faqItems = ['html', 'keyboard', 'photo', 'ai', 'publish', 'open'] as const;
 
 /** A push pin, and – when the red thread is tied to it – the point on its head where it is. */
 function Pin({ index, tied = true }: { index: number; tied?: boolean }) {
@@ -335,14 +334,7 @@ function Landing() {
               <img className="faq__envelope" src={art.envelope} alt="" width={169} height={158} />
             </div>
           </div>
-          <div className="faq__cards">
-            {faqItems.map((key, index) => (
-              <details key={key} className={`faq-card faq-card--${index % 3}`}>
-                <summary className="faq-card__question">{t(`landing.faq.items.${key}.q`)}</summary>
-                <p className="faq-card__answer">{t(`landing.faq.items.${key}.a`)}</p>
-              </details>
-            ))}
-          </div>
+          <FaqCards />
         </div>
       </section>
 

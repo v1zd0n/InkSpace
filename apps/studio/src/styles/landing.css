@@ -2232,6 +2232,35 @@
   color: var(--at-muted);
 }
 
+/* The answer unfolds and folds away (where the browser can animate the content of a card). */
+.atelier:not([data-still]) .faq-card {
+  interpolate-size: allow-keywords;
+}
+
+.atelier:not([data-still]) .faq-card::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 380ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    content-visibility 380ms allow-discrete;
+}
+
+.atelier:not([data-still]) .faq-card[open]::details-content {
+  block-size: auto;
+}
+
+.atelier:not([data-still]) .faq-card__answer {
+  transition: translate 380ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.atelier:not([data-still]) .faq-card:not([open]) .faq-card__answer {
+  translate: 0 -0.75rem;
+}
+
+.atelier:not([data-still]) .faq-card[open] {
+  box-shadow: 0 18px 30px -18px rgb(70 45 20 / 70%);
+}
+
 /* ===================================== 8. The end ===================================== */
 
 .finale__wrap {
