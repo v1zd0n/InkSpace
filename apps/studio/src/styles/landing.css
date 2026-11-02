@@ -1,10 +1,10 @@
 /*
  * The start page as a designer's desk (landing/LandingPage.tsx): a birch desk under everything,
- * and on it a sketchbook, a green cutting mat, a pencil case, a cork board, a line with polaroids,
+ * and on it a bucket of paint, a green cutting mat, a pencil case, a cork board, a line with polaroids,
  * a card catalogue and a stamp. Text always stands on paper or on the light desk, never on cork.
  * Pictures are cut-out objects with one soft shadow (landing/media/atelier).
  *
- * Motion: the sketchbook opens, a pencil draws, coffee spills, parts snap into place as they
+ * Motion: a bucket pours the name in paint, coffee spills, parts snap into place as they
  * scroll in, notes and polaroids sway, a paper plane flies with the scroll. All of it only on an
  * atelier that is not `data-still` (less motion, or "Спри анимациите"); endless motion rests in
  * the chapters that are off the screen (`data-offscreen`).
@@ -162,11 +162,12 @@
   outline-color: var(--at-paper);
 }
 
-/* =================================== 1. The sketchbook =================================== */
+/* ================================== 1. The bucket of paint ================================== */
 
 .hero {
   position: relative;
-  padding-block: clamp(6rem, 9vw, 7.5rem) clamp(3rem, 6vw, 5rem);
+  /* Room at the bottom for the pencils lying under the name. */
+  padding-block: clamp(6rem, 9vw, 7.5rem) clamp(5rem, 9vw, 7rem);
 }
 
 /* The light of the desk lamp. */
@@ -253,55 +254,85 @@
   position: relative;
 }
 
-.sketchbook {
+/* The stage the bucket pours the name on (pour.ts: 1000 × 640). */
+.pour {
   position: relative;
   z-index: 2;
-  perspective: 1800px;
 }
 
-.sketchbook__spread {
+.pour__stage {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 
-/* The two pages, where they are in the picture of the open sketchbook (918 × 709). */
-.sketchbook__page {
-  position: absolute;
-  top: 8.46%;
-  width: 42.49%;
-  height: 72.9%;
+.pour__word {
+  font: 800 214px var(--at-display);
+  letter-spacing: -0.01em;
 }
 
-.sketchbook__page--left {
-  left: 6.64%;
+.pour__paint {
+  fill: #e0332b;
 }
 
-.sketchbook__page--right {
-  left: 50.87%;
-  container-type: size;
+.bucket__wire {
+  fill: none;
+  stroke: #4b5259;
+  stroke-width: 4.5;
+  stroke-linecap: round;
 }
 
-/* The cover lies over the open book and swings open from its spine. */
-.sketchbook__cover {
-  position: absolute;
-  top: 7.05%;
-  left: 5.34%;
-  z-index: 3;
-  width: 89.21%;
-  height: 76.02%;
-  pointer-events: none;
-  backface-visibility: hidden;
-  transform-origin: 0 50%;
+.bucket__grip {
+  fill: #9a5b2c;
+  stroke: #6e3d18;
+  stroke-width: 2;
 }
 
-.sketchbook__cover img {
-  position: absolute;
-  top: -9.24%;
-  left: -5.98%;
-  width: 111.96%;
-  max-width: none;
-  height: 118.31%;
+.bucket__band {
+  fill: none;
+  stroke: #59616a;
+  stroke-width: 3;
+  opacity: 0.7;
+}
+
+.bucket__rim {
+  fill: none;
+  stroke: #dfe5ea;
+  stroke-width: 6;
+}
+
+.bucket__ear {
+  fill: #6b737b;
+}
+
+/* Every part turns about its own box (the drips run down from their top). */
+:is(.pour__stream, .pour__stream-end, .pour__drip-run, .pour__drop, .pour__splash) {
+  transform-box: fill-box;
+}
+
+.pour__stream,
+.pour__drip-run {
+  transform-origin: 50% 0;
+}
+
+.pour__stream-end {
+  transform-origin: 50% 100%;
+}
+
+.pour__stream rect {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.pour__drop,
+.pour__splash {
+  transform-origin: 50% 50%;
+}
+
+/* The handle swings about its ears. */
+.bucket__handle {
+  transform-origin: -100px 14px;
 }
 
 .sketch {
@@ -325,12 +356,7 @@
   stroke-width: 5;
 }
 
-.sketch__label {
-  font: 700 19px var(--at-hand);
-  fill: var(--at-blue);
-}
-
-/* The little site on the right page, in units of the page (container query units). */
+/* The little site on the screen of the tablet, in units of the screen (container query units). */
 .mini-site {
   position: absolute;
   inset: 6% 7%;
@@ -431,7 +457,7 @@
   border-radius: 99px;
 }
 
-/* Things on the desk around the sketchbook. */
+/* Things on the desk around the paint. */
 .prop {
   position: absolute;
   z-index: 3;
@@ -456,14 +482,14 @@
 }
 
 .prop--pencil-coral {
-  bottom: 2%;
-  left: -11%;
+  bottom: -14%;
+  left: -13%;
   width: clamp(11rem, 18vw, 17rem);
   rotate: -28deg;
 }
 
 .prop--pencil-blue {
-  bottom: -9%;
+  bottom: -20%;
   left: 24%;
   width: clamp(10rem, 16vw, 15rem);
   rotate: 5deg;
@@ -471,25 +497,25 @@
 
 .prop--eraser {
   right: 26%;
-  bottom: -7%;
+  bottom: -16%;
   width: clamp(3.5rem, 5vw, 5rem);
   rotate: -14deg;
 }
 
 .prop--sharpener {
   right: 4%;
-  bottom: -5%;
+  bottom: -12%;
   width: clamp(4rem, 6vw, 6rem);
   rotate: 10deg;
 }
 
-/* The cup of coffee on the top right corner of the sketchbook, and what comes out of it (its
-   box: 240 × 260; the cup in its top right corner, the puddle running down and to the left over
-   the page). */
+/* The cup of coffee high in the top right corner of the desk, above the name, and what comes out
+   of it (its box: 240 × 260; the cup in its top right corner, the puddle running down and to the
+   left, stopping short of the letters). */
 .coffee {
   position: absolute;
-  top: 4%;
-  right: 2%;
+  top: -22%;
+  right: 1%;
   z-index: 4;
   width: 27%;
   aspect-ratio: 240 / 260;
@@ -565,11 +591,11 @@
   display: none;
 }
 
-/* The rag beside it, on the desk just above the book: drag it over the puddle, or press it. */
+/* The rag beside it, on the desk to the left of the cup: drag it over the puddle, or press it. */
 .rag {
   position: absolute;
-  top: -45%;
-  right: 48%;
+  top: 4%;
+  right: 62%;
   z-index: 5;
   display: block;
   width: 56%;
@@ -2386,48 +2412,83 @@
 
 /* ========================================== Motion ========================================== */
 
-.atelier:not([data-still]) .sketchbook__cover {
-  animation: cover-open 1.15s cubic-bezier(0.6, 0, 0.3, 1) 0.35s both;
+.atelier:not([data-still]) .pour__sweep {
+  animation: pour-sweep var(--sweep-for) linear var(--sweep) both;
 }
 
-.atelier:not([data-still]) .hero .sketch__line {
-  animation: sketch-draw var(--length, 0.5s) linear var(--d, 0s) both;
+.atelier:not([data-still]) .pour__enter {
+  animation: pour-enter var(--enter-for) cubic-bezier(0.22, 0.9, 0.3, 1.12) var(--enter) both;
 }
 
-.atelier:not([data-still]) .hero .sketch__label {
-  animation: soft-in 0.4s ease-out var(--d, 0s) both;
+.atelier:not([data-still]) .pour__tilt {
+  animation: pour-tilt var(--tilt-for) cubic-bezier(0.45, 0, 0.3, 1.18) var(--tilt) both;
 }
 
-.atelier:not([data-still]) .sketch__pencil image {
-  animation: soft-in 0.2s linear 1.3s both;
+.atelier:not([data-still]) .pour__upright {
+  animation: pour-upright var(--upright-for) cubic-bezier(0.4, 0, 0.3, 1.2) var(--upright) both;
 }
 
-.atelier:not([data-still]) .hero .mini-site [style] {
-  animation: block-in 0.5s var(--at-spring) var(--d, 0s) both;
+.atelier:not([data-still]) .pour__away {
+  animation: pour-away var(--away-for) cubic-bezier(0.55, 0, 0.8, 0.4) var(--away) both;
+}
+
+.atelier:not([data-still]) .bucket__handle {
+  animation:
+    handle-swing 1.7s ease-out var(--enter) both,
+    handle-flop var(--tilt-for) ease-in var(--tilt) both,
+    handle-back var(--upright-for) ease-out var(--upright) forwards;
+}
+
+.atelier:not([data-still]) .bucket__spin {
+  animation: label-spin var(--enter-for) cubic-bezier(0.2, 0.7, 0.3, 1) var(--enter) both;
+}
+
+.atelier:not([data-still]) .pour__stream {
+  animation: stream-fall 0.28s cubic-bezier(0.5, 0, 1, 1) var(--stream) both;
+}
+
+.atelier:not([data-still]) .pour__stream-end {
+  animation: stream-end 0.4s cubic-bezier(0.5, 0, 1, 1) var(--upright) forwards;
+}
+
+.atelier:not([data-still]) .pour__stream rect {
+  animation: stream-wobble 0.19s ease-in-out var(--stream) 14 alternate;
+}
+
+.atelier:not([data-still]) .pour__drip-run {
+  animation: drip-run var(--drip-for) cubic-bezier(0.25, 0.6, 0.35, 1) var(--d) both;
+}
+
+.atelier:not([data-still]) .pour__drop {
+  animation: drop-run var(--drip-for) cubic-bezier(0.25, 0.6, 0.35, 1) var(--d) both;
+}
+
+.atelier:not([data-still]) .pour__splash {
+  animation: splash-pop 0.45s var(--at-spring) var(--d) both;
 }
 
 .atelier:not([data-still]) .coffee__mug {
-  animation: mug-tip 0.9s ease-in-out 2.3s both;
+  animation: mug-tip 0.9s ease-in-out 5.1s both;
 }
 
 .atelier:not([data-still]) .coffee__puddle {
-  animation: spill 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) 2.6s both;
+  animation: spill 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) 5.4s both;
 }
 
 .atelier:not([data-still]) .coffee__drop {
-  animation: pop-drop 0.6s var(--at-spring) 2.8s both;
+  animation: pop-drop 0.6s var(--at-spring) 5.6s both;
 }
 
 .atelier:not([data-still]) .coffee__drop:nth-of-type(2) {
-  animation-delay: 2.95s;
+  animation-delay: 5.75s;
 }
 
 .atelier:not([data-still]) .coffee__drop:nth-of-type(3) {
-  animation-delay: 3.1s;
+  animation-delay: 5.9s;
 }
 
 .atelier:not([data-still]) .coffee__shine {
-  animation: soft-in 0.6s ease-out 3.7s both;
+  animation: soft-in 0.6s ease-out 6.5s both;
 }
 
 /* Spilled again with the rag: at once, not after the page has opened. */
@@ -2518,9 +2579,134 @@
   opacity: 0;
 }
 
-@keyframes cover-open {
+@keyframes pour-sweep {
   to {
-    transform: rotateY(-178deg);
+    translate: var(--distance) 0;
+  }
+}
+
+/* From above the desk, swinging down to where it pours. */
+@keyframes pour-enter {
+  from {
+    opacity: 0;
+    rotate: -34deg;
+    translate: -320px -560px;
+  }
+
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes pour-tilt {
+  to {
+    rotate: var(--tilt-angle);
+  }
+}
+
+@keyframes pour-upright {
+  to {
+    rotate: calc(var(--tilt-angle) * -1);
+  }
+}
+
+/* Off to the side, turning as it goes. */
+@keyframes pour-away {
+  20% {
+    translate: -24px -30px;
+    rotate: -10deg;
+  }
+
+  to {
+    opacity: 0;
+    rotate: 48deg;
+    scale: 0.82;
+    translate: 640px -120px;
+  }
+}
+
+@keyframes handle-swing {
+  from {
+    rotate: -30deg;
+  }
+
+  30% {
+    rotate: 18deg;
+  }
+
+  55% {
+    rotate: -9deg;
+  }
+
+  78% {
+    rotate: 4deg;
+  }
+}
+
+/* Tipped over, the handle falls flat against the bucket. */
+@keyframes handle-flop {
+  to {
+    scale: 1 0.42;
+  }
+}
+
+@keyframes handle-back {
+  from {
+    scale: 1 0.42;
+  }
+
+  to {
+    scale: 1;
+  }
+}
+
+/* The label turns round as the bucket swings in: it is a cylinder. */
+@keyframes label-spin {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 200px 0;
+  }
+}
+
+@keyframes stream-fall {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* The last of the paint leaves the lip and falls. */
+@keyframes stream-end {
+  to {
+    opacity: 0;
+    scale: 0.7 0;
+  }
+}
+
+@keyframes stream-wobble {
+  to {
+    scale: 0.8 1;
+  }
+}
+
+@keyframes drip-run {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes drop-run {
+  from {
+    scale: 0.4;
+    translate: 0 calc(var(--length) * -1);
+  }
+}
+
+@keyframes splash-pop {
+  from {
+    scale: 0;
   }
 }
 
@@ -2689,7 +2875,9 @@
     margin-inline: auto;
   }
 
+  /* All of its width (the paint is drawn to it, it has no width of its own). */
   .hero__desk {
+    width: 100%;
     max-width: 42rem;
     margin: 2.5rem auto 0;
   }

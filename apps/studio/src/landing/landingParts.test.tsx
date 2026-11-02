@@ -25,7 +25,8 @@ import {
 } from './paperPhysics';
 import { ballSize, flightProgress, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
+import { dripStart, drips, pourDone, pouredAt, pourTimes, stage, word } from './pour';
+import { sketchStrokes } from './sketch';
 import {
   contentEnd,
   drawSymbol,
@@ -156,21 +157,62 @@ describe('the desk of the start page', () => {
     ]);
   });
 
-  it('draws the sketch in order, inside its page, one stroke after another', () => {
-    let previousEnd = 0;
+  it('sketches a page inside its sheet, with every kind of block the recognizer names', () => {
     for (const stroke of sketchStrokes) {
-      expect(stroke.start).toBeGreaterThanOrEqual(previousEnd);
-      previousEnd = stroke.start + stroke.duration;
       const numbers = stroke.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-      expect(stroke.d.startsWith(`M${stroke.from[0]} ${stroke.from[1]}`)).toBe(true);
       expect(numbers.every((value) => value >= -10 && value <= 400)).toBe(true);
     }
-    expect(sketchDone).toBe(previousEnd);
     expect(new Set(sketchStrokes.map((stroke) => stroke.kind))).toEqual(
-      new Set(sketchLabels.map((label) => label.kind)),
+      new Set(foundBoxes.map((box) => box.kind)),
     );
-    expect(pencilRest[0]).toBeLessThanOrEqual(300);
-    expect(pencilRest[1]).toBeLessThanOrEqual(400);
+  });
+
+  it('pours the name in paint as decoration, and simply shows it when the page is still', async () => {
+    const { user } = renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: heroTitle });
+
+    const pour = document.querySelector('.pour')!;
+    expect(pour).toHaveAttribute('aria-hidden', 'true');
+    expect(pour.querySelector('.pour__word')).toHaveTextContent('Sketchy');
+    expect(pour.querySelector('.bucket')).not.toBeNull();
+    expect(pour.querySelector('.pour__word')).toHaveAttribute('clip-path');
+
+    await user.click(screen.getByRole('button', { name: 'Спри анимациите' }));
+    expect(pour.querySelector('.bucket')).toBeNull();
+    expect(pour.querySelector('.pour__word')).not.toHaveAttribute('clip-path');
+    expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
+  });
+
+  it('pours the name in order: in, tipped, along the letters, upright and away', () => {
+    const { enter, tilt, stream, sweep, upright, away } = pourTimes;
+    const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
+    expect(moments).toEqual([...moments].sort((a, b) => a - b));
+    expect(enter.end).toBeLessThanOrEqual(stream);
+    expect(stream).toBeLessThan(sweep.start);
+    expect(sweep.end).toBe(upright.start);
+    expect(away.start).toBe(upright.end);
+    // The stream walks over the whole name.
+    expect(sweep.from).toBeLessThanOrEqual(word.x + 40);
+    expect(sweep.to).toBeGreaterThanOrEqual(word.x + word.width - 20);
+  });
+
+  it('knows when the stream reaches each place, and runs every drip after it', () => {
+    const { sweep } = pourTimes;
+    expect(pouredAt(sweep.from)).toBe(sweep.start);
+    expect(pouredAt(sweep.to)).toBe(sweep.end);
+    expect(pouredAt((sweep.from + sweep.to) / 2)).toBeCloseTo((sweep.start + sweep.end) / 2);
+    expect(pouredAt(0)).toBe(sweep.start);
+    expect(pouredAt(stage.width)).toBe(sweep.end);
+    for (const drip of drips) {
+      expect(dripStart(drip)).toBeGreaterThan(pouredAt(drip.x));
+      expect(drip.x).toBeGreaterThan(word.x);
+      expect(drip.x).toBeLessThan(word.x + word.width);
+      expect(drip.y + drip.length).toBeLessThan(stage.height);
+    }
+    expect(drips.map((drip) => drip.x)).toEqual(
+      [...drips.map((drip) => drip.x)].sort((a, b) => a - b),
+    );
+    expect(pourDone).toBeGreaterThanOrEqual(pourTimes.away.end);
   });
 
   it('outlines a found box for each kind of block the recognizer names', () => {
