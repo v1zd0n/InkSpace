@@ -286,14 +286,14 @@ describe('the desk of the start page', () => {
         ],
       ]),
     ).toBe(1);
-    // A pass right across it takes a part; going over everything twice leaves almost nothing.
+    // A pass right across it takes a part, but one pass is never enough.
     const across = [
       { x: 30, y: 210 },
       { x: 160, y: 80 },
     ];
     const once = coffeeLeft([across]);
-    expect(once).toBeLessThan(1);
-    expect(once).toBeGreaterThan(0.5);
+    expect(once).toBeLessThan(0.8);
+    expect(once).toBeGreaterThan(cleanEnough * 2);
     // A pass over every place (each reaching only its own): once, then twice.
     const everywhere = puddleSamples.map((sample) => [sample]);
     expect(coffeeLeft(everywhere, 0)).toBeCloseTo(leftAfterPass);
