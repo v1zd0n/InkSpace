@@ -544,21 +544,14 @@
   overflow: visible;
 }
 
-/* What is left of the coffee (wiping takes it away). */
+/* What is left of the coffee: the rag takes it away where it passes (a mask of its strokes), and
+   once little is left the last of it goes in one wipe. */
 .coffee__mess {
-  transform-box: view-box;
-  transform-origin: 61.7% 33.5%;
-  transition:
-    opacity 250ms ease-out,
-    scale 250ms ease-out;
+  transition: opacity 600ms ease-out;
 }
 
-.coffee:has(.rag--wiping) .coffee__mess {
-  opacity: 0 !important;
-  scale: 0.55 !important;
-  transition:
-    opacity 1.1s ease-in 0.15s,
-    scale 1.1s ease-in 0.15s;
+.coffee[data-state='clean'] .coffee__mess {
+  opacity: 0;
 }
 
 .coffee__puddle {
@@ -638,17 +631,13 @@
     radial-gradient(closest-side, rgb(107 66 38 / 75%), rgb(107 66 38 / 40%) 70%, transparent),
     radial-gradient(circle at 80% 30%, rgb(107 66 38 / 55%) 0 22%, transparent 24%);
   border-radius: 46% 54% 40% 60%;
-  opacity: 0;
-  transition: opacity 400ms ease-out;
-}
-
-.rag--used .rag__stain,
-.rag--wiping .rag__stain {
-  opacity: 1;
+  /* As much coffee as it has soaked up. */
+  opacity: var(--soak, 0);
+  transition: opacity 300ms ease-out;
 }
 
 .rag--wiping {
-  animation: rag-wipe 1.35s ease-in-out both;
+  animation: rag-wipe 2.2s ease-in-out both;
 }
 
 /* ===================================== The paper plane ===================================== */
@@ -2729,26 +2718,31 @@
   }
 }
 
-/* The rag goes over the puddle and back. */
+/* The rag goes over the puddle and back: down its length, across it, and over what is left (in
+   its own sizes; it lies above and to the left of the puddle). */
 @keyframes rag-wipe {
-  15% {
-    translate: 5% 240%;
+  12% {
+    translate: 27% 132%;
   }
 
-  32% {
-    translate: 40% 265%;
+  26% {
+    translate: 74% 62%;
   }
 
-  50% {
-    translate: 0% 278%;
+  40% {
+    translate: 32% 156%;
+  }
+
+  54% {
+    translate: 96% 92%;
   }
 
   68% {
-    translate: 35% 238%;
+    translate: 58% 148%;
   }
 
-  84% {
-    translate: 10% 258%;
+  82% {
+    translate: 92% 36%;
   }
 }
 

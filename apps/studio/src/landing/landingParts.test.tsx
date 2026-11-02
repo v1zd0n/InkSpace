@@ -5,7 +5,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
 import { templates } from '../wizard/buildSite';
 import { chapterId, chapters, numbered } from './chapters';
-import { overlaps, wipe, wipeDistance } from './CoffeeCorner';
+import { withPlace } from './CoffeeCorner';
+import {
+  cleanEnough,
+  coffeeLeft,
+  distanceToSegment,
+  inside,
+  leftAfterPass,
+  puddleOutline,
+  puddleSamples,
+  toCoffee,
+  touches,
+  turnedBack,
+} from './coffeeWipe';
 import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
 import { afterToggle } from './FaqCards';
 import { foundBoxes, howSteps } from './HowItWorks';
@@ -242,12 +254,84 @@ describe('the desk of the start page', () => {
     expect(planeStart({ right: 0, top: 0, width: 0, height: 0 }, 0, 100)).toBeNull();
   });
 
-  it('wipes the coffee away little by little, and all of it at the end', () => {
-    expect(wipe(1, 0)).toBe(1);
-    expect(wipe(1, wipeDistance / 2)).toBeCloseTo(0.5);
-    expect(wipe(0.5, wipeDistance / 2)).toBe(0);
-    // The last drops go at once, so it never stays almost clean.
-    expect(wipe(0.05, wipeDistance * 0.02)).toBe(0);
+  it('knows where the coffee lies, and how much of it a pass of the rag takes away', () => {
+    expect(inside({ x: 100, y: 180 }, puddleOutline)).toBe(true);
+    expect(inside({ x: 200, y: 40 }, puddleOutline)).toBe(false);
+    expect(inside({ x: 10, y: 120 }, puddleOutline)).toBe(false);
+    expect(puddleSamples.length).toBeGreaterThan(80);
+    expect(puddleSamples.every((sample) => inside(sample, puddleOutline))).toBe(true);
+
+    expect(distanceToSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: -3, y: 4 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: 3, y: 4 }, { x: 0, y: 0 }, { x: 0, y: 0 })).toBe(5);
+    expect(touches([{ x: 0, y: 0 }], { x: 3, y: 4 }, 5)).toBe(true);
+    expect(
+      touches(
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        { x: 50, y: 6 },
+        5,
+      ),
+    ).toBe(false);
+
+    // Nothing wiped: all of it is there. Passes far from it change nothing.
+    expect(coffeeLeft([])).toBe(1);
+    expect(
+      coffeeLeft([
+        [
+          { x: 230, y: 10 },
+          { x: 235, y: 20 },
+        ],
+      ]),
+    ).toBe(1);
+    // A pass right across it takes a part; going over everything twice leaves almost nothing.
+    const across = [
+      { x: 30, y: 210 },
+      { x: 160, y: 80 },
+    ];
+    const once = coffeeLeft([across]);
+    expect(once).toBeLessThan(1);
+    expect(once).toBeGreaterThan(0.5);
+    // A pass over every place (each reaching only its own): once, then twice.
+    const everywhere = puddleSamples.map((sample) => [sample]);
+    expect(coffeeLeft(everywhere, 0)).toBeCloseTo(leftAfterPass);
+    expect(coffeeLeft([...everywhere, ...everywhere], 0)).toBeLessThan(cleanEnough);
+  });
+
+  it('starts a new pass of the rag when it turns back', () => {
+    expect(turnedBack({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 4, y: 1 })).toBe(true);
+    expect(turnedBack({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 6 })).toBe(false);
+
+    let passes = withPlace([], { x: 0, y: 0 });
+    expect(passes).toEqual([[{ x: 0, y: 0 }]]);
+    passes = withPlace(passes, { x: 2, y: 0 });
+    // Too close to count.
+    expect(passes).toEqual([[{ x: 0, y: 0 }]]);
+    passes = withPlace(passes, { x: 20, y: 0 });
+    passes = withPlace(passes, { x: 40, y: 0 });
+    passes = withPlace(passes, { x: 30, y: 10 });
+    expect(passes).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 40, y: 0 },
+      ],
+      [
+        { x: 40, y: 0 },
+        { x: 30, y: 10 },
+      ],
+    ]);
+    // A new pass that has only just begun.
+    expect(withPlace([[]], { x: 5, y: 5 })).toEqual([[{ x: 5, y: 5 }]]);
+  });
+
+  it('finds a point of the screen in the picture of the coffee', () => {
+    const box = { left: 100, top: 50, width: 120, height: 130 };
+    expect(toCoffee({ x: 100, y: 50 }, box)).toEqual({ x: 0, y: 0 });
+    expect(toCoffee({ x: 160, y: 115 }, box)).toEqual({ x: 120, y: 130 });
+    expect(toCoffee({ x: 10, y: 10 }, { left: 0, top: 0, width: 0, height: 0 })).toBeNull();
   });
 
   it('spills the coffee, wipes it with the rag (keyboard too) and spills it again', async () => {
@@ -293,14 +377,6 @@ describe('the desk of the start page', () => {
     );
     await user.keyboard('{Enter}');
     expect(ball).toBeInTheDocument();
-  });
-
-  it('knows when the rag is over the puddle', () => {
-    const box = (left: number, top: number, width: number, height: number) =>
-      ({ left, top, right: left + width, bottom: top + height }) as DOMRectReadOnly;
-    expect(overlaps(box(0, 0, 100, 100), box(50, 50, 100, 100))).toBe(true);
-    expect(overlaps(box(0, 0, 100, 100), box(100, 0, 50, 50))).toBe(false);
-    expect(overlaps(box(0, 0, 100, 100), box(20, 140, 50, 50))).toBe(false);
   });
 
   it('stops moving for less motion or the pause button', () => {
