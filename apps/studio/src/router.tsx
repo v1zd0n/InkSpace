@@ -24,6 +24,7 @@ import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
 import { LandingPage } from './landing/LandingPage';
+import { withPageTransitions } from './components/pageTransitions';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
 import { RootLayout } from './layout/RootLayout';
@@ -218,5 +219,5 @@ export const routes: RouteObject[] = [
 ];
 
 export function createAppRouter() {
-  return createBrowserRouter(routes);
+  return withPageTransitions(createBrowserRouter(routes), document);
 }

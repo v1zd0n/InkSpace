@@ -41,7 +41,7 @@ function StartActions({ large = false }: { large?: boolean }) {
   if (user) {
     return (
       <div className="actions">
-        <Link to={paths.projects} viewTransition className={`button button--primary${size}`}>
+        <Link to={paths.projects} className={`button button--primary${size}`}>
           {t('landing.actions.projects')}
           <ArrowRight className="icon" aria-hidden="true" />
         </Link>
@@ -50,11 +50,11 @@ function StartActions({ large = false }: { large?: boolean }) {
   }
   return (
     <div className="actions">
-      <Link to={paths.register} viewTransition className={`button button--primary${size}`}>
+      <Link to={paths.register} className={`button button--primary${size}`}>
         {t('landing.actions.register')}
         <ArrowRight className="icon" aria-hidden="true" />
       </Link>
-      <Link to={paths.login} viewTransition className={`button${size}`}>
+      <Link to={paths.login} className={`button${size}`}>
         {t('landing.actions.login')}
       </Link>
     </div>

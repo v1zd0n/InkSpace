@@ -2675,30 +2675,6 @@
   }
 }
 
-/* Moving between pages: the old page goes quickly, the new one rises into place. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root) {
-    animation: 150ms ease-out both page-out;
-  }
-
-  ::view-transition-new(root) {
-    animation: 300ms ease-out both page-in;
-  }
-}
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-  }
-}
-
 /* ===================================== Smaller screens ===================================== */
 
 @media (max-width: 64rem) {
