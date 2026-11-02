@@ -35,7 +35,7 @@ import {
   terminalSpeed,
   throwSpeed,
 } from './paperPhysics';
-import { ballSize, flightProgress, planeStart } from './PaperPlane';
+import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
 import { dripStart, drips, pourDone, pouredAt, pourTimes, stage, word } from './pour';
 import { sketchStrokes } from './sketch';
@@ -234,16 +234,6 @@ describe('the desk of the start page', () => {
       expect(box.x + box.width).toBeLessThanOrEqual(300);
       expect(box.y + box.height).toBeLessThanOrEqual(400);
     }
-  });
-
-  it('flies the paper plane from the top of the page to the bottom with the scroll', () => {
-    expect(flightProgress(0, 5000, 1000)).toBe(0);
-    expect(flightProgress(2000, 5000, 1000)).toBe(0.5);
-    expect(flightProgress(4000, 5000, 1000)).toBe(1);
-    expect(flightProgress(9999, 5000, 1000)).toBe(1);
-    expect(flightProgress(-50, 5000, 1000)).toBe(0);
-    // A page no taller than the screen: nothing to fly through.
-    expect(flightProgress(0, 800, 1000)).toBe(0);
   });
 
   it('lays the plane on the right end of the ruler, or nowhere when there is no ruler', () => {

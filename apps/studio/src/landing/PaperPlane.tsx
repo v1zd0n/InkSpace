@@ -3,15 +3,17 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from '
 import { useTranslation } from 'react-i18next';
 
 import { picture } from './art';
+import {
+  approachAngle,
+  flightProgress,
+  flightRoute,
+  landing,
+  type Point,
+  poseAt,
+  type Route,
+} from './flightPath';
 import { useLandingMotion } from './motion';
 import { advance, atRest, type Ball, type Room, throwSpeed } from './paperPhysics';
-
-/** How far down the page the reader is, from 0 at the top to 1 at the bottom. */
-export function flightProgress(scrollY: number, pageHeight: number, viewHeight: number): number {
-  const room = pageHeight - viewHeight;
-  if (room <= 0) return 0;
-  return Math.min(1, Math.max(0, scrollY / room));
-}
 
 /**
  * Where the plane lies before the page is scrolled, in px from the top left of the page: on the
@@ -29,12 +31,6 @@ export function planeStart(
     y: Math.round(ruler.top + scrollY + ruler.height / 2 - size * 0.1),
   };
 }
-
-/** Whether the browser moves the plane by itself, tied to the scrolling (CSS scroll timelines). */
-const flightByCss = () =>
-  typeof CSS !== 'undefined' &&
-  typeof CSS.supports === 'function' &&
-  CSS.supports('animation-timeline: scroll()');
 
 /** The size of the paper ball, in px. */
 export const ballSize = 56;
@@ -212,75 +208,145 @@ function PaperBall({
   );
 }
 
+/** How quickly the plane catches up with the scrolling (per second): it glides, never jumps. */
+const catchUp = 6;
+
+/** How far back along the route each stroke of its pencil trail reaches (shares of the flight). */
+const trailLengths = [0.045, 0.03, 0.015] as const;
+
+/** The stretch of the route the plane has just flown over, as a path (screen px). */
+export function trailPath(route: Route, progress: number, back: number, offset: number): string {
+  const steps = 18;
+  const points: string[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const { x, y } = poseAt(route, Math.max(0, progress - (back * (steps - step)) / steps));
+    points.push(`${(x + offset).toFixed(1)} ${(y + offset).toFixed(1)}`);
+  }
+  return `M${points.join(' L')}`;
+}
+
 /**
  * A paper plane in three dimensions (two wings and a keel) that flies over the whole page as it is
- * scrolled: it starts on the ruler beside the sketchbook (`planeStart`), turns from side to side banking into
- * every turn, and lands by the stamp at the end. Its route is in landing.css (`fly`); the scroll
- * drives it – by itself where the browser can, here otherwise. Press it (keyboard too) and it
- * crumples into a ball of paper that falls to the bottom of the page. Not there when the page
- * should be still.
+ * scrolled (flightPath.ts): it takes off from the ruler beside the paint (`planeStart`), always
+ * points where it flies – down when it turns down – and banks into every turn; it climbs and
+ * dives, loops, does barrel rolls, and leaves a pencil line behind it. Scrolled back, it turns
+ * round and flies back. It lands on the footer and stays there. It glides after the scrolling
+ * rather than jumping with it, and hovers a little while the page rests. Press it (keyboard too)
+ * and it crumples into a ball of paper that falls to the bottom of the page. Not there when the
+ * page should be still.
  */
 export function PaperFlight({ rootRef }: { rootRef: RefObject<HTMLElement | null> }) {
   const { t } = useTranslation();
   const { still } = useLandingMotion();
   const planeRef = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<SVGGElement>(null);
+  const frozenRef = useRef(false);
   const [stage, setStage] = useState<'flying' | 'crumpling' | 'ball'>('flying');
   const [start, setStart] = useState<{ x: number; y: number; focus: boolean } | null>(null);
   const flying = stage !== 'ball' && !still;
 
-  // Lay the plane on the ruler, wherever the ruler is at this width.
   useEffect(() => {
     const plane = planeRef.current;
     const root = rootRef.current;
-    const ruler = root?.querySelector('.prop--ruler');
-    if (!plane || !root || !ruler) return;
-    const place = () => {
-      const start = planeStart(ruler.getBoundingClientRect(), window.scrollY, plane.offsetWidth);
-      if (start) {
-        plane.style.setProperty('--plane-x', `${start.x}px`);
-        plane.style.setProperty('--plane-y', `${start.y}px`);
-      } else {
-        plane.style.removeProperty('--plane-x');
-        plane.style.removeProperty('--plane-y');
-      }
-    };
-    place();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(place);
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [flying, rootRef]);
-
-  useEffect(() => {
-    const plane = planeRef.current;
-    if (!plane || flightByCss()) return;
+    if (!flying || !plane || !root) return;
+    let route: Route | null = null;
+    let landed = { scroll: 1, x: 0, y: 0 };
+    let shown = 0;
+    let heading = 0;
+    let facing = 1;
     let frame = 0;
-    const update = () => {
+    let last = 0;
+
+    /** The route at this size of the screen, from the ruler to the footer. */
+    const measure = () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const size = plane.offsetWidth || 80;
+      const ruler = root.querySelector('.prop--ruler');
+      const footer = root.querySelector('.desk-footer');
+      const page = document.documentElement.scrollHeight;
+      // Where it lies on the page before it is scrolled: on the screen at the very top.
+      const onRuler = ruler
+        ? planeStart(ruler.getBoundingClientRect(), window.scrollY, size)
+        : null;
+      const from: Point = onRuler ?? { x: width * 0.58, y: height * 1.04 };
+      landed = landing({
+        footerTop: footer ? footer.getBoundingClientRect().top + window.scrollY : page,
+        pageHeight: page,
+        viewWidth: width,
+        viewHeight: height,
+        size,
+      });
+      route = flightRoute(from, { x: landed.x, y: landed.y - landed.scroll }, width, height);
+    };
+
+    const draw = () => {
+      if (!route) return;
+      const pose = poseAt(route, shown);
+      // Past the landing the page goes on: the plane lies on the footer and goes up with it.
+      const lift = Math.max(0, window.scrollY - landed.scroll);
+      plane.style.translate = `${pose.x.toFixed(1)}px ${(pose.y - lift).toFixed(1)}px`;
+      plane.style.setProperty('--heading', `${heading.toFixed(1)}deg`);
+      plane.style.setProperty('--roll', `${(pose.roll * facing).toFixed(1)}deg`);
+      plane.style.setProperty('--altitude', pose.altitude.toFixed(3));
+      plane.toggleAttribute('data-landed', shown >= 1);
+      const trail = trailRef.current;
+      if (!trail) return;
+      const half = plane.offsetWidth / 2;
+      trail.querySelectorAll('path').forEach((path, index) => {
+        path.setAttribute('d', trailPath(route!, shown, trailLengths[index] ?? 0, half));
+      });
+      trail.style.translate = `0 ${(-lift).toFixed(1)}px`;
+    };
+
+    const tick = (now: number) => {
       frame = 0;
-      const progress = flightProgress(
-        window.scrollY,
-        document.documentElement.scrollHeight,
-        window.innerHeight,
-      );
-      plane.style.setProperty('--flight', progress.toFixed(4));
+      if (frozenRef.current || !route) return;
+      const seconds = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const target = flightProgress(window.scrollY, landed.scroll);
+      const gap = target - shown;
+      if (Math.abs(gap) > 0.0004) facing = gap > 0 ? 1 : -1;
+      shown = Math.abs(gap) < 0.00005 ? target : shown + gap * (1 - Math.exp(-seconds * catchUp));
+      // Flown back, it turns round: its nose goes where it now flies.
+      const want = poseAt(route, shown).heading + (facing < 0 ? 180 : 0);
+      heading = approachAngle(heading, want, 1 - Math.exp(-seconds * 9));
+      draw();
+      const moving = shown !== target || Math.abs(heading - want) > 0.5;
+      plane.toggleAttribute('data-moving', moving);
+      if (moving) frame = requestAnimationFrame(tick);
+      else last = 0;
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
     };
-    plane.dataset.flight = 'script';
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    const resize = () => {
+      measure();
+      wake();
+    };
+
+    measure();
+    shown = flightProgress(window.scrollY, landed.scroll);
+    heading = route ? poseAt(route, shown).heading : 0;
+    draw();
+    window.addEventListener('scroll', wake, { passive: true });
+    window.addEventListener('resize', resize);
+    // The page grows as its pictures and fonts come in: the footer moves, and so does the landing.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+    observer?.observe(root);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', wake);
+      window.removeEventListener('resize', resize);
+      observer?.disconnect();
     };
-  }, [flying]);
+  }, [flying, rootRef]);
 
   const crumple = (button: HTMLButtonElement) => {
     const root = rootRef.current;
     if (!root || stage !== 'flying') return;
+    frozenRef.current = true;
     const plane = button.getBoundingClientRect();
     const box = root.getBoundingClientRect();
     setStart({
@@ -295,6 +361,14 @@ export function PaperFlight({ rootRef }: { rootRef: RefObject<HTMLElement | null
     <>
       {flying && (
         <div className="flight">
+          {/* The pencil line it leaves behind: three strokes, the shortest darkest. */}
+          <svg className="flight__trail" aria-hidden="true" focusable="false">
+            <g ref={trailRef}>
+              <path className="flight__line" />
+              <path className="flight__line" />
+              <path className="flight__line" />
+            </g>
+          </svg>
           <div ref={planeRef} className="flight__plane">
             <button
               type="button"
@@ -309,12 +383,14 @@ export function PaperFlight({ rootRef }: { rootRef: RefObject<HTMLElement | null
               }}
             >
               <span className="plane__shadow" aria-hidden="true" />
-              <span className="plane__camera" aria-hidden="true">
-                <span className="plane__pose">
-                  <span className="plane__roll">
-                    <span className="plane__wing plane__wing--left" />
-                    <span className="plane__wing plane__wing--right" />
-                    <span className="plane__keel" />
+              <span className="plane__hover" aria-hidden="true">
+                <span className="plane__camera">
+                  <span className="plane__pose">
+                    <span className="plane__roll">
+                      <span className="plane__wing plane__wing--left" />
+                      <span className="plane__wing plane__wing--right" />
+                      <span className="plane__keel" />
+                    </span>
                   </span>
                 </span>
               </span>

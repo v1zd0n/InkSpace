@@ -656,6 +656,13 @@
   initial-value: 0deg;
 }
 
+/* How high it flies: 0 lying on the desk, 1 at full height (bigger, its shadow further away). */
+@property --altitude {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .flight {
   position: fixed;
   inset: 0;
@@ -670,7 +677,41 @@
   left: 0;
   width: clamp(4.75rem, 7vw, 6.75rem);
   aspect-ratio: 1;
-  translate: var(--plane-x, 64vw) var(--plane-y, 14vh);
+  /* Until the page places it (PaperPlane.tsx). */
+  translate: 64vw 14vh;
+}
+
+/* The pencil line behind it, dotted and fading: it shows only while it flies. */
+.flight__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 700ms ease-out 250ms;
+}
+
+.flight:has(.flight__plane:not([data-moving])) .flight__trail {
+  opacity: 0;
+}
+
+.flight__line {
+  fill: none;
+  stroke: var(--at-graphite);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 10;
+  opacity: 0.16;
+}
+
+.flight__line:nth-child(2) {
+  opacity: 0.28;
+}
+
+.flight__line:nth-child(3) {
+  opacity: 0.42;
 }
 
 /* The plane in three dimensions: seen from above at an angle (camera), turned to where it flies
@@ -689,6 +730,7 @@
   perspective: 520px;
 }
 
+.plane__hover,
 .plane__camera,
 .plane__pose,
 .plane__roll {
@@ -697,8 +739,14 @@
   transform-style: preserve-3d;
 }
 
+/* Seen from above at an angle; the higher it flies, the closer it is. */
 .plane__camera {
-  transform: rotateX(48deg);
+  transform: scale(calc(0.82 + var(--altitude) * 0.26)) rotateX(48deg);
+}
+
+/* In the air it never quite holds still. */
+.flight__plane:not([data-landed]) .plane__hover {
+  animation: plane-hover 2.6s ease-in-out infinite alternate;
 }
 
 .plane__pose {
@@ -750,14 +798,17 @@
   transform-origin: 50% 0;
 }
 
-/* Its shadow on the desk below, turned the same way. */
+/* Its shadow on the desk below, turned the same way: further away, smaller and fainter the higher
+   it flies, right under it once it has landed. */
 .plane__shadow {
   position: absolute;
   inset: 30% 4% 10% 14%;
-  background: radial-gradient(closest-side, rgb(60 40 20 / 30%), transparent);
+  background: radial-gradient(closest-side, rgb(60 40 20 / 34%), transparent);
   border-radius: 50%;
+  opacity: calc(1 - var(--altitude) * 0.45);
   rotate: var(--heading);
-  translate: 12% 34%;
+  scale: calc(1 - var(--altitude) * 0.2);
+  translate: calc(4% + var(--altitude) * 20%) calc(8% + var(--altitude) * 40%);
 }
 
 /* Crumpled: the wings fold in and the whole plane balls up. */
@@ -773,118 +824,16 @@
   animation: crumple 450ms cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
-.flight__plane:has(.plane--crumpling) {
-  animation-play-state: paused !important;
-}
-
-/* Its route over the page: from the ruler beside the sketchbook, from side to side, turning up
-   at the left and down at the right (banking into every turn), to the stamp at the end. */
-@keyframes fly {
-  0% {
-    --heading: 150deg;
-    --roll: 0deg;
-
-    translate: var(--plane-x, 64vw) var(--plane-y, 14vh);
+@keyframes plane-hover {
+  from {
+    translate: 0 2px;
+    rotate: -1.5deg;
   }
 
-  8% {
-    --heading: 135deg;
-    --roll: -8deg;
-
-    translate: 40vw 40vh;
+  to {
+    translate: 0 -5px;
+    rotate: 2deg;
   }
-
-  14% {
-    --heading: 165deg;
-    --roll: 0deg;
-
-    translate: 10vw 62vh;
-  }
-
-  18% {
-    --heading: 270deg;
-    --roll: -38deg;
-
-    translate: 6vw 50vh;
-  }
-
-  30% {
-    --heading: 338deg;
-    --roll: 0deg;
-
-    translate: 86vw 28vh;
-  }
-
-  34% {
-    --heading: 450deg;
-    --roll: 38deg;
-
-    translate: 90vw 40vh;
-  }
-
-  46% {
-    --heading: 520deg;
-    --roll: 0deg;
-
-    translate: 8vw 70vh;
-  }
-
-  50% {
-    --heading: 630deg;
-    --roll: -38deg;
-
-    translate: 4vw 58vh;
-  }
-
-  62% {
-    --heading: 698deg;
-    --roll: 0deg;
-
-    translate: 86vw 22vh;
-  }
-
-  66% {
-    --heading: 810deg;
-    --roll: 38deg;
-
-    translate: 90vw 34vh;
-  }
-
-  78% {
-    --heading: 885deg;
-    --roll: 0deg;
-
-    translate: 12vw 54vh;
-  }
-
-  82% {
-    --heading: 990deg;
-    --roll: -38deg;
-
-    translate: 8vw 46vh;
-  }
-
-  100% {
-    --heading: 1100deg;
-    --roll: 0deg;
-
-    translate: 70vw 64vh;
-  }
-}
-
-.flight__plane {
-  animation: fly 1s linear both;
-}
-
-@supports (animation-timeline: scroll()) {
-  .flight__plane {
-    animation-timeline: scroll(root block);
-  }
-}
-
-.flight__plane[data-flight='script'] {
-  animation-play-state: paused;
-  animation-delay: calc(var(--flight, 0) * -1s);
 }
 
 /* The ball of paper it becomes: it falls and lies on the footer; drag it, throw it, press it. */
@@ -2944,12 +2893,6 @@
   .coffee {
     right: -6%;
     width: 34%;
-  }
-
-  /* No ruler here: the plane flies in from below the screen. */
-  .flight__plane {
-    --plane-x: 58vw;
-    --plane-y: 104vh;
   }
 
   .prop--ruler,
