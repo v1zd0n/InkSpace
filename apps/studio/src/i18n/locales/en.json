@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Sketch Site Builder",
-    "documentTitle": "{{page}} · Sketch Site Builder"
+    "name": "Sketchy",
+    "documentTitle": "{{page}} · Sketchy"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -240,7 +240,7 @@
         },
         "open": {
           "q": "Is it open source?",
-          "a": "Yes. Sketch Site Builder is open source under the GPL v3 licence."
+          "a": "Yes. Sketchy is open source under the GPL v3 licence."
         }
       }
     },
@@ -251,7 +251,7 @@
     },
     "footer": {
       "licence": "Open source under the GPL v3 licence.",
-      "copyright": "© 2026 Sketch Site Builder"
+      "copyright": "© 2026 Sketchy"
     },
     "coffee": {
       "wipe": "Wipe the spilled coffee with the rag",
@@ -1655,7 +1655,7 @@
       "title": "Publishing",
       "intro": "Where the site is published, and every earlier publication.",
       "target": "Where",
-      "targetText": "On its own Sketch Site Builder address. Other places (Netlify, GitHub Pages, your own server) are coming.",
+      "targetText": "On its own Sketchy address. Other places (Netlify, GitHub Pages, your own server) are coming.",
       "publishNow": "Publish now",
       "published": "The site is published at {{url}}.",
       "history": "History",
@@ -2057,7 +2057,7 @@
   },
   "statement": {
     "title": "Accessibility statement",
-    "lead": "We want everyone to be able to use Sketch Site Builder: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
+    "lead": "We want everyone to be able to use Sketchy: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
     "standard": {
       "title": "What we aim for",
       "text": "We aim for level AA of WCAG 2.2 – the international Web Content Accessibility Guidelines."
@@ -3239,12 +3239,12 @@
       "copy": "Copy the link",
       "copied": "Copied",
       "share": "Share",
-      "shareTitle": "An invitation to Sketch Site Builder"
+      "shareTitle": "An invitation to Sketchy"
     },
     "invitePage": {
       "title": "{{name}} invites you to be friends",
       "missingTitle": "No such invitation",
-      "intro": "Friends on Sketch Site Builder with @{{username}}: you draw together and chat while you draw.",
+      "intro": "Friends on Sketchy with @{{username}}: you draw together and chat while you draw.",
       "accept": "Accept the invitation",
       "accepting": "Accepting…",
       "signInFirst": "To accept, log in or make an account. You will come back here after."

@@ -10,7 +10,7 @@ describe('editor frame', () => {
     renderApp('/p/demo-blog/edit');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Моят блог – редактор · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Моят блог – редактор · Sketchy'));
 
     const topBar = screen.getByRole('banner');
     expect(within(topBar).getByRole('link', { name: 'Към моите проекти' })).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('editor frame', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Проектът не е намерен' }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Проектът не е намерен · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Проектът не е намерен · Sketchy'));
   });
 
   it('opens the editor for the bare project address', async () => {

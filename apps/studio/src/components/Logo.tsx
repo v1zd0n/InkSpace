@@ -1,14 +1,20 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** The name, with its middle word in the brand gradient ("Sketch Site Builder"). */
+/**
+ * The name in the brand gradient: its middle word when it has several, the whole of it when it is
+ * one word ("Sketchy").
+ */
 function LogoName({ name }: { name: string }) {
   const words = name.split(' ');
   const middle = Math.floor(words.length / 2);
+  const before = words.slice(0, middle).join(' ');
+  const after = words.slice(middle + 1).join(' ');
   return (
     <span className="logo__name">
-      {words.slice(0, middle).join(' ')} <span>{words[middle]}</span>{' '}
-      {words.slice(middle + 1).join(' ')}
+      {before && `${before} `}
+      <span>{words[middle]}</span>
+      {after && ` ${after}`}
     </span>
   );
 }

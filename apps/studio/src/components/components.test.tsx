@@ -47,10 +47,10 @@ describe('useDocumentTitle', () => {
 
   it('adds the app name to the page title', () => {
     const { rerender } = render(<Page title="Вход" />);
-    expect(document.title).toBe('Вход · Sketch Site Builder');
+    expect(document.title).toBe('Вход · Sketchy');
 
     rerender(<Page title="Моите проекти" />);
-    expect(document.title).toBe('Моите проекти · Sketch Site Builder');
+    expect(document.title).toBe('Моите проекти · Sketchy');
   });
 });
 
@@ -107,7 +107,10 @@ describe('LanguageSwitcher', () => {
 describe('Logo', () => {
   it('shows the name as text, with the mark hidden from screen readers', () => {
     const { container } = render(<Logo />);
-    expect(container.querySelector('.logo')).toHaveTextContent('Sketch Site Builder');
+    expect(container.querySelector('.logo')).toHaveTextContent('Sketchy');
+    // One word: all of it in the gradient, with no spaces around it.
+    expect(container.querySelector('.logo__name')?.textContent).toBe('Sketchy');
+    expect(container.querySelector('.logo__name span')).toHaveTextContent('Sketchy');
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -117,6 +120,6 @@ describe('Logo', () => {
         <Logo showName={false} />
       </a>,
     );
-    expect(screen.getByRole('link', { name: 'Sketch Site Builder' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sketchy' })).toBeInTheDocument();
   });
 });
