@@ -144,7 +144,7 @@ Pictures: `mascot-stamp`, `stamp`.
   on phones), opening a notebook sheet with the chapters, the pages, the settings and the language
   (a real dialog: focus inside, Escape closes, focus returns). The same pad is on every page of the
   studio outside the editor.
-- „Спри анимациите“ stays while anything sways or floats for more than 5 seconds (WCAG 2.2.2).
+- Nothing sways or floats for more than 5 seconds by itself (WCAG 2.2.2): the notes, the polaroids, the thread and the plane in the air sway once and rest, so the page needs no „Спри анимациите“ button. Less motion (system or „Достъпност“) stops everything.
 
 ## Pictures to generate
 

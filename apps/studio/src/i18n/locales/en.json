@@ -32,10 +32,6 @@
       "login": "Log in",
       "projects": "Go to my projects"
     },
-    "motion": {
-      "pause": "Stop the animations",
-      "play": "Play the animations"
-    },
     "chapters": {
       "start": "Start",
       "how": "How it works",

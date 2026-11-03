@@ -13,15 +13,7 @@ import { PaintPour } from './PaintPour';
  * a designer's desk – a lamp, pencils, an eraser, a sharpener, a ruler, and a cup of coffee that
  * is about to tip over, with a rag.
  */
-export function Hero({
-  titleId,
-  actions,
-  tools,
-}: {
-  titleId: string;
-  actions: ReactNode;
-  tools: ReactNode;
-}) {
+export function Hero({ titleId, actions }: { titleId: string; actions: ReactNode }) {
   const { t } = useTranslation();
 
   return (
@@ -42,7 +34,6 @@ export function Hero({
           </div>
           <p className="hero__lead">{t('landing.hero.lead')}</p>
           {actions}
-          {tools}
         </div>
 
         <div className="hero__desk">

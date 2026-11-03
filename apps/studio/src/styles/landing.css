@@ -5,9 +5,9 @@
  * Pictures are cut-out objects with one soft shadow (landing/media/atelier).
  *
  * Motion: a bucket pours the name in paint, coffee spills, parts snap into place as they
- * scroll in, notes and polaroids sway, a paper plane flies with the scroll. All of it only on an
- * atelier that is not `data-still` (less motion, or "Спри анимациите"); endless motion rests in
- * the chapters that are off the screen (`data-offscreen`).
+ * scroll in, notes and polaroids sway once, a paper plane flies with the scroll. All of it only on
+ * an atelier that is not `data-still` (less motion); nothing moves by itself for more than five
+ * seconds (WCAG 2.2.2), and what sways waits in the chapters off the screen (`data-offscreen`).
  */
 
 /* ======================================== The desk ======================================== */
@@ -223,31 +223,6 @@
   font-size: 1.0625rem;
   line-height: 1.65;
   color: var(--at-muted);
-}
-
-.hero__tools {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  margin-top: 1rem;
-}
-
-.motion-toggle {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
-  font: 700 1.35rem var(--at-hand);
-  color: var(--at-graphite);
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.motion-toggle:hover {
-  text-decoration: underline wavy var(--at-coral);
-  text-underline-offset: 5px;
 }
 
 .hero__desk {
@@ -744,9 +719,10 @@
   transform: scale(calc(0.82 + var(--altitude) * 0.26)) rotateX(48deg);
 }
 
-/* In the air it never quite holds still. */
+/* Taking off it bobs in the air twice, then holds still (nothing moves for more than five seconds
+   by itself). */
 .flight__plane:not([data-landed]) .plane__hover {
-  animation: plane-hover 2.6s ease-in-out infinite alternate;
+  animation: plane-hover 2.4s ease-in-out 2;
 }
 
 .plane__pose {
@@ -825,12 +801,12 @@
 }
 
 @keyframes plane-hover {
-  from {
+  25% {
     translate: 0 2px;
     rotate: -1.5deg;
   }
 
-  to {
+  75% {
     translate: 0 -5px;
     rotate: 2deg;
   }
@@ -2446,13 +2422,14 @@
   animation-delay: 1.4s;
 }
 
-/* Swaying on the board and on the line; resting where nobody can see it. */
+/* Swaying once on the board and on the line, each a moment after the other, all within five
+   seconds; waiting where nobody can see it. */
 .atelier:not([data-still]) .note {
-  animation: note-sway 5s ease-in-out calc(var(--i, 0) * -0.8s) infinite alternate;
+  animation: note-sway 4s ease-in-out calc(var(--i, 0) * 0.12s);
 }
 
 .atelier:not([data-still]) .polaroid {
-  animation: polaroid-sway 4.6s ease-in-out calc(var(--i, 0) * -0.9s) infinite alternate;
+  animation: polaroid-sway 3.8s ease-in-out calc(var(--i, 0) * 0.15s);
 }
 
 .atelier:not([data-still]) .tool:hover .tool__tag {
@@ -2736,21 +2713,21 @@
 }
 
 @keyframes note-sway {
-  from {
+  25% {
     rotate: calc(var(--tilt, 0) * 1deg - 1.4deg);
   }
 
-  to {
+  75% {
     rotate: calc(var(--tilt, 0) * 1deg + 1.4deg);
   }
 }
 
 @keyframes polaroid-sway {
-  from {
+  25% {
     rotate: -2.2deg;
   }
 
-  to {
+  75% {
     rotate: 2.2deg;
   }
 }

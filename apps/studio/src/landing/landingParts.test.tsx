@@ -1,7 +1,8 @@
 import { createRecognizer } from '@ssb/sketch';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { useDisplayStore } from '../display/displayStore';
 import { renderApp } from '../test/renderApp';
 import { templates } from '../wizard/buildSite';
 import { chapterId, chapters, numbered } from './chapters';
@@ -21,7 +22,6 @@ import {
 import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
 import { afterToggle } from './FaqCards';
 import { foundBoxes, howSteps } from './HowItWorks';
-import { isStill } from './motion';
 import { watchOffscreen } from './offscreen';
 import {
   advance,
@@ -180,7 +180,7 @@ describe('the desk of the start page', () => {
   });
 
   it('pours the name in paint as decoration, and simply shows it when the page is still', async () => {
-    const { user } = renderApp('/');
+    renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
     const pour = document.querySelector('.pour')!;
@@ -189,7 +189,8 @@ describe('the desk of the start page', () => {
     expect(pour.querySelector('.bucket')).not.toBeNull();
     expect(pour.querySelector('.pour__word')).toHaveAttribute('clip-path');
 
-    await user.click(screen.getByRole('button', { name: 'Спри анимациите' }));
+    // Less motion, chosen in "Достъпност".
+    act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(pour.querySelector('.bucket')).toBeNull();
     expect(pour.querySelector('.pour__word')).not.toHaveAttribute('clip-path');
     expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
@@ -367,12 +368,6 @@ describe('the desk of the start page', () => {
     );
     await user.keyboard('{Enter}');
     expect(ball).toBeInTheDocument();
-  });
-
-  it('stops moving for less motion or the pause button', () => {
-    expect(isStill(false, false)).toBe(false);
-    expect(isStill(true, false)).toBe(true);
-    expect(isStill(false, true)).toBe(true);
   });
 });
 

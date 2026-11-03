@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, logIn } from './helpers';
 
 /**
- * Every route of the studio and the h1 it should show. The start page is checked once its motion
- * is stopped with its own "Спри анимациите" button: in CI there is no graphics card, and a page
- * that keeps moving leaves axe too little of the processor (its motion has tests of its own).
+ * Every route of the studio and the h1 it should show. The start page is checked with less motion:
+ * in CI there is no graphics card, and a page that moves leaves axe too little of the processor
+ * (its motion has tests of its own).
  */
 const publicRoutes = [
   { path: '/', heading: 'Нарисувайте сайта. Ние ще го построим.', stopMotion: true },
@@ -37,9 +37,9 @@ const loggedInRoutes = [
 test.describe('axe scan of every route', () => {
   for (const route of publicRoutes) {
     test(route.path, async ({ page }) => {
+      if (route.stopMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(route.path);
       await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible();
-      if (route.stopMotion) await page.getByRole('button', { name: 'Спри анимациите' }).click();
       await expectNoAxeViolations(page);
     });
   }

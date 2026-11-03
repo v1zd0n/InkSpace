@@ -34,7 +34,8 @@ describe('start page', () => {
       '/register',
     );
     expect(within(hero).getByRole('link', { name: 'Вход' })).toHaveAttribute('href', '/login');
-    expect(within(hero).getByRole('button', { name: 'Спри анимациите' })).toBeInTheDocument();
+    // Nothing moves for long by itself, so there is no button to stop it.
+    expect(within(hero).queryByRole('button', { name: /анимациите/ })).not.toBeInTheDocument();
     // The page speaks of accessibility in words, without the name of the guidelines.
     expect(main).not.toHaveTextContent('WCAG');
   });

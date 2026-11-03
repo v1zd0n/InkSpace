@@ -83,7 +83,7 @@ function Bucket({ ids }: { ids: (name: string) => string }) {
 /**
  * The start of the start page: a bucket of red paint swings in, tips over and pours the name
  * along the desk – "Sketchy", in wet, glossy paint that runs down in drips – then stands up and
- * flies off to the side. With less motion (or "Спри анимациите") the name is simply there.
+ * flies off to the side. With less motion the name is simply there.
  * Decoration: the logo and the title of the page say the name in words.
  */
 export function PaintPour() {

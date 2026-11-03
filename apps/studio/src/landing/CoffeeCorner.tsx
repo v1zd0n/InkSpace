@@ -83,7 +83,7 @@ const polylinePoints = (pass: readonly Point[]) =>
  * the coffee runs down towards the name. Beside it lies a rag: drag it over the puddle and it
  * takes the coffee away where it passes – a stroke at a time, leaving lighter streaks – or press
  * it (keyboard too) and it wipes by itself; once clean, the same rag spills the cup again. With
- * less motion, or "Спри анимациите", the cup simply stands.
+ * less motion the cup simply stands.
  */
 export function CoffeeCorner() {
   const { t } = useTranslation();

@@ -23,7 +23,7 @@ import { CorkBoard } from './CorkBoard';
 import { FaqCards } from './FaqCards';
 import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
-import { LandingMotionProvider, MotionToggle, useLandingMotion } from './motion';
+import { LandingMotionProvider, useLandingMotion } from './motion';
 import { useOffscreenRest } from './offscreen';
 import { PaperFlight } from './PaperPlane';
 import { useReveal } from './reveal';
@@ -154,15 +154,7 @@ function Landing() {
 
   return (
     <div ref={rootRef} className="atelier" data-still={still || undefined}>
-      <Hero
-        titleId={id('hero')}
-        actions={<StartActions large />}
-        tools={
-          <div className="hero__tools">
-            <MotionToggle />
-          </div>
-        }
-      />
+      <Hero titleId={id('hero')} actions={<StartActions large />} />
       {/* Over the whole page; in the Tab order after the way in. */}
       <PaperFlight rootRef={rootRef} />
 
@@ -377,7 +369,7 @@ function Landing() {
  * the studio with paper tags; a cork board for accessibility and who it is for, its notes tied
  * with a red thread; the templates drying on a line; questions on index cards; and a stamp at the
  * end. A paper plane flies along as the page scrolls. Everything that moves stops for people who
- * asked for less motion and with "Спри анимациите".
+ * asked for less motion, and nothing moves for more than five seconds by itself.
  */
 export function LandingPage() {
   return (
