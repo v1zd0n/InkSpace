@@ -1,20 +1,36 @@
 /**
  * The paint bucket of the start page, in the units of its picture (a stage 1000 × 640) and in
- * seconds from when the page opens: the bucket swings in, tips over, and walks along the desk
- * pouring red paint that becomes the name; then it stands up and flies off to the side, and the
- * paint runs down in drips. The page draws it with CSS animations started at these times.
+ * seconds from when the page opens: the name is sketched in pencil first; the bucket swings in,
+ * tips over, and walks along the sketch pouring the coral paint of the studio over it; then it
+ * stands up and flies off to the side, and the paint runs down in a few drips. The page draws it
+ * with CSS animations started at these times.
  */
 
 export const stage = { width: 1000, height: 640 } as const;
 
-/** The name, written in paint: where its letters stand. */
-export const word = { text: 'Sketchy', x: 90, baseline: 470, width: 820, size: 214 } as const;
+/**
+ * The name, written in paint: where its letters stand, at the size whose own width is `width`
+ * (so the letters are never squeezed). Its capitals are in the middle of the stage, so it stands
+ * level with the sign beside it.
+ */
+export const word = { text: 'Sketchy', x: 38, baseline: 386, width: 924, size: 176 } as const;
 
-/** Where the paint leaves the bucket (its lip), and how far the paint falls before the desk. */
-export const lip = { y: 214, fall: 196 } as const;
+/** The lines a letterer draws first: the tops of the capitals and of the small letters. */
+export const guides = {
+  capitals: word.baseline - Math.round(word.size * 0.75),
+  small: word.baseline - Math.round(word.size * 0.575),
+} as const;
+
+/**
+ * Where the paint leaves the bucket (its lip), and how far the paint falls before the desk: onto
+ * the middle of the letters, with the bucket low enough to pass under the rag in the corner.
+ */
+export const lip = { y: 206, fall: 124 } as const;
 
 /** The moments of the pour, in seconds after the page opens. */
 export const pourTimes = {
+  /** The name is sketched in pencil, guide lines first. */
+  sketch: { start: 0.1, end: 1.4 },
   /** The bucket swings in from above the desk. */
   enter: { start: 0.25, end: 1.05 },
   /** It tips over, its lip down. */
@@ -22,7 +38,7 @@ export const pourTimes = {
   /** The paint starts to fall. */
   stream: 1.3,
   /** It walks along the name, pouring. */
-  sweep: { start: 1.5, end: 3.7, from: 120, to: 900 },
+  sweep: { start: 1.5, end: 3.7, from: 76, to: 950 },
   /** It stands up again… */
   upright: { start: 3.7, end: 4.05 },
   /** …and flies off to the side. */
@@ -48,14 +64,14 @@ export interface Drip {
   length: number;
 }
 
-/** The paint running down from the feet of the letters (never under a round one), left to right. */
+/**
+ * The few drips of paint, from the feet of the straight letters (never under a round one, where
+ * they would read as a cedilla), left to right: the stem of the k and the two legs of the h.
+ */
 export const drips: readonly Drip[] = [
-  { x: 112, y: 462, width: 16, length: 56 },
-  { x: 242, y: 462, width: 18, length: 92 },
-  { x: 322, y: 462, width: 13, length: 46 },
-  { x: 688, y: 462, width: 19, length: 104 },
-  { x: 768, y: 462, width: 12, length: 40 },
-  { x: 818, y: 510, width: 16, length: 58 },
+  { x: 220, y: word.baseline, width: 15, length: 38 },
+  { x: 712, y: word.baseline, width: 16, length: 56 },
+  { x: 791, y: word.baseline, width: 12, length: 22 },
 ];
 
 /** How long a drip takes to run its length (paint is thick: slowly). */

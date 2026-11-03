@@ -37,7 +37,7 @@ import {
 } from './paperPhysics';
 import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import { dripStart, drips, pourDone, pouredAt, pourTimes, stage, word } from './pour';
+import { dripStart, drips, guides, lip, pourDone, pouredAt, pourTimes, stage, word } from './pour';
 import { sketchStrokes } from './sketch';
 import {
   contentEnd,
@@ -187,17 +187,30 @@ describe('the desk of the start page', () => {
     expect(pour).toHaveAttribute('aria-hidden', 'true');
     expect(pour.querySelector('.pour__word')).toHaveTextContent('Sketchy');
     expect(pour.querySelector('.bucket')).not.toBeNull();
-    expect(pour.querySelector('.pour__word')).toHaveAttribute('clip-path');
+    // The paint is poured over the sketch of the name.
+    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
+    expect(pour.querySelector('.pour__word')!.parentElement).toHaveAttribute('clip-path');
 
     // Less motion, chosen in "Достъпност".
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(pour.querySelector('.bucket')).toBeNull();
-    expect(pour.querySelector('.pour__word')).not.toHaveAttribute('clip-path');
+    expect(pour.querySelector('.pour__word')!.parentElement).not.toHaveAttribute('clip-path');
+    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
     expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
   });
 
-  it('pours the name in order: in, tipped, along the letters, upright and away', () => {
-    const { enter, tilt, stream, sweep, upright, away } = pourTimes;
+  it('sketches the name in pencil, then pours it: in, tipped, along the letters, upright and away', () => {
+    const { sketch, enter, tilt, stream, sweep, upright, away } = pourTimes;
+    // The sketch is done before any paint falls on it, its guide lines from the top down.
+    expect(sketch.start).toBeLessThan(sketch.end);
+    expect(sketch.end).toBeLessThanOrEqual(sweep.start);
+    expect(guides.capitals).toBeLessThan(guides.small);
+    expect(guides.small).toBeLessThan(word.baseline);
+    // The capitals stand in the middle of the stage, level with the sign beside it.
+    expect((guides.capitals + word.baseline) / 2).toBeCloseTo(stage.height / 2, -1);
+    // The stream lands on the letters, between the baseline and the tops of the small ones.
+    expect(lip.y + lip.fall).toBeGreaterThan(guides.small);
+    expect(lip.y + lip.fall).toBeLessThan(word.baseline);
     const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
     expect(moments).toEqual([...moments].sort((a, b) => a - b));
     expect(enter.end).toBeLessThanOrEqual(stream);

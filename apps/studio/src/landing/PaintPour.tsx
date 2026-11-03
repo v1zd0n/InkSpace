@@ -5,6 +5,7 @@ import {
   dripSeconds,
   drips,
   dripStart,
+  guides,
   lip,
   pourDone,
   pouredAt,
@@ -16,17 +17,30 @@ import {
 
 const seconds = (value: number) => `${value.toFixed(2)}s`;
 
-/** Splashes of paint around the letters, popping out as the stream passes them. */
+/** A few splashes of paint beside the letters, popping out as the stream passes them. */
 const splashes = [
-  { x: 186, y: 300, r: 6 },
-  { x: 236, y: 498, r: 4 },
-  { x: 352, y: 290, r: 5 },
-  { x: 470, y: 508, r: 7 },
-  { x: 598, y: 296, r: 4 },
-  { x: 712, y: 502, r: 5 },
-  { x: 822, y: 286, r: 6 },
-  { x: 930, y: 452, r: 4 },
+  { x: 404, y: 404, r: 4.5 },
+  { x: 552, y: 232, r: 3.5 },
+  { x: 980, y: 296, r: 4.5 },
 ] as const;
+
+/** The paint of the studio: its coral, warming to tangerine along the name, like the logo. */
+const coral = ['#ec3f37', '#fa4f48', '#ff6d4f'] as const;
+
+/** The name as one line of text, at the size and place of `word`. */
+function Name({ className, dx = 0, dy = 0 }: { className: string; dx?: number; dy?: number }) {
+  return (
+    <text
+      className={className}
+      x={word.x + dx}
+      y={word.baseline + dy}
+      textLength={word.width}
+      lengthAdjust="spacingAndGlyphs"
+    >
+      {word.text}
+    </text>
+  );
+}
 
 /**
  * A metal paint bucket, drawn so its lip – the right end of its rim, where the paint leaves it –
@@ -49,14 +63,15 @@ function Bucket({ ids }: { ids: (name: string) => string }) {
         <g className="bucket__spin">
           {[-400, -200, 0].map((offset) => (
             <g key={offset} transform={`translate(${offset} 0)`}>
-              <rect x="-200" y="56" width="200" height="96" fill="#fbf3e2" />
+              <rect x="-200" y="56" width="200" height="96" fill="#fff8ec" />
+              <rect x="-200" y="56" width="200" height="10" fill={coral[1]} />
               <path
                 d="M-128 84 C-140 72 -118 62 -104 70 C-94 58 -70 64 -74 80 C-60 86 -66 108 -82 106 C-88 122 -112 118 -114 106 C-132 110 -142 92 -128 84 Z"
-                fill="#e2342c"
+                fill={coral[1]}
               />
               <rect x="-190" y="124" width="70" height="7" rx="3.5" fill="#2a2522" opacity="0.7" />
               <rect x="-190" y="136" width="44" height="5" rx="2.5" fill="#2a2522" opacity="0.4" />
-              <circle cx="-34" cy="96" r="9" fill="#e2342c" />
+              <circle cx="-34" cy="96" r="9" fill="#ffd45a" />
             </g>
           ))}
         </g>
@@ -67,9 +82,9 @@ function Bucket({ ids }: { ids: (name: string) => string }) {
       {/* Paint that ran down the outside. */}
       <path
         d="M-168 10 C-166 40 -170 62 -164 74 C-158 84 -150 78 -152 66 C-154 50 -150 30 -148 12 Z"
-        fill="#d42a24"
+        fill={coral[0]}
       />
-      <path d="M-62 14 C-60 30 -64 44 -58 50 C-52 56 -46 50 -48 40 L-46 16 Z" fill="#d42a24" />
+      <path d="M-62 14 C-60 30 -64 44 -58 50 C-52 56 -46 50 -48 40 L-46 16 Z" fill={coral[0]} />
       <ellipse cx="-100" cy="0" rx="100" ry="18" className="bucket__rim" />
       <ellipse cx="-100" cy="1" rx="94" ry="14.5" fill={`url(#${ids('inside')})`} />
       <ellipse cx="-100" cy="6" rx="86" ry="10.5" fill={`url(#${ids('paint-top')})`} />
@@ -81,18 +96,22 @@ function Bucket({ ids }: { ids: (name: string) => string }) {
 }
 
 /**
- * The start of the start page: a bucket of red paint swings in, tips over and pours the name
- * along the desk – "Sketchy", in wet, glossy paint that runs down in drips – then stands up and
- * flies off to the side. With less motion the name is simply there.
- * Decoration: the logo and the title of the page say the name in words.
+ * The start of the start page, the way a letterer works: the name is sketched in pencil – guide
+ * lines, then the letters, twice and a little off, as a hand does – and a bucket of the coral
+ * paint of the studio swings in, tips over and pours "Sketchy" over the sketch in glossy enamel,
+ * the pencil still showing at its edges; then it stands up and flies off to the side, and a few
+ * drips run down. With less motion the name is simply there, sketched and painted. Decoration:
+ * the logo and the title of the page say the name in words.
  */
 export function PaintPour() {
   const { still } = useLandingMotion();
   const id = useId();
   const ids = (name: string) => `${id}-${name}`;
-  const { sweep } = pourTimes;
+  const { sweep, sketch } = pourTimes;
   const distance = sweep.to - sweep.from;
   const timing = {
+    '--sketch': seconds(sketch.start),
+    '--sketch-for': seconds(sketch.end - sketch.start),
     '--enter': seconds(pourTimes.enter.start),
     '--enter-for': seconds(pourTimes.enter.end - pourTimes.enter.start),
     '--tilt': seconds(pourTimes.tilt.start),
@@ -107,14 +126,17 @@ export function PaintPour() {
     '--away-for': seconds(pourTimes.away.end - pourTimes.away.start),
     '--tilt-angle': `${tiltAngle}deg`,
     '--drip-for': seconds(dripSeconds),
+    '--word-size': `${word.size}px`,
   } as CSSProperties;
+  const guide = { x1: word.x - 26, x2: word.x + word.width + 26, pathLength: 1 };
 
   return (
     <div className="pour" style={timing} aria-hidden="true">
       <svg className="pour__stage" viewBox={`0 0 ${stage.width} ${stage.height}`} focusable="false">
         <defs>
-          {/* Wet paint: soft blobs that flow into each other, lit from the top left, a shine on
-              every bulge, and a shadow on the desk. */}
+          {/* Enamel paint: the stream and the letters flow into each other, their edges round
+              off into a bevel lit from the top left, the bulges shine, and a soft shadow falls
+              on the desk, like the shadow of everything else on it. */}
           <filter
             id={ids('paint')}
             x="-10%"
@@ -123,34 +145,34 @@ export function PaintPour() {
             height="160%"
             colorInterpolationFilters="sRGB"
           >
-            <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
             <feColorMatrix
               in="blur"
               type="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -12"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6"
               result="goo"
             />
-            <feGaussianBlur in="goo" stdDeviation="4.5" result="bump" />
+            <feGaussianBlur in="goo" stdDeviation="3.2" result="bump" />
             <feDiffuseLighting
               in="bump"
-              surfaceScale="5"
-              diffuseConstant="1.05"
+              surfaceScale="3.5"
+              diffuseConstant="1.14"
               lightingColor="#ffffff"
               result="light"
             >
-              <feDistantLight azimuth="235" elevation="58" />
+              <feDistantLight azimuth="225" elevation="62" />
             </feDiffuseLighting>
             <feComposite in="goo" in2="light" operator="arithmetic" k1="1" result="lit" />
             <feComposite in="lit" in2="goo" operator="in" result="body" />
             <feSpecularLighting
               in="bump"
-              surfaceScale="6"
-              specularConstant="1.1"
-              specularExponent="28"
-              lightingColor="#fff4ec"
+              surfaceScale="4"
+              specularConstant="0.95"
+              specularExponent="24"
+              lightingColor="#fff6e8"
               result="shine"
             >
-              <fePointLight x="250" y="-160" z="300">
+              <fePointLight x="250" y="-220" z="320">
                 {!still && (
                   <animate
                     attributeName="x"
@@ -164,15 +186,54 @@ export function PaintPour() {
               </fePointLight>
             </feSpecularLighting>
             <feComposite in="shine" in2="goo" operator="in" result="gloss" />
-            <feComposite in="body" in2="gloss" operator="arithmetic" k2="1" k3="0.9" result="wet" />
-            <feGaussianBlur in="goo" stdDeviation="6" result="spread" />
-            <feOffset in="spread" dx="7" dy="12" result="fallen" />
-            <feFlood floodColor="#5b1d0e" floodOpacity="0.32" />
+            <feComposite
+              in="body"
+              in2="gloss"
+              operator="arithmetic"
+              k2="1"
+              k3="0.75"
+              result="wet"
+            />
+            <feGaussianBlur in="goo" stdDeviation="5" result="spread" />
+            <feOffset in="spread" dx="4" dy="9" result="fallen" />
+            <feFlood floodColor="#5a3418" floodOpacity="0.24" />
             <feComposite in2="fallen" operator="in" result="shadow" />
             <feMerge>
               <feMergeNode in="shadow" />
               <feMergeNode in="wet" />
             </feMerge>
+          </filter>
+          {/* Pencil on paper: a line that wavers a little, with the grain of the desk in it. */}
+          <filter id={ids('pencil')} x="-5%" y="-20%" width="110%" height="140%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.03"
+              numOctaves="2"
+              seed="4"
+              result="waver"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="waver"
+              scale="5"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="drawn"
+            />
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="1.2"
+              numOctaves="1"
+              seed="9"
+              result="grain"
+            />
+            <feColorMatrix
+              in="grain"
+              type="matrix"
+              values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.9"
+              result="tooth"
+            />
+            <feComposite in="drawn" in2="tooth" operator="in" />
           </filter>
           <filter id={ids('lift')} x="-40%" y="-40%" width="180%" height="200%">
             <feDropShadow
@@ -183,6 +244,18 @@ export function PaintPour() {
               floodOpacity="0.3"
             />
           </filter>
+          <linearGradient
+            id={ids('coral')}
+            x1={word.x}
+            x2={word.x + word.width}
+            y1="0"
+            y2="0"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0" stopColor={coral[0]} />
+            <stop offset="0.5" stopColor={coral[1]} />
+            <stop offset="1" stopColor={coral[2]} />
+          </linearGradient>
           {/* A cylinder of brushed metal, lit from the left. */}
           <linearGradient
             id={ids('metal')}
@@ -217,9 +290,9 @@ export function PaintPour() {
             <stop offset="1" stopColor="#2b2f33" />
           </radialGradient>
           <radialGradient id={ids('paint-top')} cx="0.35" cy="0.3" r="0.9">
-            <stop offset="0" stopColor="#ff5a4a" />
-            <stop offset="0.6" stopColor="#de2b23" />
-            <stop offset="1" stopColor="#a8170f" />
+            <stop offset="0" stopColor="#ff8a70" />
+            <stop offset="0.6" stopColor={coral[1]} />
+            <stop offset="1" stopColor="#c8352a" />
           </radialGradient>
           <clipPath id={ids('label')}>
             <path d="M-193.3 62 A93.3 16.5 0 0 0 -6.7 62 L-15.1 140 A84.9 15.5 0 0 1 -184.9 140 Z" />
@@ -236,17 +309,23 @@ export function PaintPour() {
           </clipPath>
         </defs>
 
-        <g className="pour__paint" filter={`url(#${ids('paint')})`}>
-          <text
-            className="pour__word"
-            x={word.x}
-            y={word.baseline}
-            textLength={word.width}
-            lengthAdjust="spacingAndGlyphs"
-            clipPath={still ? undefined : `url(#${ids('poured')})`}
-          >
-            {word.text}
-          </text>
+        <g className="pour__sketch" filter={`url(#${ids('pencil')})`}>
+          <line className="pour__guide" {...guide} y1={guides.capitals} y2={guides.capitals} />
+          <line
+            className="pour__guide pour__guide--small"
+            {...guide}
+            y1={guides.small}
+            y2={guides.small}
+          />
+          <line className="pour__guide" {...guide} y1={word.baseline} y2={word.baseline} />
+          <Name className="pour__outline" dx={-6} dy={-5} />
+          <Name className="pour__outline pour__outline--again" dx={5} dy={3} />
+        </g>
+
+        <g className="pour__paint" fill={`url(#${ids('coral')})`} filter={`url(#${ids('paint')})`}>
+          <g className="pour__poured" clipPath={still ? undefined : `url(#${ids('poured')})`}>
+            <Name className="pour__word" />
+          </g>
           {drips.map((drip) => (
             <g
               key={drip.x}
@@ -267,7 +346,7 @@ export function PaintPour() {
                 className="pour__drop"
                 cx={drip.x}
                 cy={drip.y + drip.length}
-                r={drip.width * 0.62}
+                r={drip.width * 0.66}
               />
             </g>
           ))}
@@ -282,12 +361,12 @@ export function PaintPour() {
             />
           ))}
           {!still && (
-            <g transform={`translate(${sweep.from} ${lip.y})`}>
+            <g transform={`translate(${sweep.from} ${lip.y})`} fill={coral[1]}>
               <g className="pour__sweep">
                 <g className="pour__stream">
                   <g className="pour__stream-end">
-                    <rect x="-10" y="-6" width="20" height={lip.fall + 6} rx="10" />
-                    <ellipse cx="0" cy={lip.fall} rx="34" ry="22" />
+                    <rect x="-9" y="-6" width="18" height={lip.fall + 6} rx="9" />
+                    <ellipse cx="0" cy={lip.fall} rx="30" ry="18" />
                   </g>
                 </g>
               </g>
