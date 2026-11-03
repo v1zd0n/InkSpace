@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-03
+
+- The name on the start page is sketched in pencil first (guide lines, the letters twice and a little off) and then poured over in the coral enamel of the studio, warming to tangerine like the logo, with the pencil showing at its edges and three neat drips; it stands level with the sign. The red, blobby letters that ran like blood are gone.
+- "Спри анимациите" is gone: the notes, the polaroids, the thread and the plane in the air sway once and rest within five seconds, so WCAG 2.2.2 holds without it.
+- Hard: the name was squeezed into its width (`textLength`), which made the letters narrow; now its size is the one whose own width fits. The left of the S showed before the paint reached it, because the edge of what is poured starts a little ahead of the stream.
+
 ## 2026-11-02
 
 - The studio is called Sketchy. The start page opens with a metal bucket of red paint that swings in, tips over and pours the name along the desk in wet, glossy letters that drip, then flies off to the side; the WCAG stamp is gone, the coffee moved up into the corner and the rag wipes it where it passes, leaving streaks. The questions open one at a time, and every move to another page plays a transition: the new page is painted over the old one with a brush.
