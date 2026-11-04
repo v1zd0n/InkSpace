@@ -40,10 +40,12 @@ import { revealOnScroll } from './reveal';
 import {
   dripStart,
   drips,
+  guides,
   lip,
   pourDone,
   pourTimes,
   puddle,
+  splashes,
   splatPath,
   spreadAt,
   spreadRadius,
@@ -199,41 +201,60 @@ describe('the desk of the start page', () => {
     expect(pour).toHaveAttribute('aria-hidden', 'true');
     expect(pour.querySelector('.pour__word')).toHaveTextContent('Sketchy');
     expect(pour.querySelector('.bucket')).not.toBeNull();
-    // A graffiti piece that shows as the puddle spreads out.
-    const piece = pour.querySelector('.pour__piece')!;
-    expect(piece).toHaveAttribute('mask');
-    for (const layer of ['mist', 'block', 'outline', 'word', 'shine']) {
-      expect(piece.querySelector(`.pour__${layer}`)).toHaveTextContent('Sketchy');
-    }
+    // The name is sketched twice in pencil, and the paint flows into it out of the puddle.
+    const letters = pour.querySelector('.pour__word')!.parentElement!;
+    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
+    expect(letters).toHaveAttribute('mask');
     expect(pour.querySelector('.pour__puddle')).not.toBeNull();
+    expect(pour.querySelectorAll('.pour__ripple')).toHaveLength(2);
+    expect(pour.querySelectorAll('.pour__splash')).toHaveLength(splashes.length);
 
-    // Less motion, chosen in "Достъпност": the piece is simply there.
+    // Less motion, chosen in "Достъпност": the name is simply there, sketched and painted.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(pour.querySelector('.bucket')).toBeNull();
     expect(pour.querySelector('.pour__puddle')).toBeNull();
-    expect(piece).not.toHaveAttribute('mask');
+    expect(pour.querySelector('.pour__ripple')).toBeNull();
+    expect(letters).not.toHaveAttribute('mask');
+    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
     expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
   });
 
-  it('pours one puddle, then the name forms out of it while the bucket goes away', () => {
-    const { enter, tilt, stream, puddle: pool, spread, upright, away } = pourTimes;
+  it('sketches the name, then lands one puddle that flows into it, all within five seconds', () => {
+    const { sketch, enter, tilt, stream, impact, spread, upright, away, settle, shine } = pourTimes;
+    // The sketch is done before the paint lands on it.
+    expect(sketch.end).toBeLessThanOrEqual(impact);
     const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
     expect(moments).toEqual([...moments].sort((a, b) => a - b));
     expect(enter.end).toBeLessThanOrEqual(stream);
-    // The puddle lands after the paint starts to fall, and spreads before it has stopped growing.
-    expect(stream).toBeLessThan(pool.start);
-    expect(spread.start).toBeGreaterThan(pool.start);
-    expect(spread.start).toBeLessThan(pool.end);
-    // The bucket stands up once the paint is spreading, and is gone by the time it has.
+    // The paint falls, lands, and only then flows into the letters, which settle once full.
+    expect(stream).toBeLessThan(impact);
+    expect(pourTimes.puddle.start).toBe(impact);
+    expect(spread.start).toBeGreaterThan(impact);
+    expect(settle.start).toBeGreaterThanOrEqual(spread.end - 0.1);
+    expect(shine.start).toBeGreaterThan(settle.start);
+    // The bucket rises off as it stands up, once the paint is flowing.
     expect(upright.start).toBeGreaterThan(spread.start);
-    expect(away.start).toBe(upright.end);
-    // The paint falls from the lip straight onto the puddle, in the middle of the name, high on
-    // the stage (level with the title of the sign beside it).
+    expect(away.start).toBe(upright.start);
+    // Nothing moves by itself for more than five seconds (WCAG 2.2.2).
+    expect(pourDone).toBeLessThanOrEqual(5);
+    // The paint falls from the lip straight onto the puddle, in the middle of the name, which
+    // stands high on the stage (level with the title of the sign beside it).
     expect(lip.x).toBe(puddle.x);
-    expect(lip.y).toBeLessThan(puddle.y);
+    expect(lip.y).toBeLessThan(guides.capitals);
     expect(puddle.x).toBe(word.x);
+    expect(puddle.y).toBeGreaterThan(guides.capitals);
     expect(puddle.y).toBeLessThan(word.baseline);
     expect(word.baseline).toBeLessThan(stage.height / 2);
+  });
+
+  it('throws the drops of the splash clear of the letters', () => {
+    for (const drop of splashes) {
+      const clear = drop.y < guides.capitals - 20 || drop.y > word.baseline + 30;
+      expect(clear).toBe(true);
+      expect(drop.rise).toBeGreaterThan(0);
+      expect(drop.x).toBeGreaterThan(0);
+      expect(drop.x).toBeLessThan(stage.width);
+    }
   });
 
   it('knows when the spreading paint reaches each place, and runs every drip after it', () => {
@@ -245,7 +266,7 @@ describe('the desk of the start page', () => {
     expect(spreadAt(puddle.x + spreadRadius * 2, puddle.y)).toBe(spread.end);
     for (const drip of drips) {
       expect(dripStart(drip)).toBeGreaterThan(spreadAt(drip.x, drip.y));
-      expect(Math.abs(drip.x - word.x)).toBeLessThan(420);
+      expect(Math.abs(drip.x - word.x)).toBeLessThan(440);
       expect(drip.y + drip.length).toBeLessThan(stage.height);
     }
     expect(drips.map((drip) => drip.x)).toEqual(

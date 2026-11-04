@@ -1,52 +1,66 @@
 /**
  * The paint bucket of the start page, in the units of its picture (a stage 1000 × 640) and in
- * seconds from when the page opens: the bucket swings in over the middle of the desk, tips over
- * and pours one big puddle of the coral paint of the studio; the puddle spreads out and the name
- * forms out of it as a graffiti piece, while the bucket stands up and flies off to the side and
- * the paint runs down in a few drips. The page draws it with CSS animations started at these
- * times.
+ * seconds from when the page opens. It tells the idea of the studio – a sketch becomes the real
+ * thing: the name is sketched in pencil; a bucket of the coral paint of the studio swings in and
+ * lands one big puddle in the middle of the sketch with a splash (drops fly, rings run over the
+ * desk, the things on it jump); the paint flows out of the puddle into the sketched letters, which
+ * wobble like jelly as they settle, shine, and sparkle. Everything is over in under five seconds.
+ * The page draws it with CSS animations started at these times.
  */
 
 export const stage = { width: 1000, height: 640 } as const;
 
 /**
- * The name, sprayed as graffiti: where its middle and its baseline are, and its size (its own
- * width is about 820, so it is never squeezed). High on the stage, level with the title of the
- * sign beside it.
+ * The name, in the type of the logo and the titles: where its middle and its baseline are, and
+ * its size (its own width is about 925). High on the stage, level with the title of the sign.
  */
-export const word = { text: 'Sketchy', x: 500, baseline: 316, size: 260 } as const;
+export const word = { text: 'Sketchy', x: 500, baseline: 316, size: 176 } as const;
 
-/** The puddle the bucket pours: in the middle of the letters, and how far it spreads at first. */
-export const puddle = { x: 500, y: 214, radius: 150 } as const;
+/** The lines a letterer draws first: the tops of the capitals and of the small letters. */
+export const guides = {
+  capitals: word.baseline - Math.round(word.size * 0.75),
+  small: word.baseline - Math.round(word.size * 0.575),
+} as const;
 
-/** How far the paint spreads from the puddle to form the whole name. */
-export const spreadRadius = 600;
+/** The puddle the bucket pours: in the middle of the letters, and how big it gets. */
+export const puddle = { x: 500, y: 258, radius: 150 } as const;
+
+/** How far the paint flows from the puddle to fill the whole name. */
+export const spreadRadius = 560;
 
 /** Where the paint leaves the bucket (its lip): right above the puddle. */
-export const lip = { x: puddle.x, y: 52 } as const;
+export const lip = { x: puddle.x, y: 40 } as const;
 
 /** The moments of the pour, in seconds after the page opens. */
 export const pourTimes = {
+  /** The name is sketched in pencil, guide lines first. */
+  sketch: { start: 0.05, end: 1.05 },
   /** The bucket swings in from above the desk. */
-  enter: { start: 0.2, end: 0.95 },
+  enter: { start: 0.3, end: 1.0 },
   /** It tips over, its lip down. */
-  tilt: { start: 0.95, end: 1.35 },
-  /** The paint starts to fall. */
-  stream: 1.2,
-  /** It lands and becomes one big puddle. */
-  puddle: { start: 1.45, end: 2.05 },
-  /** The puddle spreads out and the name forms out of it. */
-  spread: { start: 1.85, end: 2.85 },
+  tilt: { start: 1.0, end: 1.32 },
+  /** The paint starts to fall… */
+  stream: 1.12,
+  /** …and lands with a splash. */
+  impact: 1.4,
+  /** It becomes one big puddle. */
+  puddle: { start: 1.4, end: 1.9 },
+  /** The paint flows out of the puddle into the letters. */
+  spread: { start: 1.75, end: 2.65 },
   /** The bucket stands up again… */
-  upright: { start: 2.2, end: 2.55 },
-  /** …and flies off to the side. */
-  away: { start: 2.55, end: 3.25 },
+  upright: { start: 2.0, end: 2.35 },
+  /** …rising off the letters as it does, and flies off to the side. */
+  away: { start: 2.0, end: 2.8 },
+  /** The letters wobble as they settle. */
+  settle: { start: 2.6, end: 3.3 },
+  /** A glint runs over the fresh paint and the sparkles come out. */
+  shine: { start: 3.0, end: 4.4 },
 } as const;
 
 /** How far the bucket tips to pour, in degrees (clockwise: its right lip goes down). */
 export const tiltAngle = 108;
 
-/** When the spreading paint reaches the point `x`, `y` (seconds). */
+/** When the flowing paint reaches the point `x`, `y` (seconds). */
 export function spreadAt(x: number, y: number): number {
   const { start, end } = pourTimes.spread;
   const share = Math.min(1, Math.hypot(x - puddle.x, y - puddle.y) / spreadRadius);
@@ -62,24 +76,51 @@ export interface Drip {
   length: number;
 }
 
-/** The few drips of paint, from the feet of the letters, left to right. */
+/**
+ * The few drips of paint, from the feet of the straight letters (never under a round one, where
+ * they would read as a cedilla), left to right: the stem of the k and the two legs of the h.
+ */
 export const drips: readonly Drip[] = [
-  { x: 262, y: 300, width: 13, length: 44 },
-  { x: 584, y: 306, width: 15, length: 62 },
-  { x: 706, y: 304, width: 11, length: 30 },
+  { x: 220, y: word.baseline, width: 15, length: 38 },
+  { x: 712, y: word.baseline, width: 16, length: 56 },
+  { x: 791, y: word.baseline, width: 12, length: 22 },
 ];
 
 /** How long a drip takes to run its length (paint is thick: slowly). */
-export const dripSeconds = 1.6;
+export const dripSeconds = 1.4;
 
-/** When a drip starts to run: a moment after the paint has reached its letter. */
+/** When a drip starts to run: a moment after the paint has filled its letter. */
 export function dripStart(drip: Drip): number {
-  return spreadAt(drip.x, drip.y) + 0.35;
+  return Math.max(spreadAt(drip.x, drip.y) + 0.3, pourTimes.settle.start);
 }
 
-/** When everything has settled: the bucket gone and the last drip run down. */
+export interface Splash {
+  /** Where the drop lands, away from the letters. */
+  x: number;
+  y: number;
+  r: number;
+  /** How high it flies on its way (px above the higher of its two ends). */
+  rise: number;
+}
+
+/** The drops the impact throws out of the puddle, in arcs, to where they land. */
+export const splashes: readonly Splash[] = [
+  { x: 96, y: 150, r: 7, rise: 120 },
+  { x: 300, y: 128, r: 5, rise: 90 },
+  { x: 676, y: 132, r: 6, rise: 100 },
+  { x: 896, y: 156, r: 8, rise: 130 },
+  { x: 150, y: 370, r: 5, rise: 70 },
+  { x: 452, y: 384, r: 7, rise: 60 },
+  { x: 640, y: 372, r: 4, rise: 80 },
+];
+
+/** How long a drop is in the air (seconds). */
+export const splashSeconds = 0.62;
+
+/** When everything has settled: the bucket gone, the drips run down and the glint gone over. */
 export const pourDone = Math.max(
   pourTimes.away.end,
+  pourTimes.shine.end,
   ...drips.map((drip) => dripStart(drip) + dripSeconds),
 );
 

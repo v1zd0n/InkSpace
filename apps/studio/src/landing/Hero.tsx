@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeading } from '../components/PageHeading';
@@ -6,10 +6,12 @@ import { art } from './art';
 import { chapterId } from './chapters';
 import { CoffeeCorner } from './CoffeeCorner';
 import { PaintPour } from './PaintPour';
+import { pourTimes } from './pour';
 
 /**
- * Chapter 1: the desk. A bucket of red paint swings in and pours the name of the studio along it
- * (PaintPour). Beside it a paper sign with the title and the way in, and around it the things of
+ * Chapter 1: the desk. The name of the studio is sketched, and a bucket of its coral paint lands
+ * a puddle on the sketch that flows into the letters (PaintPour); the splash makes the things on
+ * the desk jump. Beside it a paper sign with the title and the way in, and around it the things of
  * a designer's desk – a lamp, pencils, an eraser, a sharpener, a ruler, and a cup of coffee that
  * is about to tip over, with a rag.
  */
@@ -36,7 +38,7 @@ export function Hero({ titleId, actions }: { titleId: string; actions: ReactNode
           {actions}
         </div>
 
-        <div className="hero__desk">
+        <div className="hero__desk" style={{ '--impact': `${pourTimes.impact}s` } as CSSProperties}>
           <img className="prop prop--lamp" src={art.lamp} alt="" width={264} height={240} />
           <img className="prop prop--ruler" src={art.ruler} alt="" width={452} height={101} />
           <PaintPour />
