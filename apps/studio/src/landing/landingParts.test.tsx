@@ -37,21 +37,7 @@ import {
 } from './paperPhysics';
 import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import {
-  dripStart,
-  drips,
-  guides,
-  lip,
-  pourDone,
-  pourTimes,
-  puddle,
-  splashes,
-  splatPath,
-  spreadAt,
-  spreadRadius,
-  stage,
-  word,
-} from './pour';
+import { capitals, landing, level, lip, pourDone, pourTimes, stage, wavePath, word } from './pour';
 import { sketchStrokes } from './sketch';
 import {
   contentEnd,
@@ -199,101 +185,66 @@ describe('the desk of the start page', () => {
 
     const pour = document.querySelector('.pour')!;
     expect(pour).toHaveAttribute('aria-hidden', 'true');
-    expect(pour.querySelector('.pour__word')).toHaveTextContent('Sketchy');
+    for (const layer of ['shadow-text', 'fill', 'outline']) {
+      expect(pour.querySelector(`.pour__${layer}`)).toHaveTextContent('Sketchy');
+    }
+    // The line is only the edge of the letters, and the paint fills them up to its surface.
+    expect(pour.querySelector('.pour__outline')!.parentElement).toHaveAttribute('mask');
+    const paint = pour.querySelector('.pour__fill')!.parentElement!;
+    expect(paint).toHaveAttribute('clip-path');
     expect(pour.querySelector('.bucket')).not.toBeNull();
-    // The name is sketched twice in pencil, and the paint flows into it out of the puddle.
-    const letters = pour.querySelector('.pour__word')!.parentElement!;
-    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
-    expect(letters).toHaveAttribute('mask');
-    expect(pour.querySelector('.pour__puddle')).not.toBeNull();
-    expect(pour.querySelectorAll('.pour__ripple')).toHaveLength(2);
-    expect(pour.querySelectorAll('.pour__splash')).toHaveLength(splashes.length);
+    expect(pour.querySelector('.pour__stream')).not.toBeNull();
+    expect(pour.querySelectorAll('.pour__star')).toHaveLength(3);
 
-    // Less motion, chosen in "Достъпност": the name is simply there, sketched and painted.
+    // Less motion, chosen in "Достъпност": the name is simply there, full.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(pour.querySelector('.bucket')).toBeNull();
-    expect(pour.querySelector('.pour__puddle')).toBeNull();
-    expect(pour.querySelector('.pour__ripple')).toBeNull();
-    expect(letters).not.toHaveAttribute('mask');
-    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
-    expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
+    expect(pour.querySelector('.pour__stream')).toBeNull();
+    expect(paint).not.toHaveAttribute('clip-path');
+    expect(pour.querySelector('.pour__stroke')).not.toBeNull();
   });
 
-  it('sketches the name, then lands one puddle that flows into it, all within five seconds', () => {
-    const { sketch, enter, tilt, stream, impact, spread, upright, away, settle, shine } = pourTimes;
-    // The sketch is done before the paint lands on it.
-    expect(sketch.end).toBeLessThanOrEqual(impact);
+  it('draws the letters, fills them, then snaps them in place, all within five seconds', () => {
+    const { outline, enter, tilt, stream, fill, upright, away, snap, stroke, stars } = pourTimes;
+    // The outlines are drawn before the paint reaches them.
+    expect(outline.end).toBeLessThanOrEqual(fill.start);
     const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
     expect(moments).toEqual([...moments].sort((a, b) => a - b));
     expect(enter.end).toBeLessThanOrEqual(stream);
-    // The paint falls, lands, and only then flows into the letters, which settle once full.
-    expect(stream).toBeLessThan(impact);
-    expect(pourTimes.puddle.start).toBe(impact);
-    expect(spread.start).toBeGreaterThan(impact);
-    expect(settle.start).toBeGreaterThanOrEqual(spread.end - 0.1);
-    expect(shine.start).toBeGreaterThan(settle.start);
-    // The bucket rises off as it stands up, once the paint is flowing.
-    expect(upright.start).toBeGreaterThan(spread.start);
+    // The paint falls, then rises in the letters; full, they snap and the stroke and stars follow.
+    expect(stream).toBeLessThan(fill.start);
+    expect(upright.start).toBe(fill.end);
     expect(away.start).toBe(upright.start);
+    expect(snap.start).toBeGreaterThanOrEqual(fill.end);
+    expect(stroke.start).toBeGreaterThan(snap.start);
+    expect(stars).toBeGreaterThan(stroke.start);
     // Nothing moves by itself for more than five seconds (WCAG 2.2.2).
     expect(pourDone).toBeLessThanOrEqual(5);
-    // The paint falls from the lip straight onto the puddle, in the middle of the name, which
-    // stands high on the stage (level with the title of the sign beside it).
-    expect(lip.x).toBe(puddle.x);
-    expect(lip.y).toBeLessThan(guides.capitals);
-    expect(puddle.x).toBe(word.x);
-    expect(puddle.y).toBeGreaterThan(guides.capitals);
-    expect(puddle.y).toBeLessThan(word.baseline);
+  });
+
+  it('pours from above into the letters, which stand high, and fills them from foot to top', () => {
+    expect(lip.x).toBe(word.x);
+    expect(lip.y).toBeLessThan(word.baseline - capitals);
+    expect(landing.x).toBe(lip.x);
+    expect(landing.y).toBeGreaterThan(word.baseline - capitals);
+    expect(landing.y).toBeLessThan(word.baseline);
+    // The surface starts under the tail of the y and ends over the tops of the capitals.
+    expect(level.from).toBeGreaterThan(word.baseline + word.size * 0.25);
+    expect(level.to).toBeLessThan(word.baseline - capitals);
     expect(word.baseline).toBeLessThan(stage.height / 2);
   });
 
-  it('throws the drops of the splash clear of the letters', () => {
-    for (const drop of splashes) {
-      const clear = drop.y < guides.capitals - 20 || drop.y > word.baseline + 30;
-      expect(clear).toBe(true);
-      expect(drop.rise).toBeGreaterThan(0);
-      expect(drop.x).toBeGreaterThan(0);
-      expect(drop.x).toBeLessThan(stage.width);
-    }
-  });
-
-  it('knows when the spreading paint reaches each place, and runs every drip after it', () => {
-    const { spread } = pourTimes;
-    expect(spreadAt(puddle.x, puddle.y)).toBe(spread.start);
-    expect(spreadAt(puddle.x + spreadRadius / 2, puddle.y)).toBeCloseTo(
-      (spread.start + spread.end) / 2,
-    );
-    expect(spreadAt(puddle.x + spreadRadius * 2, puddle.y)).toBe(spread.end);
-    for (const drip of drips) {
-      expect(dripStart(drip)).toBeGreaterThan(spreadAt(drip.x, drip.y));
-      expect(Math.abs(drip.x - word.x)).toBeLessThan(440);
-      expect(drip.y + drip.length).toBeLessThan(stage.height);
-    }
-    expect(drips.map((drip) => drip.x)).toEqual(
-      [...drips.map((drip) => drip.x)].sort((a, b) => a - b),
-    );
-    expect(pourDone).toBeGreaterThanOrEqual(pourTimes.away.end);
-  });
-
-  it('draws a splash of paint as a closed, wavy outline, the same every time', () => {
-    const path = splatPath(100, 8, 3, 0.2);
-    expect(path.startsWith('M')).toBe(true);
-    expect(path.endsWith('Z')).toBe(true);
-    // One curve per bulge and per dip.
-    expect(path.match(/C/g)).toHaveLength(16);
-    expect(splatPath(100, 8, 3, 0.2)).toBe(path);
-    expect(splatPath(100, 8, 4, 0.2)).not.toBe(path);
-    // Every point it passes through is about as far out as asked, the dips further in.
-    const ends = [...path.matchAll(/C[^C]*? (-?[\d.]+) (-?[\d.]+)(?= C| Z)/g)].map((match) =>
-      Math.hypot(Number(match[1]), Number(match[2])),
-    );
-    expect(ends).toHaveLength(16);
-    for (const [index, distance] of ends.entries()) {
-      if (index % 2 === 0) expect(distance).toBeLessThan(90);
-      else expect(distance).toBeGreaterThan(90);
-      expect(distance).toBeGreaterThan(70);
-      expect(distance).toBeLessThan(110);
-    }
+  it('draws the surface of the paint as waves that look the same one wave further on', () => {
+    const path = wavePath(0, 480, 120, 9, 600);
+    expect(path.startsWith('M0 600 L0 0')).toBe(true);
+    expect(path.endsWith('L480 600 Z')).toBe(true);
+    // Two halves to a wave, a crest then a trough.
+    const bends = [...path.matchAll(/Q(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g)];
+    expect(bends).toHaveLength(8);
+    expect(bends.map((bend) => Number(bend[2]))).toEqual([-9, 9, -9, 9, -9, 9, -9, 9]);
+    expect(bends.at(-1)![3]).toBe('480');
+    // Not ending on a whole half wave, it goes on to the next one.
+    expect(wavePath(0, 100, 120, 9, 600).endsWith('L120 600 Z')).toBe(true);
   });
 
   it('outlines a found box for each kind of block the recognizer names', () => {

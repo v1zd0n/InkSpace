@@ -51,14 +51,13 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ### 0–1. Hero – a bucket pours the name
 
-The idea of the studio in one scene: a sketch becomes the real thing. **Sketchy** is sketched in
-pencil (guide lines, then the letters twice and a little off). A metal bucket of the studio's
-coral paint swings in, tips over and lands one big puddle in the middle of the sketch with a
-splash – drops fly in arcs, rings run over the desk, the pencils and the lamp jump. The paint flows
-out of the puddle into the sketched letters, in the type and coral of the logo, glossy, the pencil
-still showing at the edges; the bucket rises off and flies to the side; the letters wobble as they
-settle, a glint runs over them, gold sparkles come out and three drips run down – all in under
-five seconds. The name stands level with the title of the sign. The timeline is in `landing/pour.ts`; with less motion the name is simply
+Flat, like the rest of the desk: coral, graphite lines, a hard shadow like the buttons. The
+outlines of **Sketchy** (the type of the logo) are drawn in graphite; a flat bucket of coral paint
+swings in, tips over and pours into the letters, and the paint rises inside them, its surface
+waving, until they are full. Then the bucket rises off and flies away, the letters snap onto their
+hard shadow (the pencils and the lamp jump), the coral stroke of the titles is drawn under the
+name and the stars of the kickers come out – all in under five seconds. The name stands level
+with the title of the sign. The timeline is in `landing/pour.ts`; with less motion the name is simply
 there.
 
 - Around it the desk: lamp, ruler (the paper plane lies on it), pencils, eraser, sharpener, and a

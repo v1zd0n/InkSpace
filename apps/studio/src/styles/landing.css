@@ -242,102 +242,127 @@
   overflow: visible;
 }
 
-.pour__word,
+/* The name, like the buttons of the page: flat coral in a graphite line, on a hard graphite
+   shadow; under it the coral stroke of the titles, and round it the stars of the kickers. */
+.pour__name text {
+  font: 800 var(--word-size) var(--at-display);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.pour__fill {
+  fill: var(--at-coral);
+}
+
+/* Wide, but only its part in the ring round the letters shows (PaintPour: `edge`). */
 .pour__outline {
+  fill: none;
+  stroke: var(--at-graphite);
+  stroke-width: 16;
+}
+
+.pour__mask-text {
   font: 800 var(--word-size) var(--at-display);
 }
 
-/* The sketch under the paint: guide lines and the letters drawn twice, a little off. */
-.pour__outline,
-.pour__guide {
-  fill: none;
+.pour__shadow {
+  translate: 0 10px;
+}
+
+.pour__shadow-text {
+  fill: var(--at-graphite);
   stroke: var(--at-graphite);
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 6;
 }
 
-.pour__outline {
-  stroke-width: 2.2;
-  opacity: 0.55;
-}
-
-.pour__outline--again {
-  stroke-width: 1.4;
-  opacity: 0.35;
-}
-
-.pour__guide {
-  stroke-width: 1.3;
-  opacity: 0.3;
-}
-
-.pour__guide--small {
-  stroke-dasharray: 0.012 0.01;
-}
-
-/* The rings the splash sends over the desk. */
-.pour__ripple {
+.pour__stroke {
   fill: none;
-  stroke-width: 3;
-  opacity: 0;
+  stroke: var(--at-coral);
+  stroke-width: 11;
+  stroke-linecap: round;
 }
 
-/* Gold like the ✦ round the names of the chapters. */
-.pour__sparkle {
-  fill: var(--at-gold);
-  stroke: #e9a23b;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.pour__star {
+  fill: var(--at-coral-ink);
 }
 
+/* No line of its own: it runs into the letters and becomes their paint. */
+.pour__stream rect {
+  fill: var(--at-coral);
+}
+
+/* The bucket: flat colours in the graphite line of the desk. */
 .bucket__wire {
   fill: none;
-  stroke: #4b5259;
-  stroke-width: 4.5;
+  stroke: var(--at-graphite);
+  stroke-width: 5;
   stroke-linecap: round;
 }
 
 .bucket__grip {
-  fill: #9a5b2c;
-  stroke: #6e3d18;
-  stroke-width: 2;
+  fill: #d4914f;
+  stroke: var(--at-graphite);
+  stroke-width: 4;
 }
 
-.bucket__band {
+.bucket__body {
+  fill: #dfe4e8;
+}
+
+.bucket__light {
+  fill: #f6f8f9;
+}
+
+.bucket__dark {
+  fill: #bfc7ce;
+}
+
+.bucket__label {
+  fill: var(--at-coral);
+}
+
+.bucket__star {
+  fill: var(--at-paper);
+}
+
+.bucket__line,
+.bucket__outline,
+.bucket__rim,
+.bucket__drip {
+  stroke: var(--at-graphite);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.bucket__line,
+.bucket__outline {
   fill: none;
-  stroke: #59616a;
+}
+
+.bucket__line {
   stroke-width: 3;
-  opacity: 0.7;
 }
 
 .bucket__rim {
-  fill: none;
-  stroke: #dfe5ea;
-  stroke-width: 6;
+  fill: #3b3431;
+  stroke-width: 5;
+}
+
+.bucket__paint,
+.bucket__drip {
+  fill: var(--at-coral);
 }
 
 .bucket__ear {
-  fill: #6b737b;
+  fill: var(--at-graphite);
 }
 
-/* Every part turns about its own box (the drips run down from their top). */
-:is(
-  .pour__stream,
-  .pour__stream-end,
-  .pour__drip-run,
-  .pour__drop,
-  .pour__splash-drop,
-  .pour__puddle,
-  .pour__flow,
-  .pour__ripple,
-  .pour__settle,
-  .pour__sparkle
-) {
+/* Every part turns about its own box. */
+:is(.pour__stream, .pour__stream-end, .pour__name, .pour__star) {
   transform-box: fill-box;
 }
 
-.pour__stream,
-.pour__drip-run {
+.pour__stream {
   transform-origin: 50% 0;
 }
 
@@ -350,23 +375,18 @@
   transform-origin: 50% 50%;
 }
 
-.pour__drop,
-.pour__splash-drop,
-.pour__puddle,
-.pour__flow,
-.pour__ripple,
-.pour__sparkle {
+.pour__star {
   transform-origin: 50% 50%;
 }
 
-/* The letters wobble on their feet. */
-.pour__settle {
+/* The letters squash and spring on their feet. */
+.pour__name {
   transform-origin: 50% 100%;
 }
 
 /* The handle swings about its ears. */
 .bucket__handle {
-  transform-origin: -100px 14px;
+  transform-origin: -100px 12px;
 }
 
 .sketch {
@@ -2386,75 +2406,49 @@
 
 /* ========================================== Motion ========================================== */
 
-/* The pencil draws the guide lines, then the letters, all of them at once. */
-.atelier:not([data-still]) .pour__guide {
-  stroke-dasharray: 1;
-  animation: sketch-draw calc(var(--sketch-for) * 0.45) ease-out var(--sketch) both;
-}
-
-.atelier:not([data-still]) .pour__guide--small {
-  stroke-dasharray: 0.012 0.01;
-  animation: soft-in calc(var(--sketch-for) * 0.45) ease-out var(--sketch) both;
-}
-
+/* The outlines of the letters are drawn, all of them at once. */
 .atelier:not([data-still]) .pour__outline {
-  stroke-dasharray: 1600;
-  animation: outline-draw calc(var(--sketch-for) * 0.75) ease-in-out
-    calc(var(--sketch) + var(--sketch-for) * 0.25) both;
+  stroke-dasharray: 900;
+  animation: outline-draw var(--outline-for) cubic-bezier(0.45, 0, 0.35, 1) var(--outline) both;
 }
 
-.atelier:not([data-still]) .pour__outline--again {
-  animation-delay: calc(var(--sketch) + var(--sketch-for) * 0.35);
+/* The paint rises inside the letters, its surface flowing sideways as it does. */
+.atelier:not([data-still]) .pour__level {
+  animation: level-rise var(--fill-for) cubic-bezier(0.3, 0.1, 0.5, 1) var(--fill) both;
 }
 
-/* One big puddle lands with a splash: drops fly out in arcs and rings run over the desk. The
-   paint flows out of it into the sketched letters while it sinks into them; they wobble as they
-   settle, and gold sparkles come out. */
-.atelier:not([data-still]) .pour__puddle {
-  animation:
-    puddle-grow var(--puddle-for) cubic-bezier(0.2, 0.8, 0.3, 1.25) var(--puddle) both,
-    puddle-sink var(--spread-for) ease-in calc(var(--spread) + 0.15s) forwards;
+/* Full, the letters snap onto their shadow; the things on the desk jump. */
+.atelier:not([data-still]) .pour__name {
+  animation: snap var(--snap-for) ease-out var(--snap) both;
 }
 
-.atelier:not([data-still]) .pour__ripple {
-  animation: ripple 1.1s cubic-bezier(0.2, 0.6, 0.4, 1) var(--impact) both;
+.atelier:not([data-still]) .pour__shadow {
+  animation: shadow-drop 0.28s cubic-bezier(0.3, 1.4, 0.5, 1) var(--snap) both;
 }
 
-.atelier:not([data-still]) .pour__ripple + .pour__ripple {
-  animation-delay: calc(var(--impact) + 0.22s);
-}
-
-.atelier:not([data-still]) .pour__splash {
-  animation: splash-x var(--splash-for) linear var(--impact) both;
-}
-
-.atelier:not([data-still]) .pour__splash-drop {
-  animation: splash-y var(--splash-for) linear var(--impact) both;
-}
-
-.atelier:not([data-still]) .pour__flow {
-  animation: flow-out var(--spread-for) cubic-bezier(0.3, 0.5, 0.5, 1) var(--spread) both;
-}
-
-.atelier:not([data-still]) .pour__settle {
-  animation: settle var(--settle-for) ease-out var(--settle) both;
-}
-
-.atelier:not([data-still]) .pour__sparkle {
-  animation: sparkle-pop 0.6s var(--at-spring) calc(var(--shine) + 0.1s) both;
-}
-
-.atelier:not([data-still]) g:nth-of-type(odd) > .pour__sparkle {
-  animation-delay: calc(var(--shine) + 0.35s);
-}
-
-/* The splash shakes the desk: the things on it jump. */
 .atelier:not([data-still]) .hero__desk > .prop {
-  animation: prop-hop 0.5s ease-out var(--impact) both;
+  animation: prop-hop 0.5s ease-out var(--snap) both;
 }
 
 .atelier:not([data-still]) .hero__desk > .prop:nth-of-type(even) {
-  animation-delay: calc(var(--impact) + 0.06s);
+  animation-delay: calc(var(--snap) + 0.06s);
+}
+
+.atelier:not([data-still]) .pour__stroke {
+  stroke-dasharray: 1;
+  animation: sketch-draw var(--stroke-for) cubic-bezier(0.5, 0, 0.3, 1) var(--stroke) both;
+}
+
+.atelier:not([data-still]) .pour__star {
+  animation: star-pop 0.5s var(--at-spring) var(--stars) both;
+}
+
+.atelier:not([data-still]) .pour__star + .pour__star {
+  animation-delay: calc(var(--stars) + 0.12s);
+}
+
+.atelier:not([data-still]) .pour__star + .pour__star + .pour__star {
+  animation-delay: calc(var(--stars) + 0.24s);
 }
 
 .atelier:not([data-still]) .pour__enter {
@@ -2470,7 +2464,7 @@
 }
 
 .atelier:not([data-still]) .pour__away {
-  animation: pour-away var(--away-for) cubic-bezier(0.55, 0, 0.8, 0.4) var(--away) both;
+  animation: pour-away var(--away-for) cubic-bezier(0.45, 0, 0.7, 0.6) var(--away) both;
 }
 
 .atelier:not([data-still]) .bucket__handle {
@@ -2485,23 +2479,15 @@
 }
 
 .atelier:not([data-still]) .pour__stream {
-  animation: stream-fall 0.28s cubic-bezier(0.5, 0, 1, 1) var(--stream) both;
+  animation: stream-fall 0.24s cubic-bezier(0.5, 0, 1, 1) var(--stream) both;
 }
 
 .atelier:not([data-still]) .pour__stream-end {
-  animation: stream-end 0.4s cubic-bezier(0.5, 0, 1, 1) var(--upright) forwards;
+  animation: stream-end 0.35s cubic-bezier(0.5, 0, 1, 1) var(--upright) forwards;
 }
 
 .atelier:not([data-still]) .pour__stream rect {
-  animation: stream-wobble 0.19s ease-in-out var(--stream) 14 alternate;
-}
-
-.atelier:not([data-still]) .pour__drip-run {
-  animation: drip-run var(--drip-for) cubic-bezier(0.25, 0.6, 0.35, 1) var(--d) both;
-}
-
-.atelier:not([data-still]) .pour__drop {
-  animation: drop-run var(--drip-for) cubic-bezier(0.25, 0.6, 0.35, 1) var(--d) both;
+  animation: stream-wobble 0.19s ease-in-out var(--stream) 8 alternate;
 }
 
 .atelier:not([data-still]) .coffee__mug {
@@ -2723,103 +2709,51 @@
   }
 }
 
-@keyframes drip-run {
+@keyframes level-rise {
   from {
-    scale: 1 0;
+    translate: -120px var(--level-from);
   }
-}
 
-@keyframes drop-run {
-  from {
-    scale: 0;
-    translate: 0 calc(var(--length) * -1);
-  }
-}
-
-@keyframes puddle-grow {
-  from {
-    scale: 0.05;
-  }
-}
-
-@keyframes puddle-sink {
   to {
-    opacity: 0;
-    scale: 0.3;
+    translate: 0 var(--level-to);
   }
 }
 
-@keyframes flow-out {
-  from {
-    scale: 0;
-  }
-}
-
-@keyframes ripple {
+@keyframes snap {
   0% {
-    opacity: 0;
-    scale: 0.15;
-  }
-
-  8% {
-    opacity: 0.55;
-  }
-
-  100% {
-    opacity: 0;
-    scale: 1.8;
-  }
-}
-
-/* A drop thrown out of the puddle: across at an even speed, up and down again in an arc. */
-@keyframes splash-x {
-  from {
-    translate: var(--from-x) 0;
-  }
-}
-
-@keyframes splash-y {
-  0% {
-    translate: 0 var(--from-y);
-    scale: 0.3;
-    animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
-  }
-
-  45% {
-    translate: 0 var(--peak);
     scale: 1;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
-  }
-
-  100% {
     translate: 0 0;
-    scale: 1;
-  }
-}
-
-@keyframes settle {
-  0% {
-    scale: 1;
   }
 
-  22% {
-    scale: 1.045 0.9;
+  25% {
+    scale: 1.04 0.92;
+    translate: 0 4px;
   }
 
-  48% {
-    scale: 0.975 1.055;
+  55% {
+    scale: 0.98 1.04;
+    translate: 0 -6px;
   }
 
-  72% {
-    scale: 1.012 0.985;
+  80% {
+    scale: 1.01 0.99;
+    translate: 0 0;
   }
 
   100% {
     scale: 1;
+    translate: 0 0;
   }
 }
 
-@keyframes sparkle-pop {
+@keyframes shadow-drop {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+@keyframes star-pop {
   from {
     scale: 0;
     rotate: -90deg;
@@ -2833,7 +2767,7 @@
   }
 
   28% {
-    translate: 0 -9px;
+    translate: 0 -8px;
   }
 
   56% {
@@ -2841,13 +2775,13 @@
   }
 
   76% {
-    translate: 0 -3px;
+    translate: 0 -2px;
   }
 }
 
 @keyframes outline-draw {
   from {
-    stroke-dashoffset: 1600;
+    stroke-dashoffset: 900;
   }
 }
 
