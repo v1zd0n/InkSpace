@@ -37,7 +37,19 @@ import {
 } from './paperPhysics';
 import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import { dripStart, drips, guides, lip, pourDone, pouredAt, pourTimes, stage, word } from './pour';
+import {
+  dripStart,
+  drips,
+  lip,
+  pourDone,
+  pourTimes,
+  puddle,
+  splatPath,
+  spreadAt,
+  spreadRadius,
+  stage,
+  word,
+} from './pour';
 import { sketchStrokes } from './sketch';
 import {
   contentEnd,
@@ -187,58 +199,80 @@ describe('the desk of the start page', () => {
     expect(pour).toHaveAttribute('aria-hidden', 'true');
     expect(pour.querySelector('.pour__word')).toHaveTextContent('Sketchy');
     expect(pour.querySelector('.bucket')).not.toBeNull();
-    // The paint is poured over the sketch of the name.
-    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
-    expect(pour.querySelector('.pour__word')!.parentElement).toHaveAttribute('clip-path');
+    // A graffiti piece that shows as the puddle spreads out.
+    const piece = pour.querySelector('.pour__piece')!;
+    expect(piece).toHaveAttribute('mask');
+    for (const layer of ['mist', 'block', 'outline', 'word', 'shine']) {
+      expect(piece.querySelector(`.pour__${layer}`)).toHaveTextContent('Sketchy');
+    }
+    expect(pour.querySelector('.pour__puddle')).not.toBeNull();
 
-    // Less motion, chosen in "Достъпност".
+    // Less motion, chosen in "Достъпност": the piece is simply there.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(pour.querySelector('.bucket')).toBeNull();
-    expect(pour.querySelector('.pour__word')!.parentElement).not.toHaveAttribute('clip-path');
-    expect(pour.querySelectorAll('.pour__outline')).toHaveLength(2);
+    expect(pour.querySelector('.pour__puddle')).toBeNull();
+    expect(piece).not.toHaveAttribute('mask');
     expect(pour.querySelectorAll('.pour__drip')).toHaveLength(drips.length);
   });
 
-  it('sketches the name in pencil, then pours it: in, tipped, along the letters, upright and away', () => {
-    const { sketch, enter, tilt, stream, sweep, upright, away } = pourTimes;
-    // The sketch is done before any paint falls on it, its guide lines from the top down.
-    expect(sketch.start).toBeLessThan(sketch.end);
-    expect(sketch.end).toBeLessThanOrEqual(sweep.start);
-    expect(guides.capitals).toBeLessThan(guides.small);
-    expect(guides.small).toBeLessThan(word.baseline);
-    // The capitals stand in the middle of the stage, level with the sign beside it.
-    expect((guides.capitals + word.baseline) / 2).toBeCloseTo(stage.height / 2, -1);
-    // The stream lands on the letters, between the baseline and the tops of the small ones.
-    expect(lip.y + lip.fall).toBeGreaterThan(guides.small);
-    expect(lip.y + lip.fall).toBeLessThan(word.baseline);
+  it('pours one puddle, then the name forms out of it while the bucket goes away', () => {
+    const { enter, tilt, stream, puddle: pool, spread, upright, away } = pourTimes;
     const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
     expect(moments).toEqual([...moments].sort((a, b) => a - b));
     expect(enter.end).toBeLessThanOrEqual(stream);
-    expect(stream).toBeLessThan(sweep.start);
-    expect(sweep.end).toBe(upright.start);
+    // The puddle lands after the paint starts to fall, and spreads before it has stopped growing.
+    expect(stream).toBeLessThan(pool.start);
+    expect(spread.start).toBeGreaterThan(pool.start);
+    expect(spread.start).toBeLessThan(pool.end);
+    // The bucket stands up once the paint is spreading, and is gone by the time it has.
+    expect(upright.start).toBeGreaterThan(spread.start);
     expect(away.start).toBe(upright.end);
-    // The stream walks over the whole name.
-    expect(sweep.from).toBeLessThanOrEqual(word.x + 40);
-    expect(sweep.to).toBeGreaterThanOrEqual(word.x + word.width - 20);
+    // The paint falls from the lip straight onto the puddle, in the middle of the name, high on
+    // the stage (level with the title of the sign beside it).
+    expect(lip.x).toBe(puddle.x);
+    expect(lip.y).toBeLessThan(puddle.y);
+    expect(puddle.x).toBe(word.x);
+    expect(puddle.y).toBeLessThan(word.baseline);
+    expect(word.baseline).toBeLessThan(stage.height / 2);
   });
 
-  it('knows when the stream reaches each place, and runs every drip after it', () => {
-    const { sweep } = pourTimes;
-    expect(pouredAt(sweep.from)).toBe(sweep.start);
-    expect(pouredAt(sweep.to)).toBe(sweep.end);
-    expect(pouredAt((sweep.from + sweep.to) / 2)).toBeCloseTo((sweep.start + sweep.end) / 2);
-    expect(pouredAt(0)).toBe(sweep.start);
-    expect(pouredAt(stage.width)).toBe(sweep.end);
+  it('knows when the spreading paint reaches each place, and runs every drip after it', () => {
+    const { spread } = pourTimes;
+    expect(spreadAt(puddle.x, puddle.y)).toBe(spread.start);
+    expect(spreadAt(puddle.x + spreadRadius / 2, puddle.y)).toBeCloseTo(
+      (spread.start + spread.end) / 2,
+    );
+    expect(spreadAt(puddle.x + spreadRadius * 2, puddle.y)).toBe(spread.end);
     for (const drip of drips) {
-      expect(dripStart(drip)).toBeGreaterThan(pouredAt(drip.x));
-      expect(drip.x).toBeGreaterThan(word.x);
-      expect(drip.x).toBeLessThan(word.x + word.width);
+      expect(dripStart(drip)).toBeGreaterThan(spreadAt(drip.x, drip.y));
+      expect(Math.abs(drip.x - word.x)).toBeLessThan(420);
       expect(drip.y + drip.length).toBeLessThan(stage.height);
     }
     expect(drips.map((drip) => drip.x)).toEqual(
       [...drips.map((drip) => drip.x)].sort((a, b) => a - b),
     );
     expect(pourDone).toBeGreaterThanOrEqual(pourTimes.away.end);
+  });
+
+  it('draws a splash of paint as a closed, wavy outline, the same every time', () => {
+    const path = splatPath(100, 8, 3, 0.2);
+    expect(path.startsWith('M')).toBe(true);
+    expect(path.endsWith('Z')).toBe(true);
+    // One curve per bulge and per dip.
+    expect(path.match(/C/g)).toHaveLength(16);
+    expect(splatPath(100, 8, 3, 0.2)).toBe(path);
+    expect(splatPath(100, 8, 4, 0.2)).not.toBe(path);
+    // Every point it passes through is about as far out as asked, the dips further in.
+    const ends = [...path.matchAll(/C[^C]*? (-?[\d.]+) (-?[\d.]+)(?= C| Z)/g)].map((match) =>
+      Math.hypot(Number(match[1]), Number(match[2])),
+    );
+    expect(ends).toHaveLength(16);
+    for (const [index, distance] of ends.entries()) {
+      if (index % 2 === 0) expect(distance).toBeLessThan(90);
+      else expect(distance).toBeGreaterThan(90);
+      expect(distance).toBeGreaterThan(70);
+      expect(distance).toBeLessThan(110);
+    }
   });
 
   it('outlines a found box for each kind of block the recognizer names', () => {

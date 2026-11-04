@@ -51,13 +51,12 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ### 0–1. Hero – a bucket pours the name
 
-First the name, **Sketchy**, is sketched in pencil, as a letterer does: guide lines, then the
-letters twice and a little off. A metal bucket of the studio's coral paint swings in over the desk
-(its label turns: it is a cylinder), tips over and walks along the sketch pouring a stream that
-becomes the name in glossy enamel – coral warming to tangerine like the logo (an SVG filter: the
-paint flows together, its edges round into a bevel lit from the top left, and it shines), the
-pencil still showing at its edges, three drips from the stems of the k and the h. Then the bucket
-stands up and flies off to the side. The name stands level with the sign beside it. The timeline is in `landing/pour.ts`; with less motion the name is simply
+A metal bucket of the studio's coral paint swings in over the middle of the desk (its label turns:
+it is a cylinder), tips over and pours one big, glossy puddle. The puddle spreads out, flinging
+drops, and the name forms out of it as a graffiti piece – **Sketchy** in a sprayed hand (Sedgwick
+Ave Display), fading from gold to coral, with a thick dark outline, a block shadow, white shines,
+a mist of spray, two sparkles and three drips. Then the bucket stands up and flies off to the
+side. The name stands level with the title of the sign. The timeline is in `landing/pour.ts`; with less motion the name is simply
 there.
 
 - Around it the desk: lamp, ruler (the paper plane lies on it), pencils, eraser, sharpener, and a
