@@ -4,6 +4,7 @@ import { art } from './art';
 import {
   erasing,
   guides,
+  inked,
   movesOf,
   restingTip,
   script,
@@ -14,6 +15,7 @@ import {
   type ToolName,
   tools,
   turnsOf,
+  word,
 } from './toolScript';
 import { useLandingMotion } from './motion';
 
@@ -39,9 +41,6 @@ const order: readonly ToolName[] = [
   'paintBrush',
   'brush',
 ];
-
-/** The colours of the ink along the name: the dark coral of the titles, the coral, tangerine. */
-const inkColours = ['#d9412f', '#ff5a5a', '#ff8b5a'] as const;
 
 /**
  * A tool on the desk, drawn so its tip is where it lies (`restingTip`). While the page moves it
@@ -126,18 +125,19 @@ function DeskTool({
 /**
  * The start of the start page: the tools on the desk letter the name of the studio and go back to
  * their places (`toolScript.ts`). The lamp turns to the name (`Hero`), the coral pencil rules the
- * guide lines, the blue pencil sketches "Sketchy" in one hand and is sharpened, the fine brush
- * inks it from the dark coral of the titles to tangerine in a graphite line, the flat brush lays a
- * gold stroke under it, the tangerine pencil draws stars round it and the eraser rubs the guide
- * lines out. With less motion the finished name lies there with the tools beside it. Decoration: the logo and the title of the page say the name in words.
+ * guide lines, the blue pencil sketches the axes of the letters of "Sketchy" and is sharpened,
+ * the fine brush goes along them and the letters show where it passes – in the type of the logo
+ * and the titles, the dark coral of "Ние ще го построим." –, the flat brush lays a gold stroke
+ * under the name, the tangerine pencil draws stars round it and the eraser rubs the guide lines
+ * out. With less motion the finished name lies there with the tools beside it. Decoration: the logo and the title of the page say the name in words.
  */
 export function Lettering() {
   const { still } = useLandingMotion();
   const id = useId();
   const erased = `${id}-erased`;
   const stageRef = useRef<SVGSVGElement>(null);
-  const ink = `${id}-ink`;
-  const finished = ['ink', 'highlight', 'star'];
+  const brushed = `${id}-brushed`;
+  const finished = ['highlight', 'star'];
   const lines = Object.values(script)
     .flat()
     .filter((step) => step.kind === 'draw' && step.line !== 'rub')
@@ -166,11 +166,25 @@ export function Lettering() {
         focusable="false"
       >
         <defs>
-          <linearGradient id={ink} x1="70" x2="940" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor={inkColours[0]} />
-            <stop offset="0.5" stopColor={inkColours[1]} />
-            <stop offset="1" stopColor={inkColours[2]} />
-          </linearGradient>
+          {/* Where the brush has passed: the letters show there, and all of them once it has
+              gone along the last axis. */}
+          <mask
+            id={brushed}
+            maskUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width={stage.width}
+            height={stage.height}
+          >
+            {inkLines.map((step) => (
+              <LetterLine key={step.start} step={step} still={still} />
+            ))}
+            <rect width={stage.width} height={stage.height} fill="#ffffff" opacity="0">
+              {!still && (
+                <set attributeName="opacity" to="1" begin={seconds(inked)} fill="freeze" />
+              )}
+            </rect>
+          </mask>
           {/* What the eraser has not reached yet: a sheet that slides off to the right with it. */}
           <mask
             id={erased}
@@ -212,14 +226,15 @@ export function Lettering() {
         {sketchLines.map((step) => (
           <LetterLine key={step.start} step={step} still={still} />
         ))}
-        {/* The ink in a graphite line: every edge under all the ink, so where the strokes cross
-            they run into each other. */}
-        {inkLines.map((step) => (
-          <LetterLine key={step.start} step={step} still={still} edge />
-        ))}
-        {inkLines.map((step) => (
-          <LetterLine key={step.start} step={step} still={still} stroke={`url(#${ink})`} />
-        ))}
+        <text
+          className="lettering__word"
+          x={word.x}
+          y={word.baseline}
+          textAnchor="middle"
+          mask={still ? undefined : `url(#${brushed})`}
+        >
+          {word.text}
+        </text>
         {starLines.map((step) => (
           <LetterLine key={step.start} step={step} still={still} filled />
         ))}
@@ -251,24 +266,19 @@ const unseen = 1.01;
 function LetterLine({
   step,
   still,
-  edge = false,
-  stroke,
   filled = false,
 }: {
   step: Step;
   still: boolean;
-  edge?: boolean;
-  stroke?: string;
   /** Filled once it is drawn round (a star). */
   filled?: boolean;
 }) {
   if (step.kind !== 'draw') return null;
   return (
     <path
-      className={`lettering__line lettering__line--${edge ? 'edge' : step.line}`}
+      className={`lettering__line lettering__line--${step.line}`}
       d={step.path}
       pathLength={1}
-      stroke={stroke}
       fillOpacity={filled && !still ? 0 : undefined}
       strokeDasharray={still ? undefined : '1 2'}
       strokeDashoffset={still ? undefined : unseen}

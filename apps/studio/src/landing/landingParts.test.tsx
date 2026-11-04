@@ -38,10 +38,13 @@ import {
 import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
 import {
+  axes,
   ends,
   erasing,
   guides,
+  inked,
   movesOf,
+  pathLength,
   restingTip,
   rubbing,
   sceneDone,
@@ -50,9 +53,10 @@ import {
   stage,
   starPath,
   stars,
-  strokes,
   tools,
+  trace,
   turnsOf,
+  word,
 } from './toolScript';
 import { sketchStrokes } from './sketch';
 import {
@@ -201,24 +205,18 @@ describe('the desk of the start page', () => {
 
     const lettering = document.querySelector('.lettering')!;
     expect(lettering).toHaveAttribute('aria-hidden', 'true');
-    // The S, the rest of the name in one stroke and the bar of the t, inked.
-    const ink = [...lettering.querySelectorAll('.lettering__line--ink')];
-    expect(ink.map((line) => line.getAttribute('d'))).toEqual([
-      strokes.s,
-      strokes.rest,
-      strokes.bar,
-    ]);
-    // Each in a graphite line, drawn with it.
-    const edges = [...lettering.querySelectorAll('.lettering__line--edge')];
-    expect(edges.map((line) => line.getAttribute('d'))).toEqual(
-      ink.map((line) => line.getAttribute('d')),
-    );
-    expect(lettering.querySelectorAll('.lettering__line--sketch')).toHaveLength(3);
+    // The name in the type of the titles, shown where the brush goes along the axes of its
+    // letters; the pencil sketches the same axes.
+    const name = lettering.querySelector('.lettering__word')!;
+    expect(name).toHaveTextContent(word.text);
+    expect(name).toHaveAttribute('mask');
+    const brush = [...lettering.querySelectorAll('mask .lettering__line--ink')];
+    expect(brush.map((line) => line.getAttribute('d'))).toEqual(axes);
+    const sketch = [...lettering.querySelectorAll('.lettering__line--sketch')];
+    expect(sketch.map((line) => line.getAttribute('d'))).toEqual(axes);
     expect(lettering.querySelectorAll('.lettering__line--guide')).toHaveLength(2);
     expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
     expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
-    // The ink runs through the colours of the page, not one coral.
-    expect(lettering.querySelectorAll('linearGradient stop')).toHaveLength(3);
     expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
     expect(lettering.querySelectorAll('animateMotion').length).toBeGreaterThan(10);
 
@@ -226,8 +224,8 @@ describe('the desk of the start page', () => {
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
     expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
-    expect(lettering.querySelectorAll('.lettering__line--ink')).toHaveLength(3);
-    expect(lettering.querySelectorAll('.lettering__line--edge')).toHaveLength(3);
+    expect(name).not.toHaveAttribute('mask');
+    expect(lettering.querySelector('.lettering__line--ink')).toBeNull();
     expect(lettering.querySelector('.lettering__line--sketch')).toBeNull();
     expect(lettering.querySelector('.lettering__line--guide')).toBeNull();
     expect(lettering.querySelector('animateMotion, animate, animateTransform')).toBeNull();
@@ -246,8 +244,9 @@ describe('the desk of the start page', () => {
       );
       expect(stroke.start).toBeGreaterThan(sketch[index]!.start);
     }
-    // The eraser comes when the ink is done and every guide is ruled.
-    expect(erasing.start).toBeGreaterThan(ink.at(-1)!.end);
+    // The whole name shows once the brush is done, and the eraser comes after it.
+    expect(inked).toBe(ink.at(-1)!.end);
+    expect(erasing.start).toBeGreaterThan(inked);
     expect(erasing.start).toBeGreaterThan(guide.at(-1)!.end);
     for (const steps of Object.values(script)) {
       // One move after another, and the last one home.
@@ -261,8 +260,9 @@ describe('the desk of the start page', () => {
     expect(sceneDone).toBeLessThanOrEqual(5);
   });
 
-  it('writes the name inside the stage, between the guide lines and below them', () => {
-    for (const path of Object.values(strokes)) {
+  it('draws the axes of the letters inside the stage, between the guide lines and below them', () => {
+    expect(axes).toHaveLength(12);
+    for (const path of axes) {
       const numbers = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
       const xs = numbers.filter((_, index) => index % 2 === 0);
       const ys = numbers.filter((_, index) => index % 2 === 1);
@@ -298,6 +298,27 @@ describe('the desk of the start page', () => {
     expect(keyTimes.at(-1)).toBe(1);
     expect(keyTimes).toEqual([...keyTimes].sort((a, b) => a - b));
     expect(values).toHaveLength(script.bluePencil.length + 1);
+  });
+
+  it('measures a path: its lines exactly, its curves near enough', () => {
+    expect(pathLength('M 0 0 L 30 40 L 30 0')).toBe(90);
+    // A curve whose handles lie on a straight line is as long as the line.
+    expect(pathLength('M 0 0 C 10 0 20 0 30 0')).toBeCloseTo(30, 5);
+    // A quarter of a circle of radius 100, near enough.
+    expect(pathLength('M 100 0 C 100 55.2 55.2 100 0 100')).toBeCloseTo((Math.PI * 100) / 2, 0);
+  });
+
+  it('goes along paths in turn, hopping between them, each in a time as long as it is', () => {
+    const steps = trace(['M 0 0 L 100 0', 'M 0 50 L 300 50'], 'sketch', 1, 2, 0.1);
+    expect(steps.map((step) => step.kind)).toEqual(['draw', 'travel', 'draw']);
+    expect(steps[0]).toMatchObject({ kind: 'draw', line: 'sketch', start: 1 });
+    expect(steps[1]).toMatchObject({ kind: 'travel', to: { x: 0, y: 50 } });
+    expect(steps[2]!.end).toBe(2);
+    // Three times as long, three times the time.
+    const first = steps[0]!.end - steps[0]!.start;
+    const second = steps[2]!.end - steps[2]!.start;
+    expect(second / first).toBeCloseTo(3);
+    expect(first + second).toBeCloseTo(0.9);
   });
 
   it('knows where a path starts and ends, and moves it', () => {

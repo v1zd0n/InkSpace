@@ -261,9 +261,18 @@
   opacity: 0.55;
 }
 
-/* Thick, its colours along the name (Lettering: the dark coral of the titles to tangerine). */
+/* The name, like the titles of the page: the type of the logo at its boldest, in the dark coral
+   of "Ние ще го построим.". */
+.lettering__word {
+  font: 800 170px var(--at-display);
+  letter-spacing: -0.02em;
+  fill: var(--at-coral-ink);
+}
+
+/* The brush, in the mask of the name: where it passes the letters show. */
 .lettering__line--ink {
-  stroke-width: 24;
+  stroke: #ffffff;
+  stroke-width: 74;
 }
 
 /* The flat brush: a broad gold stroke under the name, like the stroke under the titles. */
@@ -277,12 +286,6 @@
   fill: var(--at-tangerine);
   stroke: var(--at-tangerine);
   stroke-width: 6;
-}
-
-/* A graphite line round the ink, like the line round the buttons and the cards of the page. */
-.lettering__line--edge {
-  stroke: var(--at-graphite);
-  stroke-width: 32;
 }
 
 .sketch {

@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-04
 
+- The title of the sign is set as before (the bold round type, graphite then dark coral), and the name on the desk now matches it: the same type in the dark coral. The pencil sketches the axes of its letters and the brush shows the real letters where it passes, so the tools still letter the name. A click beside the open menu closes it.
 - The lettering got more colours and more tools: the ink runs from the dark coral of the titles to tangerine in a graphite line, the flat brush lays a gold stroke under it, the tangerine pencil draws stars, and the blue pencil goes to the sharpener before it lies down.
 - The name on the start page is lettered by the tools on the desk now, which go back to their places: the lamp turns to it, the coral pencil rules guides, the blue pencil sketches a monoline script, the fine brush inks it in coral and the eraser rubs the guides out. The bucket and the bold letters are gone.
 - Hard: the lines (CSS) and the tools (SVG `animateMotion`) ran on different clocks and the line lagged behind the tip, so the lines are SVG animations too; and an inline SVG keeps one clock from when the page first loaded, so the scene sets it back to 0 whenever it is shown, or it would be over when the start page is opened from another page.

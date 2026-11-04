@@ -5,10 +5,10 @@
  *
  * - the lamp turns to the name and lights it;
  * - the coral pencil rules two guide lines and lies down again;
- * - the blue pencil sketches "Sketchy" in one hand, its tip on the line it leaves, and is
- *   sharpened before it lies down;
- * - the fine brush follows it and inks the letters, from the dark coral of the titles to
- *   tangerine;
+ * - the blue pencil sketches the axes of the letters of "Sketchy", its tip on the line it leaves,
+ *   and is sharpened before it lies down;
+ * - the fine brush follows it, and where it passes the letters show, in the type and the dark
+ *   coral of the titles;
  * - the flat brush lays a broad gold stroke under them;
  * - the tangerine pencil draws the stars of the titles round the name;
  * - the eraser rubs the guide lines out.
@@ -24,17 +24,67 @@ export interface Point {
   y: number;
 }
 
-/** The lines of the name, drawn as a hand would: the S, the rest in one stroke, the bar of the t. */
-export const strokes = {
-  s: 'M 197.6 182 C 204 150 158.4 138 134 160 C 109.6 182 119.6 212 149.6 232 C 183.2 254 195.2 284 173.6 312 C 149.6 342 97.2 344 80.4 318 C 71.2 304 84 290 98.8 296',
-  rest: 'M 207.4 318 C 228 300 266 250 284 200 C 297 165 294.8 146 282.4 148 C 268 150 261 175 256 210 L 236 330 C 244 300 262.4 268 292.4 258 C 316 250 320.4 268 302 280 C 288.4 288 270 290 266.4 288 C 286.8 296 294.4 318 300.8 326 C 305.6 332 317.2 334 330.8 326 C 353.2 314 378.8 296 382.8 276 C 386.8 256 361.2 254 348.8 276 C 336 300 342 330 367.6 332 C 381.4 333 392.8 326 404.8 316 C 419.2 304 436 270 454 210 C 455.2 214 442 260 430 300 C 421.8 326 439.2 334 464.4 318 C 482 300 498 270 520.4 258 C 536 250 546.8 256 540.8 266 C 535.6 252 509.6 252 498 280 C 486.8 306 497.2 334 524 330 C 536.4 328 547.6 322 557.2 314 C 572 300 600 250 616 200 C 626.4 168 624.4 148 612 150 C 597.6 152 592 180 585.2 214 L 560 330 C 570 290 592.4 258 614.8 256 C 635.2 254 637.6 272 628.8 296 C 620.4 318 621.2 334 640 330 C 650.4 328 660 320 667.6 312 C 678.8 296 688 270 690.8 256 C 684 290 673.6 322 690 330 C 706.8 336 726.4 318 735.6 292 L 746.8 256 C 740 300 724 360 710 400 C 696.8 436 666.8 446 660.4 428 C 654 410 689.2 384 732.4 368 C 797.2 344 878.8 336 936 350',
-  bar: 'M 419.2 254 C 435.8 251 456.2 249 474 250',
-} as const;
+/**
+ * The name, in the type of the logo and the titles (Unbounded, its boldest): where its middle and
+ * its baseline are, and its size. Its own width is about 870.
+ */
+export const word = { text: 'Sketchy', x: 500, baseline: 330, size: 170 } as const;
 
-export type StrokeName = keyof typeof strokes;
+/**
+ * The axes of its letters, one stroke each, in the order a hand would draw them: the S; the stem,
+ * the arm and the leg of the k; the e; the stem and the bar of the t; the c; the stem and the arch
+ * of the h; the y. The pencil sketches them, and the brush goes along them, showing the letters
+ * where it passes.
+ */
+export const axes: readonly string[] = [
+  'M 195 224 C 182 206 150 202 128 203 C 96 205 80 222 80 240 C 80 262 104 266 138 268 C 176 270 198 280 198 302 C 198 322 174 332 140 332 C 112 332 90 324 80 308',
+  'M 233 199 L 233 330',
+  'M 326 238 L 246 292',
+  'M 270 276 L 334 330',
+  'M 352 281 L 428 281 C 428 258 412 246 390 246 C 366 246 350 262 350 281 C 350 302 366 316 390 316 C 406 316 418 310 427 300',
+  'M 471 206 L 471 296 C 471 318 486 328 545 328',
+  'M 449 252 L 540 252',
+  'M 662 260 C 652 244 634 238 614 238 C 584 238 566 258 566 281 C 566 304 584 323 614 323 C 634 323 652 317 662 302',
+  'M 700 199 L 700 330',
+  'M 700 288 C 700 258 718 244 744 244 C 772 244 786 260 786 288 L 786 330',
+  'M 812 232 L 870 332',
+  'M 928 232 L 866 342 C 860 352 850 358 834 358',
+];
 
 /** The guide lines of a letterer: the baseline and the top of the small letters. */
-export const guides = { from: 56, to: 952, baseline: 330, small: 250 } as const;
+export const guides = { from: 56, to: 952, baseline: word.baseline, small: 232 } as const;
+
+/** How long a path is, near enough (its curves walked in short straight steps). */
+export function pathLength(path: string): number {
+  const parts = path.match(/[MLC][^MLC]*/g) ?? [];
+  let length = 0;
+  let at: Point = { x: 0, y: 0 };
+  for (const part of parts) {
+    const numbers = part.slice(1).trim().split(/\s+/).map(Number);
+    if (part[0] === 'M') {
+      at = { x: numbers[0]!, y: numbers[1]! };
+    } else if (part[0] === 'L') {
+      const to = { x: numbers[0]!, y: numbers[1]! };
+      length += Math.hypot(to.x - at.x, to.y - at.y);
+      at = to;
+    } else {
+      const [x1, y1, x2, y2, x, y] = numbers as [number, number, number, number, number, number];
+      let last = at;
+      for (let step = 1; step <= 16; step += 1) {
+        const t = step / 16;
+        const u = 1 - t;
+        const point = {
+          x: u * u * u * at.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+          y: u * u * u * at.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y,
+        };
+        length += Math.hypot(point.x - last.x, point.y - last.y);
+        last = point;
+      }
+      at = { x, y };
+    }
+  }
+  return length;
+}
 
 /** Where a path starts and ends (its first and its last point). */
 export function ends(path: string): { start: Point; end: Point } {
@@ -190,11 +240,39 @@ export const stars = [
 ] as const;
 
 /** The broad gold stroke of the flat brush under the name, like the stroke under the titles. */
-export const highlight = 'M 112 374 C 260 362 470 382 640 366';
+export const highlight = 'M 92 374 C 300 362 560 382 790 366';
 
 /** Where the blue pencil is sharpened: in the side of the sharpener, and in and out of it. */
 const sharpening = { at: { x: 845, y: 668 }, angle: 10 } as const;
 const twist = `M 845 668 L 830 668 L 845 668 L 830 668 L 845 668`;
+
+/**
+ * A tool going along `paths` one after another between `start` and `end` (seconds): a short hop
+ * through the air to each next one, and along each in a time as long as it is.
+ */
+export function trace(
+  paths: readonly string[],
+  line: 'sketch' | 'ink',
+  start: number,
+  end: number,
+  hop = 0.05,
+): Step[] {
+  const lengths = paths.map(pathLength);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const drawing = end - start - hop * (paths.length - 1);
+  const steps: Step[] = [];
+  let at = start;
+  paths.forEach((path, index) => {
+    if (index > 0) {
+      steps.push({ kind: 'travel', to: ends(path).start, start: at, end: at + hop });
+      at += hop;
+    }
+    const until = index === paths.length - 1 ? end : at + (drawing * lengths[index]!) / total;
+    steps.push({ kind: 'draw', line, path, start: at, end: until });
+    at = until;
+  });
+  return steps;
+}
 
 /** What each tool does, when. */
 export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
@@ -218,21 +296,17 @@ export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
     { kind: 'travel', to: 'rest', start: 1.5, end: 1.95 },
   ],
   bluePencil: [
-    { kind: 'travel', to: ends(strokes.s).start, start: 0.7, end: 1.1 },
-    { kind: 'draw', line: 'sketch', path: strokes.s, start: 1.1, end: 1.55 },
-    { kind: 'travel', to: ends(strokes.rest).start, start: 1.55, end: 1.65 },
-    { kind: 'draw', line: 'sketch', path: strokes.rest, start: 1.65, end: 2.75 },
-    { kind: 'travel', to: ends(strokes.bar).start, start: 2.75, end: 2.83 },
-    { kind: 'draw', line: 'sketch', path: strokes.bar, start: 2.83, end: 2.93 },
+    { kind: 'travel', to: ends(axes[0]!).start, start: 0.7, end: 1.1 },
+    ...trace(axes, 'sketch', 1.1, 2.85),
     {
       kind: 'travel',
       to: sharpening.at,
-      start: 2.93,
-      end: 3.3,
+      start: 2.85,
+      end: 3.2,
       angle: sharpening.angle,
     },
-    { kind: 'draw', line: 'rub', path: twist, start: 3.3, end: 3.65, angle: sharpening.angle },
-    { kind: 'travel', to: 'rest', start: 3.65, end: 4.0 },
+    { kind: 'draw', line: 'rub', path: twist, start: 3.2, end: 3.55, angle: sharpening.angle },
+    { kind: 'travel', to: 'rest', start: 3.55, end: 3.9 },
   ],
   paintBrush: [
     { kind: 'travel', to: ends(highlight).start, start: 2.75, end: 3.1 },
@@ -249,13 +323,9 @@ export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
     { kind: 'travel', to: 'rest', start: 4.48, end: 4.9 },
   ],
   brush: [
-    { kind: 'travel', to: ends(strokes.s).start, start: 1.6, end: 2.0 },
-    { kind: 'draw', line: 'ink', path: strokes.s, start: 2.0, end: 2.4 },
-    { kind: 'travel', to: ends(strokes.rest).start, start: 2.4, end: 2.5 },
-    { kind: 'draw', line: 'ink', path: strokes.rest, start: 2.5, end: 3.55 },
-    { kind: 'travel', to: ends(strokes.bar).start, start: 3.55, end: 3.62 },
-    { kind: 'draw', line: 'ink', path: strokes.bar, start: 3.62, end: 3.72 },
-    { kind: 'travel', to: 'rest', start: 3.72, end: 4.2 },
+    { kind: 'travel', to: ends(axes[0]!).start, start: 1.6, end: 2.0 },
+    ...trace(axes, 'ink', 2.0, 3.6),
+    { kind: 'travel', to: 'rest', start: 3.6, end: 4.05 },
   ],
   eraser: [
     { kind: 'travel', to: ends(rubbing).start, start: 3.4, end: 3.75 },
@@ -266,6 +336,9 @@ export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
 
 /** The lamp turns to the name for the time the tools work, and back. */
 export const lamp = { start: 0, end: 4.9 } as const;
+
+/** When the brush has gone along the last axis: from then on the whole name shows. */
+export const inked = script.brush.filter((step) => step.kind === 'draw').at(-1)!.end;
 
 /** When the eraser starts and stops rubbing out the guide lines. */
 export const erasing = script.eraser[1]!;

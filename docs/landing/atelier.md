@@ -51,15 +51,16 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ### 0–1. Hero – the tools letter the name
 
-The tools on the desk letter **Sketchy** and go back to their places, in under five seconds: the
-lamp turns to the name and lights it; the coral pencil rules two guide lines; the blue pencil
-sketches the name in one hand, its tip on the line it leaves, and is sharpened; the fine brush
-follows it and inks the letters thick, from the dark coral of the titles to tangerine, in a
-graphite line – a monoline script with a swash; the flat brush lays a gold stroke under it; the
-tangerine pencil draws three stars round it; the eraser rubs the guides out. The paths and the
-timing are in `landing/toolScript.ts`; the lines and the tools move on the same clock (SVG
-animations), so a tip is always at the end of its line. With less motion the finished name lies
-there with the tools beside it. The name stands level with the title of the sign.
+The tools on the desk letter **Sketchy** and go back to their places, in under five seconds. The
+name is set like the title of the sign: the type of the logo at its boldest, in the dark coral of
+"Ние ще го построим." The lamp turns to it and lights it; the coral pencil rules two guide lines;
+the blue pencil sketches the axes of the letters, its tip on the line it leaves, and is sharpened;
+the fine brush goes along the same axes and the letters show where it passes; the flat brush lays
+a gold stroke under the name; the tangerine pencil draws three stars round it; the eraser rubs the
+guides out. The paths and the timing are in `landing/toolScript.ts`; the lines and the tools move
+on the same clock (SVG animations), so a tip is always at the end of its line. With less motion
+the finished name lies there with the tools beside it. The name stands level with the title of
+the sign.
 
 - Around it the desk: the lamp, the ruler (the paper plane lies on it), the pencils, the two
   brushes, the eraser, the sharpener, and a cup of coffee high in the top right corner that tips over once
