@@ -182,9 +182,11 @@ export function poseAt(route: Route, progress: number): Pose {
 /** The route over a screen `width` × `height` px, from where the plane starts to where it lands. */
 export function flightRoute(start: Point, end: Point, width: number, height: number): Route {
   const middle = routeMiddle.map((point) => ({ x: point.x * width, y: point.y * height }));
-  // It comes in to land from the left, low over the desk.
+  // It takes off forward, to the right along the ruler and up (so it lies pointing that way)…
+  const takeoff = { x: Math.min(width * 0.95, start.x + width * 0.07), y: start.y - height * 0.07 };
+  // …and comes in to land from the left, low over the desk.
   const approach = { x: end.x - width * 0.22, y: end.y - height * 0.1 };
-  return createRoute([start, ...middle, approach, end]);
+  return createRoute([start, takeoff, ...middle, approach, end]);
 }
 
 /**

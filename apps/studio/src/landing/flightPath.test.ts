@@ -44,6 +44,8 @@ describe('the flight of the paper plane', () => {
     expect(last.altitude).toBe(0);
     expect(last.roll).toBeCloseTo(0);
     expect(poseAt(route, 2)).toEqual(last);
+    // Lying on the ruler it points forward, to the right and a little up, the way it takes off.
+    expect(apart(first.heading, -45)).toBeLessThan(45);
   });
 
   it('points where it flies: right, down, left and up', () => {

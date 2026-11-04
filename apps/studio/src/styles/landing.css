@@ -502,12 +502,13 @@
   rotate: 24deg;
 }
 
+/* Under the name, out of the way of the bucket; the paper plane lies on it. */
 .prop--ruler {
-  top: -12%;
-  left: 6%;
+  bottom: 4%;
+  left: 10%;
   z-index: 1;
   width: clamp(14rem, 26vw, 24rem);
-  rotate: -4deg;
+  rotate: 3deg;
 }
 
 .prop--pencil-coral {
@@ -2958,9 +2959,11 @@
     padding-top: 5.5rem;
   }
 
+  /* Above the name, which stands high on its stage. */
   .coffee {
+    top: -38%;
     right: -6%;
-    width: 34%;
+    width: 30%;
   }
 
   .prop--ruler,
