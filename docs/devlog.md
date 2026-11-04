@@ -4,7 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-04
 
-- The name on the start page is a graffiti piece now (Sedgwick Ave Display, gold fading to coral, a dark outline, a block shadow, shines, spray mist, sparkles), higher, level with the title. The bucket pours one big puddle in the middle and the piece forms out of it as the paint spreads, instead of the letters being poured one by one. The ruler and the paper plane moved under the name, out of the bucket's way, and the plane lies pointing forward, the way it takes off.
+- The graffiti did not fit the desk and is gone, with its font. The name is in the type and coral of the logo again and its scene tells the idea of the studio: it is sketched in pencil, a bucket lands one big puddle on the sketch with a splash (drops fly in arcs, rings run over the desk, the things on it jump), the paint flows into the letters, which wobble as they settle, shine and sparkle, and the bucket rises off and flies away – in under five seconds.
+- Hard: the letters and the puddle are in one "goo" filter, so the edge of the paint flowing into the letters is liquid, not a cut; a drop flies in an arc as two animations, across at an even speed on its group and up and down on the drop.
+- Before that: the name on the start page was a graffiti piece (Sedgwick Ave Display, gold fading to coral, a dark outline, a block shadow, shines, spray mist, sparkles), higher, level with the title. The bucket pours one big puddle in the middle and the piece forms out of it as the paint spreads, instead of the letters being poured one by one. The ruler and the paper plane moved under the name, out of the bucket's way, and the plane lies pointing forward, the way it takes off.
 - Hard: the piece is five layers of the same text (mist, block, outline, fill, shines) under one mask, a splash shape that grows out of the puddle; CSS scale on a shape inside an SVG mask works once its box is its own (`transform-box: fill-box`).
 
 ## 2026-11-03
