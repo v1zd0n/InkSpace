@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-04
+
+- The name on the start page is a graffiti piece now (Sedgwick Ave Display, gold fading to coral, a dark outline, a block shadow, shines, spray mist, sparkles), higher, level with the title. The bucket pours one big puddle in the middle and the piece forms out of it as the paint spreads, instead of the letters being poured one by one. The ruler and the paper plane moved under the name, out of the bucket's way, and the plane lies pointing forward, the way it takes off.
+- Hard: the piece is five layers of the same text (mist, block, outline, fill, shines) under one mask, a splash shape that grows out of the puddle; CSS scale on a shape inside an SVG mask works once its box is its own (`transform-box: fill-box`).
+
 ## 2026-11-03
 
 - The name on the start page is sketched in pencil first (guide lines, the letters twice and a little off) and then poured over in the coral enamel of the studio, warming to tangerine like the logo, with the pencil showing at its edges and three neat drips; it stands level with the sign. The red, blobby letters that ran like blood are gone.
