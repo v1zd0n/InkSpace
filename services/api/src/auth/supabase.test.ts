@@ -117,7 +117,7 @@ describe('signing in with a Supabase access token', () => {
       url: '/api/projects',
       headers: { authorization: `Bearer ${token}` },
     });
-    expect(list.json()).toEqual([expect.objectContaining({ name: 'Сайтът на Ана' })]);
+    expect(list.json().items).toEqual([expect.objectContaining({ name: 'Сайтът на Ана' })]);
   });
 
   it('never reaches an account of the old sign-in by its e-mail', async () => {
