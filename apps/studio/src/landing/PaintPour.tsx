@@ -1,5 +1,4 @@
 import { type CSSProperties, useId } from 'react';
-import '@fontsource/sedgwick-ave-display/latin-400.css';
 
 import { useLandingMotion } from './motion';
 import {

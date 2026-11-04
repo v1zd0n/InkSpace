@@ -19,17 +19,15 @@ Fonts sites can use (`packages/blocks/src/fonts.ts`). Every font has Cyrillic le
 
 ## Fonts of the studio itself
 
-| Font                 | Used for                             | Licence     | Source                             |
-| -------------------- | ------------------------------------ | ----------- | ---------------------------------- |
-| Manrope Variable     | interface text                       | SIL OFL 1.1 | `@fontsource-variable/manrope`     |
-| Unbounded Variable   | headings and the logo                | SIL OFL 1.1 | `@fontsource-variable/unbounded`   |
-| Caveat Variable      | handwritten notes                    | SIL OFL 1.1 | `@fontsource-variable/caveat`      |
-| Inter Variable       | fallback for the interface text      | SIL OFL 1.1 | `@fontsource-variable/inter`       |
-| Andika               | the "easier-to-read font" mode (A19) | SIL OFL 1.1 | `@fontsource/andika`               |
-| Sedgwick Ave Display | the graffiti name on the start page  | SIL OFL 1.1 | `@fontsource/sedgwick-ave-display` |
+| Font               | Used for                             | Licence     | Source                           |
+| ------------------ | ------------------------------------ | ----------- | -------------------------------- |
+| Manrope Variable   | interface text                       | SIL OFL 1.1 | `@fontsource-variable/manrope`   |
+| Unbounded Variable | headings and the logo                | SIL OFL 1.1 | `@fontsource-variable/unbounded` |
+| Caveat Variable    | handwritten notes                    | SIL OFL 1.1 | `@fontsource-variable/caveat`    |
+| Inter Variable     | fallback for the interface text      | SIL OFL 1.1 | `@fontsource-variable/inter`     |
+| Andika             | the "easier-to-read font" mode (A19) | SIL OFL 1.1 | `@fontsource/andika`             |
 
 - Manrope, Unbounded, Caveat and Inter are variable fonts (one file per alphabet for every weight), imported in `apps/studio/src/main.tsx` and bundled by Vite.
 - Manrope and Unbounded have Bulgarian letter forms; the studio turns them off (`font-feature-settings: 'locl' 0`) so all its text uses the same common forms.
 - The whole studio is a designer's desk: titles in Unbounded (round and bold), handwritten notes in Caveat, the rest in Manrope; all three have Cyrillic and are shown with the common letter forms (`'locl' 0` is set on every element, since a `font` shorthand would switch it back). All are imported in `main.tsx`; with the easier-to-read font on, Andika replaces them.
-- Sedgwick Ave Display (Kevin Burke and Raphael Bastide) is a graffiti hand; only its Latin file is imported, by `landing/PaintPour.tsx`, so it is loaded with the start page and nowhere else. It draws the name "Sketchy", which is decoration (the logo and the title say it in words).
 - Andika (SIL International) is made for people learning to read: letters that are hard to mix up (b/d, I/l), open shapes, Cyrillic included. The fonts known for dyslexia (OpenDyslexic, Lexend, Atkinson Hyperlegible) have no Cyrillic. Its regular and bold files are imported in `main.tsx` with `unicode-range`, so the browser downloads them only when the mode is on.
