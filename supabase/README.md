@@ -9,6 +9,17 @@ Realtime). The projects stay in `services/api`, which accepts the Supabase sessi
   to the project (with the Supabase MCP server's `apply_migration`, or pasted into the SQL editor).
   Never change an applied file; add a new one.
 
+The migrations, in order:
+
+1. `20261031130000_profiles.sql`: profiles, settings, usernames, the `avatars` bucket.
+2. `20261031150000_friends.sql`: friend requests, friends, blocks, invite links, notifications.
+3. `20261101100000_rooms.sql`: rooms, their people, the steps of their drawing, snapshots, the
+   chat, the private `rooms` bucket and the policies of the rooms' Realtime channels.
+4. `20261101120000_room_page.sql`: the owner keeps the guests' copy of the page up to date.
+
+After applying them: the advisors (security and performance) should have nothing to say, and the
+types can be generated for the studio.
+
 ## How the studio talks to it
 
 - Every rule is in the database: row level security on every table, and the studio reads and

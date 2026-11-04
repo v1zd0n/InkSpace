@@ -5,126 +5,30 @@ import { PageHeading } from '../components/PageHeading';
 import { art } from './art';
 import { chapterId } from './chapters';
 import { CoffeeCorner } from './CoffeeCorner';
-import { useLandingMotion } from './motion';
-import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
-
-const at = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
+import { Lettering } from './Lettering';
+import { sceneDone } from './toolScript';
 
 /**
- * The little site the sketch becomes, block by block as each is drawn. `delays` say when each
- * block appears (seconds); decoration – the words around it say what it shows.
+ * Chapter 1: the desk. The tools on it letter the name of the studio and go back to their places
+ * (Lettering): the lamp turns to the name and lights it, pencils rule and sketch, a brush inks, an
+ * eraser cleans up. Beside it a paper sign with the title and the way in, and around it the rest
+ * of a designer's desk – a ruler with a paper plane, and a cup of coffee that is about to tip
+ * over, with a rag.
  */
-export function MiniSite({ delays = [2.05, 3.9, 5.15, 5.85] }: { delays?: readonly number[] }) {
-  const [heading = 0, image = 0, text = 0, button = 0] = delays;
-  return (
-    <span className="mini-site" aria-hidden="true">
-      <span className="mini-site__nav">
-        <span className="mini-site__logo" />
-        <span className="mini-site__links">
-          <span />
-          <span />
-          <span />
-        </span>
-      </span>
-      <span className="mini-site__heading" style={at(heading)} />
-      <span className="mini-site__image" style={at(image)}>
-        <span className="mini-site__sun" />
-        <span className="mini-site__hill" />
-      </span>
-      <span className="mini-site__text" style={at(text)}>
-        <span />
-        <span />
-        <span />
-      </span>
-      <span className="mini-site__button" style={at(button)} />
-    </span>
-  );
-}
-
-/**
- * The page sketch, drawn line by line while a pencil follows each line (SVG animateMotion), then
- * labelled with what the studio recognized. With less motion it is simply drawn, the pencil
- * resting beside it.
- */
-export function SketchDrawing({ still, labels = true }: { still: boolean; labels?: boolean }) {
+export function Hero({ titleId, actions }: { titleId: string; actions: ReactNode }) {
   const { t } = useTranslation();
-  const last = sketchStrokes.at(-1)!;
-  return (
-    <svg className="sketch" viewBox="0 0 300 400" aria-hidden="true" focusable="false">
-      {sketchStrokes.map((stroke) => (
-        <path
-          key={`${stroke.d}`}
-          className={stroke.thick ? 'sketch__line sketch__line--thick' : 'sketch__line'}
-          d={stroke.d}
-          pathLength={1}
-          style={{ '--d': `${stroke.start}s`, '--length': `${stroke.duration}s` } as CSSProperties}
-        />
-      ))}
-      {labels &&
-        sketchLabels.map((label) => (
-          <text
-            key={label.kind}
-            className="sketch__label"
-            x={label.x}
-            y={label.y}
-            style={at(sketchDone + 0.2)}
-          >
-            {t(`landing.how.labels.${label.kind}`)}
-          </text>
-        ))}
-      <g
-        className="sketch__pencil"
-        transform={still ? `translate(${pencilRest[0]} ${pencilRest[1]})` : undefined}
-      >
-        <image href={art.pencilBig} x={-5.4} y={-84} width={90} height={90}>
-          {!still &&
-            sketchStrokes.map((stroke) => (
-              <animateMotion
-                key={stroke.d}
-                begin={`${stroke.start}s`}
-                dur={`${stroke.duration}s`}
-                fill="freeze"
-                path={stroke.d}
-              />
-            ))}
-          {!still && (
-            <animateMotion
-              begin={`${sketchDone + 0.1}s`}
-              dur="0.6s"
-              fill="freeze"
-              path={`M${last.from[0]} ${last.from[1]} L${pencilRest[0]} ${pencilRest[1]}`}
-            />
-          )}
-        </image>
-      </g>
-    </svg>
-  );
-}
-
-/**
- * Chapter 1: the open sketchbook on the desk. Its cover swings open; on the left page a pencil
- * draws a web page, on the right page the same page appears as a site. Beside it a paper sign
- * with the title and the way in, and around it the things of a designer's desk – a lamp, pencils,
- * an eraser, a sharpener, a ruler, and a cup of coffee that is about to tip over, with a rag.
- */
-export function Hero({
-  titleId,
-  actions,
-  tools,
-}: {
-  titleId: string;
-  actions: ReactNode;
-  tools: ReactNode;
-}) {
-  const { t } = useTranslation();
-  const { still } = useLandingMotion();
 
   return (
-    <section id={chapterId('start')} data-chapter className="hero" aria-labelledby={titleId}>
+    <section
+      id={chapterId('start')}
+      data-chapter
+      className="hero"
+      aria-labelledby={titleId}
+      style={{ '--scene': `${sceneDone}s` } as CSSProperties}
+    >
       <span className="hero__light" aria-hidden="true" />
       <div className="hero__inner">
         <div className="hero__sign paper">
-          <p className="hero__stamp">{t('landing.badge')}</p>
           <img className="tape tape--left" src={art.washiCoral} alt="" />
           <img className="tape tape--right" src={art.washiGold} alt="" />
           <p className="hand hero__kicker">{t('landing.hero.kicker')}</p>
@@ -138,55 +42,13 @@ export function Hero({
           </div>
           <p className="hero__lead">{t('landing.hero.lead')}</p>
           {actions}
-          {tools}
         </div>
 
         <div className="hero__desk">
           <img className="prop prop--lamp" src={art.lamp} alt="" width={264} height={240} />
           <img className="prop prop--ruler" src={art.ruler} alt="" width={452} height={101} />
-          <div className="sketchbook">
-            <img
-              className="sketchbook__spread"
-              src={art.sketchbookSpread}
-              alt=""
-              width={918}
-              height={709}
-            />
-            <div className="sketchbook__page sketchbook__page--left">
-              <SketchDrawing still={still} />
-            </div>
-            <div className="sketchbook__page sketchbook__page--right">
-              <MiniSite />
-            </div>
-            {!still && (
-              <span className="sketchbook__cover" aria-hidden="true">
-                <img src={art.sketchbookCover} alt="" width={917} height={691} />
-              </span>
-            )}
-          </div>
+          <Lettering />
           <CoffeeCorner />
-          <img
-            className="prop prop--pencil-coral"
-            src={art.pencilCoral}
-            alt=""
-            width={347}
-            height={61}
-          />
-          <img
-            className="prop prop--pencil-blue"
-            src={art.pencilBlue}
-            alt=""
-            width={347}
-            height={62}
-          />
-          <img className="prop prop--eraser" src={art.eraser} alt="" width={126} height={61} />
-          <img
-            className="prop prop--sharpener"
-            src={art.sharpener}
-            alt=""
-            width={148}
-            height={95}
-          />
         </div>
       </div>
     </section>

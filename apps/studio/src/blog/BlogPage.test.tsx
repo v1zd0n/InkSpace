@@ -30,7 +30,7 @@ describe('the blog of a project', () => {
       'href',
       '/p/demo-blog/blog/post-treasures',
     );
-    await waitFor(() => expect(document.title).toBe('Блог – Моят блог · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Блог – Моят блог · Sketchy'));
 
     const nav = screen.getByRole('navigation', { name: 'Проект' });
     expect(within(nav).getByRole('link', { name: 'Блог' })).toHaveAttribute('aria-current', 'page');

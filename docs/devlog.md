@@ -2,6 +2,40 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-04
+
+- The lettering got more colours and more tools: the ink runs from the dark coral of the titles to tangerine in a graphite line, the flat brush lays a gold stroke under it, the tangerine pencil draws stars, and the blue pencil goes to the sharpener before it lies down.
+- The name on the start page is lettered by the tools on the desk now, which go back to their places: the lamp turns to it, the coral pencil rules guides, the blue pencil sketches a monoline script, the fine brush inks it in coral and the eraser rubs the guides out. The bucket and the bold letters are gone.
+- Hard: the lines (CSS) and the tools (SVG `animateMotion`) ran on different clocks and the line lagged behind the tip, so the lines are SVG animations too; and an inline SVG keeps one clock from when the page first loaded, so the scene sets it back to 0 whenever it is shown, or it would be over when the start page is opened from another page.
+- The name on the start page is drawn flat at last, in the language of the page: coral in a graphite line on a hard shadow, like the buttons, with the coral stroke and the stars of the titles. Its outlines are drawn first, the bucket (flat too) pours into them and the paint rises inside the letters; full, they snap into place.
+- Hard: Unbounded builds its letters from overlapping pieces, so a line round them crossed the inside of the k, the e and the h – the "broken" look of every earlier version. The line is now drawn wide and masked to a ring just outside each letter (`feMorphology` of the letters, less the letters).
+- The graffiti did not fit the desk and is gone, with its font. The name is in the type and coral of the logo again and its scene tells the idea of the studio: it is sketched in pencil, a bucket lands one big puddle on the sketch with a splash (drops fly in arcs, rings run over the desk, the things on it jump), the paint flows into the letters, which wobble as they settle, shine and sparkle, and the bucket rises off and flies away – in under five seconds.
+- Hard: the letters and the puddle are in one "goo" filter, so the edge of the paint flowing into the letters is liquid, not a cut; a drop flies in an arc as two animations, across at an even speed on its group and up and down on the drop.
+- Before that: the name on the start page was a graffiti piece (Sedgwick Ave Display, gold fading to coral, a dark outline, a block shadow, shines, spray mist, sparkles), higher, level with the title. The bucket pours one big puddle in the middle and the piece forms out of it as the paint spreads, instead of the letters being poured one by one. The ruler and the paper plane moved under the name, out of the bucket's way, and the plane lies pointing forward, the way it takes off.
+- Hard: the piece is five layers of the same text (mist, block, outline, fill, shines) under one mask, a splash shape that grows out of the puddle; CSS scale on a shape inside an SVG mask works once its box is its own (`transform-box: fill-box`).
+
+## 2026-11-03
+
+- The name on the start page is sketched in pencil first (guide lines, the letters twice and a little off) and then poured over in the coral enamel of the studio, warming to tangerine like the logo, with the pencil showing at its edges and three neat drips; it stands level with the sign. The red, blobby letters that ran like blood are gone.
+- "Спри анимациите" is gone: the notes, the polaroids, the thread and the plane in the air sway once and rest within five seconds, so WCAG 2.2.2 holds without it.
+- Hard: the name was squeezed into its width (`textLength`), which made the letters narrow; now its size is the one whose own width fits. The left of the S showed before the paint reached it, because the edge of what is poured starts a little ahead of the stream.
+
+## 2026-11-02
+
+- The studio is called Sketchy. The start page opens with a metal bucket of red paint that swings in, tips over and pours the name along the desk in wet, glossy letters that drip, then flies off to the side; the WCAG stamp is gone, the coffee moved up into the corner and the rag wipes it where it passes, leaving streaks. The questions open one at a time, and every move to another page plays a transition: the new page is painted over the old one with a brush.
+- The paper plane flies a smooth curve walked at an even speed, its nose always where it goes, banking as much as the turn is tight; it climbs and dives, loops, rolls, leaves a pencil line, and lands on the footer.
+- Hard: the paint is one SVG filter (the blobs flow together, then are lit and shine), and the bucket, the stream and the edge of what is poured are three CSS animations with the same timing, so the letters appear just where the stream falls. React Router turns a view transition on only when a link says so, and a link that says nothing passes `viewTransition: undefined`, which switched it off again.
+
+## 2026-11-01
+
+- Drawing together on Supabase: rooms of up to four friends, started from "Заедно" beside the assistant's button and joined from the bell. Everyone sketches and paints over the owner's page (the guests on `/rooms/:id`), writes in the chat and talks, with live captions. Each person keeps their own strokes, shapes and paint layer with their own undo; only the owner turns the sketch into blocks and keeps the painting on the site.
+- Hard: the painting is pixels, so every step goes either as the drawing instructions painted or as a picture of the box that changed (the bucket, a selection, undo), and each person's steps are drawn in their own order on their own layer. A picture that is still loading must not let the next stroke go first.
+- Hard: what someone draws right now goes over direct WebRTC connections, because Supabase's free plan allows 100 messages a second for the whole project; the room's channel carries the steps, the chat and the signalling. In development React shows a page twice, which left the room in the database at once, so leaving waits a moment and is called off when the same room comes back.
+
+## 2026-10-31
+
+- Accounts, profiles and friends on Supabase: sign-in with e-mail and password, Google or GitHub, a username, a profile with a picture, someone's public profile, friend requests, invite links, blocking and a bell of notifications. Every rule is a Postgres function with row level security; without keys, and in the tests, a stand-in answers like the migrations.
+
 ## 2026-10-30
 
 - The hand and the voice move drawings: a pinch on a drawing takes it and the hand carries it until it opens (one undo step), and the voice changes a named drawing ("премести ракетата наляво", "направи котката по-голяма") before the editor's commands could take the words for a block. Offline, "нарисувай ракета" by voice is drawn from the library.

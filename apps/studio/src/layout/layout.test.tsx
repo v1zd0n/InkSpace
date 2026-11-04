@@ -20,9 +20,7 @@ describe('layouts', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Страницата не е намерена' }),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.title).toBe('Страницата не е намерена · Sketch Site Builder'),
-    );
+    await waitFor(() => expect(document.title).toBe('Страницата не е намерена · Sketchy'));
   });
 
   it('switch every text to English, including the page title', async () => {
@@ -35,7 +33,7 @@ describe('layouts', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Log in · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Log in · Sketchy'));
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -59,7 +57,7 @@ describe('wizard', () => {
     renderApp('/new');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Нов сайт' })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Нов сайт · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Нов сайт · Sketchy'));
   });
 });
 
@@ -71,9 +69,7 @@ describe('management', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Управление на „Моят блог“' }),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.title).toBe('Преглед – Моят блог – управление · Sketch Site Builder'),
-    );
+    await waitFor(() => expect(document.title).toBe('Преглед – Моят блог – управление · Sketchy'));
     expect(screen.getByRole('heading', { level: 2, name: 'Преглед' })).toBeInTheDocument();
 
     const projectNav = screen.getByRole('navigation', { name: 'Проект' });

@@ -48,9 +48,7 @@ describe('the Management tab', () => {
       'aria-current',
       'page',
     );
-    await waitFor(() =>
-      expect(document.title).toBe('Екип – Моят блог – управление · Sketch Site Builder'),
-    );
+    await waitFor(() => expect(document.title).toBe('Екип – Моят блог – управление · Sketchy'));
   });
 
   it('shows on the overview that the site is online and where', async () => {

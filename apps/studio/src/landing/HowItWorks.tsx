@@ -4,8 +4,40 @@ import { useTranslation } from 'react-i18next';
 import { SketchSymbol, sketchSymbols } from '../components/SketchSymbol';
 import { art, washi } from './art';
 import { numbered } from './chapters';
-import { MiniSite } from './Hero';
 import { sketchStrokes } from './sketch';
+
+const at = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
+
+/**
+ * The little site the sketch becomes, block by block as each is drawn. `delays` say when each
+ * block appears (seconds); decoration – the words around it say what it shows.
+ */
+export function MiniSite({ delays = [2.05, 3.9, 5.15, 5.85] }: { delays?: readonly number[] }) {
+  const [heading = 0, image = 0, text = 0, button = 0] = delays;
+  return (
+    <span className="mini-site" aria-hidden="true">
+      <span className="mini-site__nav">
+        <span className="mini-site__logo" />
+        <span className="mini-site__links">
+          <span />
+          <span />
+          <span />
+        </span>
+      </span>
+      <span className="mini-site__heading" style={at(heading)} />
+      <span className="mini-site__image" style={at(image)}>
+        <span className="mini-site__sun" />
+        <span className="mini-site__hill" />
+      </span>
+      <span className="mini-site__text" style={at(text)}>
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className="mini-site__button" style={at(button)} />
+    </span>
+  );
+}
 
 export const howSteps = ['draw', 'recognize', 'layout'] as const;
 export type HowStep = (typeof howSteps)[number];

@@ -98,9 +98,9 @@ export function pinPoints(board: Element): Point[] {
 }
 
 /**
- * The red thread of the cork board, piece by piece; the pieces along a row sway a little, each
- * at its own pace (SVG animate, paused when the board is off the screen). Still when the page
- * should be still.
+ * The red thread of the cork board, piece by piece; the pieces along a row sway once, each at its
+ * own pace and all within five seconds (SVG animate, waiting while the board is off the screen).
+ * Still when the page should be still.
  */
 function Threads({
   segments,
@@ -142,8 +142,7 @@ function Threads({
                 keyTimes="0;0.5;1"
                 calcMode="spline"
                 keySplines="0.45 0 0.55 1;0.45 0 0.55 1"
-                dur={`${3.6 + (index % 4) * 0.55}s`}
-                repeatCount="indefinite"
+                dur={`${3.4 + (index % 4) * 0.5}s`}
               />
             )}
           </path>

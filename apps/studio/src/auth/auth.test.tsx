@@ -18,7 +18,7 @@ describe('login', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
-    await waitFor(() => expect(document.title).toBe('Вход · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Вход · Sketchy'));
   });
 
   it('logs in and comes back to the page the visitor wanted', async () => {
