@@ -1,10 +1,12 @@
 import {
   burstOps,
   curvePoints,
+  type Drawing,
   fingerPoint,
   type Gesture,
   type Mood,
   moodColors,
+  moveDrawing,
   OneEuroFilter,
   type PaintAction,
   type PaintOp,
@@ -34,6 +36,13 @@ export interface LiveCanvas {
   paintLive(ops: PaintOp[]): void;
   brushLive(from: Point, to: Point): void;
   commitLive(action: PaintAction): void;
+  /** The drawing under a point, which the hand takes instead of painting (none: it paints). */
+  drawingAt?(point: Point): Drawing | null;
+  selectDrawing?(id: string | null): void;
+  /** Shows a drawing where the hand holds it, not yet a step. */
+  previewDrawing?(drawing: Drawing): void;
+  /** Where the hand let the drawing go becomes one step. */
+  commitDrawing?(): void;
 }
 
 export const voiceModes = ['paint', 'burst'] as const;
@@ -66,6 +75,8 @@ export interface LiveReport {
   painting: boolean;
   /** How far the thumb and the index finger are apart, in hand sizes (null without a hand). */
   pinch: number | null;
+  /** The name of the drawing the hand holds (null: none). */
+  holding: string | null;
 }
 
 /** The particles of the brush. */
@@ -76,7 +87,8 @@ const swarmSize = 48;
  * - the particle brush gathers around the pressed pointer, the keyboard cursor with its pen down,
  *   or the hand (an open hand lifts the pen) and leaves dots as it moves, coloured by the mood;
  * - the hand draws with the chosen brush where the index finger points; an open hand lifts the
- *   pen, closing it goes on from the new place;
+ *   pen, closing it goes on from the new place; putting the pen down on a drawing takes the
+ *   drawing instead, which follows the hand until it opens again (one step);
  * - the voice paints while it is heard, where the hand, the pointer or the cursor is: louder is
  *   thicker and the tone shifts the colour; or a loud sound bursts paint.
  * Each stroke, swarm or burst becomes one step of the history.
@@ -141,6 +153,7 @@ export class LiveDriver {
       mood: reading.mood,
       painting: false,
       pinch,
+      holding: null,
     };
     const colour = LiveDriver.colour(canvas.options, reading.mood, followMood);
 
@@ -149,8 +162,10 @@ export class LiveDriver {
     if (tool !== 'voice') this.endVoice(canvas);
 
     if (tool === 'particles') report.painting = this.particles(canvas, reading, handPoint, colour);
-    else if (tool === 'hand') report.painting = this.hand(canvas, reading, handPoint, settings);
-    else if (tool === 'voice')
+    else if (tool === 'hand') {
+      report.painting = this.hand(canvas, reading, handPoint, settings);
+      report.holding = this.holding?.drawing.name ?? null;
+    } else if (tool === 'voice')
       report.painting = this.voice(canvas, reading, handPoint, settings, colour);
     return report;
   }
@@ -209,6 +224,27 @@ export class LiveDriver {
       return false;
     }
     const down = this.handDown && !settings.handPaused;
+    // The pen comes down on a drawing: the hand takes it, and it follows until the hand opens.
+    if (down && !this.handDrawing && !this.holding) {
+      const drawing = canvas.drawingAt?.(hand) ?? null;
+      if (drawing) {
+        this.holding = { drawing, from: hand, moved: false };
+        canvas.selectDrawing?.(drawing.id);
+      }
+    }
+    if (this.holding) {
+      if (!down) {
+        this.dropDrawing(canvas);
+      } else {
+        const { drawing, from } = this.holding;
+        const dx = hand.x - from.x;
+        const dy = hand.y - from.y;
+        if (Math.hypot(dx, dy) > 1) this.holding.moved = true;
+        canvas.previewDrawing?.(moveDrawing(drawing, dx, dy));
+        canvas.setOverlay({ ring: { point: hand, active: true, size: 18 } });
+        return false;
+      }
+    }
     if (down && this.handDrawing && this.lastHand && this.lastMiddle) {
       // A round line: from the middle of the last step to the middle of this one, through the
       // point between them, so a few readings a second do not leave corners.
@@ -259,8 +295,17 @@ export class LiveDriver {
   }
 
   private lastHand: Point | null = null;
+  /** The drawing the hand holds: as it was taken, where the hand took it, and if it moved. */
+  private holding: { drawing: Drawing; from: Point; moved: boolean } | null = null;
+
+  /** The hand lets the drawing go: where it is now becomes one step, if it moved. */
+  private dropDrawing(canvas: LiveCanvas): void {
+    if (this.holding?.moved) canvas.commitDrawing?.();
+    this.holding = null;
+  }
 
   private endHand(canvas: LiveCanvas): void {
+    this.dropDrawing(canvas);
     // The last half step, so the line ends where the hand was.
     if (this.handDrawing && this.lastMiddle && this.lastHand) {
       canvas.brushLive(this.lastMiddle, this.lastHand);

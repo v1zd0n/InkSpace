@@ -8,6 +8,10 @@ import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
 import { resetDrawing } from '../paint/drawings/drawingConductor';
 import { usePaintBridge } from '../paint/drawings/paintBridge';
+import { useEditorRoom } from '../rooms/editorRoom';
+import { useRoom } from '../rooms/roomSession';
+import { TogetherCover } from '../rooms/TogetherCover';
+import { TogetherLauncher } from '../rooms/TogetherLauncher';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
@@ -48,6 +52,12 @@ export function EditorPage() {
   );
   useSelectionAnnouncements();
   const assistantOpen = useAssistantStore((state) => state.open);
+  const togetherOpen = useRoom((state) => state.panelOpen);
+  const { start: startRoom } = useEditorRoom(project.id);
+  // The assistant's chat and "Заедно" take the same place: opening one closes the other.
+  useEffect(() => {
+    if (assistantOpen) useRoom.getState().setPanelOpen(false);
+  }, [assistantOpen]);
   // Leaving the project forgets the assistant's conversation, proposals and drawing.
   useEffect(
     () => () => {
@@ -78,9 +88,23 @@ export function EditorPage() {
           onMode={setMode}
           blocks={(titleId) => <BlocksContent labelledBy={titleId} />}
           settings={(titleId) => <SettingsContent labelledBy={titleId} onMode={setMode} />}
-          corner={<AssistantLauncher />}
-          cover={<AssistantWindow />}
-          covered={assistantOpen}
+          corner={
+            <>
+              <TogetherLauncher />
+              <AssistantLauncher />
+            </>
+          }
+          cover={
+            togetherOpen ? (
+              <TogetherCover
+                startTitle={t('rooms.start.defaultName', { name: project.name })}
+                onStart={startRoom}
+              />
+            ) : (
+              <AssistantWindow />
+            )
+          }
+          covered={assistantOpen || togetherOpen}
         >
           {mode === 'sketch' ? (
             <SketchWorkspace projectId={project.id} />

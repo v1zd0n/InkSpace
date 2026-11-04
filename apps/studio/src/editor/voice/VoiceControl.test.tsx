@@ -1,3 +1,4 @@
+import { parsePoints } from '@ssb/paint';
 import { findBlock } from '@ssb/schema';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,9 @@ import {
   installFakeRecognition,
   removeFakeRecognition,
 } from '../../test/fakeRecognition';
+import { usePaintBridge } from '../../paint/drawings/paintBridge';
+import { PaintEngine } from '../../paint/PaintEngine';
+import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import { useEditorStore } from '../editorStore';
 import { blockVocabulary } from './VoiceControl';
@@ -124,6 +128,75 @@ describe('voice control in the editor', () => {
     );
     const log = screen.getByRole('log', { name: 'Разговор с асистента' });
     expect(await within(log).findByText('напиши стихотворение за морето')).toBeInTheDocument();
+  });
+});
+
+describe('voice and the drawings on the painting', () => {
+  beforeEach(() => {
+    installFakeRecognition();
+  });
+  afterEach(removeFakeRecognition);
+
+  it('moves a drawing it names, before the commands of the editor could take the words', async () => {
+    const uninstall = installFakeCanvas();
+    const engine = new PaintEngine(
+      1000,
+      600,
+      'transparent',
+      {
+        tool: 'brush',
+        brush: 'brush',
+        line: 'straight',
+        shape: 'rect',
+        filled: false,
+        paint: { color: '#2a2522', size: 8, opacity: 1 },
+        symmetry: false,
+        font: 'serif',
+      },
+      {
+        change: (state) => usePaintBridge.getState().setDrawings(state.drawings),
+        pick: () => undefined,
+        askText: () => undefined,
+        floating: () => undefined,
+      },
+    );
+    try {
+      engine.addDrawing({
+        id: 'r1',
+        name: 'Ракета',
+        style: { kind: 'outline' },
+        box: { x: 400, y: 100, width: 200, height: 200 },
+        rotation: 0,
+        strokes: [{ points: parsePoints('10,10 90,90'), brush: 'pen', color: '#2a2522', width: 2 }],
+      });
+      const { user } = await openEditor();
+      act(() => usePaintBridge.getState().connect(engine, () => undefined));
+      const heading = useEditorStore.getState().page!.root.children[0]!;
+      await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
+      act(() => latest().hear('направи ракетата по-голяма'));
+      await waitFor(() => expect(engine.drawings[0]!.box.width).toBe(260));
+      // The page's blocks are left as they were.
+      expect(useEditorStore.getState().page!.root.children[0]).toEqual(heading);
+      await waitFor(() => expect(useVoiceStore.getState().reply).toBe('Готово – вижте рисунката.'));
+
+      await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
+      act(() => latest().hear('премести ракетата наляво'));
+      await waitFor(() => expect(engine.drawings[0]!.box.x).toBe(290));
+    } finally {
+      act(() => usePaintBridge.getState().disconnect(engine));
+      uninstall();
+    }
+  });
+
+  it('asks the assistant to draw', async () => {
+    const { user } = await openEditor();
+    await user.click(screen.getByRole('button', { name: 'Гласова команда' }));
+    act(() => latest().hear('нарисувай слънце'));
+    await waitFor(() =>
+      expect(useVoiceStore.getState().reply).toBe('Помолих асистента да нарисува това.'),
+    );
+    const log = screen.getByRole('log', { name: 'Разговор с асистента' });
+    expect(await within(log).findByText('нарисувай слънце')).toBeInTheDocument();
   });
 });
 

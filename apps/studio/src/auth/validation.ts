@@ -4,8 +4,9 @@ import type bg from '../i18n/locales/bg.json';
  * Form checks for login and registration. The codes match the `fields` codes the API
  * returns for `validation_failed` (docs/api/openapi.yaml), so both show the same messages.
  */
-export type FieldErrorCode = 'required' | 'invalid_email' | 'too_short' | 'too_long';
-export type AuthField = 'name' | 'email' | 'password';
+export type FieldErrorCode =
+  'required' | 'invalid_email' | 'too_short' | 'too_long' | 'invalid_username' | 'taken';
+export type AuthField = 'name' | 'username' | 'email' | 'password';
 export type FieldErrors<Field extends AuthField = AuthField> = Partial<
   Record<Field, FieldErrorCode>
 >;
@@ -22,7 +23,22 @@ export interface RegistrationValues extends LoginValues {
   name: string;
 }
 
-export const limits = { nameMax: 100, emailMax: 254, passwordMin: 8, passwordMax: 200 } as const;
+/** A new account of the studio: with the username friends find it by. */
+export interface SignUpValues extends RegistrationValues {
+  username: string;
+}
+
+export const limits = {
+  nameMax: 100,
+  usernameMin: 3,
+  usernameMax: 20,
+  emailMax: 254,
+  passwordMin: 8,
+  passwordMax: 200,
+} as const;
+
+/** What a username may hold (as in the database): small Latin letters, digits, _ and . */
+const usernameCharacters = /^[a-z0-9_.]+$/;
 
 // Deliberately simple: something@something.something. The API has the final say.
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,16 +75,41 @@ export function validateRegistration({ name, email, password }: RegistrationValu
   return errors;
 }
 
+/** The problem with a username, if any (it is compared in small letters). */
+export function checkUsername(username: string): FieldErrorCode | undefined {
+  const value = username.trim().toLowerCase();
+  if (!value) return 'required';
+  if (!usernameCharacters.test(value)) return 'invalid_username';
+  if (value.length < limits.usernameMin) return 'too_short';
+  if (value.length > limits.usernameMax) return 'too_long';
+  return undefined;
+}
+
+export function validateSignUp(values: SignUpValues): FieldErrors {
+  const errors = validateRegistration(values);
+  const usernameError = checkUsername(values.username);
+  if (usernameError) errors.username = usernameError;
+  return errors;
+}
+
 export function hasErrors(errors: FieldErrors): boolean {
   return Object.keys(errors).length > 0;
 }
 
 const errorKeys: Record<AuthField, Partial<Record<FieldErrorCode, AuthErrorKey>>> = {
   name: { required: 'auth.errors.nameRequired', too_long: 'auth.errors.nameTooLong' },
+  username: {
+    required: 'auth.errors.usernameRequired',
+    invalid_username: 'auth.errors.usernameInvalid',
+    too_short: 'auth.errors.usernameTooShort',
+    too_long: 'auth.errors.usernameTooLong',
+    taken: 'auth.errors.usernameTaken',
+  },
   email: {
     required: 'auth.errors.emailRequired',
     invalid_email: 'auth.errors.emailInvalid',
     too_long: 'auth.errors.emailTooLong',
+    taken: 'auth.errors.emailTaken',
   },
   password: {
     required: 'auth.errors.passwordRequired',
@@ -91,7 +132,14 @@ export function fieldErrorKeys(errors: FieldErrors): Partial<Record<AuthField, A
   return keys;
 }
 
-const fieldCodes: readonly string[] = ['required', 'invalid_email', 'too_short', 'too_long'];
+const fieldCodes: readonly string[] = [
+  'required',
+  'invalid_email',
+  'too_short',
+  'too_long',
+  'invalid_username',
+  'taken',
+];
 
 function isAuthField(value: string): value is AuthField {
   return value in errorKeys;

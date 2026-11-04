@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { PaintEngine, type PaintOptions, type PaintState } from '../PaintEngine';
-import { readDrawings, strokeOf } from './drawingSchema';
+import { readDrawings, strokeData, strokeOf } from './drawingSchema';
 import { DrawingsList } from './DrawingsList';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
@@ -169,6 +169,26 @@ describe('drawing data', () => {
       width: 8,
     });
     expect(strokeOf({ points: 'x', brush: 'pen', color: '#ff0000', width: 1 })).toBeNull();
+  });
+
+  it('gives a stroke back as the assistant reads it', () => {
+    const data = {
+      points: '12.5,40 15,38.3',
+      brush: 'marker',
+      color: '#ff0000',
+      width: 2.5,
+      fill: '#00ff00',
+      closed: true,
+    };
+    expect(strokeData(strokeOf(data)!)).toEqual(data);
+    expect(
+      strokeData({
+        points: [{ x: 1 / 3, y: 2 }],
+        brush: 'pen',
+        color: '#000000',
+        width: 1.04,
+      }),
+    ).toEqual({ points: '0.3,2', brush: 'pen', color: '#000000', width: 1 });
   });
 
   it('keeps the drawings that are whole and leaves out the rest', () => {

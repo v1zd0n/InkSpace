@@ -4,13 +4,27 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { apiUrl } from '../../api/client';
+import { usePaintBridge } from '../../paint/drawings/paintBridge';
+import { PaintEngine, type PaintOptions } from '../../paint/PaintEngine';
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
-import { server } from '../../test/server';
+import { assistantHandlers } from '../../mocks/assistant';
+import { mockDb, server } from '../../test/server';
 import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useAssistantStore } from './assistantStore';
 import { type AssistantMessage, messageContent } from './proposal';
+
+const paintOptions: PaintOptions = {
+  tool: 'brush',
+  brush: 'brush',
+  line: 'straight',
+  shape: 'rect',
+  filled: false,
+  paint: { color: '#2a2522', size: 8, opacity: 1 },
+  symmetry: false,
+  font: 'sans-serif',
+};
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -180,13 +194,169 @@ describe('drawing with the assistant', () => {
     }
   });
 
+  it('sends a drawing request to the real drawing assistant when there is one', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: async (agentUrl, body) => {
+          sent.push({ agentUrl, body });
+          return new Response(
+            [
+              'data: {"type":"start"}',
+              'data: {"type":"text-start","id":"t"}',
+              'data: {"type":"text-delta","id":"t","delta":"Рисувам котка."}',
+              'data: {"type":"text-end","id":"t"}',
+              'data: {"type":"finish"}',
+              'data: [DONE]',
+              '',
+            ].join('\n\n'),
+            {
+              headers: {
+                'content-type': 'text/event-stream',
+                'x-vercel-ai-ui-message-stream': 'v1',
+              },
+            },
+          );
+        },
+      }),
+    );
+    const { user, log } = await openAssistant();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Вашата молба' }),
+      'нарисувай котка{Enter}',
+    );
+    expect(await within(log).findByText('Рисувам котка.')).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        agentUrl: 'http://agent.test',
+        body: expect.objectContaining({
+          language: 'bg',
+          messages: [expect.objectContaining({ role: 'user' })],
+        }),
+      },
+    ]);
+  });
+
+  it('draws from the library when the assistant cannot answer', async () => {
+    const uninstall = installFakeCanvas();
+    document.documentElement.dataset.motion = 'reduced';
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () =>
+        HttpResponse.json({ code: 'assistant_unavailable', message: 'down' }, { status: 503 }),
+      ),
+    );
+    try {
+      const { user } = await openAssistant();
+      await user.type(
+        screen.getByRole('textbox', { name: 'Вашата молба' }),
+        'нарисувай ракета{Enter}',
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent('Асистентът не отговори');
+      expect(
+        await screen.findByRole('button', { name: /^Ракета – /, hidden: true }),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(liveText()).toMatch(
+          /^Асистентът не е на линия, затова нарисувах „Ракета“ от библиотеката – /,
+        ),
+      );
+    } finally {
+      delete document.documentElement.dataset.motion;
+      uninstall();
+    }
+  });
+
   it('says what it cannot draw without the real assistant', async () => {
     const { user, log } = await openAssistant();
     await user.type(
       screen.getByRole('textbox', { name: 'Вашата молба' }),
       'нарисувай дракон{Enter}',
     );
-    expect(await within(log).findByText(/Още не мога да нарисувам това/)).toBeInTheDocument();
+    expect(
+      await within(log).findByText(/^Изкуственият интелект не е свързан, затова рисувам само/),
+    ).toBeInTheDocument();
+  });
+
+  it('draws from the library when the drawing assistant is not running', async () => {
+    const uninstall = installFakeCanvas();
+    document.documentElement.dataset.motion = 'reduced';
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: () => Promise.reject(new TypeError('Failed to fetch')),
+      }),
+    );
+    try {
+      const { user, log } = await openAssistant();
+      await user.type(
+        screen.getByRole('textbox', { name: 'Вашата молба' }),
+        'нарисувай ракета{Enter}',
+      );
+      expect(await within(log).findByRole('region', { name: 'Нарисувах: Ракета' })).toBeVisible();
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      delete document.documentElement.dataset.motion;
+      uninstall();
+    }
+  });
+
+  it('sends what is said about the painting to the drawing assistant, and page changes not', async () => {
+    const uninstall = installFakeCanvas();
+    document.documentElement.dataset.motion = 'reduced';
+    const sent: string[] = [];
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: async (_agentUrl, body) => {
+          const { messages } = body as { messages: { parts: { text?: string }[] }[] };
+          sent.push(messages.at(-1)?.parts[0]?.text ?? '');
+          return new Response(
+            [
+              'data: {"type":"start"}',
+              'data: {"type":"text-start","id":"t"}',
+              'data: {"type":"text-delta","id":"t","delta":"Добавям пламъци."}',
+              'data: {"type":"text-end","id":"t"}',
+              'data: {"type":"finish"}',
+              'data: [DONE]',
+              '',
+            ].join('\n\n'),
+            {
+              headers: {
+                'content-type': 'text/event-stream',
+                'x-vercel-ai-ui-message-stream': 'v1',
+              },
+            },
+          );
+        },
+      }),
+    );
+    try {
+      const { user, log } = await openAssistant();
+      const input = screen.getByRole('textbox', { name: 'Вашата молба' });
+      // Without the painting open, words that are not about drawing stay with the page.
+      await user.type(input, 'добави пламъци{Enter}');
+      expect(await within(log).findByText(/^Мога да променя страницата/)).toBeInTheDocument();
+      expect(sent).toEqual([]);
+
+      // With it open, they are for the drawing assistant; a change of the page still is not.
+      const engine = new PaintEngine(1000, 600, 'transparent', paintOptions, {
+        change: () => undefined,
+        pick: () => undefined,
+        askText: () => undefined,
+        floating: () => undefined,
+      });
+      act(() => usePaintBridge.getState().connect(engine, () => undefined));
+      await user.type(input, 'добави пламъци{Enter}');
+      expect(await within(log).findByText('Добавям пламъци.')).toBeInTheDocument();
+      await user.type(input, 'направи текста по-голям{Enter}');
+      expect(await within(log).findByText(/^Добре\./)).toBeInTheDocument();
+      expect(sent).toEqual(['добави пламъци']);
+      act(() => usePaintBridge.getState().disconnect(engine));
+    } finally {
+      delete document.documentElement.dataset.motion;
+      uninstall();
+    }
   });
 });
 

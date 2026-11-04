@@ -1,9 +1,16 @@
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 import type { Plugin } from 'vite';
+import { WebSocketServer } from 'ws';
 import { defineConfig } from 'vitest/config';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
+import { mockMissingHeader } from './src/mocks/mockRecovery';
+import { createHub, type HubClient } from './src/mocks/realtime/hub';
+import { createMockSupabase } from './src/mocks/supabase/index';
+import { isRoomMember } from './src/mocks/supabase/rooms';
+import { standInPath } from './src/supabase/standIn';
+import { readToken } from './src/supabase/token';
 
 /**
  * During `vite dev` only: pictures for /media/* until B4 exists. Pictures uploaded through the
@@ -59,12 +66,118 @@ function mockMedia(): Plugin {
   };
 }
 
+/**
+ * During `vite dev` only: an API request that reaches the dev server got past the mock API's
+ * service worker (the browser stopped and restarted it). Answer it so the studio can tell: it
+ * brings the mock back and asks again (src/mocks/mockRecovery.ts), instead of reading a 404 or
+ * the studio's own page as the API's answer.
+ */
+function mockMissing(): Plugin {
+  return {
+    name: 'ssb-mock-missing',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api', (_request, response) => {
+        response.statusCode = 503;
+        response.setHeader(mockMissingHeader, '1');
+        response.setHeader('content-type', 'application/json');
+        response.end(
+          JSON.stringify({ code: 'mock_missing', message: 'The mock API is not active' }),
+        );
+      });
+    },
+  };
+}
+
+/**
+ * During `vite dev` only: the stand-in Supabase at `/__supabase` (src/mocks/supabase), for the
+ * studio without the project's keys and for the e2e tests (`VITE_SUPABASE_MOCK=1`). It lives in
+ * the dev server, so every browser and tab shares its accounts, like a real server. Its Realtime
+ * for rooms is a WebSocket at `/__together` (src/mocks/realtime/hub.ts): only a room's members
+ * join its topic, as with Supabase's private channels.
+ */
+function mockSupabase(): Plugin {
+  return {
+    name: 'ssb-mock-supabase',
+    apply: 'serve',
+    configureServer(server) {
+      const standIn = createMockSupabase();
+      server.middlewares.use(standInPath, (request, response) => {
+        void (async () => {
+          try {
+            const chunks: Buffer[] = [];
+            for await (const chunk of request) chunks.push(chunk as Buffer);
+            const url = new URL(
+              request.originalUrl ?? request.url ?? '/',
+              `http://${request.headers.host ?? 'localhost'}`,
+            );
+            const headers = new Headers();
+            for (const [key, value] of Object.entries(request.headers)) {
+              if (value !== undefined)
+                headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+            }
+            const method = request.method ?? 'GET';
+            const answer = await standIn.handle(
+              new Request(url, {
+                method,
+                headers,
+                body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
+              }),
+            );
+            response.statusCode = answer.status;
+            answer.headers.forEach((value, key) => response.setHeader(key, value));
+            response.end(Buffer.from(await answer.arrayBuffer()));
+          } catch (error) {
+            response.statusCode = 500;
+            response.end(String(error));
+          }
+        })();
+      });
+
+      const hub = createHub((topic, userId) => {
+        const room = /^room:([0-9a-f-]{36})$/.exec(topic)?.[1];
+        return room !== undefined && isRoomMember(standIn.state, room, userId);
+      });
+      const sockets = new WebSocketServer({ noServer: true });
+      server.httpServer?.on('upgrade', (request, socket, head) => {
+        if (!request.url?.startsWith('/__together')) return;
+        sockets.handleUpgrade(request, socket, head, (ws) => {
+          const client: HubClient = { deliver: (message) => ws.send(JSON.stringify(message)) };
+          ws.on('message', (data) => {
+            let message: { type?: unknown; topic?: unknown; token?: unknown; event?: unknown };
+            try {
+              message = JSON.parse(String(data)) as typeof message;
+            } catch {
+              return;
+            }
+            const topic = typeof message.topic === 'string' ? message.topic : '';
+            if (message.type === 'join') {
+              const claims = readToken(typeof message.token === 'string' ? message.token : '');
+              const ok = claims !== null && hub.join(topic, client, claims.sub);
+              ws.send(JSON.stringify({ type: 'joined', topic, ok }));
+            } else if (message.type === 'leave') {
+              hub.leave(topic, client);
+            } else if (message.type === 'send') {
+              hub.send(topic, client, message.event);
+            }
+          });
+          ws.on('close', () => hub.leaveAll(client));
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  // One .env for the whole repository (only VITE_ variables reach the browser).
+  envDir: '../..',
   plugins: [
     react(),
     // Serves the mock service worker script during `vite dev` only; production builds never get it.
     { ...msw({ mode: 'worker-only' }), apply: 'serve' },
     mockMedia(),
+    mockSupabase(),
+    mockMissing(),
   ],
   server: {
     // Transform the entry and the mock API before the first request, so a cold start is quick.

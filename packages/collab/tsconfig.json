@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // It runs in the browser (and in the dev server): TextEncoder and timers.
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src"]
+}

@@ -2,7 +2,9 @@ import { Link, Outlet } from 'react-router';
 
 import { Logo } from '../components/Logo';
 import { mainContentId } from '../components/SkipLink';
+import { NotificationsButton } from '../friends/NotificationsButton';
 import { paths } from '../paths';
+import { useSessionStore } from '../session/sessionStore';
 import { DeskMenu } from './DeskMenu';
 
 /**
@@ -12,13 +14,17 @@ import { DeskMenu } from './DeskMenu';
  * sheet of paper.
  */
 export function AppLayout() {
+  const signedIn = useSessionStore((state) => state.user !== null);
   return (
     <div className="app-layout">
       <header className="desk-header">
         <Link to={paths.projects} className="desk-brand">
           <Logo />
         </Link>
-        <DeskMenu />
+        <div className="desk-header__end">
+          {signedIn && <NotificationsButton />}
+          <DeskMenu />
+        </div>
       </header>
       <main id={mainContentId} tabIndex={-1} className="app-layout__main">
         <Outlet />

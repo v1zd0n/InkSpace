@@ -57,6 +57,19 @@ export function strokeOf(data: StrokeData): DrawingStroke | null {
   };
 }
 
+/** A stroke of the painting as the assistant reads it (the other way of `strokeOf`). */
+export function strokeData(stroke: DrawingStroke): StrokeData {
+  const round = (value: number) => Math.round(value * 10) / 10;
+  return {
+    points: stroke.points.map((point) => `${round(point.x)},${round(point.y)}`).join(' '),
+    brush: stroke.brush,
+    color: stroke.color,
+    width: round(stroke.width),
+    ...(stroke.fill ? { fill: stroke.fill } : {}),
+    ...(stroke.closed ? { closed: true } : {}),
+  };
+}
+
 /** A drawing kept in the browser with its painting. */
 export const drawingSchema = z.object({
   id: z.string().min(1).max(80),

@@ -1,13 +1,30 @@
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
 import { AccessibilityPage } from './accessibility/AccessibilityPage';
-import { loginAction, logoutAction, registerAction } from './auth/actions';
+import {
+  forgotPasswordAction,
+  loginAction,
+  logoutAction,
+  registerAction,
+  resetPasswordAction,
+} from './auth/actions';
 import { LoginPage } from './auth/LoginPage';
+import {
+  AuthCallbackPage,
+  authCallbackLoader,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  resetPasswordLoader,
+} from './auth/PasswordPages';
 import { RegisterPage } from './auth/RegisterPage';
 import { BlogPage } from './blog/BlogPage';
+import { friendsAction, friendsLoader, inviteAction, inviteLoader } from './friends/friendsActions';
+import { FriendsPage } from './friends/FriendsPage';
+import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
 import { LandingPage } from './landing/LandingPage';
+import { withPageTransitions } from './components/pageTransitions';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
 import { RootLayout } from './layout/RootLayout';
@@ -28,6 +45,10 @@ import { ProjectsPage } from './projects/ProjectsPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { PreviewPage, previewLoader } from './preview/PreviewPage';
+import { PersonPage, personLoader } from './profile/PersonPage';
+import { RoomPage, roomLoader } from './rooms/RoomPage';
+import { profileAction, profileLoader } from './profile/profileActions';
+import { ProfilePage } from './profile/ProfilePage';
 import { WizardPage } from './wizard/WizardPage';
 import { WizardReadyPage } from './wizard/WizardReadyPage';
 
@@ -35,8 +56,16 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  * All studio routes:
  *   /                              start page: the idea, and the way in (everyone)
  *   /accessibility                 accessibility statement and problem reports (everyone)
- *   /login, /register              guests only
+ *   /login, /register              guests only (Supabase Auth: e-mail, Google, GitHub)
+ *   /forgot-password               guests only: the e-mail with a link to a new password
+ *   /reset-password                the new password, after that link
+ *   /auth/callback                 where Google and GitHub send people back
  *   /projects                      project list
+ *   /profile                       the signed-in person's profile, password and account
+ *   /u/:username                   someone's public profile
+ *   /friends                       finding people, friend requests, friends, an invite link
+ *   /invite/:code                  a friend's invite link (everyone; accepting needs an account)
+ *   /rooms/:roomId                 a friend's room: drawing together, its people and chat
  *   /new                           guided wizard (A16)
  *   /dev/templates                 template recorder for the recognizer (A12, `pnpm dev` only)
  *   /lab/collect, /lab/label       collecting and labelling drawings for the test set (A21)
@@ -86,6 +115,25 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'login', Component: LoginPage, action: loginAction },
           { path: 'register', Component: RegisterPage, action: registerAction },
+          { path: 'forgot-password', Component: ForgotPasswordPage, action: forgotPasswordAction },
+        ],
+      },
+      {
+        Component: PublicLayout,
+        children: [
+          {
+            path: 'reset-password',
+            Component: ResetPasswordPage,
+            loader: resetPasswordLoader,
+            action: resetPasswordAction,
+          },
+          { path: 'auth/callback', Component: AuthCallbackPage, loader: authCallbackLoader },
+          {
+            path: 'invite/:code',
+            Component: InvitePage,
+            loader: inviteLoader,
+            action: inviteAction,
+          },
         ],
       },
       { path: 'logout', action: logoutAction, loader: () => redirect(paths.home) },
@@ -96,6 +144,20 @@ export const routes: RouteObject[] = [
             Component: AppLayout,
             children: [
               { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
+              {
+                path: 'profile',
+                Component: ProfilePage,
+                loader: profileLoader,
+                action: profileAction,
+              },
+              { path: 'u/:username', Component: PersonPage, loader: personLoader },
+              {
+                path: 'friends',
+                Component: FriendsPage,
+                loader: friendsLoader,
+                action: friendsAction,
+              },
+              { path: 'rooms/:roomId', Component: RoomPage, loader: roomLoader },
               { path: 'new', Component: WizardPage },
               { path: 'lab/collect', Component: CollectPage },
               { path: 'lab/label', Component: LabelPage },
@@ -157,5 +219,5 @@ export const routes: RouteObject[] = [
 ];
 
 export function createAppRouter() {
-  return createBrowserRouter(routes);
+  return withPageTransitions(createBrowserRouter(routes), document);
 }

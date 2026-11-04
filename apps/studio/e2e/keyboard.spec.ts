@@ -72,12 +72,16 @@ test('switch the preview device with the arrow keys', async ({ page }) => {
 });
 
 test('register a new account with the keyboard only', async ({ page }) => {
+  // The stand-in Supabase of the dev server keeps its accounts while it runs: a new one each time.
+  const unique = Date.now().toString(36);
   await page.goto('/register');
   await page.getByLabel('Име', { exact: true }).focus();
 
   await page.keyboard.type('Иван');
   await page.keyboard.press('Tab');
-  await page.keyboard.type('ivan@primer.bg');
+  await page.keyboard.type(`ivan_${unique}`);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(`ivan.${unique}@primer.bg`);
   await page.keyboard.press('Tab');
   await page.keyboard.type('tainaparola');
   await page.keyboard.press('Enter');

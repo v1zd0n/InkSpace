@@ -25,6 +25,7 @@ import {
   strokePartSchema,
 } from '../../editor/assistant/drawingParts';
 import { i18n } from '../../i18n';
+import { libraryDrawing } from '../library/drawingLibrary';
 import type { PaintEngine } from '../PaintEngine';
 import { drawingWhere } from './DrawingsList';
 import { strokeOf } from './drawingSchema';
@@ -43,6 +44,10 @@ const shortest = 140;
 
 interface Run {
   start: DrawingStart;
+  /** Drawn from the library because the assistant could not answer (it says so at the end). */
+  fromLibrary: boolean;
+  /** The drawing this one is drawn again for (hidden while it is drawn), if any. */
+  replaced: Drawing | null;
   strokes: (DrawingStroke | undefined)[];
   done: boolean;
   engine: PaintEngine | null;
@@ -140,16 +145,27 @@ function complete(current: Run): void {
   const engine = current.engine;
   if (!engine || !current.drawing) return;
   const strokes = arrived(current);
+  const replaced = current.replaced;
+  // What was hidden while it was drawn again comes back as it was, so one step undoes the change.
+  if (replaced) engine.previewDrawing(replaced);
   if (strokes.length === 0) {
     engine.sketchDrawing(null);
     announce(t('paint.drawings.stopped', { name: current.start.name }));
     return;
   }
   const drawing = { ...current.drawing, strokes };
+  if (replaced) {
+    engine.sketchDrawing(null);
+    engine.changeDrawing(replaced.id, () => ({ ...drawing, id: replaced.id }));
+    engine.selectDrawing(replaced.id);
+    usePaintBridge.getState().chooseTool?.('select');
+    announce(t('paint.drawings.redrawn', { name: drawing.name }));
+    return;
+  }
   engine.addDrawing(drawing);
   usePaintBridge.getState().chooseTool?.('select');
   announce(
-    t('paint.drawings.drawn', {
+    t(current.fromLibrary ? 'paint.drawings.fromLibrary' : 'paint.drawings.drawn', {
       name: drawing.name,
       where: drawingWhere(i18n.t, drawing, { width: engine.width, height: engine.height }),
     }),
@@ -167,6 +183,8 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   }
   const current: Run = {
     start,
+    fromLibrary: false,
+    replaced: null,
     strokes: [],
     done: false,
     engine: null,
@@ -181,13 +199,20 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   if (run !== current) return;
   current.engine = engine;
   engine.setPenImage(penImage());
-  const box = placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
+  // Drawn again changed: in the place of the old one, which is hidden until it is done.
+  const replaced = start.replaces
+    ? (engine.drawings.find((drawing) => drawing.id === start.replaces) ?? null)
+    : null;
+  current.replaced = replaced;
+  if (replaced) engine.previewDrawing({ ...replaced, strokes: [] });
+  const box =
+    replaced?.box ?? placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
   current.drawing = {
     id: start.id,
     name: start.name,
     style: start.style,
     box,
-    rotation: 0,
+    rotation: replaced?.rotation ?? 0,
     strokes: [],
   };
   schedule(current);
@@ -204,10 +229,11 @@ export function addStroke(drawingId: string, index: number, data: unknown): void
 }
 
 /** The whole drawing has come: it is drawn to its end (and drawn at all, if it was not begun). */
-export async function endDrawing(part: DrawingPart): Promise<void> {
+export async function endDrawing(part: DrawingPart, fromLibrary = false): Promise<void> {
   if (!run || run.start.id !== part.id) await startDrawing(part);
   const current = run;
   if (!current || current.start.id !== part.id) return;
+  current.fromLibrary = fromLibrary;
   part.strokes.forEach((data, index) => {
     const stroke = strokeOf(data);
     if (stroke) current.strokes[index] = stroke;
@@ -228,7 +254,8 @@ let drawnAgain = 0;
 /** The same drawing drawn again, as a new one, in front of people. */
 export async function drawAgain(part: DrawingPart): Promise<void> {
   drawnAgain += 1;
-  await endDrawing({ ...part, id: `${part.id}-again-${drawnAgain}` });
+  // A new drawing, even when this one was drawn in the place of another.
+  await endDrawing({ ...part, id: `${part.id}-again-${drawnAgain}`, replaces: undefined });
 }
 
 /** The drawing a change is for: by id or name, else the selected one, else the newest. */
@@ -349,6 +376,21 @@ export function receiveDrawingPart(part: { type: string; data?: unknown }): void
       break;
     }
   }
+}
+
+let drawnFromLibrary = 0;
+
+/**
+ * Draws a request from the library when the assistant cannot answer (offline, or it is down):
+ * the same drawing in front of people, and it says where it came from. False when the library
+ * does not know the thing.
+ */
+export async function drawFromLibrary(text: string, language: string): Promise<boolean> {
+  const found = await libraryDrawing(text, language);
+  if (!found) return false;
+  drawnFromLibrary += 1;
+  await endDrawing({ id: `library-${drawnFromLibrary}`, ...found }, true);
+  return true;
 }
 
 /** Forgets a drawing being drawn (leaving the editor); what was drawn stays where it was. */

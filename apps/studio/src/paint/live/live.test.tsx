@@ -1,6 +1,15 @@
 import 'fake-indexeddb/auto';
 
-import { type PaintAction, type PaintOp, type Point, seededRandom, silence } from '@ssb/paint';
+import {
+  type Drawing,
+  hitDrawing,
+  type PaintAction,
+  type PaintOp,
+  parsePoints,
+  type Point,
+  seededRandom,
+  silence,
+} from '@ssb/paint';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -141,6 +150,45 @@ describe('the live tools, frame by frame', () => {
     // The pen up, the ring is wider while the fingers are apart.
     expect(log.overlay.ring?.active).toBe(false);
     expect(log.overlay.ring!.size).toBeGreaterThan(10);
+  });
+
+  it('takes a drawing with the pinch, carries it and lets it go as one step', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const rocket: Drawing = {
+      id: 'r1',
+      name: 'Ракета',
+      style: { kind: 'outline' },
+      box: { x: 300, y: 50, width: 400, height: 300 },
+      rotation: 0,
+      strokes: [{ points: parsePoints('10,10 90,90'), brush: 'pen', color: '#2a2522', width: 2 }],
+    };
+    const held: Drawing[] = [];
+    const selected: (string | null)[] = [];
+    let commits = 0;
+    canvas.drawingAt = (point) => hitDrawing([rocket], point);
+    canvas.selectDrawing = (id) => selected.push(id);
+    canvas.previewDrawing = (drawing) => held.push(drawing);
+    canvas.commitDrawing = () => (commits += 1);
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    const at = (x: number, pinched: boolean) =>
+      reading({ hand: pinchHand(x, 0.4, pinched), gesture: 'point' });
+
+    // The pinch closes over the rocket: the hand takes it instead of painting.
+    driver.frame(canvas, at(0.5, false), pinching, false, 0);
+    const taken = driver.frame(canvas, at(0.5, true), pinching, false, 16);
+    expect(taken.holding).toBe('Ракета');
+    expect(selected).toEqual(['r1']);
+    driver.frame(canvas, at(0.4, true), pinching, false, 32);
+    driver.frame(canvas, at(0.3, true), pinching, false, 48);
+    expect(log.strokes).toHaveLength(0);
+    // Mirrored: the hand going left in the camera's picture carries it right.
+    expect(held.at(-1)!.box.x).toBeGreaterThan(rocket.box.x);
+
+    const dropped = driver.frame(canvas, at(0.3, false), pinching, false, 64);
+    expect(dropped.holding).toBeNull();
+    expect(commits).toBe(1);
+    expect(log.commits).toEqual([]);
   });
 
   it('keeps a swarm of particles around the pressed pointer, in the colour of the mood', () => {

@@ -17,6 +17,9 @@ import { RouterProvider } from 'react-router/dom';
 import { followSystemPreferences, useDisplayStore } from './display/displayStore';
 import { restoreLanguage } from './i18n';
 import { createAppRouter } from './router';
+import { useSessionStore } from './session/sessionStore';
+import { accessToken, watchSignOut } from './supabase/auth';
+import { authorizedFetch } from './supabase/authorizedFetch';
 
 async function start() {
   // Until services/api is ready, development runs against the mock API (src/mocks).
@@ -25,6 +28,14 @@ async function start() {
     const { startMockApi } = await import('./mocks/browser');
     mock = await startMockApi();
   }
+  // Every request to the API of the projects says who sends it (the Supabase session).
+  globalThis.fetch = authorizedFetch(
+    globalThis.fetch.bind(globalThis),
+    accessToken,
+    window.location.origin,
+  );
+  // Signed out in another tab, or the session could not be refreshed: the studio forgets the user.
+  watchSignOut(() => useSessionStore.getState().setUser(null));
   await restoreLanguage();
   // Accessibility settings before the first paint, so the page never flashes the other look.
   useDisplayStore.getState().restore();

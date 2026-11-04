@@ -12,6 +12,7 @@ packages/
   paint/             # A: the paint mode's tools as drawing instructions, the bucket, selections, history, colours
   a11y/              # A: accessibility helpers (announce(), describePage())
   voice/             # A: voice command grammar and speech helpers
+  collab/            # A: drawing together: room messages (checked), live pace, step order, shared sketch
   content/           # B: blog/content model shared by api and build
 services/
   api/               # B: Fastify REST API - users, projects, pages, versions, assets (PostgreSQL + Drizzle)
@@ -20,6 +21,7 @@ services/
   deploy/            # B: hosting adapters (own subdomain, Cloudflare, Vercel, FTP/SFTP, Netlify, GitHub Pages, ZIP)
   agent/             # B: AI assistant (tools that emit operations) + RAG (pgvector)
   vision/            # A: Python FastAPI + OpenCV service for photos of paper sketches (A22)
+supabase/            # A: Supabase project (accounts, profiles, friends, drawing together): migrations
 docs/                # NOIT documentation, devlog, decisions, specs
 ```
 

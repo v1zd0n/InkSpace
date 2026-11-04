@@ -22,6 +22,9 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { applyDrawingChange, drawFromLibrary } from '../../paint/drawings/drawingConductor';
+import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawingWords';
+import { usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useAssistantStore } from '../assistant/assistantStore';
 import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
@@ -89,7 +92,41 @@ export function VoiceController({ projectId }: { projectId: string }) {
       },
     };
 
+    /** What the voice answers, shown, said and spoken. */
+    const answer = (text: string, aloud: boolean) => {
+      set({ reply: text });
+      if (aloud) announce(text);
+      if (useVoiceStore.getState().speakBack) speak(text, { language });
+    };
+
+    /**
+     * Words about the drawings on the painting, read before the editor's grammar (which would
+     * take "по-голяма" for the text of a block): a change of a drawing is made here, offline and
+     * at once; a request to draw goes to the assistant.
+     */
+    const handleDrawing = async (alternatives: string[]): Promise<boolean> => {
+      const drawings = usePaintBridge.getState().drawings;
+      for (const words of alternatives) {
+        const change = drawingChangeFromWords(words, drawings);
+        if (!change) continue;
+        set({ heard: words, interim: '', problem: null });
+        // The change says itself (where the drawing is now); the panel shows that it was done.
+        const done = await applyDrawingChange(change);
+        answer(t(done ? 'editor.voice.drawingChanged' : 'editor.voice.noDrawing'), !done);
+        return true;
+      }
+      const draw = alternatives.find(asksToDraw);
+      if (!draw) return false;
+      set({ heard: draw, interim: '', problem: null });
+      if (context.askAssistant(draw)) answer(t('editor.voice.askingToDraw'), true);
+      // Offline the library draws what it knows (and says so when it is done).
+      else if (await drawFromLibrary(draw, language)) answer(t('editor.voice.drawnOffline'), false);
+      else answer(t('editor.voice.cannotDrawOffline'), true);
+      return true;
+    };
+
     const handlePhrase = async (alternatives: string[]) => {
+      if (await handleDrawing(alternatives)) return;
       const parsed = parseCommand(alternatives, { language, vocabulary });
       const heard = parsed?.heard ?? alternatives[0] ?? '';
       set({ heard, interim: '', problem: null });

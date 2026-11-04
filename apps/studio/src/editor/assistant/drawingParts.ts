@@ -20,6 +20,8 @@ export const drawingStartSchema = z.object({
   place: drawingPlaceSchema.optional(),
   /** A share of the painting's smaller side (of what is in view), 0.1–0.9. */
   size: z.number().min(0.05).max(0.95).optional(),
+  /** The id of a drawing on the painting this one is a changed version of: it takes its place. */
+  replaces: z.string().max(120).optional(),
 });
 export type DrawingStart = z.infer<typeof drawingStartSchema>;
 

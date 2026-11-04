@@ -67,6 +67,19 @@ import { sketchStorage } from './sketchStorage';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
 import { DrawnIcon } from '../art/DrawnIcon';
+import { LiveSketchers } from '../rooms/LiveSketchers';
+import { useRoom } from '../rooms/roomSession';
+import {
+  mergeSketch,
+  minePart,
+  noPart,
+  sameDrawing,
+  type SketchPart,
+  useRoomSketch,
+  whoDrew,
+  withoutIds,
+  withPart,
+} from '../rooms/sketchSync';
 
 const tremorKey = 'ssb.sketch.tremor';
 const liveKey = 'ssb.sketch.live';
@@ -151,8 +164,13 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   const site = useEditorStore((editor) => editor.site);
   const selectedId = useEditorStore((editor) => editor.selectedBlockId);
   // The sketch as it was right after it became blocks, with that step of the page: undoing the
-  // one undoes the other, so the lines come back exactly when the blocks go.
-  const converted = useRef<{ sketch: Sketch; entry: HistoryEntry } | null>(null);
+  // one undoes the other, so the lines come back exactly when the blocks go (in a room, the
+  // others' lines too, which the owner took – they come back as the owner's).
+  const converted = useRef<{ sketch: Sketch; entry: HistoryEntry; others: SketchPart } | null>(
+    null,
+  );
+  // The last stroke of the eraser (or drag) that touched only someone else's drawing.
+  const notYoursGroup = useRef<string | null>(null);
   const shapeElements = useRef(new Map<string, HTMLButtonElement>());
   const paletteRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | 'palette' | null>(null);
@@ -174,6 +192,18 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   // Saved right after every change (IndexedDB keeps the writes in order), so closing the tab
   // a moment later loses nothing.
   const present = history?.present;
+  // In a room: my drawing goes to the others, and theirs is shown with it.
+  const together = useRoomSketch({
+    present,
+    mine: 'here',
+    taken: (ids) =>
+      setHistory((current) => current && { ...current, present: withoutIds(current.present, ids) }),
+  });
+  const others = together?.others ?? noPart;
+  const shown = useMemo(() => present && mergeSketch(present, others), [present, others]);
+  const roomMembers = useRoom((state) => state.room?.members);
+  const personName = (id: string) =>
+    roomMembers?.find((member) => member.id === id)?.displayName ?? t('rooms.someone');
   const [savedSketch, setSavedSketch] = useState<Sketch | null>(null);
   useEffect(() => {
     if (!present) return;
@@ -194,14 +224,14 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   // The sheet lies over the whole page, with room to draw under it.
   const sheet = useMemo(
     () =>
-      present && {
-        ...present,
-        height: Math.max(present.height, Math.ceil((layout?.height ?? 0) + roomBelow)),
+      shown && {
+        ...shown,
+        height: Math.max(shown.height, Math.ceil((layout?.height ?? 0) + roomBelow)),
       },
-    [present, layout],
+    [shown, layout],
   );
 
-  const summary = useMemo(() => (present ? sketchSummary(present) : null), [present]);
+  const summary = useMemo(() => (shown ? sketchSummary(shown) : null), [shown]);
   const recognizer = useMemo(() => recognizerWithSamples(), []);
   // What the drawing is read as while it is drawn.
   const readings = useMemo(
@@ -212,7 +242,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     .map((reading) => `${blockTypeName(reading.type, i18n.language)}${reading.sure ? '' : '?'}`)
     .join(', ');
   // Said once the pen rests, for what was drawn by hand (the ready-made shapes say themselves).
-  const drawnByHand = (present?.strokes.length ?? 0) > 0;
+  const drawnByHand = (shown?.strokes.length ?? 0) > 0;
   useEffect(() => {
     if (!readingWords || !drawnByHand) return;
     const timer = window.setTimeout(
@@ -223,8 +253,8 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   }, [readingWords, drawnByHand, t]);
   // Debug view (A11): how the cleanup groups the strokes into symbols.
   const glyphs = useMemo(
-    () => (present && showGroups ? preprocess(present, { tremor }) : null),
-    [present, showGroups, tremor],
+    () => (shown && showGroups ? preprocess(shown, { tremor }) : null),
+    [shown, showGroups, tremor],
   );
   const strokeColours = useMemo(() => (glyphs ? colourByGlyph(glyphs) : undefined), [glyphs]);
 
@@ -275,12 +305,13 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         announce(t(direction === 'undo' ? 'sketch.nothingToUndo' : 'sketch.nothingToRedo'));
         return;
       }
-      const next = direction === 'undo' ? undo(history) : redo(history);
+      let next = direction === 'undo' ? undo(history) : redo(history);
       // Back before the sketch became blocks (or forward to it again): the blocks follow, as
       // long as that step is still the page's last one.
       const mark = converted.current;
       if (mark && direction === 'undo' && history.present === mark.sketch) {
         if (editor.history.past.at(-1) === mark.entry) editor.undo();
+        next = { ...next, present: withPart(next.present, mark.others) };
       } else if (mark && direction === 'redo' && next.present === mark.sketch) {
         if (editor.history.future.at(-1) === mark.entry) editor.redo();
       }
@@ -303,7 +334,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [step]);
 
-  if (!history || !present || !summary || !sheet) {
+  if (!history || !present || !shown || !summary || !sheet) {
     return (
       <main id={mainContentId} tabIndex={-1} className="sketch-loading">
         <p role="status">{t('common.loading')}</p>
@@ -311,14 +342,14 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     );
   }
 
-  const empty = present.strokes.length === 0 && present.shapes.length === 0;
+  const empty = shown.strokes.length === 0 && shown.shapes.length === 0;
 
   /** Runs the whole pipeline on the sheet: what the drawing becomes, without changing anything. */
   const draft = () => sketchToPage(sheet, { registry, recognizer, tremor });
 
   /** Puts the blocks on the page where they were drawn, and clears the sheet. */
   const place = (blocks: Block[], ignored: number): string | null => {
-    const extent = drawnExtent(present);
+    const extent = drawnExtent(shown);
     const editor = useEditorStore.getState();
     if (blocks.length === 0 || !extent || !editor.page) {
       const message = t('sketch.convert.nothing');
@@ -334,7 +365,9 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     const entry = useEditorStore.getState().history.past.at(-1);
     const cleared = { ...present, strokes: [], shapes: [] };
     change(cleared);
-    if (entry) converted.current = { sketch: cleared, entry };
+    // Everyone's drawing became blocks: the owner takes the others' lines away too.
+    const taken = together?.takeOthers() ?? noPart;
+    if (entry) converted.current = { sketch: cleared, entry, others: taken };
     if (placed.ids[0]) useEditorStore.getState().selectBlock(placed.ids[0]);
     setNotice('');
     const count = sketchBlockCount(blocks);
@@ -350,7 +383,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   };
 
   const convert = () => {
-    const from = drawnBox(present);
+    const from = drawnBox(shown);
     const label = readingWords;
     const result = draft();
     const targetId = place(result.blocks, result.ignored.length);
@@ -408,6 +441,8 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     setGestureMark((current) => ({ id: (current?.id ?? 0) + 1, points, label, done }));
   };
 
+  const byPeople = together ? whoDrew(t, together.counts, useRoom.getState().me, personName) : '';
+
   const setLiveAndRemember = (on: boolean) => {
     setLive(on);
     writeStorage(safeLocalStorage(), liveKey, on ? 'on' : 'off');
@@ -437,6 +472,15 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
 
   const onShapeKey = (shape: PlacedShape, event: ReactKeyboardEvent<HTMLButtonElement>) => {
     const keyChange = shapeKeyChange(event.key, event);
+    // Someone else's shape in a room: only they move or remove it.
+    const author = together?.ownerOf(shape.id);
+    if (author) {
+      if (keyChange || event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        announce(t('rooms.sketch.notYours', { name: personName(author) }));
+      }
+      return;
+    }
     if (keyChange) {
       event.preventDefault();
       const next = keyChange.resize
@@ -495,7 +539,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
       </div>
       <ImproveWithAi
         projectId={projectId}
-        sketch={present}
+        sketch={shown}
         disabled={empty}
         makeDraft={() => draft().blocks}
         onUse={(blocks) => place(blocks, 0)}
@@ -538,8 +582,19 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
           keysHelpId={keysHelpId}
           // The board draws on the taller sheet; the sketch keeps its own size.
           onChange={(next, group) => {
-            if (next !== sheet) change({ ...next, height: present.height }, group);
+            if (next === sheet) return;
+            const mine = together ? minePart(next, together.othersIds) : next;
+            // Only someone else's drawing was touched: it stays, and the eraser says why once.
+            if (together && sameDrawing(mine, present)) {
+              if (group !== notYoursGroup.current) {
+                notYoursGroup.current = group ?? null;
+                announce(t('rooms.sketch.notYoursErase'));
+              }
+              return;
+            }
+            change({ ...mine, height: present.height }, group);
           }}
+          onLive={together?.drawing}
           onShapeKey={onShapeKey}
           shapeRef={(id, element) => {
             if (element) shapeElements.current.set(id, element);
@@ -550,6 +605,14 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
           overlay={(scale) => (
             <>
               <ReadingLabels readings={readings} scale={scale} />
+              {together && (
+                <LiveSketchers
+                  sketchers={together.sketchers}
+                  scale={scale}
+                  width={sheet.width}
+                  height={sheet.height}
+                />
+              )}
               {gestureMark && (
                 <GestureMark
                   key={gestureMark.id}
@@ -593,6 +656,7 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         <div className="sketch-status">
           <p id={descriptionId} className="sketch-summary">
             {describeSketch(t, summary)}
+            {byPeople && ` ${byPeople}`}
             {glyphs && ` ${t('sketch.groups.summary', { count: glyphs.length })}`}
           </p>
           <p className="sketch-saved" data-saved={savedSketch === present}>

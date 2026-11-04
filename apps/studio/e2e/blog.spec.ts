@@ -100,9 +100,17 @@ test('a post is written, illustrated and published by keyboard alone', async ({ 
   await expect(body(page)).toBeFocused();
   await expect(body(page).getByRole('img', { name: /^Осветените седалки/ })).toBeVisible();
 
-  // A link with Ctrl+K on the selected words: the first line of the text.
-  await page.keyboard.press('Control+Home');
-  await page.keyboard.press('Shift+End');
+  // A link with Ctrl+K on the selected words: the first line of the text. ProseMirror puts its
+  // own selection back 20 ms after the text gets the focus, so keys that quick go again until
+  // theirs stays (a person is never that quick).
+  await expect(async () => {
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('Shift+End');
+    await page.waitForTimeout(40);
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+      'Вечер стадионът свети. Влезте откъм главната улица.',
+    );
+  }).toPass();
   await page.keyboard.press('Control+K');
   const link = page.getByRole('dialog', { name: 'Нова връзка' });
   await expect(link.getByRole('textbox', { name: 'Адрес' })).toBeFocused();

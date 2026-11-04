@@ -45,6 +45,8 @@ interface PaintStageProps {
   fit?: 'whole' | 'width';
   /** What lies under the painting, at the scale it is shown at (the site itself). */
   backdrop?: (scale: number) => ReactNode;
+  /** What lies over it and is only seen (the pointers of the others of a room). */
+  overlay?: (scale: number) => ReactNode;
   /** Where a point is, in words, when the painting knows better than its nine regions. */
   placeOf?: (point: Point) => string | null;
   /** The painting is not ready to be painted on yet. */
@@ -82,6 +84,7 @@ export function PaintStage({
   onAnnounce,
   fit = 'whole',
   backdrop,
+  overlay,
   placeOf,
   busy = false,
 }: PaintStageProps) {
@@ -317,6 +320,7 @@ export function PaintStage({
             if (event.pointerType === 'mouse' && pointerId.current === null) engine.hover(null);
           }}
         />
+        {overlay?.(scale)}
         {/* The keyboard's way onto the painting: a real control sitting on the cursor. */}
         <button
           type="button"

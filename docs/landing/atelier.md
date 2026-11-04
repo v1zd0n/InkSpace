@@ -49,26 +49,26 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ## Chapters
 
-### 0. Opening – the sketchbook opens
+### 0–1. Hero – the tools letter the name
 
-A closed sketchbook lies on the desk under a lamp; its cover swings open (1.2 s) and the hero is
-the page inside – our version of the curtains. Shown once per visit, skipped with less motion,
-never in the way: the page is already there underneath and works by keyboard at once.
+The tools on the desk letter **Sketchy** and go back to their places, in under five seconds: the
+lamp turns to the name and lights it; the coral pencil rules two guide lines; the blue pencil
+sketches the name in one hand, its tip on the line it leaves, and is sharpened; the fine brush
+follows it and inks the letters thick, from the dark coral of the titles to tangerine, in a
+graphite line – a monoline script with a swash; the flat brush lays a gold stroke under it; the
+tangerine pencil draws three stars round it; the eraser rubs the guides out. The paths and the
+timing are in `landing/toolScript.ts`; the lines and the tools move on the same clock (SVG
+animations), so a tip is always at the end of its line. With less motion the finished name lies
+there with the tools beside it. The name stands level with the title of the sign.
 
-Pictures: `sketchbook-cover`, `lamp`.
+- Around it the desk: the lamp, the ruler (the paper plane lies on it), the pencils, the two
+  brushes, the eraser, the sharpener, and a cup of coffee high in the top right corner that tips over once
+  the name is lettered; the rag beside it wipes the puddle where it passes.
+- A paper sign taped beside it: **„Нарисувайте сайта. Ние ще го построим.“** (HTML text,
+  Unbounded), with the way in.
 
-### 1. Hero – the open sketchbook
-
-- The open spread fills the screen; the desk and props around it (pencils, eraser, sharpener with
-  shavings, ruler, a mug), moving a little with the mouse and while scrolling (parallax).
-- A paper sign taped to the top: **„Нарисувай сайта. Ние ще го построим.“** (HTML text, Unbounded),
-  with Skitsko peeking over it.
-- Left page: a website sketch draws itself in pencil (SVG). Right page: the same page appears as a
-  real little site, block by block (HTML), and the red thread starts from here.
-- A big coral pill **„Започни да рисуваш“** and „Вход“; the lamp's light pool on the pages.
-
-Pictures: `sketchbook-spread`, `mascot-peek`, `props` (pencils, eraser, sharpener, ruler, mug),
-`lamp`, `washi`.
+Pictures: `lamp`, `ruler`, the pencils, `eraser`, `sharpener`, `mug`, `washi`. The bucket and the
+paint are drawn (SVG).
 
 ### 2. How it works – on the cutting mat
 
@@ -147,7 +147,7 @@ Pictures: `mascot-stamp`, `stamp`.
   on phones), opening a notebook sheet with the chapters, the pages, the settings and the language
   (a real dialog: focus inside, Escape closes, focus returns). The same pad is on every page of the
   studio outside the editor.
-- „Спри анимациите“ stays while anything sways or floats for more than 5 seconds (WCAG 2.2.2).
+- Nothing sways or floats for more than 5 seconds by itself (WCAG 2.2.2): the notes, the polaroids, the thread and the plane in the air sway once and rest, so the page needs no „Спри анимациите“ button. Less motion (system or „Достъпност“) stops everything.
 
 ## Pictures to generate
 
@@ -169,8 +169,8 @@ on one sheet with space between them; they are cut apart here.
 | M3  | `mascot-point.png`      | pointing to the right                | 1024 × 1024 | magenta    | must     |
 | M4  | `mascot-wave.png`       | waving, behind a desk edge           | 1024 × 1024 | magenta    | must     |
 | M5  | `mascot-stamp.png`      | holding a big rubber stamp           | 1024 × 1024 | magenta    | nice     |
-| H1  | `sketchbook-cover.png`  | closed sketchbook, top-down          | 2048 × 1365 | magenta    | must     |
-| H2  | `sketchbook-spread.png` | open sketchbook, two blank pages     | 2400 × 1500 | magenta    | must     |
+| H1  | `sketchbook-cover.png`  | closed sketchbook, top-down          | 2048 × 1365 | magenta    | dropped  |
+| H2  | `sketchbook-spread.png` | open sketchbook, two blank pages     | 2400 × 1500 | magenta    | dropped  |
 | P1  | `props.png`             | desk objects sheet (see prompt)      | 2048 × 2048 | magenta    | must     |
 | P2  | `tablet.png`            | tablet with a blank screen, top-down | 1536 × 1152 | magenta    | must     |
 | T1  | `tools.png`             | 7 tool objects sheet                 | 2048 × 2048 | magenta    | must     |

@@ -11,7 +11,7 @@ describe('start page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: heroTitle })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
-    await waitFor(() => expect(document.title).toBe('Начало · Sketch Site Builder'));
+    await waitFor(() => expect(document.title).toBe('Начало · Sketchy'));
 
     const main = screen.getByRole('main');
     const sections = within(main)
@@ -34,7 +34,10 @@ describe('start page', () => {
       '/register',
     );
     expect(within(hero).getByRole('link', { name: 'Вход' })).toHaveAttribute('href', '/login');
-    expect(within(hero).getByRole('button', { name: 'Спри анимациите' })).toBeInTheDocument();
+    // Nothing moves for long by itself, so there is no button to stop it.
+    expect(within(hero).queryByRole('button', { name: /анимациите/ })).not.toBeInTheDocument();
+    // The page speaks of accessibility in words, without the name of the guidelines.
+    expect(main).not.toHaveTextContent('WCAG');
   });
 
   it('opens a menu of the chapters and goes to the one chosen', async () => {
@@ -124,6 +127,14 @@ describe('start page', () => {
     await user.click(questions[0]!);
     expect(first).toHaveAttribute('open');
     expect(within(first).getByText(/^Не\. Рисувате страницата/)).toBeVisible();
+
+    // One question at a time: the next one closes the first.
+    const second = questions[1]!.closest('details')!;
+    await user.click(questions[1]!);
+    expect(second).toHaveAttribute('open');
+    expect(first).not.toHaveAttribute('open');
+    await user.click(questions[1]!);
+    expect(second).not.toHaveAttribute('open');
   });
 
   it('offers the projects instead of the login to people who are logged in', async () => {
@@ -146,10 +157,7 @@ describe('start page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Вход' });
 
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Sketch Site Builder' })).toHaveAttribute(
-      'href',
-      '/',
-    );
+    expect(within(header).getByRole('link', { name: 'Sketchy' })).toHaveAttribute('href', '/');
     await user.click(within(header).getByRole('button', { name: 'Меню на страницата' }));
     const menu = screen.getByRole('dialog', { name: 'Меню' });
     // Only the start page has chapters to go to.

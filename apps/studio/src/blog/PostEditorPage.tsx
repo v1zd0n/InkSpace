@@ -7,7 +7,7 @@ import type { EditorView } from '@tiptap/pm/view';
 import { EditorContent, type Editor, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { ArrowLeft, AudioLines, Eye, Mic, MicOff, Send, Sparkles } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
@@ -238,8 +238,11 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
   const whenId = useId();
   const sideHeadingId = useId();
 
-  const editor = useEditor({
-    extensions: [
+  // The editor's options stay the same object from render to render: TipTap applies changed
+  // options to the editor at once, and that would put back an older selection while the keys of
+  // a new one (Shift+End) are still on their way – a save answered at that moment lost it.
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         heading: { levels: [2, 3] },
         code: false,
@@ -257,8 +260,10 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
       PostImage,
       Placeholder.configure({ placeholder: t('blog.editor.placeholder') }),
     ],
-    content: initial.body,
-    editorProps: {
+    [t],
+  );
+  const editorProps = useMemo(
+    () => ({
       attributes: {
         id: bodyId,
         role: 'textbox',
@@ -267,7 +272,7 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
         'aria-describedby': helpId,
         class: 'post-editor__body',
       },
-      handleKeyDown: (view, event) => {
+      handleKeyDown: (view: EditorView, event: KeyboardEvent) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
           event.preventDefault();
           syncSelection(view);
@@ -276,11 +281,16 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
         }
         return false;
       },
-    },
-    onUpdate: ({ editor: changed }) => {
-      setBody(changed.getJSON() as DocNode);
-      saver.changed();
-    },
+    }),
+    [bodyId, helpId, t],
+  );
+  /** What a change of the text does, as of the last render. */
+  const onChange = useRef<(changed: Editor) => void>(() => undefined);
+  const editor = useEditor({
+    extensions,
+    content: initial.body,
+    editorProps,
+    onUpdate: ({ editor: changed }) => onChange.current(changed),
   });
 
   // The address follows the title until it is written by hand; once the post has been online it
@@ -298,6 +308,12 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
   const saver = usePostSaver(projectId, initial, input, (saved) =>
     setPost((current) => ({ ...current, ...saved })),
   );
+  useLayoutEffect(() => {
+    onChange.current = (changed) => {
+      setBody(changed.getJSON() as DocNode);
+      saver.changed();
+    };
+  });
   const dictation = useDictation(editor, language);
 
   // Ctrl+S anywhere on the page saves at once.
@@ -334,7 +350,11 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
   useEffect(() => {
     if (dialog !== null || !focusText.current) return;
     focusText.current = false;
-    editor?.commands.focus();
+    if (!editor || editor.isDestroyed) return;
+    // At once, not a frame later as `commands.focus()` does: a frame later it would put back the
+    // cursor where it was, over a selection keys made meanwhile (Ctrl+Home, Shift+End).
+    editor.view.focus();
+    editor.view.dispatch(editor.state.tr.scrollIntoView());
   }, [dialog, editor]);
 
   const closeDialog = (backToText: boolean) => {

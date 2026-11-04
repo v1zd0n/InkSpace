@@ -332,6 +332,59 @@
   font-weight: 700;
 }
 
+.auth-card__forgot {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* Sign-in with Google and GitHub, under the form, after an "or". */
+.auth-providers {
+  margin-top: var(--space-5);
+}
+
+.auth-providers__or {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.auth-providers__or::before,
+.auth-providers__or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.auth-providers__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-providers__button {
+  width: 100%;
+}
+
+.auth-providers__button[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* What a password form did (the e-mail went out, the password changed). */
+.auth-card__done {
+  margin-top: var(--space-4);
+}
+
+.auth-card__done:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
 /* The sketch that becomes a site: drawn lines, then blocks that appear. */
 .sketch-art {
   width: min(100%, 30rem);

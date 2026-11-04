@@ -1,0 +1,790 @@
+/*
+ * People: the profile, someone's public profile, and (later) friends and drawing together. They
+ * lie on the desk like the other pages; text always stands on paper.
+ */
+
+.avatar--small {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.avatar--large {
+  width: 6rem;
+  height: 6rem;
+  font-size: 2rem;
+}
+
+img.avatar {
+  object-fit: cover;
+  background: var(--color-surface);
+}
+
+/* ======================================== My profile ======================================== */
+
+.profile-page,
+.person-page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 42rem;
+}
+
+.profile-page__who {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.profile-section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 2px dashed rgb(42 37 34 / 18%);
+}
+
+.profile-section h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.profile-section__intro {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.profile-picture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+
+.profile-picture > div {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-3);
+}
+
+.field--check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.field--check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-primary);
+}
+
+.profile-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-lg);
+}
+
+.profile-dialog::backdrop {
+  background: rgb(42 37 34 / 45%);
+}
+
+.profile-dialog h3 {
+  margin-top: 0;
+}
+
+.profile-dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ======================================== Someone's profile ======================================== */
+
+.person-page__card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.person-page__username {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.person-page__bio {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.person-page__bio--empty {
+  color: var(--color-muted);
+}
+
+/* ======================================== Notifications ======================================== */
+
+.notifications-button {
+  position: relative;
+}
+
+/* On the desk the bell lies next to the menu's note (at the top on phones, where the note goes
+   to the bottom). */
+.desk-header__end {
+  display: contents;
+}
+
+.desk-header .notifications-button {
+  position: fixed;
+  top: 1.35rem;
+  right: calc(clamp(0.75rem, 2.5vw, 1.75rem) + 6.25rem);
+  z-index: 30;
+  background: var(--at-paper, var(--color-surface));
+  box-shadow: 0 0 0 2px var(--at-graphite, var(--color-text));
+}
+
+@media (max-width: 40rem) {
+  .desk-header .notifications-button {
+    top: 0.9rem;
+    right: clamp(0.75rem, 2.5vw, 1.75rem);
+  }
+}
+
+.notifications-button__count {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--at-graphite, var(--color-text));
+  background: var(--at-coral, #ff8a80);
+  border: 2px solid var(--at-graphite, var(--color-text));
+  border-radius: 999px;
+}
+
+.notifications-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: min(36rem, calc(100vh - 2rem));
+  padding: var(--space-5);
+  overflow: auto;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-lg);
+}
+
+.notifications-dialog::backdrop {
+  background: rgb(42 37 34 / 45%);
+}
+
+.notifications-dialog h2 {
+  margin-top: 0;
+}
+
+.notifications-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+/* A new one has a thick edge as well as the word "Ново" for screen readers: not colour alone. */
+.notification--new {
+  border-left: 0.35rem solid var(--color-primary);
+}
+
+.notification__text {
+  margin: 0;
+}
+
+.notification__time {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.notification__actions,
+.notifications-dialog__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.notifications-dialog__end {
+  justify-content: space-between;
+}
+
+/* ======================================== Friends ======================================== */
+
+.friends-page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 48rem;
+}
+
+.friends-section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 2px dashed rgb(42 37 34 / 18%);
+}
+
+.friends-section h2,
+.friends-section h3 {
+  margin: 0;
+}
+
+.friends-section__note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.friends-search {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.friends-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.friends-search__row .field__input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+.person-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.person-line__who {
+  display: grid;
+  flex: 1 1 10rem;
+}
+
+.person-line__who a {
+  font-weight: 700;
+}
+
+.person-line__username {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.person-line__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.friend-action {
+  display: contents;
+}
+
+.friend-status {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* Online is said in words, with a dot that is filled or empty. */
+.presence {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.presence::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.presence--on::before {
+  background: currentColor;
+}
+
+.friends-invite {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.friends-invite__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.invite-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.invite-card__guest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.invite-card__guest p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.person-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ======================================== Drawing together ======================================== */
+
+/* The corner of the sections holds two buttons: "Заедно" and the assistant. */
+.dock__corner,
+.dock-rail__corner {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dock-rail__corner {
+  flex-direction: column;
+}
+
+.together-launcher {
+  position: relative;
+  color: var(--at-graphite, var(--color-text));
+}
+
+.together-launcher .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* How many are in the room (said in the button's name too). */
+.together-launcher__count {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--at-graphite, var(--color-text));
+  background: var(--at-gold, #ffd36b);
+  border: 2px solid var(--at-graphite, var(--color-text));
+  border-radius: 999px;
+}
+
+/* The panel in place of the sections: paper in a pencil frame, scrolling as a whole. */
+.together-cover {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: 1rem;
+  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+}
+
+.together {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.together__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.together__head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+/* The title gets focus from script when the panel opens; it is not a control. */
+.together__head h2[tabindex='-1']:focus {
+  outline: none;
+}
+
+.together-section {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 2px dashed rgb(42 37 34 / 18%);
+}
+
+.together-section h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.together-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.together-start {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.together-start p {
+  margin: 0;
+}
+
+.together-start .button {
+  justify-self: start;
+}
+
+/* Who is in the room: a band of their colour beside the name, never the colour alone. */
+.together-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-person {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.together-person__colour {
+  flex: none;
+  width: 0.6rem;
+  height: 2.25rem;
+  border: 2px solid var(--at-graphite, var(--color-text));
+  border-radius: 999px;
+}
+
+.together-person__who {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.together-person__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.together-person__state {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.together-invite {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.together-invite__friend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.together-invite__friend label {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.together-invite__friend input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.together-chat__log {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-chat__message {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 2px solid rgb(42 37 34 / 18%);
+  border-radius: 0.75rem;
+}
+
+/* Said aloud (live captions): a dashed frame, and "казано на глас" in words. */
+.together-chat__message--caption {
+  border-style: dashed;
+}
+
+.together-chat__message p {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.together-chat__author {
+  font-weight: 700;
+}
+
+.together-chat__kind,
+.together-chat__time {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.together-chat__form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.together-chat__form .field__input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.together__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  padding-top: var(--space-3);
+  border-top: 2px dashed rgb(42 37 34 / 18%);
+}
+
+.together__end .form-alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* A friend's room: the drawing in the middle, the panel beside it (below it on narrow screens). */
+.room-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.room-page__head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.room-page__host {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.room-page__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 56rem) {
+  .room-page__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.room-page__drawing {
+  display: grid;
+  place-items: center;
+  min-height: 24rem;
+  padding: var(--space-4);
+  background: var(--color-canvas);
+  border: 2px solid var(--at-graphite, var(--color-text));
+  border-radius: 1rem;
+}
+
+.room-page__side .together {
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: 1rem;
+  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+}
+
+/* What the others draw right now, over the sketch: their stroke and their pointer with a name. */
+.live-sketchers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.live-sketchers__strokes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.live-sketcher {
+  position: absolute;
+  padding: 0.1rem 0.45rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--at-graphite, var(--color-text));
+  white-space: nowrap;
+  background: #fffdf8;
+  border: 2px solid;
+  border-radius: 999px;
+  transform: translate(0.6rem, 0.6rem);
+}
+
+/* The sketch of a friend's room: the tools beside the sheet (above it on narrow screens). */
+.room-page__drawing:has(.guest-sketch) {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.guest-sketch {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.guest-sketch h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.guest-sketch__body {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .guest-sketch__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.guest-sketch__tools {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: #fffdf8;
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: 1rem;
+}
+
+.guest-sketch__desk {
+  height: min(75vh, 48rem);
+  min-height: 24rem;
+  padding: var(--space-3);
+  border-radius: 1rem;
+}
+
+/* The voice chat: who speaks has a frame and "говори" in words. */
+.together-person[data-speaking] .avatar {
+  outline: 3px solid var(--color-success);
+  outline-offset: 2px;
+}
+
+.together-voice__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.together-voice__people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-voice__person {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.together-voice__person input[type='range'] {
+  width: 100%;
+  min-height: 1.5rem;
+}
+
+.together-voice__speaking {
+  font-weight: 700;
+}
+
+.together-voice__captions h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.together-voice__captions ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

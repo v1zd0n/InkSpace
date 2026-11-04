@@ -26,6 +26,7 @@ const quietReport: LiveReport = {
   mood: 'neutral',
   painting: false,
   pinch: null,
+  holding: null,
 };
 
 /** The bones of a hand between its 21 points, for the picture of the hand over the camera's. */
@@ -199,6 +200,7 @@ export function useLiveTools(
             mood: reading.mood,
             painting: false,
             pinch: reading.hand ? pinchRatio(reading.hand) : null,
+            holding: null,
           };
       const hand = handRef?.current;
       if (hand) drawHand(hand, reading.hand, next.painting);
@@ -210,6 +212,7 @@ export function useLiveTools(
         next.gesture !== before.gesture ||
         next.mood !== before.mood ||
         next.painting !== before.painting ||
+        next.holding !== before.holding ||
         tenths(next.pinch) !== tenths(before.pinch)
       ) {
         reportRef.current = next;
@@ -223,6 +226,15 @@ export function useLiveTools(
       driver.finish(engine);
     };
   }, [engine, running, handRef]);
+
+  // The hand takes a drawing and lets it go: said once each.
+  const held = useRef<string | null>(null);
+  useEffect(() => {
+    if (report.holding === held.current) return;
+    if (report.holding) announce(t('paint.live.hand.holding', { name: report.holding }));
+    else if (held.current) announce(t('paint.live.hand.dropped', { name: held.current }));
+    held.current = report.holding;
+  }, [report.holding, t]);
 
   // Say what matters while a camera tool is in use: the hand coming and going, and the mood.
   const lastSaid = useRef({ hand: false, mood: 'neutral' as Mood, at: 0 });

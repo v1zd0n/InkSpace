@@ -22,6 +22,10 @@ export default defineConfig({
     command: `pnpm exec vite --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
+    // Nothing listens at the agent's address, so the mock draws from its library and never
+    // reaches a real drawing assistant on this machine (tests that need one answer for it); and
+    // the stand-in Supabase of the dev server, never the real project.
+    env: { VITE_AGENT_URL: 'http://127.0.0.1:9', VITE_SUPABASE_MOCK: '1' },
     timeout: 120_000,
   },
 });

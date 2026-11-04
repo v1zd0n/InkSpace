@@ -17,7 +17,13 @@ import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
-import { drawAgain, receiveDrawingPart, stopDrawing } from '../../paint/drawings/drawingConductor';
+import {
+  drawAgain,
+  drawFromLibrary,
+  receiveDrawingPart,
+  stopDrawing,
+} from '../../paint/drawings/drawingConductor';
+import { asksToDraw } from '../../paint/drawings/drawingWords';
 import { canvasContext, usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
@@ -149,7 +155,9 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
   const { t } = useTranslation();
   const titleId = useId();
   const engine = usePaintBridge((state) => state.engine);
-  const there = usePaintBridge((state) => state.drawings.some((item) => item.id === drawing.id));
+  // A drawing drawn again in the place of another keeps the other's id on the painting.
+  const onPainting = drawing.replaces ?? drawing.id;
+  const there = usePaintBridge((state) => state.drawings.some((item) => item.id === onPainting));
   return (
     <section className="assistant-drawing" aria-labelledby={titleId}>
       <h3 id={titleId} className="assistant-drawing__title">
@@ -175,7 +183,7 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
             type="button"
             className="button button--small button--ghost"
             onClick={() => {
-              if (engine.removeDrawing(drawing.id)) {
+              if (engine.removeDrawing(onPainting)) {
                 announce(t('paint.drawings.removed', { name: drawing.name }));
               }
             }}
@@ -267,6 +275,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (!busy) stopDrawing();
   }, [busy]);
+
+  // The assistant could not answer a request to draw: the library draws it if it knows it.
+  const failedRequest = error ? messages.findLast((message) => message.role === 'user') : null;
+  const failedText = failedRequest ? messageContent(failedRequest).text : '';
+  useEffect(() => {
+    if (failedText && asksToDraw(failedText)) void drawFromLibrary(failedText, i18n.language);
+  }, [failedText, i18n]);
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);

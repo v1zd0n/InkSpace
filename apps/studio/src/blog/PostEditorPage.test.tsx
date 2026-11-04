@@ -46,9 +46,7 @@ describe('the post editor', () => {
       'href',
       '/p/demo-blog/blog',
     );
-    await waitFor(() =>
-      expect(document.title).toBe('Тракийски съкровища – блог · Sketch Site Builder'),
-    );
+    await waitFor(() => expect(document.title).toBe('Тракийски съкровища – блог · Sketchy'));
 
     const toolbar = screen.getByRole('toolbar', { name: 'Форматиране' });
     const buttons = within(toolbar).getAllByRole('button');

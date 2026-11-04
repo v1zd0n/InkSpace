@@ -1,14 +1,27 @@
 import { createRecognizer } from '@ssb/sketch';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { useDisplayStore } from '../display/displayStore';
 import { renderApp } from '../test/renderApp';
 import { templates } from '../wizard/buildSite';
 import { chapterId, chapters, numbered } from './chapters';
-import { overlaps, wipe, wipeDistance } from './CoffeeCorner';
+import { withPlace } from './CoffeeCorner';
+import {
+  cleanEnough,
+  coffeeLeft,
+  distanceToSegment,
+  inside,
+  leftAfterPass,
+  puddleOutline,
+  puddleSamples,
+  toCoffee,
+  touches,
+  turnedBack,
+} from './coffeeWipe';
 import { dropPath, sagFor, snakeOrder, threadPath, threadSegments } from './CorkBoard';
+import { afterToggle } from './FaqCards';
 import { foundBoxes, howSteps } from './HowItWorks';
-import { isStill } from './motion';
 import { watchOffscreen } from './offscreen';
 import {
   advance,
@@ -22,9 +35,26 @@ import {
   terminalSpeed,
   throwSpeed,
 } from './paperPhysics';
-import { ballSize, flightProgress, planeStart } from './PaperPlane';
+import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import { pencilRest, sketchDone, sketchLabels, sketchStrokes } from './sketch';
+import {
+  ends,
+  erasing,
+  guides,
+  movesOf,
+  restingTip,
+  rubbing,
+  sceneDone,
+  script,
+  shiftPath,
+  stage,
+  starPath,
+  stars,
+  strokes,
+  tools,
+  turnsOf,
+} from './toolScript';
+import { sketchStrokes } from './sketch';
 import {
   contentEnd,
   drawSymbol,
@@ -155,21 +185,161 @@ describe('the desk of the start page', () => {
     ]);
   });
 
-  it('draws the sketch in order, inside its page, one stroke after another', () => {
-    let previousEnd = 0;
+  it('sketches a page inside its sheet, with every kind of block the recognizer names', () => {
     for (const stroke of sketchStrokes) {
-      expect(stroke.start).toBeGreaterThanOrEqual(previousEnd);
-      previousEnd = stroke.start + stroke.duration;
       const numbers = stroke.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-      expect(stroke.d.startsWith(`M${stroke.from[0]} ${stroke.from[1]}`)).toBe(true);
       expect(numbers.every((value) => value >= -10 && value <= 400)).toBe(true);
     }
-    expect(sketchDone).toBe(previousEnd);
     expect(new Set(sketchStrokes.map((stroke) => stroke.kind))).toEqual(
-      new Set(sketchLabels.map((label) => label.kind)),
+      new Set(foundBoxes.map((box) => box.kind)),
     );
-    expect(pencilRest[0]).toBeLessThanOrEqual(300);
-    expect(pencilRest[1]).toBeLessThanOrEqual(400);
+  });
+
+  it('letters the name with the tools on the desk, and simply shows it when the page is still', async () => {
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: heroTitle });
+
+    const lettering = document.querySelector('.lettering')!;
+    expect(lettering).toHaveAttribute('aria-hidden', 'true');
+    // The S, the rest of the name in one stroke and the bar of the t, inked.
+    const ink = [...lettering.querySelectorAll('.lettering__line--ink')];
+    expect(ink.map((line) => line.getAttribute('d'))).toEqual([
+      strokes.s,
+      strokes.rest,
+      strokes.bar,
+    ]);
+    // Each in a graphite line, drawn with it.
+    const edges = [...lettering.querySelectorAll('.lettering__line--edge')];
+    expect(edges.map((line) => line.getAttribute('d'))).toEqual(
+      ink.map((line) => line.getAttribute('d')),
+    );
+    expect(lettering.querySelectorAll('.lettering__line--sketch')).toHaveLength(3);
+    expect(lettering.querySelectorAll('.lettering__line--guide')).toHaveLength(2);
+    expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
+    expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
+    // The ink runs through the colours of the page, not one coral.
+    expect(lettering.querySelectorAll('linearGradient stop')).toHaveLength(3);
+    expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
+    expect(lettering.querySelectorAll('animateMotion').length).toBeGreaterThan(10);
+
+    // Less motion, chosen in "Достъпност": the finished name, the tools lying beside it.
+    act(() => useDisplayStore.getState().change({ reducedMotion: true }));
+    expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
+    expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
+    expect(lettering.querySelectorAll('.lettering__line--ink')).toHaveLength(3);
+    expect(lettering.querySelectorAll('.lettering__line--edge')).toHaveLength(3);
+    expect(lettering.querySelector('.lettering__line--sketch')).toBeNull();
+    expect(lettering.querySelector('.lettering__line--guide')).toBeNull();
+    expect(lettering.querySelector('animateMotion, animate, animateTransform')).toBeNull();
+    expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
+  });
+
+  it('rules, sketches, inks and erases in order, every tool back in its place within five seconds', () => {
+    const guide = script.coralPencil.filter((step) => step.kind === 'draw');
+    const sketch = script.bluePencil.filter((step) => step.kind === 'draw');
+    const ink = script.brush.filter((step) => step.kind === 'draw');
+    // The guides are ruled before the sketch starts; each stroke is sketched, then inked.
+    expect(guide[0]!.start).toBeLessThan(sketch[0]!.start);
+    for (const [index, stroke] of ink.entries()) {
+      expect(stroke.kind === 'draw' && stroke.path).toBe(
+        sketch[index]!.kind === 'draw' && sketch[index]!.path,
+      );
+      expect(stroke.start).toBeGreaterThan(sketch[index]!.start);
+    }
+    // The eraser comes when the ink is done and every guide is ruled.
+    expect(erasing.start).toBeGreaterThan(ink.at(-1)!.end);
+    expect(erasing.start).toBeGreaterThan(guide.at(-1)!.end);
+    for (const steps of Object.values(script)) {
+      // One move after another, and the last one home.
+      for (let index = 1; index < steps.length; index += 1) {
+        expect(steps[index]!.start).toBeGreaterThanOrEqual(steps[index - 1]!.end);
+      }
+      const last = steps.at(-1)!;
+      expect(last.kind === 'travel' && last.to).toBe('rest');
+    }
+    // Nothing moves by itself for more than five seconds (WCAG 2.2.2).
+    expect(sceneDone).toBeLessThanOrEqual(5);
+  });
+
+  it('writes the name inside the stage, between the guide lines and below them', () => {
+    for (const path of Object.values(strokes)) {
+      const numbers = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+      const xs = numbers.filter((_, index) => index % 2 === 0);
+      const ys = numbers.filter((_, index) => index % 2 === 1);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(guides.from - 10);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(guides.to + 10);
+      expect(Math.min(...ys)).toBeGreaterThan(100);
+      expect(Math.max(...ys)).toBeLessThan(stage.height * 0.75);
+    }
+    expect(guides.small).toBeLessThan(guides.baseline);
+    // The eraser rubs to and fro over both guides, from their left end to their right one.
+    expect(ends(rubbing).start.x).toBe(guides.from);
+    expect(ends(rubbing).end.x).toBeGreaterThan(guides.to - 40);
+  });
+
+  it('draws a star of the titles as one closed line round its middle', () => {
+    const path = starPath(100, 50, 20);
+    expect(ends(path).start).toEqual({ x: 100, y: 30 });
+    expect(ends(path).end).toEqual({ x: 100, y: 30 });
+    expect(path.match(/L/g)).toHaveLength(8);
+    expect(path).toContain('L 120 50');
+    expect(path).toContain('L 80 50');
+  });
+
+  it('turns a tool to be held while it works, its own way where a move says so, and back home', () => {
+    const tool = tools.bluePencil;
+    const { values, keyTimes } = turnsOf(tool, script.bluePencil);
+    expect(values[0]).toBe(tool.rest.angle);
+    expect(values.at(-1)).toBe(tool.rest.angle);
+    expect(values).toContain(tool.working);
+    // At the sharpener it is held level with it.
+    expect(values).toContain(10);
+    expect(keyTimes[0]).toBe(0);
+    expect(keyTimes.at(-1)).toBe(1);
+    expect(keyTimes).toEqual([...keyTimes].sort((a, b) => a - b));
+    expect(values).toHaveLength(script.bluePencil.length + 1);
+  });
+
+  it('knows where a path starts and ends, and moves it', () => {
+    expect(ends('M 1 2 C 3 4 5 6 7.5 -8')).toEqual({
+      start: { x: 1, y: 2 },
+      end: { x: 7.5, y: -8 },
+    });
+    expect(shiftPath('M 1 2 L 10.5 -4', 10, -2)).toBe('M 11 0 L 20.5 -6');
+  });
+
+  it('finds the tip of a tool where it lies, turned or not', () => {
+    const tool = {
+      picture: { width: 100, height: 20, tip: { x: 100, y: 10 } },
+      width: 200,
+      rest: { x: 500, y: 300, angle: 0 },
+      working: 135,
+    };
+    // Twice its picture wide: the tip is 100 to the right of its middle.
+    expect(restingTip(tool)).toEqual({ x: 600, y: 300 });
+    const turned = restingTip({ ...tool, rest: { ...tool.rest, angle: 90 } });
+    expect(turned.x).toBeCloseTo(500);
+    expect(turned.y).toBeCloseTo(400);
+  });
+
+  it('moves a tool from where it lies, along its lines and back, each move where the last one ended', () => {
+    for (const [name, steps] of Object.entries(script)) {
+      const tool = tools[name as keyof typeof script];
+      const moves = movesOf(tool, steps);
+      const home = restingTip(tool);
+      expect(ends(moves[0]!.path).start.x).toBeCloseTo(home.x, 0);
+      expect(ends(moves[0]!.path).start.y).toBeCloseTo(home.y, 0);
+      for (let index = 1; index < moves.length; index += 1) {
+        const before = ends(moves[index - 1]!.path).end;
+        const after = ends(moves[index]!.path).start;
+        expect(after.x).toBeCloseTo(before.x, 0);
+        expect(after.y).toBeCloseTo(before.y, 0);
+      }
+      expect(ends(moves.at(-1)!.path).end.x).toBeCloseTo(home.x, 0);
+      expect(moves.filter((move) => move.travel)).toHaveLength(
+        steps.filter((step) => step.kind === 'travel').length,
+      );
+    }
   });
 
   it('outlines a found box for each kind of block the recognizer names', () => {
@@ -181,16 +351,6 @@ describe('the desk of the start page', () => {
     }
   });
 
-  it('flies the paper plane from the top of the page to the bottom with the scroll', () => {
-    expect(flightProgress(0, 5000, 1000)).toBe(0);
-    expect(flightProgress(2000, 5000, 1000)).toBe(0.5);
-    expect(flightProgress(4000, 5000, 1000)).toBe(1);
-    expect(flightProgress(9999, 5000, 1000)).toBe(1);
-    expect(flightProgress(-50, 5000, 1000)).toBe(0);
-    // A page no taller than the screen: nothing to fly through.
-    expect(flightProgress(0, 800, 1000)).toBe(0);
-  });
-
   it('lays the plane on the right end of the ruler, or nowhere when there is no ruler', () => {
     const ruler = { right: 1050, top: 105, width: 330, height: 64 };
     expect(planeStart(ruler, 0, 100)).toEqual({ x: 920, y: 127 });
@@ -199,12 +359,84 @@ describe('the desk of the start page', () => {
     expect(planeStart({ right: 0, top: 0, width: 0, height: 0 }, 0, 100)).toBeNull();
   });
 
-  it('wipes the coffee away little by little, and all of it at the end', () => {
-    expect(wipe(1, 0)).toBe(1);
-    expect(wipe(1, wipeDistance / 2)).toBeCloseTo(0.5);
-    expect(wipe(0.5, wipeDistance / 2)).toBe(0);
-    // The last drops go at once, so it never stays almost clean.
-    expect(wipe(0.05, wipeDistance * 0.02)).toBe(0);
+  it('knows where the coffee lies, and how much of it a pass of the rag takes away', () => {
+    expect(inside({ x: 100, y: 180 }, puddleOutline)).toBe(true);
+    expect(inside({ x: 200, y: 40 }, puddleOutline)).toBe(false);
+    expect(inside({ x: 10, y: 120 }, puddleOutline)).toBe(false);
+    expect(puddleSamples.length).toBeGreaterThan(80);
+    expect(puddleSamples.every((sample) => inside(sample, puddleOutline))).toBe(true);
+
+    expect(distanceToSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: -3, y: 4 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: 3, y: 4 }, { x: 0, y: 0 }, { x: 0, y: 0 })).toBe(5);
+    expect(touches([{ x: 0, y: 0 }], { x: 3, y: 4 }, 5)).toBe(true);
+    expect(
+      touches(
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        { x: 50, y: 6 },
+        5,
+      ),
+    ).toBe(false);
+
+    // Nothing wiped: all of it is there. Passes far from it change nothing.
+    expect(coffeeLeft([])).toBe(1);
+    expect(
+      coffeeLeft([
+        [
+          { x: 230, y: 10 },
+          { x: 235, y: 20 },
+        ],
+      ]),
+    ).toBe(1);
+    // A pass right across it takes a part, but one pass is never enough.
+    const across = [
+      { x: 30, y: 210 },
+      { x: 160, y: 80 },
+    ];
+    const once = coffeeLeft([across]);
+    expect(once).toBeLessThan(0.8);
+    expect(once).toBeGreaterThan(cleanEnough * 2);
+    // A pass over every place (each reaching only its own): once, then twice.
+    const everywhere = puddleSamples.map((sample) => [sample]);
+    expect(coffeeLeft(everywhere, 0)).toBeCloseTo(leftAfterPass);
+    expect(coffeeLeft([...everywhere, ...everywhere], 0)).toBeLessThan(cleanEnough);
+  });
+
+  it('starts a new pass of the rag when it turns back', () => {
+    expect(turnedBack({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 4, y: 1 })).toBe(true);
+    expect(turnedBack({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 6 })).toBe(false);
+
+    let passes = withPlace([], { x: 0, y: 0 });
+    expect(passes).toEqual([[{ x: 0, y: 0 }]]);
+    passes = withPlace(passes, { x: 2, y: 0 });
+    // Too close to count.
+    expect(passes).toEqual([[{ x: 0, y: 0 }]]);
+    passes = withPlace(passes, { x: 20, y: 0 });
+    passes = withPlace(passes, { x: 40, y: 0 });
+    passes = withPlace(passes, { x: 30, y: 10 });
+    expect(passes).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 40, y: 0 },
+      ],
+      [
+        { x: 40, y: 0 },
+        { x: 30, y: 10 },
+      ],
+    ]);
+    // A new pass that has only just begun.
+    expect(withPlace([[]], { x: 5, y: 5 })).toEqual([[{ x: 5, y: 5 }]]);
+  });
+
+  it('finds a point of the screen in the picture of the coffee', () => {
+    const box = { left: 100, top: 50, width: 120, height: 130 };
+    expect(toCoffee({ x: 100, y: 50 }, box)).toEqual({ x: 0, y: 0 });
+    expect(toCoffee({ x: 160, y: 115 }, box)).toEqual({ x: 120, y: 130 });
+    expect(toCoffee({ x: 10, y: 10 }, { left: 0, top: 0, width: 0, height: 0 })).toBeNull();
   });
 
   it('spills the coffee, wipes it with the rag (keyboard too) and spills it again', async () => {
@@ -250,20 +482,6 @@ describe('the desk of the start page', () => {
     );
     await user.keyboard('{Enter}');
     expect(ball).toBeInTheDocument();
-  });
-
-  it('knows when the rag is over the puddle', () => {
-    const box = (left: number, top: number, width: number, height: number) =>
-      ({ left, top, right: left + width, bottom: top + height }) as DOMRectReadOnly;
-    expect(overlaps(box(0, 0, 100, 100), box(50, 50, 100, 100))).toBe(true);
-    expect(overlaps(box(0, 0, 100, 100), box(100, 0, 50, 50))).toBe(false);
-    expect(overlaps(box(0, 0, 100, 100), box(20, 140, 50, 50))).toBe(false);
-  });
-
-  it('stops moving for less motion or the pause button', () => {
-    expect(isStill(false, false)).toBe(false);
-    expect(isStill(true, false)).toBe(true);
-    expect(isStill(false, true)).toBe(true);
   });
 });
 
@@ -367,6 +585,18 @@ describe('the red thread of the cork board', () => {
     expect(segments[1]!.rest).toContain('L580.0');
     expect(segments[1]!.swing).toBeUndefined();
     expect(segments[2]!.swing).toBeDefined();
+  });
+});
+
+describe('the questions on index cards', () => {
+  it('keeps one card open at a time', () => {
+    expect(afterToggle(null, 'html', true)).toBe('html');
+    // Another opens: it is the open one now.
+    expect(afterToggle('html', 'ai', true)).toBe('ai');
+    // The one it closed reports closing: nothing changes.
+    expect(afterToggle('ai', 'html', false)).toBe('ai');
+    // The open one is closed: none is open.
+    expect(afterToggle('ai', 'ai', false)).toBeNull();
   });
 });
 

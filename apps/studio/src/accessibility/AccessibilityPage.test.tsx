@@ -25,9 +25,7 @@ describe('the accessibility statement', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Декларация за достъпност' }),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.title).toBe('Декларация за достъпност · Sketch Site Builder'),
-    );
+    await waitFor(() => expect(document.title).toBe('Декларация за достъпност · Sketchy'));
     for (const name of [
       'Към какво се стремим',
       'Доколко отговаряме',

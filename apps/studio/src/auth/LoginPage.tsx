@@ -8,6 +8,7 @@ import { paths } from '../paths';
 import type { loginAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
 import { AuthShell } from './AuthShell';
+import { ProviderButtons } from './ProviderButtons';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -46,6 +47,10 @@ export function LoginPage() {
             {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
           </button>
         </Form>
+        <p className="auth-card__forgot">
+          <Link to={paths.forgotPassword}>{t('auth.login.forgot')}</Link>
+        </p>
+        <ProviderButtons />
         <p className="auth-card__switch">
           {t('auth.login.noAccount')}{' '}
           <Link to={{ pathname: paths.register, search }}>{t('auth.login.registerLink')}</Link>

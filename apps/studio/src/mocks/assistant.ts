@@ -1,12 +1,12 @@
 import { newBlock } from '@ssb/blocks';
 import { type Block, createBlockId, type Operation, type Page, walk } from '@ssb/schema';
 import { createUIMessageStream, createUIMessageStreamResponse } from 'ai';
-import { http, HttpResponse } from 'msw';
+import { bypass, http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl } from '../api/client';
 import type { AssistantMessage, Proposal } from '../editor/assistant/proposal';
-import { drawingChangeFromWords } from '../paint/drawings/drawingWords';
+import { asksToDraw, drawingChangeFromWords } from '../paint/drawings/drawingWords';
 import { libraryDrawing } from '../paint/library/drawingLibrary';
 import type { MockDb } from './db';
 
@@ -44,7 +44,7 @@ const texts = {
     imageAlt: 'Място за ваша снимка',
     drawing: 'Рисувам: {name}.',
     unknownDrawing:
-      'Още не мога да нарисувам това без истинския асистент. Опитайте с нещо познато: ракета, къща, котка, слънце, цвете, кола или сърце.',
+      'Изкуственият интелект не е свързан, затова рисувам само неща от библиотеката: ракета, къща, котка, слънце, цвете, кола, сърце и други. За да рисувам всичко, сложете ключ в .env и пуснете pnpm dev.',
     changed: 'Готово.',
   },
   en: {
@@ -68,7 +68,7 @@ const texts = {
     imageAlt: 'A place for your photo',
     drawing: 'Drawing: {name}.',
     unknownDrawing:
-      'I cannot draw that yet without the real assistant. Try something familiar: a rocket, a house, a cat, the sun, a flower, a car or a heart.',
+      'The AI is not connected, so I only draw things from the library: a rocket, a house, a cat, the sun, a flower, a car, a heart and more. To draw anything, put a key in .env and run pnpm dev.',
     changed: 'Done.',
   },
 } as const;
@@ -176,9 +176,6 @@ const requestSchema = z.object({
     .optional(),
 });
 
-/** Asks to draw something ("нарисувай ракета", "draw a cat"). */
-const drawRequest = /нарисувай|начертай|рисувай|скицирай|draw|sketch/i;
-
 type Writer = Parameters<
   Parameters<typeof createUIMessageStream<AssistantMessage>>[0]['execute']
 >[0]['writer'];
@@ -234,10 +231,46 @@ function errorResponse(status: number, code: string) {
 }
 
 /**
+ * Where the drawing assistant of services/agent listens in development (`pnpm dev` starts it):
+ * `VITE_AGENT_URL`, else its own port. Never in tests, which give their own.
+ */
+function defaultAgentUrl(): string | undefined {
+  const url = import.meta.env.VITE_AGENT_URL as string | undefined;
+  if (url || import.meta.env.MODE === 'test') return url || undefined;
+  return 'http://127.0.0.1:8100';
+}
+
+/** Sends a drawing request to the drawing assistant of services/agent, past the mock. */
+async function toAgent(agentUrl: string, body: unknown): Promise<Response> {
+  return fetch(
+    bypass(
+      new Request(`${agentUrl}/assistant/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    ),
+  );
+}
+
+export interface AssistantMockOptions {
+  /**
+   * The drawing assistant to send drawing requests to (`VITE_AGENT_URL`, e.g.
+   * http://127.0.0.1:8100 from `pnpm --filter @ssb/agent dev`); none: the library draws.
+   */
+  agentUrl?: string;
+  send?: (agentUrl: string, body: unknown) => Promise<Response>;
+}
+
+/**
  * `POST /projects/{projectId}/assistant/chat` (docs/api/openapi.yaml 0.6.0): the AI SDK's UI
  * message stream. `pace` waits between the streamed words (none in tests).
  */
-export function assistantHandlers(db: MockDb, pace: () => Promise<unknown>) {
+export function assistantHandlers(
+  db: MockDb,
+  pace: () => Promise<unknown>,
+  { agentUrl = defaultAgentUrl(), send = toAgent }: AssistantMockOptions = {},
+) {
   return [
     http.post<{ projectId: string }>(
       apiUrl('/projects/:projectId/assistant/chat'),
@@ -253,7 +286,17 @@ export function assistantHandlers(db: MockDb, pace: () => Promise<unknown>) {
         const said = lastRequest(parsed.data.messages);
         const language = parsed.data.language;
         const change = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
-        if (change || drawRequest.test(said)) {
+        // While the painting is open, everything but a change the mock makes on the page is for
+        // the drawing assistant ("добави пламъци на ракетата").
+        const forPage = planReply(stored.page, said, language).operations.length > 0;
+        if (agentUrl && (change || asksToDraw(said) || (parsed.data.canvas && !forPage))) {
+          // The real drawing assistant, past the mock; when it is not running or has no key,
+          // the mock answers.
+          const { messages, canvas } = parsed.data;
+          const answer = await send(agentUrl, { messages, language, canvas }).catch(() => null);
+          if (answer?.ok) return answer;
+        }
+        if (change || asksToDraw(said)) {
           const stream = createUIMessageStream<AssistantMessage>({
             execute: async ({ writer }) => {
               writer.write({ type: 'start' });

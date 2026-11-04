@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
-import { demoAccount } from '../mocks/db';
+import { demoAccount, demoUserId } from '../mocks/db';
 import { routes } from '../router';
-import { mockDb } from './server';
+import { standInStorageKey } from '../supabase/standIn';
+import { mockDb, mockSupabase } from './server';
 
 /** Renders the whole studio at `path`, with the real routes and the mock API. */
 export function renderApp(path: string) {
@@ -15,10 +16,19 @@ export function renderApp(path: string) {
   return { router, user };
 }
 
-/** Starts a mock API session for the demo account, as if the user had logged in earlier. */
+/**
+ * Signs the demo account in, as if the user had logged in earlier: a session of the stand-in
+ * Supabase in the browser, and one of the mock API (tests call it without the bearer token).
+ */
 export function loginAsDemo() {
   const demo = mockDb.findUserByEmail(demoAccount.email);
   if (!demo) throw new Error('The mock API has no demo account');
   mockDb.startSession(demo.id);
+  loginAs(demoUserId);
   return demo;
+}
+
+/** Signs an account of the stand-in Supabase in, as if it had logged in earlier. */
+export function loginAs(userId: string) {
+  window.localStorage.setItem(standInStorageKey, JSON.stringify(mockSupabase.session(userId)));
 }

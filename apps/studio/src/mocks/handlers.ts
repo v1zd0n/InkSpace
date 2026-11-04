@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl, type ProjectList, type User } from '../api/client';
 import { hasErrors, validateLogin, validateRegistration } from '../auth/validation';
+import { bearerToken } from '../supabase/token';
 import { assistantHandlers } from './assistant';
 import { blogHandlers } from './blogHandlers';
 import type { MockDb } from './db';
@@ -77,6 +78,10 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
   const pace = () => (latency === 0 ? Promise.resolve() : wait(40));
 
   return [
+    // First for every request: who sends it, by its Supabase token (it answers nothing itself).
+    http.all(apiUrl('/*'), ({ request }) => {
+      db.useBearer(bearerToken(request.headers.get('authorization')));
+    }),
     http.get(mockProbePath, () => HttpResponse.json({ mock: true })),
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
