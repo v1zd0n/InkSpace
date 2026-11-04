@@ -48,8 +48,11 @@ import {
   script,
   shiftPath,
   stage,
+  starPath,
+  stars,
   strokes,
   tools,
+  turnsOf,
 } from './toolScript';
 import { sketchStrokes } from './sketch';
 import {
@@ -212,11 +215,17 @@ describe('the desk of the start page', () => {
     );
     expect(lettering.querySelectorAll('.lettering__line--sketch')).toHaveLength(3);
     expect(lettering.querySelectorAll('.lettering__line--guide')).toHaveLength(2);
+    expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
+    expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
+    // The ink runs through the colours of the page, not one coral.
+    expect(lettering.querySelectorAll('linearGradient stop')).toHaveLength(3);
     expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
     expect(lettering.querySelectorAll('animateMotion').length).toBeGreaterThan(10);
 
-    // Less motion, chosen in "Достъпност": the inked name, the tools lying beside it.
+    // Less motion, chosen in "Достъпност": the finished name, the tools lying beside it.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
+    expect(lettering.querySelectorAll('.lettering__line--highlight')).toHaveLength(1);
+    expect(lettering.querySelectorAll('.lettering__line--star')).toHaveLength(stars.length);
     expect(lettering.querySelectorAll('.lettering__line--ink')).toHaveLength(3);
     expect(lettering.querySelectorAll('.lettering__line--edge')).toHaveLength(3);
     expect(lettering.querySelector('.lettering__line--sketch')).toBeNull();
@@ -266,6 +275,29 @@ describe('the desk of the start page', () => {
     // The eraser rubs to and fro over both guides, from their left end to their right one.
     expect(ends(rubbing).start.x).toBe(guides.from);
     expect(ends(rubbing).end.x).toBeGreaterThan(guides.to - 40);
+  });
+
+  it('draws a star of the titles as one closed line round its middle', () => {
+    const path = starPath(100, 50, 20);
+    expect(ends(path).start).toEqual({ x: 100, y: 30 });
+    expect(ends(path).end).toEqual({ x: 100, y: 30 });
+    expect(path.match(/L/g)).toHaveLength(8);
+    expect(path).toContain('L 120 50');
+    expect(path).toContain('L 80 50');
+  });
+
+  it('turns a tool to be held while it works, its own way where a move says so, and back home', () => {
+    const tool = tools.bluePencil;
+    const { values, keyTimes } = turnsOf(tool, script.bluePencil);
+    expect(values[0]).toBe(tool.rest.angle);
+    expect(values.at(-1)).toBe(tool.rest.angle);
+    expect(values).toContain(tool.working);
+    // At the sharpener it is held level with it.
+    expect(values).toContain(10);
+    expect(keyTimes[0]).toBe(0);
+    expect(keyTimes.at(-1)).toBe(1);
+    expect(keyTimes).toEqual([...keyTimes].sort((a, b) => a - b));
+    expect(values).toHaveLength(script.bluePencil.length + 1);
   });
 
   it('knows where a path starts and ends, and moves it', () => {

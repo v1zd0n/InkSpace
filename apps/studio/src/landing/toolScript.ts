@@ -5,12 +5,16 @@
  *
  * - the lamp turns to the name and lights it;
  * - the coral pencil rules two guide lines and lies down again;
- * - the blue pencil sketches "Sketchy" in one hand, its tip on the line it leaves;
- * - the fine brush follows it and inks the letters in coral over the sketch;
+ * - the blue pencil sketches "Sketchy" in one hand, its tip on the line it leaves, and is
+ *   sharpened before it lies down;
+ * - the fine brush follows it and inks the letters, from the dark coral of the titles to
+ *   tangerine;
+ * - the flat brush lays a broad gold stroke under them;
+ * - the tangerine pencil draws the stars of the titles round the name;
  * - the eraser rubs the guide lines out.
  *
- * Everything is over in under five seconds. The page draws the lines with CSS and moves the tools
- * along the same paths (SVG `animateMotion`), so a tip is always where its line ends.
+ * Everything is over in under five seconds. The page draws the lines and moves the tools along
+ * the same paths on the same clock (SVG animations), so a tip is always where its line ends.
  */
 
 export const stage = { width: 1000, height: 640 } as const;
@@ -51,7 +55,14 @@ export function shiftPath(path: string, dx: number, dy: number): string {
   });
 }
 
-export type ToolName = 'coralPencil' | 'bluePencil' | 'brush' | 'eraser' | 'sharpener';
+export type ToolName =
+  | 'coralPencil'
+  | 'bluePencil'
+  | 'tangerinePencil'
+  | 'brush'
+  | 'paintBrush'
+  | 'eraser'
+  | 'sharpener';
 
 export interface Tool {
   /** Its picture, its size there in px, and where its tip is in it. */
@@ -93,6 +104,18 @@ export const tools: Record<ToolName, Tool> = {
     rest: { x: 688, y: 717, angle: -14 },
     working: -6,
   },
+  tangerinePencil: {
+    picture: { width: 347, height: 62, tip: { x: 326, y: 30 } },
+    width: 300,
+    rest: { x: 360, y: 52, angle: -4 },
+    working: 135,
+  },
+  paintBrush: {
+    picture: { width: 492, height: 481, tip: { x: 404, y: 110 } },
+    width: 170,
+    rest: { x: 560, y: 30, angle: 0 },
+    working: 177,
+  },
   sharpener: {
     picture: { width: 148, height: 95, tip: { x: 74, y: 47 } },
     width: 126,
@@ -118,13 +141,15 @@ export function restingTip(tool: Tool): Point {
  * line, the sketch or the ink, or rubbing (the eraser).
  */
 export type Step =
-  | { kind: 'travel'; to: Point | 'rest'; start: number; end: number }
+  | { kind: 'travel'; to: Point | 'rest'; start: number; end: number; angle?: number }
   | {
       kind: 'draw';
       path: string;
-      line: 'guide' | 'sketch' | 'ink' | 'rub';
+      line: 'guide' | 'sketch' | 'ink' | 'highlight' | 'star' | 'rub';
       start: number;
       end: number;
+      /** How the tool is turned for it, if not as it works (`Tool.working`). */
+      angle?: number;
     };
 
 const line = (from: Point, to: Point) => `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
@@ -137,6 +162,39 @@ export const rubbing = (() => {
   }
   return path;
 })();
+
+/** A four-pointed star like the ones round the kickers of the chapters, as a closed line. */
+export function starPath(x: number, y: number, size: number): string {
+  const corner = size * 0.24;
+  const points: [number, number][] = [
+    [0, -size],
+    [corner, -corner],
+    [size, 0],
+    [corner, corner],
+    [0, size],
+    [-corner, corner],
+    [-size, 0],
+    [-corner, -corner],
+    [0, -size],
+  ];
+  return points
+    .map(([dx, dy], index) => `${index === 0 ? 'M' : 'L'} ${x + dx} ${y + dy}`)
+    .join(' ');
+}
+
+/** The stars round the finished name. */
+export const stars = [
+  starPath(58, 150, 26),
+  starPath(690, 118, 18),
+  starPath(976, 296, 22),
+] as const;
+
+/** The broad gold stroke of the flat brush under the name, like the stroke under the titles. */
+export const highlight = 'M 112 374 C 260 362 470 382 640 366';
+
+/** Where the blue pencil is sharpened: in the side of the sharpener, and in and out of it. */
+const sharpening = { at: { x: 845, y: 668 }, angle: 10 } as const;
+const twist = `M 845 668 L 830 668 L 845 668 L 830 668 L 845 668`;
 
 /** What each tool does, when. */
 export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
@@ -166,7 +224,29 @@ export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
     { kind: 'draw', line: 'sketch', path: strokes.rest, start: 1.65, end: 2.75 },
     { kind: 'travel', to: ends(strokes.bar).start, start: 2.75, end: 2.83 },
     { kind: 'draw', line: 'sketch', path: strokes.bar, start: 2.83, end: 2.93 },
-    { kind: 'travel', to: 'rest', start: 2.93, end: 3.4 },
+    {
+      kind: 'travel',
+      to: sharpening.at,
+      start: 2.93,
+      end: 3.3,
+      angle: sharpening.angle,
+    },
+    { kind: 'draw', line: 'rub', path: twist, start: 3.3, end: 3.65, angle: sharpening.angle },
+    { kind: 'travel', to: 'rest', start: 3.65, end: 4.0 },
+  ],
+  paintBrush: [
+    { kind: 'travel', to: ends(highlight).start, start: 2.75, end: 3.1 },
+    { kind: 'draw', line: 'highlight', path: highlight, start: 3.1, end: 3.8 },
+    { kind: 'travel', to: 'rest', start: 3.8, end: 4.25 },
+  ],
+  tangerinePencil: [
+    { kind: 'travel', to: ends(stars[0]).start, start: 3.4, end: 3.7 },
+    { kind: 'draw', line: 'star', path: stars[0], start: 3.7, end: 3.9 },
+    { kind: 'travel', to: ends(stars[1]).start, start: 3.9, end: 4.0 },
+    { kind: 'draw', line: 'star', path: stars[1], start: 4.0, end: 4.15 },
+    { kind: 'travel', to: ends(stars[2]).start, start: 4.15, end: 4.3 },
+    { kind: 'draw', line: 'star', path: stars[2], start: 4.3, end: 4.48 },
+    { kind: 'travel', to: 'rest', start: 4.48, end: 4.9 },
   ],
   brush: [
     { kind: 'travel', to: ends(strokes.s).start, start: 1.6, end: 2.0 },
@@ -185,7 +265,7 @@ export const script: Record<Exclude<ToolName, 'sharpener'>, readonly Step[]> = {
 };
 
 /** The lamp turns to the name for the time the tools work, and back. */
-export const lamp = { start: 0, end: 4.85 } as const;
+export const lamp = { start: 0, end: 4.9 } as const;
 
 /** When the eraser starts and stops rubbing out the guide lines. */
 export const erasing = script.eraser[1]!;
@@ -216,4 +296,24 @@ export function movesOf(
     at = ends(step.path).end;
     return { path: step.path, start: step.start, end: step.end, travel: false };
   });
+}
+
+/**
+ * How a tool is turned through its moves: as it lies, then at the end of each move as that move
+ * holds it (home again: as it lies), with the share of the time from its first move when it is so.
+ */
+export function turnsOf(
+  tool: Tool,
+  steps: readonly Step[],
+): { values: number[]; keyTimes: number[] } {
+  const first = steps[0]!.start;
+  const total = steps.at(-1)!.end - first;
+  const values = [tool.rest.angle];
+  const keyTimes = [0];
+  for (const step of steps) {
+    const home = step.kind === 'travel' && step.to === 'rest';
+    values.push(home ? tool.rest.angle : (step.angle ?? tool.working));
+    keyTimes.push(Math.round(((step.end - first) / total) * 1000) / 1000);
+  }
+  return { values, keyTimes };
 }

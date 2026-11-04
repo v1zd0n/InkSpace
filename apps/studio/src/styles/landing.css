@@ -261,10 +261,22 @@
   opacity: 0.55;
 }
 
-/* Thick and bright, the coral of the buttons. */
+/* Thick, its colours along the name (Lettering: the dark coral of the titles to tangerine). */
 .lettering__line--ink {
-  stroke: var(--at-coral);
   stroke-width: 24;
+}
+
+/* The flat brush: a broad gold stroke under the name, like the stroke under the titles. */
+.lettering__line--highlight {
+  stroke: var(--at-gold);
+  stroke-width: 26;
+}
+
+/* The stars of the titles, drawn round and then filled, in tangerine. */
+.lettering__line--star {
+  fill: var(--at-tangerine);
+  stroke: var(--at-tangerine);
+  stroke-width: 6;
 }
 
 /* A graphite line round the ink, like the line round the buttons and the cards of the page. */
