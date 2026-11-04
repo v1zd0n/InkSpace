@@ -261,15 +261,16 @@
   opacity: 0.55;
 }
 
+/* Thick and bright, the coral of the buttons. */
 .lettering__line--ink {
-  stroke: var(--at-coral-ink);
-  stroke-width: 16;
+  stroke: var(--at-coral);
+  stroke-width: 24;
 }
 
 /* A graphite line round the ink, like the line round the buttons and the cards of the page. */
 .lettering__line--edge {
   stroke: var(--at-graphite);
-  stroke-width: 24;
+  stroke-width: 32;
 }
 
 .sketch {
