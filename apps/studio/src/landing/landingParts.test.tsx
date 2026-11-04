@@ -37,7 +37,20 @@ import {
 } from './paperPhysics';
 import { ballSize, planeStart } from './PaperPlane';
 import { revealOnScroll } from './reveal';
-import { capitals, landing, level, lip, pourDone, pourTimes, stage, wavePath, word } from './pour';
+import {
+  ends,
+  erasing,
+  guides,
+  movesOf,
+  restingTip,
+  rubbing,
+  sceneDone,
+  script,
+  shiftPath,
+  stage,
+  strokes,
+  tools,
+} from './toolScript';
 import { sketchStrokes } from './sketch';
 import {
   contentEnd,
@@ -179,72 +192,116 @@ describe('the desk of the start page', () => {
     );
   });
 
-  it('pours the name in paint as decoration, and simply shows it when the page is still', async () => {
+  it('letters the name with the tools on the desk, and simply shows it when the page is still', async () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
-    const pour = document.querySelector('.pour')!;
-    expect(pour).toHaveAttribute('aria-hidden', 'true');
-    for (const layer of ['shadow-text', 'fill', 'outline']) {
-      expect(pour.querySelector(`.pour__${layer}`)).toHaveTextContent('Sketchy');
-    }
-    // The line is only the edge of the letters, and the paint fills them up to its surface.
-    expect(pour.querySelector('.pour__outline')!.parentElement).toHaveAttribute('mask');
-    const paint = pour.querySelector('.pour__fill')!.parentElement!;
-    expect(paint).toHaveAttribute('clip-path');
-    expect(pour.querySelector('.bucket')).not.toBeNull();
-    expect(pour.querySelector('.pour__stream')).not.toBeNull();
-    expect(pour.querySelectorAll('.pour__star')).toHaveLength(3);
+    const lettering = document.querySelector('.lettering')!;
+    expect(lettering).toHaveAttribute('aria-hidden', 'true');
+    // The S, the rest of the name in one stroke and the bar of the t, inked.
+    const ink = [...lettering.querySelectorAll('.lettering__line--ink')];
+    expect(ink.map((line) => line.getAttribute('d'))).toEqual([
+      strokes.s,
+      strokes.rest,
+      strokes.bar,
+    ]);
+    expect(lettering.querySelectorAll('.lettering__line--sketch')).toHaveLength(3);
+    expect(lettering.querySelectorAll('.lettering__line--guide')).toHaveLength(2);
+    expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
+    expect(lettering.querySelectorAll('animateMotion').length).toBeGreaterThan(10);
 
-    // Less motion, chosen in "Достъпност": the name is simply there, full.
+    // Less motion, chosen in "Достъпност": the inked name, the tools lying beside it.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
-    expect(pour.querySelector('.bucket')).toBeNull();
-    expect(pour.querySelector('.pour__stream')).toBeNull();
-    expect(paint).not.toHaveAttribute('clip-path');
-    expect(pour.querySelector('.pour__stroke')).not.toBeNull();
+    expect(lettering.querySelectorAll('.lettering__line--ink')).toHaveLength(3);
+    expect(lettering.querySelector('.lettering__line--sketch')).toBeNull();
+    expect(lettering.querySelector('.lettering__line--guide')).toBeNull();
+    expect(lettering.querySelector('animateMotion, animate, animateTransform')).toBeNull();
+    expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
   });
 
-  it('draws the letters, fills them, then snaps them in place, all within five seconds', () => {
-    const { outline, enter, tilt, stream, fill, upright, away, snap, stroke, stars } = pourTimes;
-    // The outlines are drawn before the paint reaches them.
-    expect(outline.end).toBeLessThanOrEqual(fill.start);
-    const moments = [enter.start, enter.end, tilt.start, tilt.end, upright.start, upright.end];
-    expect(moments).toEqual([...moments].sort((a, b) => a - b));
-    expect(enter.end).toBeLessThanOrEqual(stream);
-    // The paint falls, then rises in the letters; full, they snap and the stroke and stars follow.
-    expect(stream).toBeLessThan(fill.start);
-    expect(upright.start).toBe(fill.end);
-    expect(away.start).toBe(upright.start);
-    expect(snap.start).toBeGreaterThanOrEqual(fill.end);
-    expect(stroke.start).toBeGreaterThan(snap.start);
-    expect(stars).toBeGreaterThan(stroke.start);
+  it('rules, sketches, inks and erases in order, every tool back in its place within five seconds', () => {
+    const guide = script.coralPencil.filter((step) => step.kind === 'draw');
+    const sketch = script.bluePencil.filter((step) => step.kind === 'draw');
+    const ink = script.brush.filter((step) => step.kind === 'draw');
+    // The guides are ruled before the sketch starts; each stroke is sketched, then inked.
+    expect(guide[0]!.start).toBeLessThan(sketch[0]!.start);
+    for (const [index, stroke] of ink.entries()) {
+      expect(stroke.kind === 'draw' && stroke.path).toBe(
+        sketch[index]!.kind === 'draw' && sketch[index]!.path,
+      );
+      expect(stroke.start).toBeGreaterThan(sketch[index]!.start);
+    }
+    // The eraser comes when the ink is done and every guide is ruled.
+    expect(erasing.start).toBeGreaterThan(ink.at(-1)!.end);
+    expect(erasing.start).toBeGreaterThan(guide.at(-1)!.end);
+    for (const steps of Object.values(script)) {
+      // One move after another, and the last one home.
+      for (let index = 1; index < steps.length; index += 1) {
+        expect(steps[index]!.start).toBeGreaterThanOrEqual(steps[index - 1]!.end);
+      }
+      const last = steps.at(-1)!;
+      expect(last.kind === 'travel' && last.to).toBe('rest');
+    }
     // Nothing moves by itself for more than five seconds (WCAG 2.2.2).
-    expect(pourDone).toBeLessThanOrEqual(5);
+    expect(sceneDone).toBeLessThanOrEqual(5);
   });
 
-  it('pours from above into the letters, which stand high, and fills them from foot to top', () => {
-    expect(lip.x).toBe(word.x);
-    expect(lip.y).toBeLessThan(word.baseline - capitals);
-    expect(landing.x).toBe(lip.x);
-    expect(landing.y).toBeGreaterThan(word.baseline - capitals);
-    expect(landing.y).toBeLessThan(word.baseline);
-    // The surface starts under the tail of the y and ends over the tops of the capitals.
-    expect(level.from).toBeGreaterThan(word.baseline + word.size * 0.25);
-    expect(level.to).toBeLessThan(word.baseline - capitals);
-    expect(word.baseline).toBeLessThan(stage.height / 2);
+  it('writes the name inside the stage, between the guide lines and below them', () => {
+    for (const path of Object.values(strokes)) {
+      const numbers = path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+      const xs = numbers.filter((_, index) => index % 2 === 0);
+      const ys = numbers.filter((_, index) => index % 2 === 1);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(guides.from - 10);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(guides.to + 10);
+      expect(Math.min(...ys)).toBeGreaterThan(100);
+      expect(Math.max(...ys)).toBeLessThan(stage.height * 0.75);
+    }
+    expect(guides.small).toBeLessThan(guides.baseline);
+    // The eraser rubs to and fro over both guides, from their left end to their right one.
+    expect(ends(rubbing).start.x).toBe(guides.from);
+    expect(ends(rubbing).end.x).toBeGreaterThan(guides.to - 40);
   });
 
-  it('draws the surface of the paint as waves that look the same one wave further on', () => {
-    const path = wavePath(0, 480, 120, 9, 600);
-    expect(path.startsWith('M0 600 L0 0')).toBe(true);
-    expect(path.endsWith('L480 600 Z')).toBe(true);
-    // Two halves to a wave, a crest then a trough.
-    const bends = [...path.matchAll(/Q(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g)];
-    expect(bends).toHaveLength(8);
-    expect(bends.map((bend) => Number(bend[2]))).toEqual([-9, 9, -9, 9, -9, 9, -9, 9]);
-    expect(bends.at(-1)![3]).toBe('480');
-    // Not ending on a whole half wave, it goes on to the next one.
-    expect(wavePath(0, 100, 120, 9, 600).endsWith('L120 600 Z')).toBe(true);
+  it('knows where a path starts and ends, and moves it', () => {
+    expect(ends('M 1 2 C 3 4 5 6 7.5 -8')).toEqual({
+      start: { x: 1, y: 2 },
+      end: { x: 7.5, y: -8 },
+    });
+    expect(shiftPath('M 1 2 L 10.5 -4', 10, -2)).toBe('M 11 0 L 20.5 -6');
+  });
+
+  it('finds the tip of a tool where it lies, turned or not', () => {
+    const tool = {
+      picture: { width: 100, height: 20, tip: { x: 100, y: 10 } },
+      width: 200,
+      rest: { x: 500, y: 300, angle: 0 },
+      working: 135,
+    };
+    // Twice its picture wide: the tip is 100 to the right of its middle.
+    expect(restingTip(tool)).toEqual({ x: 600, y: 300 });
+    const turned = restingTip({ ...tool, rest: { ...tool.rest, angle: 90 } });
+    expect(turned.x).toBeCloseTo(500);
+    expect(turned.y).toBeCloseTo(400);
+  });
+
+  it('moves a tool from where it lies, along its lines and back, each move where the last one ended', () => {
+    for (const [name, steps] of Object.entries(script)) {
+      const tool = tools[name as keyof typeof script];
+      const moves = movesOf(tool, steps);
+      const home = restingTip(tool);
+      expect(ends(moves[0]!.path).start.x).toBeCloseTo(home.x, 0);
+      expect(ends(moves[0]!.path).start.y).toBeCloseTo(home.y, 0);
+      for (let index = 1; index < moves.length; index += 1) {
+        const before = ends(moves[index - 1]!.path).end;
+        const after = ends(moves[index]!.path).start;
+        expect(after.x).toBeCloseTo(before.x, 0);
+        expect(after.y).toBeCloseTo(before.y, 0);
+      }
+      expect(ends(moves.at(-1)!.path).end.x).toBeCloseTo(home.x, 0);
+      expect(moves.filter((move) => move.travel)).toHaveLength(
+        steps.filter((step) => step.kind === 'travel').length,
+      );
+    }
   });
 
   it('outlines a found box for each kind of block the recognizer names', () => {

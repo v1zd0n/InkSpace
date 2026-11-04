@@ -49,20 +49,19 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ## Chapters
 
-### 0–1. Hero – a bucket pours the name
+### 0–1. Hero – the tools letter the name
 
-Flat, like the rest of the desk: coral, graphite lines, a hard shadow like the buttons. The
-outlines of **Sketchy** (the type of the logo) are drawn in graphite; a flat bucket of coral paint
-swings in, tips over and pours into the letters, and the paint rises inside them, its surface
-waving, until they are full. Then the bucket rises off and flies away, the letters snap onto their
-hard shadow (the pencils and the lamp jump), the coral stroke of the titles is drawn under the
-name and the stars of the kickers come out – all in under five seconds. The name stands level
-with the title of the sign. The timeline is in `landing/pour.ts`; with less motion the name is simply
-there.
+The tools on the desk letter **Sketchy** and go back to their places, in under five seconds: the
+lamp turns to the name and lights it; the coral pencil rules two guide lines; the blue pencil
+sketches the name in one hand, its tip on the line it leaves; the fine brush follows it and inks
+the letters in coral – a monoline script with a swash under it; the eraser rubs the guides out.
+The paths and the timing are in `landing/toolScript.ts`; the lines and the tools move on the same
+clock (SVG animations), so a tip is always at the end of its line. With less motion the inked name
+lies there with the tools beside it. The name stands level with the title of the sign.
 
-- Around it the desk: lamp, ruler (the paper plane lies on it), pencils, eraser, sharpener, and a
-  cup of coffee high in the top right corner that tips over once the paint has been poured; the
-  rag beside it wipes the puddle where it passes.
+- Around it the desk: the lamp, the ruler (the paper plane lies on it), the pencils, the brush,
+  the eraser, the sharpener, and a cup of coffee high in the top right corner that tips over once
+  the name is lettered; the rag beside it wipes the puddle where it passes.
 - A paper sign taped beside it: **„Нарисувайте сайта. Ние ще го построим.“** (HTML text,
   Unbounded), with the way in.
 
