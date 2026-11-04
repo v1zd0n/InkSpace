@@ -203,51 +203,19 @@
 }
 
 .hero__title {
-  margin: 0.25rem 0 0;
-  /* Lettered like the name on the desk: by hand, big. The longest word ("Нарисувайте") is
-     about 4.4 em wide in this hand: it always fits the sign. */
-  font: 700 clamp(2.6rem, 21cqi, 5.6rem) / 0.95 var(--at-hand);
+  margin: 0;
+  /* The longest word ("Нарисувайте") is about 8 em wide: it always fits the sign. */
+  font: 800 clamp(1.5rem, 11.4cqi, 3.6rem) / 1.1 var(--at-display);
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
 }
 
-/* The colours of the ink on the desk, the dark coral of the titles then the coral of the buttons,
-   in a graphite line round every letter: shadows all round it. (Not a filter or a gradient cut
-   out by the text: the hand draws its letters from pieces that overlap, and those show the
-   seams between them.) */
 .hero__title-line {
   display: block;
-  width: fit-content;
-  max-width: 100%;
-  padding-inline: 0.05em;
-  color: var(--at-coral-ink);
-  text-shadow:
-    2px 0 0 var(--at-graphite),
-    -2px 0 0 var(--at-graphite),
-    0 2px 0 var(--at-graphite),
-    0 -2px 0 var(--at-graphite),
-    1.5px 1.5px 0 var(--at-graphite),
-    -1.5px 1.5px 0 var(--at-graphite),
-    1.5px -1.5px 0 var(--at-graphite),
-    -1.5px -1.5px 0 var(--at-graphite);
 }
 
 .hero__title-line--accent {
-  margin-inline-start: 0.5em;
-  color: var(--at-coral);
-  rotate: -2deg;
-}
-
-/* Black on white for high contrast, and the colours of the system where it sets them. */
-:root[data-contrast='high'] .hero__title-line {
-  color: #000000;
-  text-shadow: none;
-}
-
-@media (forced-colors: active) {
-  .hero__title-line {
-    color: CanvasText;
-    text-shadow: none;
-  }
+  color: var(--at-coral-ink);
 }
 
 .hero__lead {
