@@ -205,6 +205,11 @@ describe('the desk of the start page', () => {
       strokes.rest,
       strokes.bar,
     ]);
+    // Each in a graphite line, drawn with it.
+    const edges = [...lettering.querySelectorAll('.lettering__line--edge')];
+    expect(edges.map((line) => line.getAttribute('d'))).toEqual(
+      ink.map((line) => line.getAttribute('d')),
+    );
     expect(lettering.querySelectorAll('.lettering__line--sketch')).toHaveLength(3);
     expect(lettering.querySelectorAll('.lettering__line--guide')).toHaveLength(2);
     expect(lettering.querySelectorAll('.tool')).toHaveLength(Object.keys(tools).length);
@@ -213,6 +218,7 @@ describe('the desk of the start page', () => {
     // Less motion, chosen in "Достъпност": the inked name, the tools lying beside it.
     act(() => useDisplayStore.getState().change({ reducedMotion: true }));
     expect(lettering.querySelectorAll('.lettering__line--ink')).toHaveLength(3);
+    expect(lettering.querySelectorAll('.lettering__line--edge')).toHaveLength(3);
     expect(lettering.querySelector('.lettering__line--sketch')).toBeNull();
     expect(lettering.querySelector('.lettering__line--guide')).toBeNull();
     expect(lettering.querySelector('animateMotion, animate, animateTransform')).toBeNull();

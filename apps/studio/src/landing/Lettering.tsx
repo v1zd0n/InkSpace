@@ -186,7 +186,19 @@ export function Lettering() {
             ))}
         </g>
         {lines
-          .filter((step) => step.kind === 'draw' && step.line !== 'guide')
+          .filter((step) => step.kind === 'draw' && step.line === 'sketch')
+          .map((step) => (
+            <LetterLine key={step.start} step={step} still={still} />
+          ))}
+        {/* The ink in a graphite line: every edge under all the coral, so where the strokes
+            cross they run into each other. */}
+        {lines
+          .filter((step) => step.kind === 'draw' && step.line === 'ink')
+          .map((step) => (
+            <LetterLine key={step.start} step={step} still={still} edge />
+          ))}
+        {lines
+          .filter((step) => step.kind === 'draw' && step.line === 'ink')
           .map((step) => (
             <LetterLine key={step.start} step={step} still={still} />
           ))}
@@ -206,23 +218,29 @@ export function Lettering() {
 }
 
 /**
+ * Where a line waits before it is drawn: its dash a little before its start, so not even the
+ * round end of it shows.
+ */
+const unseen = 1.01;
+
+/**
  * A line a tool draws, drawn as fast as the tool moves along it (on the same clock as the tool:
  * the animations of the picture).
  */
-function LetterLine({ step, still }: { step: Step; still: boolean }) {
+function LetterLine({ step, still, edge = false }: { step: Step; still: boolean; edge?: boolean }) {
   if (step.kind !== 'draw') return null;
   return (
     <path
-      className={`lettering__line lettering__line--${step.line}`}
+      className={`lettering__line lettering__line--${edge ? 'edge' : step.line}`}
       d={step.path}
       pathLength={1}
-      strokeDasharray={still ? undefined : 1}
-      strokeDashoffset={still ? undefined : 1}
+      strokeDasharray={still ? undefined : '1 2'}
+      strokeDashoffset={still ? undefined : unseen}
     >
       {!still && (
         <animate
           attributeName="stroke-dashoffset"
-          from="1"
+          from={unseen}
           to="0"
           begin={seconds(step.start)}
           dur={seconds(step.end - step.start)}

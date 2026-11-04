@@ -54,7 +54,7 @@ opening that pulls the curtain, bands between sections, small games – never it
 The tools on the desk letter **Sketchy** and go back to their places, in under five seconds: the
 lamp turns to the name and lights it; the coral pencil rules two guide lines; the blue pencil
 sketches the name in one hand, its tip on the line it leaves; the fine brush follows it and inks
-the letters in coral – a monoline script with a swash under it; the eraser rubs the guides out.
+the letters in coral in a graphite line – a monoline script with a swash under it; the eraser rubs the guides out.
 The paths and the timing are in `landing/toolScript.ts`; the lines and the tools move on the same
 clock (SVG animations), so a tip is always at the end of its line. With less motion the inked name
 lies there with the tools beside it. The name stands level with the title of the sign.

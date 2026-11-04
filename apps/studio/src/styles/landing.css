@@ -266,6 +266,12 @@
   stroke-width: 16;
 }
 
+/* A graphite line round the ink, like the line round the buttons and the cards of the page. */
+.lettering__line--edge {
+  stroke: var(--at-graphite);
+  stroke-width: 24;
+}
+
 .sketch {
   display: block;
   width: 100%;
