@@ -23,7 +23,7 @@ export interface MenuChapter {
  * The menu of every page outside the editor: a pad of sticky notes in the corner of the desk
  * instead of a bar. It opens a sheet (a native modal dialog) with who is logged in, the chapters
  * of the page, the pages, the accessibility settings, the language and the way in or out. Focus
- * moves in and stays inside; Escape or "Затвори" return it to the pad; a chapter gets focus when
+ * moves in and stays inside; Escape, "Затвори" or a click beside the sheet return it to the pad; a chapter gets focus when
  * chosen, so a screen reader says where the reader is; going to another page leaves focus to that
  * page's heading.
  */
@@ -58,6 +58,28 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
       openerRef.current = null;
     }
   }, [open]);
+
+  // A click beside the sheet (on the dimmed page: the dialog itself, not what is in it) closes
+  // the menu – only when the press began there too, so selecting text in the menu and letting
+  // go beside it does not.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    let pressedBeside = false;
+    const press = (event: PointerEvent) => {
+      pressedBeside = event.target === dialog;
+    };
+    const click = (event: MouseEvent) => {
+      if (event.target === dialog && pressedBeside) setOpen(false);
+      pressedBeside = false;
+    };
+    dialog.addEventListener('pointerdown', press);
+    dialog.addEventListener('click', click);
+    return () => {
+      dialog.removeEventListener('pointerdown', press);
+      dialog.removeEventListener('click', click);
+    };
+  }, []);
 
   /** Going to another page: close, and let that page put focus on its heading. */
   const leave = () => {

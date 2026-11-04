@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
@@ -35,6 +35,25 @@ describe('layouts', () => {
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Log in · Sketchy'));
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('close the menu with a click beside it, but not when text in it is selected', async () => {
+    const { user } = renderApp('/login');
+    await screen.findByRole('heading', { level: 1, name: 'Вход' });
+    const pad = screen.getByRole('button', { name: 'Меню на страницата' });
+
+    await user.click(pad);
+    const menu = screen.getByRole('dialog', { name: 'Меню' });
+    // Pressed in the menu and let go beside it: it stays open.
+    fireEvent.pointerDown(within(menu).getByRole('heading', { name: 'Меню' }));
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute('open');
+
+    // Pressed and let go beside it, on the dimmed page: it closes, focus back on the pad.
+    fireEvent.pointerDown(menu);
+    fireEvent.click(menu);
+    await waitFor(() => expect(menu).not.toHaveAttribute('open'));
+    expect(pad).toHaveFocus();
   });
 
   it('show who is logged in, in the menu', async () => {
