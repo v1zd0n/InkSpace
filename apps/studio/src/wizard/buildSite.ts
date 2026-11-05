@@ -18,7 +18,10 @@ import event from './templates/event.json';
 import organisation from './templates/organisation.json';
 import portfolio from './templates/portfolio.json';
 
-/** What the site is for: the first question of the wizard. */
+/**
+ * What the site is for: the first question of the wizard. "blank" is no template at all: an
+ * empty page that people build themselves, with blocks, a sketch or paint.
+ */
 export const purposes = [
   'blog',
   'portfolio',
@@ -26,6 +29,7 @@ export const purposes = [
   'organisation',
   'event',
   'personal',
+  'blank',
 ] as const;
 export type Purpose = (typeof purposes)[number];
 
@@ -40,7 +44,17 @@ const templateSchema = z.object({
   sections: z.array(z.string()),
   blocks: z.array(blockSchema),
 });
-export type WizardTemplate = z.infer<typeof templateSchema>;
+export type WizardTemplate = Omit<z.infer<typeof templateSchema>, 'id'> & {
+  id: TemplateId | 'blank';
+};
+
+/** No template: nothing on the page, the first palette, no sections to choose. */
+export const blankTemplate: WizardTemplate = {
+  id: 'blank',
+  palette: presetIds[0],
+  sections: [],
+  blocks: [],
+};
 
 /**
  * The five templates: pages in the page format with {{name}}, {{about}} and {{year}} in their
@@ -54,8 +68,12 @@ export const templates: Readonly<Record<TemplateId, WizardTemplate>> = {
   event: templateSchema.parse(event),
 };
 
-/** A personal page uses the portfolio template; every other purpose has its own. */
+/**
+ * A personal page uses the portfolio template, a blank site none (`blankTemplate`); every other
+ * purpose has its own.
+ */
 export function templateFor(purpose: Purpose): WizardTemplate {
+  if (purpose === 'blank') return blankTemplate;
   return templates[purpose === 'personal' ? 'portfolio' : purpose];
 }
 
@@ -112,6 +130,7 @@ export function buildBlocks(
   year = new Date().getFullYear(),
 ): Block[] {
   const template = templateFor(answers.purpose);
+  if (template.blocks.length === 0) return [];
   const left = new Set(template.sections.filter((id) => !answers.sections.includes(id)));
   if (!answers.contact) left.add('contact');
   const goneAnchors = new Set(

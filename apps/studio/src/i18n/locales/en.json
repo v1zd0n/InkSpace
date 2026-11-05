@@ -1890,6 +1890,10 @@
       "personal": {
         "title": "Personal page",
         "text": "Who you are and how to reach you"
+      },
+      "blank": {
+        "title": "Blank site",
+        "text": "No template: an empty page you put together yourself"
       }
     },
     "sections": {

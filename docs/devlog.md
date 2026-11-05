@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-05
+
+- A site can be made without a template: "Празен сайт" in the first question of the wizard asks only the name and the colours, makes the project with an empty page and opens it in the editor.
+
 ## 2026-11-04
 
 - The title of the sign is set as before (the bold round type, graphite then dark coral), and the name on the desk now matches it: the same type in the dark coral. The pencil sketches the axes of its letters and the brush shows the real letters where it passes, so the tools still letter the name. A click beside the open menu closes it.

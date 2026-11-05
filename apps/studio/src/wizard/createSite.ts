@@ -14,8 +14,8 @@ export const siteApi = {
 
 /**
  * Creates the project and fills it from the answers: the template's page on the home page (as
- * operations, like every change), the chosen palette as a site operation, and the address for
- * the contact form's messages. Returns the new project's id.
+ * operations, like every change; a blank site keeps its empty page), the chosen palette as a site
+ * operation, and the address for the contact form's messages. Returns the new project's id.
  */
 export async function createSite(
   answers: WizardAnswers,
@@ -29,14 +29,16 @@ export async function createSite(
   const home = await apiCalls.getPage(project.id, homeId);
 
   const blocks = buildBlocks(answers, fallbackAbout);
-  await apiCalls.saveOperations(
-    project.id,
-    homeId,
-    home.version,
-    pageOperations(home.page, blocks),
-  );
+  if (blocks.length > 0) {
+    await apiCalls.saveOperations(
+      project.id,
+      homeId,
+      home.version,
+      pageOperations(home.page, blocks),
+    );
+  }
   await apiCalls.saveSiteOperations(project.id, site.version, [paletteOperation(answers.palette)]);
-  if (answers.contact) {
+  if (answers.contact && answers.purpose !== 'blank') {
     await apiCalls.saveFormSettings(project.id, { recipient: answers.email.trim() });
   }
   return project.id;

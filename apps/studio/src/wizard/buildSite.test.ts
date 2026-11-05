@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { presets } from '../editor/theme/themes';
 import {
+  blankTemplate,
   buildBlocks,
   defaultAnswers,
   isEmail,
@@ -27,6 +28,9 @@ import {
 } from './buildSite';
 
 const fallback = 'Няколко думи за сайта.';
+
+/** The purposes with a template (every one but a blank site). */
+const templated = purposes.filter((purpose) => purpose !== 'blank');
 
 function answersFor(purpose: WizardAnswers['purpose'], extra: Partial<WizardAnswers> = {}) {
   return {
@@ -61,15 +65,23 @@ describe('templates', () => {
     }
   });
 
-  it('cover every purpose; a personal page uses the portfolio', () => {
+  it('cover every purpose; a personal page uses the portfolio, a blank site none', () => {
     for (const purpose of purposes) expect(templateFor(purpose)).toBeDefined();
     expect(templateFor('personal')).toBe(templates.portfolio);
+    expect(templateFor('blank')).toBe(blankTemplate);
+    expect(blankTemplate.blocks).toEqual([]);
+    expect(blankTemplate.sections).toEqual([]);
   });
 });
 
 describe('buildBlocks', () => {
+  it('puts nothing on the page of a blank site, whatever was answered', () => {
+    expect(buildBlocks(answersFor('blank'), fallback, 2026)).toEqual([]);
+    expect(buildBlocks(answersFor('blank', { contact: true }), fallback, 2026)).toEqual([]);
+  });
+
   it('fills in the name, the text and the year everywhere, with nothing left over', () => {
-    for (const purpose of purposes) {
+    for (const purpose of templated) {
       const blocks = buildBlocks(answersFor(purpose), fallback, 2026);
       const all = texts(blocks);
       expect(all, purpose).not.toMatch(/{{\w+}}/);
@@ -80,7 +92,7 @@ describe('buildBlocks', () => {
   });
 
   it('makes valid pages with one main heading and no accessibility errors', () => {
-    for (const purpose of purposes) {
+    for (const purpose of templated) {
       const page = pageOf(buildBlocks(answersFor(purpose), fallback, 2026));
       expect(validate(page, registry), purpose).toMatchObject({ ok: true });
       const errors = checkA11y(page, registry).filter((issue) => issue.severity === 'error');
