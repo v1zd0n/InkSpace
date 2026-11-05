@@ -6,7 +6,7 @@ import { logIn } from './helpers';
 // again has forgotten the page, and the mock API's requests reached the dev server (404).
 test('the mock API comes back after the browser stops its service worker', async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
 
   const cdp = await page.context().newCDPSession(page);

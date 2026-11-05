@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-05
 
+- The sections beside the site are a column of big buttons now – Рисунка, Скица, Блокове, Настройки, a drawing over a word – that open them one at a time beside it; the editor starts painting. Moving a section to the other side still shows two at once.
+- Hard: a section opens by itself only when the way of working changes, not whenever the sections are drawn again (that closed the settings people had just opened); F8 opens the settings for its review box, and its last choice the blocks again for the tree.
 - A site can be made without a template: the big "Празен сайт" button above the questions of the wizard makes it with one press (no question; named "Моят сайт", the first palette, an empty page) and opens it in the editor.
 
 ## 2026-11-04

@@ -38,7 +38,11 @@ describe('project list', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Редактирай „Моят блог“' }));
 
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    // The editor opens on painting, where it starts.
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Рисунка за „Моят блог“',
+    });
     await waitFor(() => expect(heading).toHaveFocus());
   });
 

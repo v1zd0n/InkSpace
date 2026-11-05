@@ -18,12 +18,12 @@ const publicRoutes = [
 const loggedInRoutes = [
   { path: '/projects', heading: 'Моите проекти' },
   { path: '/new', heading: 'Нов сайт' },
-  { path: '/p/demo-blog/edit', heading: 'Моят блог' },
+  { path: '/p/demo-blog/edit?mode=blocks', heading: 'Моят блог' },
   { path: '/p/demo-blog/sketch', heading: 'Скица на „Моят блог“' },
   { path: '/p/demo-blog/edit?mode=paint', heading: 'Рисунка за „Моят блог“' },
   { path: '/p/demo-blog/preview', heading: 'Преглед на „Моят блог“' },
   { path: '/p/demo-blog/ready', heading: 'Сайтът ви е готов' },
-  { path: '/p/demo-portfolio/edit', heading: 'Портфолио на Иван' },
+  { path: '/p/demo-portfolio/edit?mode=blocks', heading: 'Портфолио на Иван' },
   { path: '/dev/templates', heading: 'Записване на шаблони' },
   { path: '/lab/collect', heading: 'Събиране на рисунки' },
   { path: '/lab/label', heading: 'Отбелязване на рисунки' },
@@ -71,7 +71,7 @@ test.describe('axe scan of other states', () => {
 
   test('editor dialogs: delete, move and the result of publishing', async ({ page }) => {
     await logIn(page);
-    await page.goto('/p/demo-blog/edit');
+    await page.goto('/p/demo-blog/edit?mode=blocks');
     const item = page.getByRole('treeitem', { name: 'Бутон: Прочетете последната статия' });
     await item.click();
     await page.keyboard.press('Delete');

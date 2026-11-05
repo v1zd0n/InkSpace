@@ -8,7 +8,7 @@ test('the sections take half the screen, are resized by mouse and keyboard, and 
   page,
 }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
   const column = page.locator('.dock--right');
   const width = page.getByRole('slider', { name: 'Ширина на дясната лента' });

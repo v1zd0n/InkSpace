@@ -51,9 +51,10 @@ describe('the visitor’s eyes', () => {
 
   it('shows the page as a screen reader meets it, with the place outlined and written down', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     // In the settings, beside the site.
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     await user.click(screen.getByRole('tab', { name: 'Посетител' }));
     await user.selectOptions(screen.getByLabelText('Как го вижда посетител'), 'reader');
     await waitFor(() =>

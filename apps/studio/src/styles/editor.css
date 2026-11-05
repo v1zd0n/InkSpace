@@ -1735,18 +1735,19 @@ ol.assistant__log {
   min-height: 0;
 }
 
-/* A column of sections: each folds to its title; the open ones share the height. */
+/* A column of sections: their buttons, one under the other, and the open section beside them
+   (on the outer side of the buttons for the left column, the inner one for the right). */
 .dock {
   display: flex;
-  flex-direction: column;
   gap: var(--space-2);
   min-height: 0;
   padding: var(--space-2);
-  overflow: auto;
+  overflow: hidden;
   background: #fffdf8;
 }
 
 .dock--right {
+  flex-direction: row-reverse;
   border-left: 1px solid rgb(42 37 34 / 10%);
 }
 
@@ -1754,30 +1755,119 @@ ol.assistant__log {
   border-right: 1px solid rgb(42 37 34 / 10%);
 }
 
-.dock-section {
+/* The buttons: big, a drawing over a word, the open one lifted on a graphite line and the way of
+   working the site shows marked with a coral band – never by colour alone. */
+.dock-buttons {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 5.75rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dock-button {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.65rem 0.25rem 0.55rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--at-graphite, #2a2522);
+  text-align: center;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1.5px solid rgb(42 37 34 / 18%);
+  border-radius: 0.9rem;
+}
+
+.dock-buttons__sections {
   display: flex;
   flex-direction: column;
-  flex: none;
+  gap: var(--space-2);
+}
+
+.dock-buttons__sections[hidden] {
+  display: none;
+}
+
+.dock-button:hover {
+  background: #fff6ee;
+  border-color: rgb(42 37 34 / 45%);
+}
+
+.dock-button[aria-expanded='true'] {
+  background: #fff1e6;
+  border: 2px solid var(--at-graphite, #2a2522);
+  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+}
+
+.dock-button[data-active='true']::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  left: -2px;
+  width: 4px;
+  background: var(--at-coral-ink, #d9412f);
+  border-radius: 0 4px 4px 0;
+}
+
+.dock--right .dock-button[data-active='true']::before {
+  right: -2px;
+  left: auto;
+  border-radius: 4px 0 0 4px;
+}
+
+.dock-button__name {
+  overflow-wrap: anywhere;
+}
+
+/* At the bottom of the buttons: fold the column, all to the other side, and the corner. */
+.dock-buttons__end {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.dock-buttons__small {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--at-graphite, #2a2522);
+  cursor: pointer;
+  background: transparent;
+  border: 1.5px solid rgb(42 37 34 / 14%);
+  border-radius: 0.7rem;
+}
+
+.dock-buttons__small:hover {
+  background: rgb(42 37 34 / 6%);
+}
+
+/* The open section: a card filling the rest of the column. */
+.dock-section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-height: 0;
   background: #ffffff;
   border: 1.5px solid rgb(42 37 34 / 14%);
   border-radius: 0.9rem;
 }
 
-.dock-section[data-open='true'] {
-  flex: 1 1 0;
-  min-height: min(13rem, 40vh);
-}
-
-/* The way of working takes most of the height; the settings beside it, the rest. */
-.dock-section[data-active='true'][data-open='true'] {
-  flex-grow: 3;
-  min-height: min(24rem, 62vh);
-}
-
-.dock-section[data-active='true'] {
-  border-color: var(--at-graphite, #2a2522);
-  box-shadow: 0 2px 0 var(--at-graphite, #2a2522);
+.dock-section[hidden] {
+  display: none;
 }
 
 .dock-section__head {
@@ -1788,44 +1878,15 @@ ol.assistant__log {
 }
 
 .dock-section__title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 1rem;
-}
-
-.dock-section__toggle {
   display: flex;
+  flex: 1;
   gap: var(--space-2);
   align-items: center;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0 var(--space-3);
-  font: inherit;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: 1.05rem;
   font-weight: 800;
-  color: var(--at-graphite, #2a2522);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: 0.6rem;
-  cursor: pointer;
-}
-
-.dock-section__toggle:hover {
-  background: rgb(42 37 34 / 6%);
-}
-
-.dock-section[data-active='true'] .dock-section__toggle {
-  background: #fff1e6;
-}
-
-.dock-section__chevron {
-  margin-left: auto;
-  transition: rotate 150ms ease;
-}
-
-.dock-section__toggle[aria-expanded='false'] .dock-section__chevron {
-  rotate: -90deg;
 }
 
 .dock-section__move {
@@ -1848,6 +1909,7 @@ ol.assistant__log {
 
 .dock-section__body {
   display: grid;
+  flex: 1;
   align-content: start;
   gap: var(--space-3);
   min-height: 0;
@@ -1856,19 +1918,10 @@ ol.assistant__log {
   border-top: 1px solid rgb(42 37 34 / 8%);
 }
 
-.dock-section__body[hidden] {
-  display: none;
-}
-
 /* The tools of the sketch and the painting, stacked in their section. */
 .dock-tools {
   display: grid;
   gap: var(--space-4);
-}
-
-.dock__all {
-  align-self: center;
-  margin-top: auto;
 }
 
 @media (max-width: 56rem) {
@@ -1880,9 +1933,30 @@ ol.assistant__log {
     order: -1;
   }
 
-  .dock {
+  .dock,
+  .dock--right {
+    flex-direction: column;
     overflow: visible;
     border: 0;
+  }
+
+  /* On a narrow screen the buttons are a row above the open section. */
+  .dock-buttons,
+  .dock-buttons__sections {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .dock-button {
+    width: 5.75rem;
+  }
+
+  .dock-buttons__end {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0 auto;
+    padding: 0;
   }
 
   .dock-section__body {
@@ -1901,18 +1975,14 @@ ol.assistant__log {
 
 .dock__sections {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
 .dock__sections[hidden] {
   display: none;
-}
-
-.dock__collapse {
-  align-self: flex-end;
 }
 
 /* The edge between the site and a column: a wide grip, a thin line that thickens when used. */
@@ -2011,39 +2081,9 @@ ol.assistant__log {
   outline-offset: -3px;
 }
 
-/* A folded column: a strip of its sections' icons. */
+/* A column folded to its buttons. */
 .dock[data-collapsed='true'] {
-  padding: var(--space-2) 0.25rem;
-}
-
-.dock-rail {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.dock-rail__button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  color: var(--at-graphite, #2a2522);
-  background: #ffffff;
-  border: 1.5px solid rgb(42 37 34 / 14%);
-  border-radius: 0.7rem;
-  cursor: pointer;
-}
-
-.dock-rail__button:hover {
-  background: #fff1e6;
-}
-
-.dock-rail__button[data-active='true'] {
-  background: #fff1e6;
-  border-color: var(--at-graphite, #2a2522);
+  padding: var(--space-2) 0.35rem;
 }
 
 @media (max-width: 56rem) {
@@ -2122,33 +2162,9 @@ ol.assistant__log {
   object-fit: contain;
 }
 
-/* At the bottom of a column: "all to the other side" in the middle, the corner on the right. */
-.dock__foot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  margin-top: auto;
-}
-
-.dock__foot .dock__all {
-  grid-column: 2;
-  margin-top: 0;
-}
-
+/* The corner (the assistant's button) at the bottom of the buttons. */
 .dock__corner {
-  grid-column: 3;
-  justify-self: end;
   margin-bottom: 3px;
-}
-
-.dock-rail__corner {
-  margin-top: auto;
-  margin-bottom: 3px;
-}
-
-.dock-rail__corner .chat-launcher {
-  width: 2.75rem;
-  height: 2.75rem;
 }
 
 @keyframes chat-snail-bob {

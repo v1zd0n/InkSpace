@@ -21,8 +21,10 @@ const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?
 
 async function openEditor() {
   loginAsDemo();
-  const result = renderApp('/p/demo-blog/edit');
+  const result = renderApp('/p/demo-blog/edit?mode=blocks');
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+  // The voice is in the settings, one of the sections beside the site.
+  await result.user.click(screen.getByRole('button', { name: 'Настройки' }));
   return result;
 }
 

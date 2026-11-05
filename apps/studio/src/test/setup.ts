@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { useDescribeStore } from '../editor/describe/describeStore';
+import { useDock } from '../editor/dock/dockStore';
 import { useReadAloud } from '../editor/describe/readAloud';
 import { useEditorStore } from '../editor/editorStore';
 import { useInbox } from '../friends/inbox';
@@ -51,6 +52,7 @@ afterEach(async () => {
   useInbox.getState().reset();
   autosaver.stop();
   useEditorStore.getState().reset();
+  useDock.getState().reset();
   useAssistantStore.getState().reset();
   useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
   useReadAloud.setState({ speaking: false, noVoice: false });

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 });
 
 const devices = [
@@ -48,7 +48,7 @@ test('a style set in the phone view applies to phones only', async ({ page }) =>
   const desktopSize = await title.evaluate((element) => getComputedStyle(element).fontSize);
 
   await page.getByRole('radio', { name: 'Телефон' }).check();
-  const settings = page.getByRole('complementary', { name: 'Настройки' });
+  const settings = await openSection(page, 'Настройки');
   await settings
     .getByRole('combobox', { name: 'Размер на текста' })
     .selectOption({ label: 'Малък' });

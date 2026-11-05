@@ -1,14 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { logIn } from './helpers';
+import { logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 const titleItem = /^Заглавие, ниво 1: /;
 
 async function openTitle(page: Page) {
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await page.getByRole('treeitem', { name: titleItem }).click();
-  return page.getByRole('complementary', { name: 'Настройки' });
+  return openSection(page, 'Настройки');
 }
 
 const saved = (page: Page) => page.getByRole('banner').getByText('Всичко е записано.');
@@ -68,7 +68,7 @@ test('changes of a tab closed without a connection come back when the editor ope
 
   await context.setOffline(false);
   const again = await context.newPage();
-  await again.goto('/p/demo-blog/edit');
+  await again.goto('/p/demo-blog/edit?mode=blocks');
   const preview = again.frameLocator(`iframe[title="${previewTitle}"]`);
   await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Запазено на компютъра');
   await expect(again.locator('#ssb-live-polite')).toHaveText(

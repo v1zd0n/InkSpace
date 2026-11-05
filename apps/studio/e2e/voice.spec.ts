@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 import { fakeSpeech, live, sayWithAltM } from './fakeSpeech';
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
 });
 
@@ -68,6 +68,7 @@ test('the voice button works by keyboard: Space held talks, Enter listens once',
 });
 
 test('the Voice tab has no axe violations and runs typed commands', async ({ page }) => {
+  await openSection(page, 'Настройки');
   await page.getByRole('tab', { name: 'Глас' }).click();
   await page.getByText('Какво можете да кажете', { exact: true }).click();
   await expect(page.getByRole('table', { name: 'Гласови команди и какво правят' })).toBeVisible();

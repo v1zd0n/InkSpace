@@ -40,7 +40,7 @@ async function anasRoom(): Promise<{ roomId: string; anaId: string }> {
 describe('"Заедно" in the editor', () => {
   it('starts a room, invites a friend, writes to them and ends it', async () => {
     const anaId = await anaAsFriend();
-    const { user, router } = renderApp('/p/demo-blog/edit');
+    const { user, router } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const launcher = screen.getByRole('button', { name: 'Рисувай заедно с приятели' });
     expect(launcher).toHaveAttribute('aria-expanded', 'false');
@@ -59,7 +59,7 @@ describe('"Заедно" in the editor', () => {
     ).toBeVisible();
     await waitFor(() => expect(liveText()).toBe('Влязохте в „Рисунка за „Моят блог““.'));
     // A reload comes back into the room.
-    expect(router.state.location.search).toMatch(/^\?room=/);
+    expect(router.state.location.search).toMatch(/[?&]room=/);
     expect(launcher).toHaveAccessibleName('Заедно: 1 човек в стаята');
     const people = within(panel).getByRole('region', { name: 'В стаята' });
     expect(within(people).getByText('Демо потребител (вие) (домакин)')).toBeVisible();
@@ -106,7 +106,7 @@ describe('"Заедно" in the editor', () => {
 
   it('closes with its button, back to the button, and gives way to the assistant', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const launcher = screen.getByRole('button', { name: 'Рисувай заедно с приятели' });
     await user.click(launcher);

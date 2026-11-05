@@ -377,16 +377,19 @@ img.avatar {
 
 /* ======================================== Drawing together ======================================== */
 
-/* The corner of the sections holds two buttons: "Заедно" and the assistant. */
-.dock__corner,
-.dock-rail__corner {
+/* The corner under the buttons of the sections holds two more: "Заедно" and the assistant, one
+   under the other (side by side on a narrow screen, where the buttons are a row). */
+.dock__corner {
   display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   align-items: center;
 }
 
-.dock-rail__corner {
-  flex-direction: column;
+@media (max-width: 56rem) {
+  .dock__corner {
+    flex-direction: row;
+  }
 }
 
 .together-launcher {

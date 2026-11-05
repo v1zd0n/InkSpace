@@ -11,7 +11,7 @@ test.use({ viewport: { width: 1280, height: 1000 } });
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 });
 
 interface Box {

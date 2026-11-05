@@ -28,7 +28,7 @@ const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?
 
 async function openEditor() {
   loginAsDemo();
-  const result = renderApp('/p/demo-blog/edit');
+  const result = renderApp('/p/demo-blog/edit?mode=blocks');
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
   return result;
 }

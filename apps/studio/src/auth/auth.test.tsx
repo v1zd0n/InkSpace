@@ -28,7 +28,9 @@ describe('login', () => {
 
     await fillLogin(user, demoAccount.password);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
   });
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
-import { cornerSide, readLayout, shownWidths, useDock } from './dockStore';
+import { cornerSide, readLayout, shownSection, shownWidths, useDock } from './dockStore';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -28,6 +28,24 @@ describe('cornerSide', () => {
   });
 });
 
+describe('shownSection', () => {
+  it('is the open section of a column when it is there, else its first, and none for none', () => {
+    const sides = { paint: 'right', sketch: 'right', blocks: 'left', settings: 'right' } as const;
+    expect(shownSection({ sides, open: { left: 'blocks', right: 'settings' } }, 'right')).toBe(
+      'settings',
+    );
+    // The open one went to the other side: the first one here.
+    expect(shownSection({ sides, open: { left: 'paint', right: 'blocks' } }, 'right')).toBe(
+      'paint',
+    );
+    expect(shownSection({ sides, open: { left: 'paint', right: 'paint' } }, 'left')).toBe('blocks');
+    const right = { paint: 'right', sketch: 'right', blocks: 'right', settings: 'right' } as const;
+    expect(shownSection({ sides: right, open: { left: 'paint', right: 'paint' } }, 'left')).toBe(
+      null,
+    );
+  });
+});
+
 describe('the sections beside the site', () => {
   it('reads the layout kept in the browser, and anything broken as everything on the right', () => {
     expect(readLayout(null).sides).toEqual({
@@ -36,11 +54,13 @@ describe('the sections beside the site', () => {
       paint: 'right',
       settings: 'right',
     });
+    // Painting is open to start with.
+    expect(readLayout(null).open).toEqual({ left: 'paint', right: 'paint' });
     expect(
-      readLayout('{"sides":{"paint":"left","blocks":"up"},"folded":{"settings":true}}'),
+      readLayout('{"sides":{"paint":"left","blocks":"up"},"open":{"right":"settings","left":"x"}}'),
     ).toEqual({
       sides: { blocks: 'right', sketch: 'right', paint: 'left', settings: 'right' },
-      folded: { blocks: false, sketch: false, paint: false, settings: true },
+      open: { left: 'paint', right: 'settings' },
       widths: { left: 50, right: 50 },
       collapsed: { left: false, right: false },
     });
@@ -67,9 +87,34 @@ describe('the sections beside the site', () => {
     });
   });
 
+  it('starts painting, the section open beside its button, the buttons one under the other', async () => {
+    loginAsDemo();
+    renderApp('/p/demo-blog/edit');
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    const buttons = [...document.querySelectorAll('.dock--right .dock-button')];
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Рисунка',
+      'Скица',
+      'Блокове',
+      'Настройки',
+    ]);
+    expect(buttons.map((button) => button.getAttribute('aria-expanded'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
+    // Each button says which section it opens, and only the open one is there.
+    expect(buttons[0]).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('complementary', { name: 'Рисунка' }).id,
+    );
+    expect(screen.getAllByRole('complementary')).toHaveLength(1);
+  });
+
   it('works on the site by opening a section, and moves sections from side to side', async () => {
     loginAsDemo();
-    const { user, router } = renderApp('/p/demo-blog/edit');
+    const { user, router } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const blocks = screen.getByRole('button', { name: 'Блокове' });
     expect(blocks).toHaveAttribute('aria-expanded', 'true');
@@ -78,7 +123,7 @@ describe('the sections beside the site', () => {
     expect(screen.queryByRole('group', { name: 'Режим' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Рисунка' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?mode=paint'));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     const paint = screen.getByRole('complementary', { name: 'Рисунка' });
     expect(await within(paint).findByRole('radio', { name: 'Четка' })).toBeInTheDocument();
     expect(blocks).toHaveAttribute('aria-expanded', 'false');
@@ -92,18 +137,21 @@ describe('the sections beside the site', () => {
     expect(document.querySelector('.dock--right')).toBeNull();
     expect(document.querySelectorAll('.dock--left .dock-section')).toHaveLength(4);
 
-    // Folded to its title, and open again.
+    // The settings open in place of the painting, which stays the way of working on the site.
     const settings = screen.getByRole('button', { name: 'Настройки' });
     await user.click(settings);
-    expect(settings).toHaveAttribute('aria-expanded', 'false');
-    await user.click(settings);
     expect(settings).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Рисунка' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     expect(screen.getByRole('tab', { name: 'Посетител' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
   });
 
-  it('sets the width of a column with a slider, and folds it to a strip of icons', async () => {
+  it('sets the width of a column with a slider, and folds it to its buttons', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const width = screen.getByRole('slider', { name: 'Ширина на дясната лента' });
     expect(width).toHaveValue('50');
@@ -121,7 +169,11 @@ describe('the sections beside the site', () => {
     expect(
       screen.queryByRole('slider', { name: 'Ширина на дясната лента' }),
     ).not.toBeInTheDocument();
-    // The strip's icon of a section opens the column on it.
+    // Folded, the buttons stay; one of them opens the column on its section.
+    expect(screen.getByRole('button', { name: 'Блокове' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     await user.click(screen.getByRole('button', { name: 'Рисунка' }));
     expect(useDock.getState().collapsed.right).toBe(false);
     await waitFor(() =>

@@ -37,9 +37,10 @@ describe('historyShortcut', () => {
 
 async function openEditorWithTitleSelected() {
   loginAsDemo();
-  const { user } = renderApp('/p/demo-blog/edit');
+  const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
   act(() => useEditorStore.getState().selectBlock('hero-title'));
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
   const settings = screen.getByRole('complementary', { name: 'Настройки' });
   // On a busy machine the panel can take a moment to show the selected block's fields.
   return { user, text: await within(settings).findByRole('textbox', { name: 'Текст' }) };
@@ -67,6 +68,7 @@ describe('undo, redo and saving in the editor', () => {
 
   it('keeps focus in the layers tree when undo removes the focused block', async () => {
     const { user } = await openEditorWithTitleSelected();
+    await user.click(screen.getByRole('button', { name: 'Блокове' }));
     const tree = screen.getByRole('tree', { name: 'Слоеве на страницата' });
     const before = within(tree).getAllByRole('treeitem').length;
     // Add a block, then put focus on it in the tree, as a keyboard user would.

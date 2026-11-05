@@ -2,8 +2,11 @@ import { create } from 'zustand';
 
 import { readStorage, safeLocalStorage, writeStorage } from '../../utils/storage';
 
-/** The sections around the site: the three ways of working on it, and the settings. */
-export const dockSections = ['blocks', 'sketch', 'paint', 'settings'] as const;
+/**
+ * The parts beside the site, in the order of their buttons: the three ways of working on it –
+ * painting first, the simplest, then the sketch and the blocks – and the settings.
+ */
+export const dockSections = ['paint', 'sketch', 'blocks', 'settings'] as const;
 export type DockSection = (typeof dockSections)[number];
 export type DockSide = 'left' | 'right';
 export const dockSides: readonly DockSide[] = ['left', 'right'];
@@ -19,11 +22,11 @@ export const startWidth = 50;
 export interface DockLayout {
   /** Which side of the site each section is on. */
   sides: Record<DockSection, DockSide>;
-  /** Sections folded to their title. */
-  folded: Record<DockSection, boolean>;
+  /** The section open in each column: one at a time, beside the column of their buttons. */
+  open: Record<DockSide, DockSection>;
   /** How wide each column is, in percent of the editor's width. */
   widths: Record<DockSide, number>;
-  /** Columns folded to a narrow strip of their sections' icons. */
+  /** Columns folded to their buttons alone. */
   collapsed: Record<DockSide, boolean>;
 }
 
@@ -32,11 +35,14 @@ const storageKey = 'ssb.editor.dock';
 const clampWidth = (value: number) => Math.min(maxWidth, Math.max(minWidth, Math.round(value)));
 
 const startLayout: DockLayout = {
-  sides: { blocks: 'right', sketch: 'right', paint: 'right', settings: 'right' },
-  folded: { blocks: false, sketch: false, paint: false, settings: false },
+  sides: { paint: 'right', sketch: 'right', blocks: 'right', settings: 'right' },
+  open: { left: 'paint', right: 'paint' },
   widths: { left: startWidth, right: startWidth },
   collapsed: { left: false, right: false },
 };
+
+const isSection = (value: unknown): value is DockSection =>
+  dockSections.includes(value as DockSection);
 
 /** The layout kept in this browser, or everything on the right at half the screen. */
 export function readLayout(text: string | null): DockLayout {
@@ -44,23 +50,33 @@ export function readLayout(text: string | null): DockLayout {
   try {
     const kept = JSON.parse(text) as Partial<DockLayout>;
     const sides = { ...startLayout.sides };
-    const folded = { ...startLayout.folded };
+    const open = { ...startLayout.open };
     const widths = { ...startLayout.widths };
     const collapsed = { ...startLayout.collapsed };
     for (const section of dockSections) {
       const side = kept.sides?.[section];
       if (side === 'left' || side === 'right') sides[section] = side;
-      if (typeof kept.folded?.[section] === 'boolean') folded[section] = kept.folded[section];
     }
     for (const side of dockSides) {
+      if (isSection(kept.open?.[side])) open[side] = kept.open[side];
       const width = kept.widths?.[side];
       if (typeof width === 'number' && Number.isFinite(width)) widths[side] = clampWidth(width);
       if (typeof kept.collapsed?.[side] === 'boolean') collapsed[side] = kept.collapsed[side];
     }
-    return { sides, folded, widths, collapsed };
+    return { sides, open, widths, collapsed };
   } catch {
     return startLayout;
   }
+}
+
+/** The section a column shows: its open one when that is on this side, else its first. */
+export function shownSection(
+  layout: Pick<DockLayout, 'sides' | 'open'>,
+  side: DockSide,
+): DockSection | null {
+  const here = dockSections.filter((section) => layout.sides[section] === side);
+  if (here.length === 0) return null;
+  return here.includes(layout.open[side]) ? layout.open[side] : here[0]!;
 }
 
 /**
@@ -78,29 +94,39 @@ export function shownWidths(
   return { left: left * factor, right: right * factor };
 }
 
-/** The column whose bottom right corner holds the button of the assistant: the right one if any. */
+/** The column whose bottom corner holds the button of the assistant: the right one if any. */
 export function cornerSide(sides: Record<DockSection, DockSide>): DockSide {
   return dockSections.some((section) => sides[section] === 'right') ? 'right' : 'left';
 }
 
 interface DockState extends DockLayout {
-  /** The section goes to the other side of the site. */
+  /**
+   * The way of working the sections last followed (not kept): a new one opens its section once,
+   * and the section people opened stays while it does not change.
+   */
+  followed: DockSection | null;
+  /** Opens the section of a way of working when it is a new one. */
+  follow(section: DockSection): void;
+  /** Back to how a new visitor finds it (for the tests). */
+  reset(): void;
+  /** The section goes to the other side of the site, and is open there. */
   move(section: DockSection): void;
   /** Every section goes to one side. */
   moveAll(side: DockSide): void;
-  setFolded(section: DockSection, folded: boolean): void;
+  /** The section is the one open in its column. */
+  show(section: DockSection): void;
   setWidth(side: DockSide, width: number): void;
   setCollapsed(side: DockSide, collapsed: boolean): void;
 }
 
-const layoutOf = ({ sides, folded, widths, collapsed }: DockLayout): DockLayout => ({
+const layoutOf = ({ sides, open, widths, collapsed }: DockLayout): DockLayout => ({
   sides,
-  folded,
+  open,
   widths,
   collapsed,
 });
 
-/** Where the sections are, which are folded and how wide the columns are, kept in this browser. */
+/** Where the sections are, which one is open in each column and how wide they are, kept here. */
 export const useDock = create<DockState>()((set, get) => {
   const change = (patch: Partial<DockLayout>) => {
     const next = { ...layoutOf(get()), ...patch };
@@ -109,18 +135,36 @@ export const useDock = create<DockState>()((set, get) => {
   };
   return {
     ...readLayout(readStorage(safeLocalStorage(), storageKey)),
+    followed: null,
+    follow: (section) => {
+      if (get().followed === section) return;
+      set({ followed: section });
+      get().show(section);
+    },
+    reset: () => set({ ...startLayout, followed: null }),
     move: (section) => {
-      const { sides } = get();
-      change({ sides: { ...sides, [section]: sides[section] === 'left' ? 'right' : 'left' } });
+      const { sides, open } = get();
+      const to: DockSide = sides[section] === 'left' ? 'right' : 'left';
+      change({ sides: { ...sides, [section]: to }, open: { ...open, [to]: section } });
     },
     moveAll: (side) => {
+      const { open } = get();
+      const shown = shownSection({ sides: get().sides, open }, side === 'left' ? 'right' : 'left');
       const sides = Object.fromEntries(dockSections.map((section) => [section, side])) as Record<
         DockSection,
         DockSide
       >;
-      change({ sides, collapsed: { ...get().collapsed, [side]: false } });
+      change({
+        sides,
+        open: { ...open, [side]: shown ?? open[side] },
+        collapsed: { ...get().collapsed, [side]: false },
+      });
     },
-    setFolded: (section, isFolded) => change({ folded: { ...get().folded, [section]: isFolded } }),
+    show: (section) => {
+      const { sides, open } = get();
+      if (open[sides[section]] === section) return;
+      change({ open: { ...open, [sides[section]]: section } });
+    },
     setWidth: (side, width) => change({ widths: { ...get().widths, [side]: clampWidth(width) } }),
     setCollapsed: (side, isCollapsed) =>
       change({ collapsed: { ...get().collapsed, [side]: isCollapsed } }),

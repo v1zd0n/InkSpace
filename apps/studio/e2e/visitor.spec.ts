@@ -1,17 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
 });
 
 test('the preview shows the page through a visitor’s eyes', async ({ page }) => {
   // In the settings beside the site.
+  await openSection(page, 'Настройки');
   await page.getByRole('tab', { name: 'Посетител' }).click();
   const visitor = page.getByLabel('Как го вижда посетител');
   const preview = page.frameLocator('iframe.editor-preview__iframe');

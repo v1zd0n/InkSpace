@@ -134,7 +134,7 @@ describe('drawing canvas by keyboard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Блокове' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
-    expect(router.state.location.search).toBe('');
+    expect(router.state.location.search).toBe('?mode=blocks');
     await waitFor(() => expect(liveText()).toMatch(/^Режим „Блокове“/));
   });
 

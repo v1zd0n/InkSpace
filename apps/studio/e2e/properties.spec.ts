@@ -1,20 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 const titleItem = 'Заглавие, ниво 1: Блогът на Мария';
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 });
 
 test('changes in the properties panel show in the preview at once', async ({ page }) => {
   const preview = page.frameLocator(`iframe[title="${previewTitle}"]`);
   await page.getByRole('treeitem', { name: titleItem }).click();
 
-  const settings = page.getByRole('complementary', { name: 'Настройки' });
+  const settings = await openSection(page, 'Настройки');
   await settings.getByRole('textbox', { name: 'Текст' }).fill('Пътешествия из Пловдив');
   const title = preview.getByRole('heading', { level: 1, name: 'Пътешествия из Пловдив' });
   await expect(title).toBeVisible();
@@ -35,7 +35,7 @@ test('the properties panel works by keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
-  const settings = page.getByRole('complementary', { name: 'Настройки' });
+  const settings = await openSection(page, 'Настройки');
   await settings.getByRole('spinbutton', { name: 'Ниво' }).focus();
   await page.keyboard.press('ArrowUp');
   await expect(preview.getByRole('heading', { level: 2, name: 'Блогът на Мария' })).toBeVisible();
@@ -56,7 +56,7 @@ test('an invalid value shows an error and keeps the page as it was', async ({ pa
   const preview = page.frameLocator(`iframe[title="${previewTitle}"]`);
   await page.getByRole('treeitem', { name: titleItem }).click();
 
-  const text = page.getByRole('complementary', { name: 'Настройки' }).getByRole('textbox', {
+  const text = (await openSection(page, 'Настройки')).getByRole('textbox', {
     name: 'Текст',
   });
   await text.fill('');

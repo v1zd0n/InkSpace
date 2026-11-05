@@ -63,3 +63,19 @@ export async function logIn(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Влез' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Моите проекти' })).toBeVisible();
 }
+
+/**
+ * Opens a section beside the site in the editor – "Рисунка", "Скица", "Блокове", "Настройки" – by
+ * its button in the column of buttons (with the keyboard, as anyone may), unless it is open, and
+ * gives the section.
+ */
+export async function openSection(page: Page, name: string) {
+  const button = page.getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.focus();
+    await page.keyboard.press('Enter');
+  }
+  const section = page.getByRole('complementary', { name });
+  await expect(section).toBeVisible();
+  return section;
+}

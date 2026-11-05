@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 
 import { blockTypeName } from '../blockLabels';
+import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import {
   confirmOperation,
@@ -28,7 +29,7 @@ export function useUncertainIds(): string[] {
 
 /**
  * Jumps to the next (or previous) unsure block: selects it, says which one it is and where it
- * is in the list, and puts focus on its review box.
+ * is in the list, opens the settings (where its review box is) and puts focus on that box.
  */
 export function useReviewJump() {
   const { t, i18n } = useTranslation();
@@ -44,6 +45,9 @@ export function useReviewJump() {
       const block = findBlock(page, target)?.block;
       useReviewFocus.setState({ target });
       selectBlock(target);
+      const dock = useDock.getState();
+      dock.show('settings');
+      dock.setCollapsed(dock.sides.settings, false);
       announce(
         t('editor.review.jumped', {
           position: ids.indexOf(target) + 1,
@@ -118,14 +122,21 @@ export function ReviewBox({ block }: { block: Block }) {
   const name = blockTypeName(block.type, i18n.language);
   const options = possibleTypes(page, block.id, registry);
 
-  /** After a choice: the next unsure block, or the block in the tree when none is left. */
+  /**
+   * After a choice: the next unsure block, or the block in the tree when none is left (the
+   * blocks open again, and the tree is there a moment later).
+   */
   const goOn = () => {
     const after = useEditorStore.getState().page;
     if (after && uncertainIds(after).length > 0) {
       jump('next');
       return;
     }
-    document.querySelector<HTMLElement>(`[role="treeitem"][data-block-id="${block.id}"]`)?.focus();
+    useDock.getState().show('blocks');
+    const id = block.id;
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`[role="treeitem"][data-block-id="${id}"]`)?.focus(),
+    );
   };
 
   const confirm = () => {

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 test.use({ viewport: { width: 1280, height: 1000 } });
 
@@ -184,12 +184,11 @@ test('a page made with the keyboard alone, from the palette to the editor', asyn
   await expect(live(page)).toHaveText(/^На страницата са добавени 3 блока от скицата/);
 
   // A new section at the end of the page, before its footer, selected in the blocks mode.
-  await page.getByRole('button', { name: 'Блокове', exact: true }).focus();
-  await page.keyboard.press('Enter');
-  const settings = page.getByRole('complementary', { name: 'Настройки' });
-  await expect(settings.getByText('Избран блок: Секция')).toBeVisible();
+  await openSection(page, 'Блокове');
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   await expect(tree.getByRole('treeitem', { name: /^Бутон/ })).not.toHaveCount(0);
+  const settings = await openSection(page, 'Настройки');
+  await expect(settings.getByText('Избран блок: Секция')).toBeVisible();
 });
 
 test('unsure blocks are marked in the editor and checked with F8', async ({ page }) => {

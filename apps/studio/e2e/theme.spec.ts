@@ -1,13 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
 async function openTheme(page: Page) {
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
+  const settings = await openSection(page, 'Настройки');
   await page.getByRole('tab', { name: 'Тема на сайта' }).click();
-  return page.getByRole('complementary', { name: 'Настройки' });
+  return settings;
 }
 
 test.beforeEach(async ({ page }) => {

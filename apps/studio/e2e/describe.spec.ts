@@ -43,7 +43,7 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Описани�
 test.beforeEach(async ({ page }) => {
   await fakeVoice(page);
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
 });
 

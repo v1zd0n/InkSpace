@@ -31,7 +31,7 @@ async function touchDrag(
 
 test('a block can be moved with a finger in the layers tree', async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   const cta = tree.getByRole('treeitem', { name: 'Бутон: Прочетете последната статия' });
   const title = tree.getByRole('treeitem', { name: /^Заглавие, ниво 1: / });

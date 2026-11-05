@@ -6,7 +6,7 @@ const previewTitle = 'Преглед на страницата „Блогът �
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 });
 
 test('the live preview shows the page and selects the block that is clicked', async ({ page }) => {

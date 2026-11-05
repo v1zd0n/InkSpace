@@ -19,7 +19,7 @@ const modes = {
 
 const pages = [
   { path: '/projects', heading: 'Моите проекти' },
-  { path: '/p/demo-blog/edit', heading: 'Моят блог' },
+  { path: '/p/demo-blog/edit?mode=blocks', heading: 'Моят блог' },
   { path: '/p/demo-blog/manage/team', heading: 'Управление на „Моят блог“' },
   { path: '/accessibility', heading: 'Декларация за достъпност' },
 ];
@@ -101,7 +101,7 @@ test('Windows high contrast (forced colours) keeps every state visible to axe', 
 }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await page.getByRole('treeitem', { name: /^Заглавие, ниво 1/ }).click();
   await expectNoAxeViolations(page);
 });

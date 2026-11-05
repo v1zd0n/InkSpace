@@ -49,7 +49,7 @@ describe('ready sections', () => {
 
   it('are put on the page from the library, selected and announced, in one step', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     await user.click(screen.getByRole('tab', { name: 'Добави блок' }));
     const sections = screen.getByRole('list', { name: 'Готови секции' });

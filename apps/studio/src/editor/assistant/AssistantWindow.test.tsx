@@ -31,7 +31,7 @@ const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?
 /** The editor of the demo blog with the chat with the assistant open. */
 async function openAssistant() {
   loginAsDemo();
-  const { user } = renderApp('/p/demo-blog/edit');
+  const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
   await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
   await user.click(screen.getByRole('button', { name: 'Попитай асистента' }));
   return { user, log: screen.getByRole('log', { name: 'Разговор с асистента' }) };
@@ -67,7 +67,7 @@ describe('messageContent', () => {
 describe('the chat window', () => {
   it('opens from the button with the snail, takes focus and closes back to the button', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const launcher = screen.getByRole('button', { name: 'Попитай асистента' });
     expect(launcher).toHaveAttribute('aria-expanded', 'false');
@@ -93,7 +93,7 @@ describe('the chat window', () => {
 
   it('sits in the corner of the strip and opens the chat in place of its sections', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const right = screen.getByRole('region', { name: 'Дясна лента' });
     await user.click(within(right).getByRole('button', { name: 'Попитай асистента' }));
@@ -463,6 +463,7 @@ describe('the assistant', () => {
     expect(screen.getByRole('button', { name: 'Добави форма за контакт' })).toBeDisabled();
     // The editor itself still works.
     await user.click(screen.getByRole('button', { name: 'Затвори чата' }));
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     await user.click(screen.getByRole('tab', { name: 'Блок' }));
     expect(screen.getByRole('tab', { name: 'Блок' })).toHaveAttribute('aria-selected', 'true');
   });

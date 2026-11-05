@@ -1,12 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
 async function editText(page: Page, item: RegExp, text: string) {
   await page.getByRole('treeitem', { name: item }).first().click();
-  const settings = page.getByRole('complementary', { name: 'Настройки' });
+  const settings = await openSection(page, 'Настройки');
   await settings.getByRole('textbox', { name: 'Текст' }).fill(text);
 }
 
@@ -18,8 +18,8 @@ test('two tabs change the same page: the second keeps its change on the new vers
   test.setTimeout(60_000);
   await logIn(page);
   const second = await context.newPage();
-  await page.goto('/p/demo-blog/edit');
-  await second.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
+  await second.goto('/p/demo-blog/edit?mode=blocks');
   await expect(second.getByRole('tree', { name: 'Слоеве на страницата' })).toBeVisible();
 
   await editText(page, /^Заглавие, ниво 1: /, 'Заглавие от първия раздел');

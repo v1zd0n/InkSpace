@@ -74,7 +74,7 @@ test('the assistant draws a drawing again changed, in its place, by words', asyn
   });
 
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
   await page.getByRole('button', { name: 'Попитай асистента' }).click();
   const input = page.getByRole('textbox', { name: 'Вашата молба' });

@@ -8,9 +8,12 @@ import { useSearchParams } from 'react-router';
 export const editorModes = ['blocks', 'sketch', 'paint'] as const;
 export type EditorMode = (typeof editorModes)[number];
 
-/** The mode an address asks for (`?mode=`); anything else is the blocks. */
+/** The mode the editor opens in: painting, the simplest way to start. */
+export const startMode: EditorMode = 'paint';
+
+/** The mode an address asks for (`?mode=`); anything else is the one it opens in. */
 export function modeFromSearch(value: string | null): EditorMode {
-  return editorModes.find((mode) => mode === value) ?? 'blocks';
+  return editorModes.find((mode) => mode === value) ?? startMode;
 }
 
 /**
@@ -33,7 +36,7 @@ export function useEditorMode(): [EditorMode, (mode: EditorMode) => void] {
       setParams(
         (current) => {
           const updated = new URLSearchParams(current);
-          if (next === 'blocks') updated.delete('mode');
+          if (next === startMode) updated.delete('mode');
           else updated.set('mode', next);
           return updated;
         },

@@ -5,9 +5,9 @@ import { loginAsDemo, renderApp } from '../test/renderApp';
 import { useEditorStore } from './editorStore';
 
 describe('editor frame', () => {
-  it('has a top bar, two named side panels and the preview as main content', async () => {
+  it('has a top bar, the sections beside the site and the preview as main content', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Моят блог – редактор · Sketchy'));
@@ -16,13 +16,17 @@ describe('editor frame', () => {
     expect(within(topBar).getByRole('link', { name: 'Към моите проекти' })).toBeInTheDocument();
     expect(within(topBar).getByRole('button', { name: 'Публикувай' })).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Преглед на страницата' })).toBeInTheDocument();
+    // The sections open one at a time from their buttons, one under the other.
     expect(screen.getByRole('complementary', { name: 'Блокове' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Настройки' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     expect(screen.getByRole('complementary', { name: 'Настройки' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Блокове' })).not.toBeInTheDocument();
   });
 
   it('opens the project and its home page in the editor store', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit');
+    renderApp('/p/demo-blog/edit?mode=blocks');
 
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     expect(useEditorStore.getState()).toMatchObject({
@@ -34,7 +38,7 @@ describe('editor frame', () => {
 
   it('shows the page in the live preview and names the block selected there', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
 
     const frame = (await screen.findByTitle(
       'Преглед на страницата „Блогът на Мария“',
@@ -43,6 +47,7 @@ describe('editor frame', () => {
 
     // The preview starts listening right after it shows; until then a message would be lost,
     // so the click in the preview is repeated until the selection shows.
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     const settings = screen.getByRole('complementary', { name: 'Настройки' });
     await waitFor(() => {
       act(() => {
@@ -59,9 +64,10 @@ describe('editor frame', () => {
 
   it('goes from a selected block to sketching or painting on the same site', async () => {
     loginAsDemo();
-    const { user, router } = renderApp('/p/demo-blog/edit');
+    const { user, router } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     act(() => useEditorStore.getState().selectBlock('hero-photo'));
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     const settings = screen.getByRole('complementary', { name: 'Настройки' });
 
     await user.click(within(settings).getByRole('button', { name: 'Рисувай върху него' }));
@@ -69,7 +75,8 @@ describe('editor frame', () => {
       'aria-expanded',
       'true',
     );
-    await waitFor(() => expect(router.state.location.search).toBe('?mode=paint'));
+    // Painting is where the editor starts, so the address needs no ?mode= for it.
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(useEditorStore.getState().selectedBlockId).toBe('hero-photo');
     await waitFor(() =>
       expect(document.getElementById('ssb-live-polite')?.textContent).toMatch(
@@ -78,7 +85,8 @@ describe('editor frame', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Блокове' }));
-    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await waitFor(() => expect(router.state.location.search).toBe('?mode=blocks'));
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     const again = await screen.findByRole('complementary', { name: 'Настройки' });
     await user.click(await within(again).findByRole('button', { name: 'Скицирай блокове тук' }));
     await waitFor(() =>
@@ -91,7 +99,7 @@ describe('editor frame', () => {
 
   it('opens another page of the project with ?page=', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit?page=blog-home');
+    renderApp('/p/demo-blog/edit?page=blog-home&mode=blocks');
 
     await screen.findByTitle('Преглед на страницата „Блогът на Мария“');
     expect(useEditorStore.getState().page?.id).toBe('blog-home');
@@ -99,7 +107,7 @@ describe('editor frame', () => {
 
   it('marks the editor as the current project page', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit');
+    renderApp('/p/demo-blog/edit?mode=blocks');
 
     const projectNav = await screen.findByRole('navigation', { name: 'Проект' });
     expect(within(projectNav).getByRole('link', { name: 'Редактор' })).toHaveAttribute(
@@ -110,7 +118,7 @@ describe('editor frame', () => {
 
   it('disables undo and redo while there is nothing to undo', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/edit');
+    renderApp('/p/demo-blog/edit?mode=blocks');
 
     const history = await screen.findByRole('group', { name: 'История на промените' });
     expect(within(history).getByRole('button', { name: 'Отмени' })).toHaveAttribute(
@@ -125,7 +133,7 @@ describe('editor frame', () => {
 
   it('switches the preview device', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
 
     const view = await screen.findByRole('group', { name: 'Изглед' });
     expect(within(view).getByRole('radio', { name: 'Компютър' })).toBeChecked();
@@ -138,7 +146,7 @@ describe('editor frame', () => {
 
   it('has tabs for the layers and the block library in the left panel', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
 
     const panel = await screen.findByRole('complementary', { name: 'Блокове' });
     expect(within(panel).getByRole('tablist', { name: 'Блокове' })).toBeInTheDocument();
@@ -154,7 +162,7 @@ describe('editor frame', () => {
 
   it('shows "project not found" for a project that does not exist', async () => {
     loginAsDemo();
-    renderApp('/p/missing/edit');
+    renderApp('/p/missing/edit?mode=blocks');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Проектът не е намерен' }),
@@ -166,7 +174,8 @@ describe('editor frame', () => {
     loginAsDemo();
     const { router } = renderApp('/p/demo-blog');
 
-    await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    // It opens painting on the site, where the editor starts.
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
     expect(router.state.location.pathname).toBe('/p/demo-blog/edit');
   });
 });

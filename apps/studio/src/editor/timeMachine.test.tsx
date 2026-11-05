@@ -107,7 +107,7 @@ describe('the time machine', () => {
 
   it('scrubs the preview through the history, and brings a step back as one step', async () => {
     loginAsDemo();
-    const { user } = renderApp('/p/demo-blog/edit');
+    const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     act(() => {
       useEditorStore

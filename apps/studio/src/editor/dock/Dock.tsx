@@ -1,7 +1,6 @@
 import { announce } from '@ssb/a11y';
 import {
   ArrowLeftRight,
-  ChevronDown,
   LayoutTemplate,
   Palette,
   PanelLeft,
@@ -20,6 +19,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -36,6 +36,7 @@ import {
   maxWidth,
   minSite,
   minWidth,
+  shownSection,
   shownWidths,
   startWidth,
   useDock,
@@ -59,6 +60,9 @@ export function useDockSlot(section: 'sketch' | 'paint'): HTMLElement | null {
 }
 
 const isTool = (section: DockSection): section is EditorMode => section !== 'settings';
+
+/** How wide a column folded to its buttons is. */
+const buttonsWidth = '6.5rem';
 
 /**
  * The edge between the site and a column of sections, which sets how wide the column is. The
@@ -144,62 +148,43 @@ function Splitter({
   );
 }
 
+/**
+ * A section beside the site: a complementary landmark named by its title, shown while it is the
+ * open one of its column, with the button that moves it to the other side.
+ */
 function Section({
   section,
-  mode,
-  onMode,
+  open,
+  ids,
   slotRef,
   children,
 }: {
   section: DockSection;
-  mode: EditorMode;
-  onMode(mode: EditorMode): void;
+  open: boolean;
+  ids: { panel: string; title: string };
   slotRef?: ((element: HTMLElement | null) => void) | undefined;
   /** The content, given the id of the section's title (for the tabs inside it). */
   children?: ((titleId: string) => ReactNode) | undefined;
 }) {
   const { t } = useTranslation();
   const side = useDock((state) => state.sides[section]);
-  const folded = useDock((state) => state.folded[section]);
   const move = useDock((state) => state.move);
-  const setFolded = useDock((state) => state.setFolded);
-  const titleId = useId();
-  const bodyId = useId();
   const Icon = icons[section];
   const name = t(`editor.dock.sections.${section}`);
-  const active = isTool(section) ? mode === section : true;
-  const open = active && !folded;
   const other = side === 'left' ? 'right' : 'left';
 
   return (
     <aside
+      id={ids.panel}
       className="dock-section"
       data-section={section}
-      data-active={isTool(section) && active}
-      data-open={open}
-      aria-labelledby={titleId}
+      aria-labelledby={ids.title}
+      hidden={!open}
     >
       <div className="dock-section__head">
-        <h2 id={titleId} className="dock-section__title">
-          <button
-            type="button"
-            className="dock-section__toggle"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => {
-              if (isTool(section) && !active) {
-                onMode(section);
-                setFolded(section, false);
-                announce(t(`editor.mode.announce.${section}`));
-              } else {
-                setFolded(section, open);
-              }
-            }}
-          >
-            <DrawnIcon name={`mode-${section}`} icon={Icon} size="large" />
-            <span>{name}</span>
-            <ChevronDown className="icon dock-section__chevron" aria-hidden="true" />
-          </button>
+        <h2 id={ids.title} className="dock-section__title">
+          <DrawnIcon name={`mode-${section}`} icon={Icon} />
+          {name}
         </h2>
         <button
           type="button"
@@ -214,21 +199,22 @@ function Section({
           <DrawnIcon name="dock-move" icon={ArrowLeftRight} />
         </button>
       </div>
-      <div id={bodyId} ref={slotRef} className="dock-section__body" hidden={!open}>
-        {open && children?.(titleId)}
+      <div ref={slotRef} className="dock-section__body">
+        {open && children?.(ids.title)}
       </div>
     </aside>
   );
 }
 
 /**
- * The site in the middle and its sections beside it – "Блокове", "Скица", "Рисунка" and
- * "Настройки". Opening one of the first three is working on the site that way (the site in the
- * middle follows); every section can be folded to its title and moved to the other side, and
- * all of them to one side, which this browser remembers. The corner (the assistant's button) sits
- * at the bottom right of the right column, or of the left one when every section is there; the
- * cover (the assistant's chat) takes the place of that column's sections while `covered`, and
- * unfolds the column for that time.
+ * The site in the middle and its sections beside it – "Рисунка", "Скица", "Блокове" and
+ * "Настройки". A column of big buttons, one under the other, opens them one at a time beside it
+ * (each button says whether its section is open); opening one of the first three is working on
+ * the site that way, and the site in the middle follows. Every section can be moved to the other
+ * side – to see two at once – and all of them to one side, which this browser remembers; a column
+ * folds to its buttons. The corner (the assistant's button) sits at the bottom of the buttons of
+ * the right column, or of the left one when every section is there; the cover (the assistant's
+ * chat) takes the place of that column's sections while `covered`, and unfolds it for that time.
  */
 export function Dock({
   mode,
@@ -256,12 +242,19 @@ export function Dock({
 }) {
   const { t } = useTranslation();
   const sides = useDock((state) => state.sides);
+  const open = useDock((state) => state.open);
   const moveAll = useDock((state) => state.moveAll);
+  const show = useDock((state) => state.show);
+  const follow = useDock((state) => state.follow);
   const widths = useDock((state) => state.widths);
   const collapsed = useDock((state) => state.collapsed);
   const setCollapsed = useDock((state) => state.setCollapsed);
-  const setFolded = useDock((state) => state.setFolded);
   const workspace = useRef<HTMLDivElement>(null);
+  const base = useId();
+  const idsOf = (section: DockSection) => ({
+    panel: `${base}-${section}`,
+    title: `${base}-${section}-title`,
+  });
   const present = {
     left: dockSections.some((section) => sides[section] === 'left'),
     right: dockSections.some((section) => sides[section] === 'right'),
@@ -271,8 +264,15 @@ export function Dock({
   const [paintSlot, setPaintSlot] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ sketch: sketchSlot, paint: paintSlot }), [sketchSlot, paintSlot]);
 
-  // A folded column shows its strip of icons, unless the cover opened it for a while.
-  const railShown = (side: DockSide) => collapsed[side] && !(covered && cornerSide(sides) === side);
+  // A new way of working, chosen from anywhere (a button in the settings, the address), opens its
+  // section, so what the site shows and the section beside it go together; drawing the sections
+  // again (the same way) leaves open the one people chose.
+  useEffect(() => {
+    follow(mode);
+  }, [mode, follow]);
+
+  // A folded column shows its buttons alone, unless the cover opened it for a while.
+  const folded = (side: DockSide) => collapsed[side] && !(covered && cornerSide(sides) === side);
 
   const column = (side: DockSide) => {
     const here = dockSections.filter((section) => sides[section] === side);
@@ -281,84 +281,99 @@ export function Dock({
     const Arrow = other === 'left' ? PanelLeft : PanelRight;
     const isCorner = cornerSide(sides) === side;
     const coveredHere = isCorner && covered;
-    const folded = railShown(side);
-    const Close = side === 'right' ? PanelRightClose : PanelLeftClose;
-    const Open = side === 'right' ? PanelRightOpen : PanelLeftOpen;
-    const ownCorner = isCorner ? corner : null;
-    // Folded, the column is a strip of its sections' icons; its sections stay (hidden), so the
-    // camera and what is typed in them go on.
-    const rail = folded && (
-      <div className="dock-rail">
-        <button
-          type="button"
-          className="dock-rail__button"
-          aria-label={t('editor.dock.expand')}
-          title={t('editor.dock.expand')}
-          onClick={() => {
-            setCollapsed(side, false);
-            announce(t('editor.dock.expanded'));
-          }}
-        >
-          <DrawnIcon name="dock-expand" icon={Open} size="large" />
-        </button>
-        {here.map((section) => {
-          const Icon = icons[section];
-          const name = t(`editor.dock.sections.${section}`);
-          return (
-            <button
-              key={section}
-              type="button"
-              className="dock-rail__button"
-              data-active={isTool(section) && mode === section}
-              aria-label={name}
-              title={name}
-              onClick={() => {
-                if (isTool(section) && mode !== section) {
-                  onMode(section);
-                  announce(t(`editor.mode.announce.${section}`));
-                }
-                setFolded(section, false);
-                setCollapsed(side, false);
-              }}
-            >
-              <DrawnIcon name={`mode-${section}`} icon={Icon} size="large" />
-            </button>
-          );
-        })}
-        {ownCorner && <div className="dock-rail__corner">{ownCorner}</div>}
-      </div>
-    );
+    const isFolded = folded(side);
+    const openHere = shownSection({ sides, open }, side);
+    const Fold = isFolded
+      ? side === 'right'
+        ? PanelRightOpen
+        : PanelLeftOpen
+      : side === 'right'
+        ? PanelRightClose
+        : PanelLeftClose;
+    const foldLabel = t(isFolded ? 'editor.dock.expand' : 'editor.dock.collapse');
+    const moveAllLabel = t(`editor.dock.moveAll.${other}`);
+
     return (
       <section
         className={`dock dock--${side}`}
-        data-collapsed={folded}
+        data-collapsed={isFolded}
         aria-label={t(`editor.dock.column.${side}`)}
       >
-        {rail}
-        {!folded && <Splitter side={side} width={shown[side]} workspace={workspace} />}
+        {!isFolded && <Splitter side={side} width={shown[side]} workspace={workspace} />}
+        {/* The column of buttons: one per section, then folding, moving and the corner. */}
+        <div className="dock-buttons">
+          {/* Under the chat the sections wait, and so do their buttons. */}
+          <div className="dock-buttons__sections" hidden={coveredHere}>
+            {here.map((section) => {
+              const Icon = icons[section];
+              const name = t(`editor.dock.sections.${section}`);
+              const isOpen = section === openHere && !isFolded;
+              return (
+                <button
+                  key={section}
+                  type="button"
+                  className="dock-button"
+                  data-section={section}
+                  data-active={isTool(section) && mode === section}
+                  aria-expanded={isOpen}
+                  aria-controls={idsOf(section).panel}
+                  onClick={() => {
+                    if (isTool(section) && mode !== section) {
+                      onMode(section);
+                      announce(t(`editor.mode.announce.${section}`));
+                    }
+                    show(section);
+                    if (collapsed[side]) setCollapsed(side, false);
+                  }}
+                >
+                  <DrawnIcon name={`mode-${section}`} icon={Icon} size="large" />
+                  <span className="dock-button__name">{name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="dock-buttons__end">
+            <button
+              type="button"
+              className="dock-buttons__small"
+              aria-label={foldLabel}
+              title={foldLabel}
+              onClick={() => {
+                setCollapsed(side, !isFolded);
+                announce(t(isFolded ? 'editor.dock.expanded' : 'editor.dock.collapsed'));
+              }}
+            >
+              <DrawnIcon name={isFolded ? 'dock-expand' : 'dock-collapse'} icon={Fold} />
+            </button>
+            <button
+              type="button"
+              className="dock-buttons__small"
+              aria-label={moveAllLabel}
+              title={moveAllLabel}
+              onClick={() => {
+                moveAll(other);
+                announce(t(`editor.dock.movedAll.${other}`));
+              }}
+            >
+              <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
+            </button>
+            {isCorner && corner && <div className="dock__corner">{corner}</div>}
+          </div>
+        </div>
         {isCorner && cover && (
           <div className="dock__cover" hidden={!coveredHere}>
             {cover}
           </div>
         )}
-        <div className="dock__sections" hidden={folded || coveredHere}>
-          <button
-            type="button"
-            className="button button--small button--ghost dock__collapse"
-            onClick={() => {
-              setCollapsed(side, true);
-              announce(t('editor.dock.collapsed'));
-            }}
-          >
-            <DrawnIcon name="dock-collapse" icon={Close} />
-            {t('editor.dock.collapse')}
-          </button>
+        {/* Folded, the sections stay in the page (hidden), so the camera and what is typed in
+            them go on. */}
+        <div className="dock__sections" hidden={isFolded || coveredHere}>
           {here.map((section) => (
             <Section
               key={section}
               section={section}
-              mode={mode}
-              onMode={onMode}
+              open={section === openHere}
+              ids={idsOf(section)}
               slotRef={
                 section === 'sketch'
                   ? setSketchSlot
@@ -370,20 +385,6 @@ export function Dock({
               {section === 'blocks' ? blocks : section === 'settings' ? settings : undefined}
             </Section>
           ))}
-          <div className="dock__foot">
-            <button
-              type="button"
-              className="button button--small button--ghost dock__all"
-              onClick={() => {
-                moveAll(other);
-                announce(t(`editor.dock.movedAll.${other}`));
-              }}
-            >
-              <DrawnIcon name={`dock-all-${other}`} icon={Arrow} />
-              {t(`editor.dock.moveAll.${other}`)}
-            </button>
-            {ownCorner && !folded && <div className="dock__corner">{ownCorner}</div>}
-          </div>
         </div>
       </section>
     );
@@ -401,9 +402,9 @@ export function Dock({
         style={
           {
             '--dock-columns': [
-              left ? (railShown('left') ? '3.5rem' : `${shown.left}%`) : null,
+              left ? (folded('left') ? buttonsWidth : `${shown.left}%`) : null,
               'minmax(0, 1fr)',
-              right ? (railShown('right') ? '3.5rem' : `${shown.right}%`) : null,
+              right ? (folded('right') ? buttonsWidth : `${shown.right}%`) : null,
             ]
               .filter(Boolean)
               .join(' '),

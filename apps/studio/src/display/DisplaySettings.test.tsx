@@ -98,7 +98,7 @@ describe('the accessibility settings', () => {
 
   it('change the texts of an open editor to plain language at once', async () => {
     loginAsDemo();
-    const { user, dialog } = await openSettings('/p/demo-blog/edit');
+    const { user, dialog } = await openSettings('/p/demo-blog/edit?mode=blocks');
     expect(screen.getByRole('tab', { name: 'Слоеве' })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('switch', { name: 'Прост език' }));

@@ -86,7 +86,7 @@ describe('unsure blocks', () => {
 describe('"Did you mean…?" in the editor', () => {
   async function openWithUnsureBlocks() {
     loginAsDemo();
-    const result = renderApp('/p/demo-blog/edit');
+    const result = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     await screen.findByRole('treeitem', { name: 'Секция: Начало' });
     act(() => {
@@ -136,9 +136,12 @@ describe('"Did you mean…?" in the editor', () => {
     expect(block).toMatchObject({ type: 'heading', props: { text: 'Добре дошли' } });
     expect(screen.queryByRole('region', { name: 'Дали имахте предвид…?' })).not.toBeInTheDocument();
     expect(within(blocksPanel).queryByText(/чака проверка/)).not.toBeInTheDocument();
+    // The blocks open again (their tree is drawn anew) with focus on the block.
     await waitFor(() =>
       expect(
-        within(tree).getByRole('treeitem', { name: /^Заглавие, ниво 2: Добре дошли$/ }),
+        within(screen.getByRole('tree', { name: 'Слоеве на страницата' })).getByRole('treeitem', {
+          name: /^Заглавие, ниво 2: Добре дошли$/,
+        }),
       ).toHaveFocus(),
     );
 

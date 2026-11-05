@@ -8,7 +8,7 @@ test('the time machine scrubs the page back, brings a step back, and undo return
   page,
 }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
   const preview = page.frameLocator('iframe.editor-preview__iframe');
 

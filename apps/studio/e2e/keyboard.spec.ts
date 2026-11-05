@@ -59,7 +59,7 @@ test('go from the start page to registration with the keyboard only', async ({ p
 
 test('switch the preview device with the arrow keys', async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 
   const desktop = page.getByRole('radio', { name: 'Компютър' });
   await desktop.focus();

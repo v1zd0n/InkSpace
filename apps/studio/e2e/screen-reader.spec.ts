@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { logIn } from './helpers';
+import { logIn, openSection } from './helpers';
 
 // What screen readers get: names, roles and states of the main parts of the editor. A real
 // screen reader check is still needed (docs/a11y-manual-checks.md); these tests keep what can be
@@ -8,7 +8,7 @@ import { logIn } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
 });
 
 test('the top bar names the project, the history, the view and the save status', async ({
@@ -48,6 +48,7 @@ test('the layers tree reads as a tree of sentences with levels and states', asyn
 
 test('the settings of a block are grouped and every field is labelled', async ({ page }) => {
   await page.getByRole('treeitem', { name: /^Заглавие, ниво 1/ }).click();
+  await openSection(page, 'Настройки');
   await expect(page.getByRole('complementary', { name: 'Настройки' })).toMatchAriaSnapshot(`
     - complementary "Настройки":
       - heading "Настройки" [level=2]

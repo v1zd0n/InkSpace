@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { demoAccount, expectNoAxeViolations } from './helpers';
+import { demoAccount, expectNoAxeViolations, openSection } from './helpers';
 
 /**
  * Presses Tab (or Shift+Tab) until `target` has focus, as a keyboard user would, and fails when
@@ -81,9 +81,7 @@ test('the whole way from the wizard to reading form messages, by keyboard only',
   await expect(heading).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading).toHaveAttribute('aria-selected', 'true');
-  const text = page
-    .getByRole('complementary', { name: 'Настройки' })
-    .getByRole('textbox', { name: 'Текст' });
+  const text = (await openSection(page, 'Настройки')).getByRole('textbox', { name: 'Текст' });
   await tabTo(page, text);
   await page.keyboard.press('Control+A');
   await page.keyboard.type('Книги и разходки');

@@ -6,7 +6,7 @@ const previewTitle = 'Преглед на страницата „Блогът �
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
-  await page.goto('/p/demo-blog/edit');
+  await page.goto('/p/demo-blog/edit?mode=blocks');
   await page.getByRole('treeitem', { name: 'Заглавие, ниво 1: Блогът на Мария' }).click();
 });
 
