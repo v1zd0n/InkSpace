@@ -42,24 +42,16 @@ export const wizardSteps = [
   'review',
 ] as const;
 export type WizardStep = (typeof wizardSteps)[number];
+/** The questions; the last step only shows the answers once more. */
+const questionCount = wizardSteps.length - 1;
 
-/**
- * The steps for a purpose: all of them, or for a blank site only its name and colours – there is
- * no template to fill with a text, a photo, sections or a form.
- */
-export function stepsFor(purpose: Purpose): readonly WizardStep[] {
-  if (purpose !== 'blank') return wizardSteps;
-  return ['purpose', 'name', 'palette', 'review'];
-}
-
-const purposeIcons: Record<Purpose, LucideIcon> = {
+const purposeIcons: Record<(typeof purposes)[number], LucideIcon> = {
   blog: Newspaper,
   portfolio: Briefcase,
   business: Store,
   organisation: HeartHandshake,
   event: CalendarDays,
   personal: UserRound,
-  blank: FilePlus,
 };
 
 const draftKey = 'ssb.wizard.answers';
@@ -70,7 +62,7 @@ function readDraft(): WizardAnswers | null {
   if (!text) return null;
   try {
     const value = JSON.parse(text) as Partial<WizardAnswers>;
-    return purposes.includes(value.purpose as Purpose)
+    return purposes.includes(value.purpose as (typeof purposes)[number])
       ? ({ ...defaultAnswers(), ...value } as WizardAnswers)
       : null;
   } catch {
@@ -206,10 +198,7 @@ export function WizardPage() {
   const moved = useRef(false);
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
-  const steps = stepsFor(answers.purpose);
-  const step = steps[Math.min(stepIndex, steps.length - 1)]!;
-  /** The questions; the last step only shows the answers once more. */
-  const questionCount = steps.length - 1;
+  const step = wizardSteps[stepIndex]!;
   const template = templateFor(answers.purpose);
 
   useEffect(() => {
@@ -235,10 +224,19 @@ export function WizardPage() {
     try {
       const projectId = await createSite(answers, t('wizard.fallbackAbout'));
       writeStorage(safeSessionStorage(), draftKey, '');
-      // A blank site has nothing to show yet: straight to the editor to build it.
-      await navigate(
-        answers.purpose === 'blank' ? paths.editor(projectId) : paths.wizardReady(projectId),
-      );
+      await navigate(paths.wizardReady(projectId));
+    } catch {
+      setState('failed');
+    }
+  };
+
+  /** A blank site: no template and no questions – an empty page, straight in the editor. */
+  const createBlank = async () => {
+    setState('creating');
+    try {
+      const blank = { ...defaultAnswers('blank'), name: t('wizard.blank.name') };
+      const projectId = await createSite(blank, t('wizard.fallbackAbout'));
+      await navigate(paths.editor(projectId));
     } catch {
       setState('failed');
     }
@@ -263,11 +261,12 @@ export function WizardPage() {
     return problem ? t(problem as 'wizard.errors.name') : undefined;
   };
 
-  const purposeName = (purpose: Purpose) => t(`wizard.purposes.${purpose}.title`);
+  const purposeName = (purpose: Purpose) =>
+    purpose === 'blank' ? t('wizard.blank.title') : t(`wizard.purposes.${purpose}.title`);
   const sectionName = (section: string) =>
     t(`wizard.sections.${template.id}.${section}` as 'wizard.sections.blog.posts');
 
-  const allAnswers: { step: WizardStep; answer: string }[] = [
+  const review: { step: WizardStep; answer: string }[] = [
     { step: 'purpose', answer: purposeName(answers.purpose) },
     { step: 'name', answer: answers.name.trim() },
     { step: 'about', answer: answers.about.trim() || t('wizard.review.later') },
@@ -287,7 +286,6 @@ export function WizardPage() {
         : t('wizard.review.noContact'),
     },
   ];
-  const review = allAnswers.filter((row) => steps.includes(row.step));
 
   return (
     <div className="wizard">
@@ -298,6 +296,26 @@ export function WizardPage() {
         </p>
         <PageHeading>{t('wizard.title')}</PageHeading>
 
+        {stepIndex === 0 && (
+          <>
+            <button
+              type="button"
+              className="wizard__blank"
+              disabled={state === 'creating'}
+              onClick={() => void createBlank()}
+            >
+              <span className="wizard__blank-icon" aria-hidden="true">
+                <FilePlus className="icon" />
+              </span>
+              <span className="wizard__blank-words">
+                <span className="wizard__blank-title">{t('wizard.blank.title')}</span>
+                <span className="wizard__blank-text">{t('wizard.blank.text')}</span>
+              </span>
+            </button>
+            <p className="wizard__or hand">{t('wizard.blank.or')}</p>
+          </>
+        )}
+
         <div className="wizard__progress">
           <p id={id('progress')} className="wizard__progress-text">
             {step === 'review'
@@ -307,7 +325,7 @@ export function WizardPage() {
           <progress
             className="wizard__progress-bar"
             value={stepIndex + 1}
-            max={steps.length}
+            max={wizardSteps.length}
             aria-labelledby={id('progress')}
           />
         </div>
@@ -481,7 +499,7 @@ export function WizardPage() {
                       aria-label={t('wizard.review.change', {
                         what: t(`wizard.steps.${row.step}.short`),
                       })}
-                      onClick={() => goTo(steps.indexOf(row.step))}
+                      onClick={() => goTo(wizardSteps.indexOf(row.step))}
                     >
                       {t('wizard.review.changeShort')}
                     </button>

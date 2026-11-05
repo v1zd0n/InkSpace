@@ -4,7 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-05
 
-- A site can be made without a template: "Празен сайт" in the first question of the wizard asks only the name and the colours, makes the project with an empty page and opens it in the editor.
+- A site can be made without a template: the big "Празен сайт" button above the questions of the wizard makes it with one press (no question; named "Моят сайт", the first palette, an empty page) and opens it in the editor.
 
 ## 2026-11-04
 

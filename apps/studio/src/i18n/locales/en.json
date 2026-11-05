@@ -1866,6 +1866,12 @@
         "short": "Check"
       }
     },
+    "blank": {
+      "title": "Blank site",
+      "text": "No template and no questions: an empty page, straight in the editor",
+      "name": "My site",
+      "or": "or answer a few questions"
+    },
     "purposes": {
       "blog": {
         "title": "Blog",
@@ -1890,10 +1896,6 @@
       "personal": {
         "title": "Personal page",
         "text": "Who you are and how to reach you"
-      },
-      "blank": {
-        "title": "Blank site",
-        "text": "No template: an empty page you put together yourself"
       }
     },
     "sections": {

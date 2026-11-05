@@ -691,6 +691,97 @@ h3 {
   border: 1.5px solid var(--at-graphite);
 }
 
+/* A blank site, above the questions and as wide as the choices: one press, straight to the
+   editor. Coral like the main buttons, a sticker on the paper. */
+.wizard__blank {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 6rem;
+  margin: 1.25rem 0 0;
+  padding: 1.25rem 1.75rem;
+  font-family: var(--at-sans);
+  color: var(--at-graphite);
+  text-align: start;
+  cursor: pointer;
+  background: var(--at-coral);
+  border: 2px solid var(--at-graphite);
+  border-radius: 8px;
+  box-shadow: 0 5px 0 var(--at-graphite);
+  transition:
+    translate 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+.wizard__blank:hover {
+  translate: 0 -2px;
+  box-shadow: 0 7px 0 var(--at-graphite);
+}
+
+.wizard__blank:active {
+  translate: 0 3px;
+  box-shadow: 0 2px 0 var(--at-graphite);
+}
+
+.wizard__blank:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.wizard__blank-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--at-paper);
+  border: 2px solid var(--at-graphite);
+  border-radius: 50%;
+}
+
+.wizard__blank-icon .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.wizard__blank-words {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.wizard__blank-title {
+  font: 800 clamp(1.25rem, 2.6vw, 1.6rem) / 1.15 var(--at-display);
+}
+
+.wizard__blank-text {
+  font-weight: 600;
+}
+
+/* "or answer a few questions", between two lines. */
+.wizard__or {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  margin: 1.1rem 0 0.4rem;
+  font-family: var(--at-hand);
+  font-size: clamp(1.15rem, 4.6vw, 1.45rem);
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--at-muted);
+}
+
+.wizard__or::before,
+.wizard__or::after {
+  content: '';
+  flex: 1;
+  min-width: 0.75rem;
+  height: 2px;
+  background: rgb(42 37 34 / 18%);
+}
+
 /* The choices are index cards; the chosen one is outlined and lifted, with a tick. */
 .choice-card__body {
   background: #fffdf8;

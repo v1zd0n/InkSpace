@@ -18,10 +18,7 @@ import event from './templates/event.json';
 import organisation from './templates/organisation.json';
 import portfolio from './templates/portfolio.json';
 
-/**
- * What the site is for: the first question of the wizard. "blank" is no template at all: an
- * empty page that people build themselves, with blocks, a sketch or paint.
- */
+/** What the site is for: the first question of the wizard. */
 export const purposes = [
   'blog',
   'portfolio',
@@ -29,9 +26,12 @@ export const purposes = [
   'organisation',
   'event',
   'personal',
-  'blank',
 ] as const;
-export type Purpose = (typeof purposes)[number];
+/**
+ * A purpose of the wizard, or "blank": no template and no questions at all – an empty page that
+ * people build themselves in the editor, with blocks, a sketch or paint.
+ */
+export type Purpose = (typeof purposes)[number] | 'blank';
 
 export const templateIds = ['blog', 'portfolio', 'business', 'organisation', 'event'] as const;
 export type TemplateId = (typeof templateIds)[number];

@@ -29,9 +29,6 @@ import {
 
 const fallback = 'Няколко думи за сайта.';
 
-/** The purposes with a template (every one but a blank site). */
-const templated = purposes.filter((purpose) => purpose !== 'blank');
-
 function answersFor(purpose: WizardAnswers['purpose'], extra: Partial<WizardAnswers> = {}) {
   return {
     ...defaultAnswers(purpose),
@@ -81,7 +78,7 @@ describe('buildBlocks', () => {
   });
 
   it('fills in the name, the text and the year everywhere, with nothing left over', () => {
-    for (const purpose of templated) {
+    for (const purpose of purposes) {
       const blocks = buildBlocks(answersFor(purpose), fallback, 2026);
       const all = texts(blocks);
       expect(all, purpose).not.toMatch(/{{\w+}}/);
@@ -92,7 +89,7 @@ describe('buildBlocks', () => {
   });
 
   it('makes valid pages with one main heading and no accessibility errors', () => {
-    for (const purpose of templated) {
+    for (const purpose of purposes) {
       const page = pageOf(buildBlocks(answersFor(purpose), fallback, 2026));
       expect(validate(page, registry), purpose).toMatchObject({ ok: true });
       const errors = checkA11y(page, registry).filter((issue) => issue.severity === 'error');

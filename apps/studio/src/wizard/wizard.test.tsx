@@ -7,7 +7,7 @@ import { loginAsDemo, renderApp } from '../test/renderApp';
 import { mockDb } from '../test/server';
 import { defaultAnswers } from './buildSite';
 import { createSite, siteApi } from './createSite';
-import { stepProblems, stepsFor, wizardSteps } from './WizardPage';
+import { stepProblems } from './WizardPage';
 
 const question = (name: string) => screen.findByRole('heading', { level: 2, name });
 
@@ -28,13 +28,6 @@ describe('stepProblems', () => {
       email: 'wizard.errors.email',
     });
     expect(stepProblems('contact', { ...answers, contact: false })).toEqual({});
-  });
-});
-
-describe('stepsFor', () => {
-  it('asks every question for a template, only the name and the colours for a blank site', () => {
-    expect(stepsFor('blog')).toEqual(wizardSteps);
-    expect(stepsFor('blank')).toEqual(['purpose', 'name', 'palette', 'review']);
   });
 });
 
@@ -85,35 +78,21 @@ describe('createSite', () => {
 });
 
 describe('wizard', () => {
-  it('makes a blank site without a template and opens it in the editor', async () => {
+  it('makes a blank site with one press, without a template or a question, in the editor', async () => {
     loginAsDemo();
     const { user, router } = renderApp('/new');
     await question('За какво е сайтът?');
 
-    await user.click(screen.getByRole('radio', { name: /^Празен сайт/ }));
-    await next(user);
-    expect(await question('Как се казва?')).toHaveFocus();
-    expect(screen.getByText('Стъпка 2 от 3')).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: 'Име на сайта' }), 'Моят сайт');
-    await next(user);
+    // Above the questions; the purposes below are only those with a template.
+    expect(screen.queryByRole('radio', { name: /^Празен сайт/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Празен сайт/ }));
 
-    // No text, photo, sections or form: there is no template to fill.
-    await question('Кои цветове ви харесват?');
-    await user.click(screen.getByRole('radio', { name: /^Спокойна/ }));
-    await next(user);
-
-    await question('Всичко наред ли е?');
-    const review = screen.getByRole('form', { name: 'Всичко наред ли е?' });
-    expect(review).toHaveTextContent('Празен сайт');
-    expect(review).toHaveTextContent('Моят сайт');
-    expect(within(review).getAllByRole('button', { name: /^Промени/ })).toHaveLength(3);
-
-    await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
     const projectId = router.state.location.pathname.split('/')[2]!;
     const owner = mockDb.findUserByEmail('demo@primer.bg')!;
+    expect(mockDb.findProject(owner.id, projectId)?.name).toBe('Моят сайт');
     const site = mockDb.getSite(owner.id, projectId)!;
-    expect(site.tokens).toEqual(presets.calm);
+    expect(site.tokens).toEqual(presets.classic);
     const home = mockDb.getPage(owner.id, projectId, site.pages[0]!.id)!.page;
     expect(home.root.children).toEqual([]);
     expect(mockDb.getFormSettings(owner.id, projectId)?.recipient ?? null).toBeNull();
