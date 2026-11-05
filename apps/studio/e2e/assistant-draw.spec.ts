@@ -19,7 +19,9 @@ test.describe('the assistant draws', () => {
     await page.keyboard.press('Enter');
 
     // The paint mode opens and the rocket is drawn stroke by stroke over the site.
-    await expect(page).toHaveURL(/mode=paint/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' }),
+    ).toBeVisible();
     const log = page.getByRole('log', { name: 'Разговор с асистента' });
     await expect(log.getByRole('region', { name: 'Нарисувах: Ракета' })).toBeVisible();
     await expect(page.locator('#ssb-live-polite')).toHaveText(

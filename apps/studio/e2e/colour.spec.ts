@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await logIn(page);
   await page.goto('/p/demo-blog/edit?mode=blocks');
   await page.getByRole('treeitem', { name: 'Заглавие, ниво 1: Блогът на Мария' }).click();
+  await openSection(page, 'Настройки');
 });
 
 test('a theme colour from the picker shows in the preview', async ({ page }) => {

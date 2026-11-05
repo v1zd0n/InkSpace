@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { logIn } from './helpers';
+import { logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
@@ -16,6 +16,7 @@ test('the live preview shows the page and selects the block that is clicked', as
 
   await title.click();
 
+  await openSection(page, 'Настройки');
   await expect(page.getByText('Избран блок: Заглавие')).toBeVisible();
   await expect(preview.locator('#ssb-overlay-selected')).toHaveText('Заглавие');
 });
@@ -25,6 +26,7 @@ test('links in the preview select their block instead of navigating', async ({ p
 
   await preview.getByRole('link', { name: 'Прочетете последната статия' }).click();
 
+  await openSection(page, 'Настройки');
   await expect(page.getByText('Избран блок: Бутон')).toBeVisible();
   await expect(preview.getByRole('heading', { level: 1, name: 'Блогът на Мария' })).toBeVisible();
 });

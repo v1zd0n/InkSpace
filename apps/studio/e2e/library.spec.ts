@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoAxeViolations, logIn } from './helpers';
+import { expectNoAxeViolations, logIn, openSection } from './helpers';
 
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
@@ -26,5 +26,6 @@ test('a block from the library goes after the selected block, by keyboard', asyn
   );
   const preview = page.frameLocator(`iframe[title="${previewTitle}"]`);
   await expect(preview.getByRole('link', { name: 'Научете повече' })).toBeVisible();
-  await expect(page.getByText('Избран блок: Бутон')).toBeAttached();
+  await openSection(page, 'Настройки');
+  await expect(page.getByText('Избран блок: Бутон')).toBeVisible();
 });

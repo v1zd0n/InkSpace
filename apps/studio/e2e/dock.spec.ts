@@ -34,9 +34,10 @@ test('the sections take half the screen, are resized by mouse and keyboard, and 
   await expect(width).toHaveAttribute('aria-valuetext', '16 % от екрана');
   await expectNoAxeViolations(page);
 
-  // Folded: a strip of icons, the site on the whole screen; and back.
+  // Folded: the column of buttons alone, the site on the rest of the screen; and back.
   await page.getByRole('button', { name: 'Свий лентата' }).click();
-  expect((await column.boundingBox())!.width).toBeLessThan(80);
+  await expect(page.getByRole('button', { name: 'Блокове', exact: true })).toBeVisible();
+  expect((await column.boundingBox())!.width).toBeLessThan(120);
   await page.getByRole('button', { name: 'Разгъни лентата' }).click();
   await expect(width).toBeAttached();
 });

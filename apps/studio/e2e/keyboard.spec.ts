@@ -36,7 +36,10 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
   await expect(editLink).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeFocused();
+  // The editor opens painting on the site, where it starts.
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' }),
+  ).toBeFocused();
 });
 
 test('go from the start page to registration with the keyboard only', async ({ page }) => {

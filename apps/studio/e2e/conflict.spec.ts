@@ -5,6 +5,7 @@ import { expectNoAxeViolations, logIn, openSection } from './helpers';
 const previewTitle = 'Преглед на страницата „Блогът на Мария“';
 
 async function editText(page: Page, item: RegExp, text: string) {
+  await openSection(page, 'Блокове');
   await page.getByRole('treeitem', { name: item }).first().click();
   const settings = await openSection(page, 'Настройки');
   await settings.getByRole('textbox', { name: 'Текст' }).fill(text);

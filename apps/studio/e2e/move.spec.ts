@@ -89,9 +89,8 @@ test('places a block may not go are explained, and dropping there changes nothin
 }) => {
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   const column = tree.getByRole('treeitem', { name: 'Колона' }).first();
-  // A long way up the tree: the settings folded, so the blocks have the whole height, and a
-  // row of the first section that is not at the very top (there the list scrolls by itself).
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  // A long way up the tree (the blocks have the whole height of their column): a row of the first
+  // section that is not at the very top (there the list scrolls by itself).
   const target = tree.getByRole('treeitem', { name: /^Снимка: / }).locator('.tree__row');
 
   await dragTo(page, column.locator('.tree__row').first(), target, 0.1);
