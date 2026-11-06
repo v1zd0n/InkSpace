@@ -12,10 +12,10 @@
   "dependencies": {
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.0"
   }
 }
