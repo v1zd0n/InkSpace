@@ -107,6 +107,26 @@ describe('the blog of a published site', () => {
     expect(sitemap).toContain('<loc>https://p.bg/blog/rimskiyat-stadion/</loc>');
   });
 
+  it('ends every page, the blog pages too, with the trusted bodyEnd HTML', async () => {
+    const bodyEnd = '<script>window.counted = true;</script>';
+    const built = await buildSite(site(), { posts: [stadium], bodyEnd });
+    const pages = [...built.files.keys()].filter((path) => path.endsWith('.html'));
+    expect(pages).toEqual(
+      expect.arrayContaining([
+        'index.html',
+        'blog/index.html',
+        'blog/rimskiyat-stadion/index.html',
+      ]),
+    );
+    for (const path of pages) {
+      expect(text(built.files.get(path))).toMatch(
+        /<script>window\.counted = true;<\/script>\n<\/body>/,
+      );
+    }
+    const plain = await buildSite(site(), { posts: [stadium] });
+    expect(text(plain.files.get('index.html'))).not.toContain('window.counted');
+  });
+
   it('writes valid HTML, in English for an English site', async () => {
     const built = await buildSite(site([home], 'en'), { posts: [stadium] });
     for (const path of ['blog/index.html', 'blog/rimskiyat-stadion/index.html']) {

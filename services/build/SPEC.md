@@ -11,6 +11,7 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
   - `siteUrl`: the public address of the site (e.g. `https://pekarna.example.bg`), for `sitemap.xml` and canonical addresses.
   - `readMedia(name)`: the bytes of an uploaded picture by its file name under `/media/` (the API passes its file storage), or `null`.
   - `posts`: the blog's published posts (`PublishedPost` of `@ssb/content`), B19.
+  - `bodyEnd`: trusted HTML at the end of every page's `<body>`, the blog's pages too (the visit counter of the runtime, B13). Never user content.
   - `readFont(path)`: the bytes of a Fontsource font file; by default read from `node_modules`.
 
 ## Outputs
