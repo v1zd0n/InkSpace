@@ -49,11 +49,11 @@ export type PublishingRouteOptions = Omit<PublishDeps, 'publisher'> & {
 
 export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = async (
   app,
-  { db, storage, publisher },
+  { db, storage, publisher, runtimeUrl = null },
 ) => {
   const deps = () => {
     if (!publisher) throw unavailable();
-    return { db, storage, publisher };
+    return { db, storage, publisher, runtimeUrl };
   };
 
   app.post(

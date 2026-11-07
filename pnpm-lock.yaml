@@ -531,6 +531,9 @@ importers:
       '@ssb/deploy':
         specifier: workspace:*
         version: link:../deploy
+      '@ssb/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@ssb/schema':
         specifier: workspace:*
         version: link:../../packages/schema
