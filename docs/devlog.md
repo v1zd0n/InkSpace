@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- Team (services/api): the Management tab's team works on the real API. The owner invites people by e-mail, changes their roles and removes them; everybody on the team sees it, and anybody but the owner may leave. The e-mail carries a secret link to `/join/<secret>` in the studio, where the person sees the site, the role and who invited them, and joins with one button.
+- Hard: the first idea was to join people when they sign in with the invited address, but the studio signs people up without confirming their address, so a stranger could have taken the place. A secret link that works once is safe without that.
 - Blog (B19): the studio's blog now works against the API: posts are kept with versions, published now or at a set time, and the published site gets a list at /blog/ and a page for each post, in its own menu, footer and theme. Publishing a post updates the site that is online at once, from its last publication, so unfinished page changes never slip online with it. `packages/content` has the post format and its safe HTML (no script can get in through a post).
 - A page's search and sharing texts (title, description, picture, "hide from search engines") are saved by the API (`PUT …/pages/{pageId}/seo`) as a new page version, so going back to an older version brings the old texts back too.
 - A photo of a paper sketch now works through the API: `POST /projects/{id}/sketch/photo` passes the photo to the vision service and returns its strokes; when the service is off, the studio gets `vision_unavailable` and suggests drawing on the screen. Tested with a stand-in vision service, then with the real one in Docker.

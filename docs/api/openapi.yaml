@@ -789,6 +789,55 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /invitations/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The secret of the invitation link (`/join/{token}` in the studio).
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+    get:
+      tags: [team]
+      operationId: getInvitation
+      summary: What an invitation link offers - the site, the role and who invited
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /invitations/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+    post:
+      tags: [team]
+      operationId: acceptInvitation
+      summary: Join the team of an invitation link; the link stops working
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedInvitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/api-keys:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1931,6 +1980,28 @@ components:
         role:
           type: string
           enum: [editor, viewer]
+    InvitationDetails:
+      type: object
+      required: [projectId, projectName, role, invitedBy]
+      properties:
+        projectId:
+          type: string
+        projectName:
+          type: string
+        role:
+          type: string
+          enum: [editor, viewer]
+        invitedBy:
+          type: [string, 'null']
+          description: Who invited, while their account exists.
+    AcceptedInvitation:
+      type: object
+      required: [projectId, role]
+      properties:
+        projectId:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
     ApiKey:
       type: object
       required: [id, name, createdAt, lastUsedAt, preview]

@@ -16,6 +16,8 @@ export type ApiKey = Schemas['ApiKey'];
 export type Webhook = Schemas['Webhook'];
 export type FeatureModule = Schemas['FeatureModule'];
 export type InviteRole = Schemas['InvitationRequest']['role'];
+export type InvitationDetails = Schemas['InvitationDetails'];
+export type AcceptedInvitation = Schemas['AcceptedInvitation'];
 export type WebhookEvent = Schemas['WebhookRequest']['events'][number];
 
 const project = (projectId: string) => ({ params: { path: { projectId } } });
@@ -133,6 +135,16 @@ export async function removeMember(projectId: string, memberId: string): Promise
       params: { path: { projectId, memberId } },
     }),
   );
+}
+
+/** What the invitation link with this secret offers (404 when it is unknown or was used). */
+export async function getInvitation(token: string): Promise<InvitationDetails> {
+  return unwrap(await api.GET('/invitations/{token}', { params: { path: { token } } }));
+}
+
+/** Joins the team of an invitation link; the link stops working. */
+export async function acceptInvitation(token: string): Promise<AcceptedInvitation> {
+  return unwrap(await api.POST('/invitations/{token}/accept', { params: { path: { token } } }));
 }
 
 export async function listApiKeys(projectId: string): Promise<ApiKey[]> {

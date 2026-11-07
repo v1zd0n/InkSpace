@@ -9,6 +9,8 @@ export interface Config {
   secureCookies: boolean;
   /** The Supabase project whose access tokens sign people in (null: only the session cookie). */
   supabaseUrl: string | null;
+  /** Where the studio is, for links in e-mails (invitations to a team). */
+  studioUrl: string;
   /**
    * Development without a Supabase project: trust the tokens of the studio's stand-in Supabase
    * (`SUPABASE_STAND_IN=true`, for the studio against the real API). Never in production.
@@ -93,6 +95,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secureCookies: env.NODE_ENV === 'production',
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
+    studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     supabaseStandIn,
   };
 }
