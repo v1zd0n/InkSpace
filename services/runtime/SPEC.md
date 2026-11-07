@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The server part of published sites. Built so far: the feature module system (B9), the public server for sites (B10) and the contact form module (B11). A feature module is one piece of a site that needs a server: blocks it brings + public endpoints for visitors + the data of its panel in the Management tab + its settings. Contact forms (B11), visitor stats (B13), and later events, newsletter and gallery are modules.
+The server part of published sites. Built so far: the feature module system (B9), the public server for sites (B10), the contact form module (B11) and the visits module (B13). A feature module is one piece of a site that needs a server: blocks it brings + public endpoints for visitors + the data of its panel in the Management tab + its settings. Contact forms (B11), visitor stats (B13), and later events, newsletter and gallery are modules.
 
 ## Inputs
 
@@ -92,6 +92,16 @@ A wrong or missing token is `401 unauthorized`. A handler may answer with its ow
 - CSV: RFC 4180 (commas, quotes doubled, CRLF), a UTF-8 BOM so Excel shows Cyrillic, and a `'` before any cell starting with `=`, `+`, `-`, `@`, tab or CR, so no spreadsheet runs a visitor's text as a formula.
 - `Mailer { send({ to, subject, text, replyTo }) }`: `memoryMailer()` for tests, `consoleMailer()` for local trying; the real provider (SMTP or an email API with its key in `.env`) goes behind the same interface.
 
+### The visits module (B13)
+
+`visitsModule()`, id `visits`, no blocks, no settings; the API turns it on for every published site.
+
+- `POST /sites/<key>/m/visits/hit` with `{ path }` (a path of the site: starts with `/`, no query, at most 300 characters) keeps `{ path }` in the collection `hits` and answers 204. Requests whose User-Agent is missing or looks like a robot (search engines, link previews, monitors, headless browsers) answer 204 too and keep nothing.
+- Nothing personal is kept: no cookie, no IP address, no browser details; only the path and the time. So visitors need not be asked for consent.
+- `visitBeaconScript(endpoint)`: the script a published page ends with. It sends `{ path: location.pathname }` once with `navigator.sendBeacon` (plain text, so the browser needs no CORS preflight), or `fetch` with `keepalive` where there is no beacon. The endpoint is written as JSON with `<` escaped, so it cannot close the script.
+- The public server reads a `text/plain` body as JSON (what `sendBeacon` sends); text that is not JSON is 400.
+- The API adds the visits up per day and page (`GET /projects/{id}/analytics`).
+
 ### Trying it locally
 
 ```sh
@@ -136,5 +146,5 @@ The email to the owner is printed in the terminal; everything is in memory and g
 ## Out of scope
 
 - A rate limit shared by several runtime processes (needs a shared counter).
-- Visitor stats (B13). A real email provider (until then the API prints the owner's email to its log).
+- Unique visitors, sources of visits and other statistics that would need a cookie or personal data. A real email provider (until then the API prints the owner's email to its log).
 - Storing which modules a project has on (the API's `modules` endpoints) and the studio's panels (A17).

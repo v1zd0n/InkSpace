@@ -40,6 +40,15 @@ function sendAnswer(reply: FastifyReply, answer: ModuleResponse) {
   return reply.code(answer.status).send(answer.body);
 }
 
+/** A text body read as JSON, or nothing when it is not JSON. */
+export function jsonOrNothing(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
 function corsHeaders(reply: FastifyReply, origin: string) {
   reply.header('access-control-allow-origin', origin);
   reply.header('vary', 'Origin');
@@ -116,6 +125,8 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
       let body: unknown = request.body;
 
       if (method === 'POST' || method === 'PUT') {
+        // navigator.sendBeacon sends JSON as text/plain (so the browser needs no preflight).
+        if (typeof body === 'string') body = jsonOrNothing(body);
         const fields = { ...(body && typeof body === 'object' ? body : {}) } as Record<
           string,
           unknown
