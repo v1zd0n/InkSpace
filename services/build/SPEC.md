@@ -10,6 +10,7 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 - `BuildOptions`:
   - `siteUrl`: the public address of the site (e.g. `https://pekarna.example.bg`), for `sitemap.xml` and canonical addresses.
   - `readMedia(name)`: the bytes of an uploaded picture by its file name under `/media/` (the API passes its file storage), or `null`.
+  - `posts`: the blog's published posts (`PublishedPost` of `@ssb/content`), B19.
   - `readFont(path)`: the bytes of a Fontsource font file; by default read from `node_modules`.
 
 ## Outputs
@@ -19,6 +20,7 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
   - `fonts/<font>-<subset>-<weight>.woff2` for the web fonts of the theme (none for system fonts), with their `@font-face` rules in the page head.
   - `media/<name>` for every picture a page names under `/media/` (image `src`, links, `og:image`).
   - SEO (B7): `robots.txt` (with the sitemap's address when `siteUrl` is known), `sitemap.xml` (only with `siteUrl`; pages marked `noindex` left out), `404.html` (a "page not found" page in the site's language with a link home, `noindex`), and in every page's head: canonical link, `og:url`, `og:type`, `og:site_name`, `og:locale`, `twitter:card`, `twitter:image` and the page as schema.org `WebPage` JSON-LD. Title, description, `og:title`, `og:description`, `og:image` and `robots noindex` come from `renderDocument`.
+  - The blog (B19), when there are posts: `blog/index.html`, the posts' list (the newest first, with the date and excerpt), and `blog/<slug>/index.html` for each post (title, date, categories, the text from `renderPostBody`, a link back to the list); both in `sitemap.xml`.
 - `writeSite(built, folder)`: writes the files into a folder.
 - `pagePath(slug)`, `fontUrl(file)`, `BuildError` (with `issues`); `seoHead`, `sitemapXml`, `robotsTxt`, `notFoundPage`, `pageUrl`, `pageTitle`.
 - CLI: `pnpm --filter @ssb/build site --fixture smallBusiness <folder>` or `pnpm --filter @ssb/build site <site.json> <folder> [--media <folder>]`.
@@ -27,6 +29,7 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 
 - `@ssb/schema`: `siteSchema`, `validate`, fixtures for the CLI.
 - `@ssb/blocks`: `renderDocument`, `registry`, `fontFiles`, `fontFaceCss`.
+- `@ssb/content`: `renderPostBody`, `PublishedPost`.
 - `@fontsource/*` (SIL OFL 1.1, allowed for fonts by docs/fonts.md): the font files.
 
 ## Rules
@@ -35,6 +38,8 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 - A site that is not valid (`siteSchema`, `validate()` with the block registry: two pages with one slug, unknown blocks, invalid props) is refused with a `BuildError` listing every problem; nothing is built.
 - A missing picture does not stop the build: it is left out and named in `warnings`.
 - Addresses are absolute (`/media/…`, `/fonts/…`): the site is served from the root of its domain, like the studio preview.
+- The blog's pages are made of the site's own parts: the first top-level part of the home page with a navigation, a section with the title (the page's only `h1`) and a text block, and the last part with a footer; the post's HTML takes the text block's place after rendering, so it gets the theme's type. Their texts are in the site's language (Bulgarian, else English), dates in Bulgarian time.
+- A page of the site with the address `/blog/` wins over the posts' list (with a warning); the posts' own pages are still made.
 - `writeSite` refuses any path that would leave the output folder.
 - JSON-LD is written with `<` as `<`, so no page text can close its script early.
 - Page addresses end with `/` (`/za-nas/`), the address static hosts serve `za-nas/index.html` at without a redirect.
@@ -44,10 +49,11 @@ The compiler that turns a saved site (pages, design tokens, settings) into a fol
 - One HTML file per page, equal to `renderDocument` of the page; every sample page builds into valid HTML (html-validate).
 - Used pictures are copied, missing ones are warnings; only the theme's web fonts are shipped.
 - Invalid sites are refused with the reasons; `writeSite` writes a folder ready to host.
+- Blog: a page per post with the menu, footer, date, categories and escaped text, its pictures copied; the list newest first; both in the sitemap; valid HTML; no blog without posts; a page at `/blog/` kept.
 - sitemap.xml, robots.txt and 404.html are written; every page, the 404 page included, keeps valid HTML with the SEO tags.
 
 ## Out of scope
 
 - Putting the folder online: `services/deploy` (B8).
 - Loading the site from the database: the API's publish endpoint calls `buildSite`.
-- Blog posts (`packages/content`, B19) and the scripts of feature modules (`services/runtime`).
+- Keeping posts and choosing which are published (the API); the scripts of feature modules (`services/runtime`).

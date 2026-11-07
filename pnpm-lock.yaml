@@ -606,6 +606,9 @@ importers:
       '@ssb/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
+      '@ssb/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@ssb/schema':
         specifier: workspace:*
         version: link:../../packages/schema
