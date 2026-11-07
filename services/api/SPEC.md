@@ -7,9 +7,9 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 ## Inputs
 
 - HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
-- The session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
+- The access token of a Supabase session (`Authorization: Bearer <JWT>`), which is how the studio signs people in; or the older session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
 - Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
-- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`.
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, and `SUPABASE_URL` (else the studio's `VITE_SUPABASE_URL`; without either only the cookie signs in).
 - Pictures as `multipart/form-data` (field `file`).
 
 ## Outputs
@@ -38,6 +38,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - `@ssb/schema`: `operationSchema`, `applyOps`, `validate`, `siteOperationSchema`, `applySiteOps`, `createPage`, `defaultTokens`, fixtures for the seed.
 - `@ssb/blocks`: the block `registry` for `validate()`.
 - @fastify/multipart, sharp (Apache-2.0; its libvips binaries are LGPL-3.0, which is GPL-compatible) and @aws-sdk/client-s3 (Apache-2.0) for pictures.
+- jose (MIT) to check Supabase access tokens against the project's public keys.
 - fastify, @fastify/cookie, fastify-type-provider-zod, @fastify/swagger, @fastify/swagger-ui, zod, drizzle-orm, pg, @node-rs/argon2 (all MIT or Apache-2.0); drizzle-kit and tsx for development.
 
 ## Rules
@@ -47,6 +48,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Every saved batch is a row in `page_versions` with its operations and their inverses. Restoring version N applies the inverses of every later version, newest first, which gives exactly the page of version N (the property `@ssb/schema` tests); the result is saved as a new version (`kind: restore`), so nothing is lost and a restore can itself be undone.
 - Roles per project: owner > editor > viewer. People who are not members get 404, never 403, so they cannot find out a project exists. A member whose role is too low gets 403.
 - Passwords are hashed with argon2id (OWASP minimum: 19 MiB, 2 passes). A wrong password and an unknown email get the same answer, and an unknown email is still checked against a dummy hash so both take the same time.
+- A Supabase access token is accepted only when its signature matches the project's public keys (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept and refreshed by jose), its issuer is `<SUPABASE_URL>/auth/v1` and its audience `authenticated`, and it has not expired; any other token counts as none. The person is the `users` row whose id is the token's `sub`, made on their first request with a password nobody knows. The token's e-mail is never used to reach an existing account (Supabase does not confirm e-mails for now): when an account of the cookie sign-in has it, the new one gets `<sub>@users.invalid`.
 - Session tokens are 32 random bytes; the database stores only their SHA-256, so a leaked database gives no working cookies. Sessions last 30 days; logout deletes the session.
 - Emails are stored trimmed and in lower case, so one address can register only once.
 - Field errors use the codes the studio translates: `required`, `invalid_email`, `too_short`, `too_long`.

@@ -7,7 +7,12 @@ import { s3Storage } from './media/storage.js';
 const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
 const storage = s3Storage(config.storage);
-const app = await buildApp({ db: database.db, storage, secureCookies: config.secureCookies });
+const app = await buildApp({
+  db: database.db,
+  storage,
+  secureCookies: config.secureCookies,
+  supabase: config.supabaseUrl ? { url: config.supabaseUrl } : null,
+});
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

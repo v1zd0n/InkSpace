@@ -27,8 +27,21 @@ export interface AuthOptions {
   secureCookies: boolean;
 }
 
-/** The user of the request's session cookie; 401 if there is none or it expired. */
+/** People of requests that carry a valid Supabase access token (see `bearerUsers`). */
+const bearerUsers = new WeakMap<FastifyRequest, SessionUser>();
+
+/** Remembers who a request's Supabase access token is (set as each request comes in). */
+export function setBearerUser(request: FastifyRequest, user: SessionUser): void {
+  bearerUsers.set(request, user);
+}
+
+/**
+ * The user of the request: the person of its Supabase access token (`Authorization: Bearer`),
+ * else of its session cookie; 401 if there is neither or they expired.
+ */
 export async function requireUser(db: Database, request: FastifyRequest): Promise<SessionUser> {
+  const bearer = bearerUsers.get(request);
+  if (bearer) return bearer;
   const token = request.cookies[sessionCookieName];
   const user = token ? await findSessionUser(db, token) : null;
   if (!user) throw unauthorized();

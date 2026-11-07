@@ -12,7 +12,8 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 
-import { authRoutes } from './auth/routes.js';
+import { authRoutes, setBearerUser } from './auth/routes.js';
+import { supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
 import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
@@ -35,6 +36,8 @@ export interface AppOptions {
   storage: FileStorage;
   /** Send the session cookie only over HTTPS (production). */
   secureCookies?: boolean;
+  /** The Supabase project whose access tokens sign people in (none: only the session cookie). */
+  supabase?: SupabaseSettings | null;
   logger?: boolean;
 }
 
@@ -50,6 +53,7 @@ export async function buildApp({
   db,
   storage,
   secureCookies = false,
+  supabase = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
@@ -97,12 +101,21 @@ export async function buildApp({
 
   await app.register(fastifyCookie);
 
+  // A Supabase access token says who the request is (a token that is not valid says nobody).
+  const tokens = supabase ? supabaseAuth(db, supabase) : null;
+  app.addHook('onRequest', async (request) => {
+    const header = request.headers.authorization;
+    if (!tokens || !header?.startsWith('Bearer ')) return;
+    const user = await tokens.userOf(header.slice('Bearer '.length).trim());
+    if (user) setBearerUser(request, user);
+  });
+
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
       info: {
         title: 'Sketch Site Builder API',
-        version: '0.13.0',
+        version: '0.14.0',
         description:
           'Generated from the Zod schemas in services/api/src/schemas.ts. The contract with ' +
           'the studio is docs/api/openapi.yaml; a test checks that every endpoint there exists.',
@@ -117,9 +130,15 @@ export async function buildApp({
       components: {
         securitySchemes: {
           sessionCookie: { type: 'apiKey', in: 'cookie', name: sessionCookieName },
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description: 'The access token of a Supabase session of the project.',
+          },
         },
       },
-      security: [{ sessionCookie: [] }],
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }],
     },
     transform: jsonSchemaTransform,
     transformObject: jsonSchemaTransformObject,
