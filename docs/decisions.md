@@ -168,3 +168,4 @@ One line per decision: date - decision - why.
 - 2026-11-07 - Team invitations join by a secret link that works once, never by a matching e-mail address - the studio signs people up without confirming their address; only the hash of the secret is stored, like session tokens.
 - 2026-11-07 - E-mail goes through a small Mailer interface that writes to the log until a provider is chosen - invitations work locally now, and the provider is one file later.
 - 2026-11-07 - Visitor stats count opened pages with no cookie, IP address or browser details, robots left out, days in Bulgarian time - nothing personal is kept, so published sites need no consent banner; unique visitors are given up for that.
+- 2026-11-08 - API keys (`ssb_…`) are read-only and reach only their own site; only their SHA-256 is kept - a key in a script or on a server leaks more easily than a password, so a leaked key can change nothing and reach nothing else.
