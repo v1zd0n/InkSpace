@@ -14,26 +14,29 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 
 ## Outputs
 
-| Endpoint                                                   | What it does                                       | Role needed |
-| ---------------------------------------------------------- | -------------------------------------------------- | ----------- |
-| `GET /api/health`                                          | API and database up (200) or database down (503)   | –           |
-| `POST /api/auth/register`, `POST /api/auth/login`          | Create an account / log in; set the session cookie | –           |
-| `POST /api/auth/logout`, `GET /api/auth/me`                | End the session / the current user                 | logged in   |
-| `GET /api/projects`, `POST /api/projects`                  | The user's projects / a new one (creator = owner)  | logged in   |
-| `GET /api/projects/{projectId}`                            | One project, with the user's role                  | viewer      |
-| `GET /api/projects/{projectId}/site`                       | Settings, design tokens, page list                 | viewer      |
-| `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations          | editor      |
-| `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                             | viewer      |
-| `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor      |
-| `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer      |
-| `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
-| `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
-| `GET /media/{name}`                                        | A stored picture or version (public)               | –           |
-| `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                   | editor      |
-| `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one   | viewer      |
-| `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again            | editor      |
-| `GET /` on `<name>.<SITES_DOMAIN>` (development)           | The published site's files                         | –           |
-| `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –           |
+| Endpoint                                                   | What it does                                       | Role needed     |
+| ---------------------------------------------------------- | -------------------------------------------------- | --------------- |
+| `GET /api/health`                                          | API and database up (200) or database down (503)   | –               |
+| `POST /api/auth/register`, `POST /api/auth/login`          | Create an account / log in; set the session cookie | –               |
+| `POST /api/auth/logout`, `GET /api/auth/me`                | End the session / the current user                 | logged in       |
+| `GET /api/projects`, `POST /api/projects`                  | The user's projects / a new one (creator = owner)  | logged in       |
+| `GET /api/projects/{projectId}`                            | One project, with the user's role                  | viewer          |
+| `GET /api/projects/{projectId}/site`                       | Settings, design tokens, page list                 | viewer          |
+| `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations          | editor          |
+| `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                             | viewer          |
+| `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor          |
+| `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer          |
+| `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor          |
+| `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor          |
+| `GET /media/{name}`                                        | A stored picture or version (public)               | –               |
+| `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                   | editor          |
+| `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one   | viewer          |
+| `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again            | editor          |
+| `GET /` on `<name>.<SITES_DOMAIN>` (development)           | The published site's files                         | –               |
+| `GET`, `PUT /api/projects/{projectId}/forms/settings`      | Where the forms' messages go (`recipient`)         | viewer / editor |
+| `GET /api/projects/{projectId}/forms`                      | The forms on the site's pages, messages per form   | viewer          |
+| `GET …/forms/{formId}/submissions`                         | One form's messages, newest first (at most 500)    | editor          |
+| `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –               |
 
 Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`, `invalid_site` with `issues`, `publish_failed`, `publishing_unavailable`, `site_name_taken`).
 
@@ -61,8 +64,9 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Pictures: at most 8 MB; the type is read from the first bytes (JPEG, PNG, WebP, GIF), never from the name or the browser's type, so an SVG or HTML file is refused (415). JPEG, PNG and WebP are re-encoded with sharp: turned the right way up and without metadata (EXIF, GPS), so a photo never tells where it was taken. Smaller WebP versions 480, 960 and 1600 px wide are made when the picture is wider. GIFs are kept as they are (animations). Pictures over 50 megapixels are refused, so a small file cannot fill the memory.
 - Files are stored under `<id>.<ext>` and `<id>-<width>.webp` with random ids and served at `/media/<name>` with a one-year immutable cache and `nosniff`; any other name is 404.
 - Publishing: the whole site (every page, the tokens, the settings) is built with `@ssb/build` and put on our own subdomain with `@ssb/deploy`, which swaps the folder whole, so visitors never see half a site. The site name comes from the project's name at the first publish, in Latin letters ("Пекарна Роза" → `pekarna-roza`, then `-2`, `-3` when taken) and never changes. The site as it was published is kept in `publications`, so a restore builds exactly that site again. Only the project's own uploaded pictures are copied into a site. When the build or the host fails, nothing is kept and the site that was online stays.
-- The runtime of published sites (`@ssb/runtime`, with the contact form) runs in the same process on `RUNTIME_PORT`, on the API's database: a site is a published project with a site key (`site_…`, made at the first publish and kept); what visitors send is kept in `module_records`, one site and one module per row. Every contact form without an address of its own is published with the runtime's address of this site (`<RUNTIME_URL>/sites/<key>/m/contact-form/submit?formId=<block id>`); the saved pages are not changed. Until an owner sets an address, the messages are emailed to the owner's account (not to `@users.invalid` addresses); with no email provider yet, the email is written to the log.
+- The runtime of published sites (`@ssb/runtime`, with the contact form) runs in the same process on `RUNTIME_PORT`, on the API's database: a site is a published project with a site key (`site_…`, made at the first publish and kept); what visitors send is kept in `module_records`, one site and one module per row. Every contact form without an address of its own is published with the runtime's address of this site (`<RUNTIME_URL>/sites/<key>/m/contact-form/submit?formId=<block id>`); the saved pages are not changed. The messages are emailed to the address set in the Management tab (`projects.form_recipient`, trimmed and in lower case, used at once), and while none is set to the owner's account (not to `@users.invalid` addresses); with no email provider yet, the email is written to the log.
 - In development the API also answers requests for `<name>.<SITES_DOMAIN>` with the site's files (browsers send every `*.localhost` to this computer). Paths with `..`, `\`, `:` or bad encoding are 404; only GET and HEAD. In production a web server serves `SITES_ROOT` instead.
+- The Management tab's forms are the contact-form blocks of the saved pages (at any depth, in page order), each with the number of messages kept for its id; messages of a form no longer on the site are kept but not listed. The messages are what visitors wrote about themselves, so only editors and owners read them; viewers see the forms and the address.
 - The schema changes only through Drizzle migrations in `drizzle/` (`db:generate`, then commit).
 - Tests run against a real PostgreSQL database (`<name>_test`), never the development data.
 
@@ -77,6 +81,6 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 
 ## Out of scope
 
-- How sites are built and uploaded (`services/build`, `services/deploy`); custom domains and other hosts than our subdomains (later); the modules themselves (`services/runtime`), the Management tab's forms endpoints (next), the AI assistant (`services/agent`), listing and deleting pictures (later).
+- How sites are built and uploaded (`services/build`, `services/deploy`); custom domains and other hosts than our subdomains (later); the modules themselves (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
 - Managing members through the API (inviting people, changing roles) and deleting projects or accounts: later tasks.
 - Rate limiting of login attempts: later, before the API is public.
