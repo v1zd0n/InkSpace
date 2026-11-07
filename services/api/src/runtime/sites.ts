@@ -49,6 +49,8 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
           enabled: true,
           settings: { recipient: row.formRecipient ?? ownerAddress(row.ownerEmail), language },
         },
+        // Visitor stats (B13) are always on: they keep no personal data.
+        visits: { enabled: true, settings: {} },
       },
     };
   };

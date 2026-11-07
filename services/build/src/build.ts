@@ -37,6 +37,11 @@ export interface BuildOptions {
   readMedia?: (name: string) => Promise<Uint8Array | null>;
   /** The blog's published posts (B19): a list at /blog/ and a page for each post. */
   posts?: readonly PublishedPost[];
+  /**
+   * Trusted HTML added at the end of every page's <body>, e.g. the visit counter of the
+   * runtime (B13). Never user content.
+   */
+  bodyEnd?: string;
   /** Reads a font file by its Fontsource path; by default from node_modules. */
   readFont?: (path: string) => Promise<Uint8Array>;
 }
@@ -110,6 +115,7 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
       settings: site.settings,
       mode: 'publish',
       head: head.filter(Boolean).join('\n'),
+      ...(options.bodyEnd && { bodyEnd: options.bodyEnd }),
     });
     const html = blog ? fillBlogPage(rendered, blog) : rendered;
     files.set(path, html);

@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- Visitor stats (B13): every published page tells the runtime which page was opened, with a few lines of script and no cookies; only the path and the time are kept, and robots are left out. The Management tab's visitors panel shows the real numbers per day and per page.
+- Hard: PostgreSQL refused to group by the day because the time zone came in as two separate parameters, so it saw two different expressions; the zone is a fixed constant and is written into the query.
 - Team (services/api): the Management tab's team works on the real API. The owner invites people by e-mail, changes their roles and removes them; everybody on the team sees it, and anybody but the owner may leave. The e-mail carries a secret link to `/join/<secret>` in the studio, where the person sees the site, the role and who invited them, and joins with one button.
 - Hard: the first idea was to join people when they sign in with the invited address, but the studio signs people up without confirming their address, so a stranger could have taken the place. A secret link that works once is safe without that.
 - Blog (B19): the studio's blog now works against the API: posts are kept with versions, published now or at a set time, and the published site gets a list at /blog/ and a page for each post, in its own menu, footer and theme. Publishing a post updates the site that is online at once, from its last publication, so unfinished page changes never slip online with it. `packages/content` has the post format and its safe HTML (no script can get in through a post).

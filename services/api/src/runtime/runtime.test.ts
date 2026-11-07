@@ -179,6 +179,36 @@ describe('contact forms of published sites', () => {
     expect(html).toContain(first.action.pathname);
   });
 
+  it('counts the visits of published pages, which the owner sees in the stats', async () => {
+    const owner = await registerUser(context.app, { email: 'visits@example.bg' });
+    const { project, url, origin, action } = await publishedWithForm(owner, 'Пекарна с посещения');
+    const siteName = new URL(url).hostname.split('.')[0]!;
+    const html = readFileSync(join(root, siteName, 'index.html'), 'utf8');
+    const endpoint = /var url = "([^"]+)";/.exec(html)?.[1];
+    // The same runtime and site key as the form, and the script is the page's last thing.
+    expect(endpoint).toBe(action.href.replace(/contact-form\/submit\?.*$/, 'visits/hit'));
+    expect(html).toMatch(/<\/script>\n<\/body>/);
+
+    const hit = await runtime.inject({
+      method: 'POST',
+      url: new URL(endpoint!).pathname,
+      headers: {
+        origin,
+        'content-type': 'text/plain;charset=UTF-8',
+        'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0',
+      },
+      payload: JSON.stringify({ path: '/' }),
+    });
+    expect(hit.statusCode).toBe(204);
+
+    const stats = await app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/analytics?days=1`,
+      cookies: owner.cookies,
+    });
+    expect(stats.json()).toMatchObject({ total: 1, pages: [{ path: '/', visits: 1 }] });
+  });
+
   it('refuses posts from other addresses and to keys of no published site', async () => {
     const owner = await registerUser(context.app);
     const { action, origin } = await publishedWithForm(owner, 'Чужди');

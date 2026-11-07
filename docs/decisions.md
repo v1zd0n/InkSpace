@@ -167,3 +167,4 @@ One line per decision: date - decision - why.
 - 2026-11-01 - In a room each person paints on their own layer, and the sketch is a set of strokes - nothing two people do at once can conflict, so no step waits for another and every browser ends with the same picture; each person undoes and erases only their own.
 - 2026-11-07 - Team invitations join by a secret link that works once, never by a matching e-mail address - the studio signs people up without confirming their address; only the hash of the secret is stored, like session tokens.
 - 2026-11-07 - E-mail goes through a small Mailer interface that writes to the log until a provider is chosen - invitations work locally now, and the provider is one file later.
+- 2026-11-07 - Visitor stats count opened pages with no cookie, IP address or browser details, robots left out, days in Bulgarian time - nothing personal is kept, so published sites need no consent banner; unique visitors are given up for that.
