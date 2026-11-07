@@ -4,7 +4,19 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
-## 0.14.0-draft (signing in with Supabase) - needs review by B
+## 0.15.0-draft (publishing) - by B
+
+- `POST /projects/{projectId}/publish`, `GET /projects/{projectId}/publications` and
+  `POST /projects/{projectId}/publications/{publicationId}/restore` are built. The shapes
+  (`PublishResult`, `PublicationList`, `Publication`) did not change.
+- New answers of publish and restore: `400 invalid_site` (with `issues`), `403` for viewers,
+  `502 publish_failed` (the host did not take the files; the old site stays online) and
+  `503 publishing_unavailable` (the server has no place for sites).
+- The address comes from the project's name at the first publish and stays:
+  "Пекарна Роза" → `https://pekarna-roza.<domain>/` (`-2`, `-3`, … when taken). In development
+  it is `http://pekarna-roza.localhost:3000/`, served by the API itself.
+
+## 0.14.0-draft (signing in with Supabase) - reviewed by B
 
 - New security scheme `bearerAuth` (`Authorization: Bearer <JWT>`): the access token of a
   Supabase session of the project, which is how the studio signs people in now. Every endpoint

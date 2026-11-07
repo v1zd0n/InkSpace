@@ -2,14 +2,14 @@
 
 ## Purpose
 
-The Fastify REST API behind the studio. It manages users, sessions, projects, pages, page versions and uploaded pictures, stored in PostgreSQL through Drizzle and an S3-compatible file storage. Every page change arrives as operations from `@ssb/schema` and is checked before it is saved.
+The Fastify REST API behind the studio. It manages users, sessions, projects, pages, page versions, uploaded pictures and publications, stored in PostgreSQL through Drizzle and an S3-compatible file storage. Every page change arrives as operations from `@ssb/schema` and is checked before it is saved.
 
 ## Inputs
 
 - HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
 - The access token of a Supabase session (`Authorization: Bearer <JWT>`), which is how the studio signs people in; or the older session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
 - Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
-- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, and `SUPABASE_URL` (else the studio's `VITE_SUPABASE_URL`; without either only the cookie signs in).
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`,, `SUPABASE_URL` (else the studio's `VITE_SUPABASE_URL`; without either only the cookie signs in), and for published sites `SITES_ROOT` (default `.sites/` in the repository), `SITES_DOMAIN` (default `localhost:<API_PORT>`), `SITES_SCHEME` (`http` for localhost, else `https`) and `SITES_SERVE` (the API serves the sites itself; on by default outside production).
 - Pictures as `multipart/form-data` (field `file`).
 
 ## Outputs
@@ -29,14 +29,19 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 | `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
 | `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
 | `GET /media/{name}`                                        | A stored picture or version (public)               | –           |
+| `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                   | editor      |
+| `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one   | viewer      |
+| `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again            | editor      |
+| `GET /` on `<name>.<SITES_DOMAIN>` (development)           | The published site's files                         | –           |
 | `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –           |
 
-Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`).
+Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`, `invalid_site` with `issues`, `publish_failed`, `publishing_unavailable`, `site_name_taken`).
 
 ## Depends on
 
 - `@ssb/schema`: `operationSchema`, `applyOps`, `validate`, `siteOperationSchema`, `applySiteOps`, `createPage`, `defaultTokens`, fixtures for the seed.
 - `@ssb/blocks`: the block `registry` for `validate()`.
+- `@ssb/build`: `buildSite` turns the saved site into files. `@ssb/deploy`: `subdomainAdapter` puts them online, `isValidSubdomain`, `contentType`.
 - @fastify/multipart, sharp (Apache-2.0; its libvips binaries are LGPL-3.0, which is GPL-compatible) and @aws-sdk/client-s3 (Apache-2.0) for pictures.
 - jose (MIT) to check Supabase access tokens against the project's public keys.
 - fastify, @fastify/cookie, fastify-type-provider-zod, @fastify/swagger, @fastify/swagger-ui, zod, drizzle-orm, pg, @node-rs/argon2 (all MIT or Apache-2.0); drizzle-kit and tsx for development.
@@ -54,6 +59,8 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Field errors use the codes the studio translates: `required`, `invalid_email`, `too_short`, `too_long`.
 - Pictures: at most 8 MB; the type is read from the first bytes (JPEG, PNG, WebP, GIF), never from the name or the browser's type, so an SVG or HTML file is refused (415). JPEG, PNG and WebP are re-encoded with sharp: turned the right way up and without metadata (EXIF, GPS), so a photo never tells where it was taken. Smaller WebP versions 480, 960 and 1600 px wide are made when the picture is wider. GIFs are kept as they are (animations). Pictures over 50 megapixels are refused, so a small file cannot fill the memory.
 - Files are stored under `<id>.<ext>` and `<id>-<width>.webp` with random ids and served at `/media/<name>` with a one-year immutable cache and `nosniff`; any other name is 404.
+- Publishing: the whole site (every page, the tokens, the settings) is built with `@ssb/build` and put on our own subdomain with `@ssb/deploy`, which swaps the folder whole, so visitors never see half a site. The site name comes from the project's name at the first publish, in Latin letters ("Пекарна Роза" → `pekarna-roza`, then `-2`, `-3` when taken) and never changes. The site as it was published is kept in `publications`, so a restore builds exactly that site again. Only the project's own uploaded pictures are copied into a site. When the build or the host fails, nothing is kept and the site that was online stays.
+- In development the API also answers requests for `<name>.<SITES_DOMAIN>` with the site's files (browsers send every `*.localhost` to this computer). Paths with `..`, `\`, `:` or bad encoding are 404; only GET and HEAD. In production a web server serves `SITES_ROOT` instead.
 - The schema changes only through Drizzle migrations in `drizzle/` (`db:generate`, then commit).
 - Tests run against a real PostgreSQL database (`<name>_test`), never the development data.
 
@@ -64,9 +71,10 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Uploads: stored with versions, served back, wrong type 415, broken picture 400, too large 413, viewer 403, stranger 404, metadata removed.
 - A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (the endpoints of later tasks are listed in `src/openapi.test.ts`).
 - `db:seed` creates one test account per role (listed in README.md) and can run twice.
+- Publishing: the site is served at its address, a second project with the same name gets `-2`, an earlier publication comes back exactly, only the project's own pictures are copied, viewer 403, stranger 404, host failure 502 with nothing kept.
 
 ## Out of scope
 
-- Publishing and building sites (`services/build`, `services/deploy`), forms (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
+- How sites are built and uploaded (`services/build`, `services/deploy`); custom domains and other hosts than our subdomains (later); forms (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
 - Managing members through the API (inviting people, changing roles) and deleting projects or accounts: later tasks.
 - Rate limiting of login attempts: later, before the API is public.

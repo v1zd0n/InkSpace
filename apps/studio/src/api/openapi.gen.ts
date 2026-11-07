@@ -195,6 +195,52 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/pages/{pageId}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    /** Every saved version of a page, the newest first */
+    get: operations['listPageVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/pages/{pageId}/versions/{version}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+        /** @description The version to bring back. */
+        version: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Bring back the page of an older version, saved as a new version
+     * @description The API applies the inverse operations of every later version, newest first, which gives
+     *     exactly the old page, and saves it as a new version. Nothing is deleted from the history.
+     */
+    post: operations['restorePageVersion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/publish': {
     parameters: {
       query?: never;
@@ -206,7 +252,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Build the site and put it online at its address */
+    /**
+     * Build the site and put it online at its address
+     * @description Editors and owners. The address comes from the project's name at the first publish ("Пекарна Роза" → `pekarna-roza.<domain>`, `pekarna-roza-2` when taken) and stays. Every publish is kept as a publication.
+     */
     post: operations['publishProject'];
     delete?: never;
     options?: never;
@@ -304,7 +353,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Put an earlier publication online again */
+    /**
+     * Put an earlier publication online again
+     * @description Editors and owners. The site goes online exactly as it was then, at the same address, and that publication becomes the current one.
+     */
     post: operations['restorePublication'];
     delete?: never;
     options?: never;
@@ -914,6 +966,7 @@ export interface components {
       homePageId: string;
       /** @description Public address of the published site; null if it was never published. */
       url: string | null;
+      role?: components['schemas']['Role'];
     };
     ProjectList: {
       items: components['schemas']['Project'][];
@@ -1055,7 +1108,10 @@ export interface components {
       days: components['schemas']['DayVisits'][];
       pages: components['schemas']['PageVisits'][];
     };
-    /** @enum {string} */
+    /**
+     * @description The role of a user in a project. owner: everything; editor: read and change pages; viewer: read only.
+     * @enum {string}
+     */
     Role: 'owner' | 'editor' | 'viewer';
     TeamMember: {
       id: string;
@@ -1229,9 +1285,19 @@ export interface components {
     };
     Media: {
       id: string;
+      /** @description `/media/<id>.<ext>`; public, served by the API and copied into published sites. */
       url: string;
+      /** @description Read from the file's bytes, not from its name. */
       contentType: string;
       size: number;
+      width?: number;
+      height?: number;
+      /** @description Smaller WebP versions (480, 960 and 1600 px wide, only those narrower than the picture; none for GIFs). */
+      variants?: {
+        url: string;
+        width: number;
+        height: number;
+      }[];
     };
     AltTextRequest: {
       /** @description The picture's `url` from uploadMedia, or a data URL. */
@@ -1340,6 +1406,31 @@ export interface components {
     ModuleChange: {
       enabled: boolean;
     };
+    PageVersion: {
+      version: number;
+      /**
+       * @description create: the new page; edit: saved operations; restore: an older version brought back.
+       * @enum {string}
+       */
+      kind: 'create' | 'edit' | 'restore';
+      operationCount: number;
+      /** @description For a restore, the version that was brought back; otherwise null. */
+      restoredFrom: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Who saved it; null if the account was deleted. */
+      author: {
+        id: string;
+        name: string;
+      } | null;
+    };
+    PageVersionList: {
+      items: components['schemas']['PageVersion'][];
+    };
+    RestoreVersionRequest: {
+      /** @description The current page version the editor has. */
+      baseVersion: number;
+    };
     PublishResult: {
       /** Format: date-time */
       publishedAt: string;
@@ -1375,8 +1466,44 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Your role in this project does not allow this (`code` = `forbidden`). */
+    Forbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description The resource does not exist or belongs to someone else (`code` = `not_found`). */
     NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The site cannot be built (`code` = `invalid_site`, the problems in `issues`, a list of strings). Nothing went online. */
+    InvalidSite: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The site was built but the host did not take it (`code` = `publish_failed`). The site that was online stays online. */
+    PublishFailed: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Publishing is not set up on this server (`code` = `publishing_unavailable`). */
+    PublishingUnavailable: {
       headers: {
         [name: string]: unknown;
       };
@@ -1632,6 +1759,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       /** @description The site changed since `baseVersion` (`code` = `version_conflict`). */
       409: {
@@ -1704,6 +1832,82 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description The page changed since `baseVersion` (`code` = `version_conflict`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionConflict'];
+        };
+      };
+    };
+  };
+  listPageVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The versions. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageVersionList'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  restorePageVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+        /** @description The version to bring back. */
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RestoreVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Restored; the page and its new version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageDocument'];
+        };
+      };
+      /** @description The page already has this version (`code` = `already_current`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       /** @description The page changed since `baseVersion` (`code` = `version_conflict`). */
       409: {
@@ -1736,8 +1940,12 @@ export interface operations {
           'application/json': components['schemas']['PublishResult'];
         };
       };
+      400: components['responses']['InvalidSite'];
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      502: components['responses']['PublishFailed'];
+      503: components['responses']['PublishingUnavailable'];
     };
   };
   getFormSettings: {
@@ -1887,8 +2095,12 @@ export interface operations {
           'application/json': components['schemas']['PublishResult'];
         };
       };
+      400: components['responses']['InvalidSite'];
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      502: components['responses']['PublishFailed'];
+      503: components['responses']['PublishingUnavailable'];
     };
   };
   savePageSeo: {

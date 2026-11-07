@@ -1,0 +1,81 @@
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { contentType, isValidSubdomain } from '@ssb/deploy';
+import type { FastifyInstance } from 'fastify';
+
+/**
+ * For development: the API also serves the published sites, so `http://pekarna.localhost:3000/`
+ * shows the site in `<root>/pekarna/` (browsers send every `*.localhost` to this computer). On
+ * the real server a web server (Caddy, nginx) serves the folders instead.
+ */
+export interface ServeSitesOptions {
+  /** The folder of the sites, the same as the subdomain publisher's. */
+  root: string;
+  /** e.g. `localhost:3000`; a request for `<name>.<baseDomain>` is a site. */
+  baseDomain: string;
+}
+
+/** The site a Host header names, or null when the request is not for a site. */
+export function siteOfHost(host: string | undefined, baseDomain: string): string | null {
+  if (!host) return null;
+  const suffix = `.${baseDomain}`.toLowerCase();
+  const lower = host.toLowerCase();
+  if (!lower.endsWith(suffix)) return null;
+  const name = lower.slice(0, -suffix.length);
+  return isValidSubdomain(name) ? name : null;
+}
+
+/**
+ * The file a path asks for inside a site, as the static hosts find it: `/` → `index.html`,
+ * `/za-nas` and `/za-nas/` → `za-nas/index.html`. Null for a path that tries to leave the folder.
+ */
+export function filesOfPath(urlPath: string): string[] | null {
+  let path: string;
+  try {
+    path = decodeURIComponent(urlPath.split('?')[0] ?? '');
+  } catch {
+    return null;
+  }
+  const parts = path.split('/').filter(Boolean);
+  if (parts.some((part) => part === '..' || part === '.' || /[\\:\0]/.test(part))) return null;
+  const file = parts.join('/');
+  if (!file || path.endsWith('/')) return [file ? `${file}/index.html` : 'index.html'];
+  return [file, `${file}/index.html`];
+}
+
+async function readIfFile(file: string): Promise<Buffer | null> {
+  try {
+    return (await stat(file)).isFile() ? await readFile(file) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Answers requests for `<name>.<baseDomain>` with the files of the published site. */
+export function serveSites(app: FastifyInstance, { root, baseDomain }: ServeSitesOptions): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const site = siteOfHost(request.headers.host, baseDomain);
+    if (!site) return;
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return reply.code(405).header('allow', 'GET, HEAD').send();
+    }
+    const folder = join(root, site);
+    for (const path of filesOfPath(request.url) ?? []) {
+      const bytes = await readIfFile(join(folder, ...path.split('/')));
+      if (bytes) {
+        return reply
+          .code(200)
+          .header('content-type', contentType(path))
+          .header('cache-control', 'no-cache')
+          .header('x-content-type-options', 'nosniff')
+          .send(bytes);
+      }
+    }
+    const notFoundPage = await readIfFile(join(folder, '404.html'));
+    return reply
+      .code(404)
+      .header('content-type', 'text/html; charset=utf-8')
+      .send(notFoundPage ?? 'Not found');
+  });
+}

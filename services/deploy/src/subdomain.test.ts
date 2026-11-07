@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { subdomainAdapter } from './subdomain.js';
+import { subdomainAdapter, subdomainUrl } from './subdomain.js';
 
 const site = (title: string) =>
   new Map<string, string | Uint8Array>([
@@ -24,6 +24,16 @@ describe('subdomainAdapter', () => {
     expect(result.fileCount).toBe(2);
     expect(readFileSync(join(root, 'pekarna', 'index.html'), 'utf8')).toBe('<title>one</title>');
     expect(readFileSync(join(root, 'pekarna', 'za-nas', 'index.html'), 'utf8')).toBe('about');
+  });
+
+  it('uses http when asked, for sites on localhost', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'sites-'));
+    const adapter = subdomainAdapter({ root, baseDomain: 'localhost:3000', scheme: 'http' });
+    const result = await adapter.deploy({ site: 'pekarna', files: site('one') });
+    expect(result.url).toBe('http://pekarna.localhost:3000/');
+    expect(subdomainUrl('pekarna', { baseDomain: 'ssb.example' })).toBe(
+      'https://pekarna.ssb.example/',
+    );
   });
 
   it('replaces the previous version whole, with no old files or temporary folders left', async () => {

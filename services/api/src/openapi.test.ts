@@ -12,10 +12,6 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
  * a test below fails if a line names an endpoint the contract no longer has.
  */
 const notBuiltYet = [
-  // Publishing (B8 and later)
-  'post /projects/{projectId}/publish',
-  'get /projects/{projectId}/publications',
-  'post /projects/{projectId}/publications/{publicationId}/restore',
   // SEO settings of a page (B7 builds the output; the endpoint comes later)
   'put /projects/{projectId}/pages/{pageId}/seo',
   // Management tab (A17): forms, domain, analytics, team, API keys, webhooks, modules

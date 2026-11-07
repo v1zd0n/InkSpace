@@ -59,6 +59,34 @@ describe('loadConfig', () => {
     ).toBe('https://b.supabase.co');
   });
 
+  it('publishes sites to <name>.localhost over http and serves them itself in development', () => {
+    const { sites } = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', API_PORT: '4000' });
+    expect(sites).toMatchObject({ baseDomain: 'localhost:4000', scheme: 'http', serve: true });
+    expect(sites.root).toMatch(/\.sites$/);
+  });
+
+  it('publishes sites to the real domain over https in production, served by the web server', () => {
+    const { sites } = loadConfig({
+      DATABASE_URL: 'postgres://localhost/ssb',
+      NODE_ENV: 'production',
+      SITES_DOMAIN: 'sites.example.bg',
+      SITES_ROOT: '/srv/sites',
+    });
+    expect(sites).toEqual({
+      root: '/srv/sites',
+      baseDomain: 'sites.example.bg',
+      scheme: 'https',
+      serve: false,
+    });
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        SITES_SERVE: 'true',
+        NODE_ENV: 'production',
+      }).sites.serve,
+    ).toBe(true);
+  });
+
   it('uses port 3000 and plain cookies in development', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' });
     expect(config.port).toBe(3000);
