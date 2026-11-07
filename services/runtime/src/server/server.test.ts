@@ -127,6 +127,42 @@ describe('site keys', () => {
     const saved = await store.forModule('site-1', 'notes').list('notes');
     expect(saved[0]!.data).toEqual({ text: 'Здравей' });
   });
+
+  const formPost = (payload: string, referer?: string) =>
+    app!.inject({
+      method: 'POST',
+      url: `/sites/${key}/m/notes/send`,
+      headers: {
+        origin,
+        'content-type': 'application/x-www-form-urlencoded',
+        ...(referer && { referer }),
+      },
+      payload,
+    });
+
+  it('answers a plain form post with a page that says it was sent and links back', async () => {
+    await setup();
+    const answer = await formPost('text=a', `${origin}/kontakti/`);
+    expect(answer.headers['content-type']).toMatch(/^text\/html/);
+    expect(answer.body).toContain('<html lang="bg">');
+    expect(answer.body).toContain('<h1>Благодарим! Съобщението ви е изпратено.</h1>');
+    expect(answer.body).toContain(`href="${origin}/kontakti/"`);
+  });
+
+  it('says what went wrong on the page, in the site’s language, and never links elsewhere', async () => {
+    await setup({ site: { language: 'en' } });
+    const answer = await formPost('text=', 'https://evil.example/');
+    expect(answer.statusCode).toBe(400);
+    expect(answer.body).toContain('<html lang="en">');
+    expect(answer.body).toContain('check the fields');
+    expect(answer.body).toContain(`href="${origin}/"`);
+    expect(answer.body).not.toContain('evil.example');
+  });
+
+  it('still answers JSON to calls from JavaScript', async () => {
+    await setup();
+    expect((await send({ text: 'a' })).json()).toEqual({ ok: true });
+  });
 });
 
 describe('CORS', () => {

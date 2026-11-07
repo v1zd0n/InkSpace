@@ -28,3 +28,6 @@ export {
   TURNSTILE_TEST_TOKEN,
   type TurnstileVerifier,
 } from './server/turnstile.js';
+export { contactFormModule, submissionsCsv, type Submission } from './features/contact-form.js';
+export { consoleMailer, memoryMailer, type Mailer } from './features/mailer.js';
+export { type PageLanguage } from './server/formPage.js';

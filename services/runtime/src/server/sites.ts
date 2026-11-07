@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import type { SiteModules } from '../modules/types.js';
+import type { PageLanguage } from './formPage.js';
 
 /** What the runtime knows about one published site. */
 export interface RuntimeSite extends SiteModules {
@@ -10,6 +11,8 @@ export interface RuntimeSite extends SiteModules {
   origins: string[];
   /** Whether posts must carry a valid Turnstile token. */
   turnstile: boolean;
+  /** The language of the pages a plain HTML form gets back (default `bg`). */
+  language?: PageLanguage;
 }
 
 /** Finds a site by its key; the API keeps the real list, tests use `memorySiteDirectory`. */

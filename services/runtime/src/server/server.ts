@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { dispatch } from '../modules/dispatch.js';
 import type { ModuleRegistry } from '../modules/registry.js';
 import type { HttpMethod, ModuleResponse, ModuleStore } from '../modules/types.js';
+import { backAddress, formAnswerPage } from './formPage.js';
 import type { RateLimiter } from './rate-limit.js';
 import { isSiteKey, type RuntimeSite, type SiteDirectory } from './sites.js';
 import type { TurnstileVerifier } from './turnstile.js';
@@ -80,14 +81,26 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
     url: '/sites/:key/m/*',
     async handler(request, reply) {
       const site = await findSite(request.params.key);
-      if (!site) return reply.code(404).send({ code: 'not_found' });
+      // A plain HTML form (a published site without JavaScript) gets a page, not JSON.
+      const formPost =
+        request.method === 'POST' &&
+        (request.headers['content-type'] ?? '').startsWith('application/x-www-form-urlencoded');
+      const answer = (status: number, body: unknown) => {
+        if (!formPost) return reply.code(status).send(body);
+        const back = backAddress(request.headers.referer, site?.origins ?? []);
+        return reply
+          .code(status)
+          .type('text/html; charset=utf-8')
+          .send(formAnswerPage(status, site?.language ?? 'bg', back));
+      };
+      if (!site) return answer(404, { code: 'not_found' });
 
       // A browser always names the page's origin on cross-site calls and posts; requests
       // without one (curl, servers) are not protected by CORS anyway.
       const origin = request.headers.origin;
       if (origin) {
         if (!site.origins.includes(origin)) {
-          return reply.code(403).send({ code: 'origin_not_allowed' });
+          return answer(403, { code: 'origin_not_allowed' });
         }
         corsHeaders(reply, origin);
       }
@@ -95,7 +108,7 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
       const limit = options.rateLimit.hit(`${request.ip} ${site.key}`);
       if (!limit.allowed) {
         reply.header('retry-after', String(limit.retryAfterSeconds));
-        return reply.code(429).send({ code: 'rate_limited' });
+        return answer(429, { code: 'rate_limited' });
       }
 
       const [moduleId = '', ...rest] = request.params['*'].split('/');
@@ -113,18 +126,18 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
         delete fields[TURNSTILE_FIELD];
         // A bot filled the field people never see: answer like a success, keep nothing.
         if (typeof honeypot === 'string' && honeypot.trim() !== '') {
-          return reply.code(200).send({ ok: true });
+          return answer(200, { ok: true });
         }
         if (site.turnstile) {
           const passed =
             typeof token === 'string' && (await options.turnstile.verify(token, request.ip));
-          if (!passed) return reply.code(400).send({ code: 'spam_check_failed' });
+          if (!passed) return answer(400, { code: 'spam_check_failed' });
         }
         body = fields;
       }
 
-      if (!methods.has(method)) return reply.code(404).send({ code: 'not_found' });
-      const answer = await dispatch(options.registry, options.store, site, {
+      if (!methods.has(method)) return answer(404, { code: 'not_found' });
+      const result = await dispatch(options.registry, options.store, site, {
         moduleId,
         method,
         path: `/${rest.join('/')}`,
@@ -132,7 +145,8 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
         headers: request.headers as Record<string, string | undefined>,
         query: request.query as Record<string, string | undefined>,
       });
-      return sendAnswer(reply, answer);
+      if (formPost) return answer(result.status, result.body);
+      return sendAnswer(reply, result);
     },
   });
 
