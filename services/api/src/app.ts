@@ -17,6 +17,7 @@ import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabas
 import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
+import { formRoutes } from './forms/routes.js';
 import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
@@ -65,6 +66,8 @@ export interface PublishingOptions {
   publisher: Publisher;
   /** Development: also serve the published sites at `<name>.<baseDomain>` (see serve.ts). */
   serve?: ServeSitesOptions | null;
+  /** The runtime's public address: published contact forms send there (see runtime/forms.ts). */
+  runtimeUrl?: string | null;
 }
 
 const statusCodes: Record<number, string> = {
@@ -159,6 +162,7 @@ export async function buildApp({
         { name: 'projects', description: 'Sites a user builds. One project is one website.' },
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
+        { name: 'forms', description: "The site's contact forms and their messages." },
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
         { name: 'sketch', description: 'Helpers for drawing a page.' },
@@ -210,6 +214,7 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(formRoutes, { db });
       await api.register(teamRoutes, {
         db,
         mailer: mailer ?? logMailer((line) => app.log.info(line)),
@@ -218,7 +223,16 @@ export async function buildApp({
       await api.register(postRoutes, {
         db,
         refreshSite: publishing
-          ? (projectId) => refreshSite({ db, storage, publisher: publishing.publisher }, projectId)
+          ? (projectId) =>
+              refreshSite(
+                {
+                  db,
+                  storage,
+                  publisher: publishing.publisher,
+                  runtimeUrl: publishing.runtimeUrl ?? null,
+                },
+                projectId,
+              )
           : null,
       });
       await api.register(sketchRoutes, { db, vision });
@@ -226,6 +240,7 @@ export async function buildApp({
         db,
         storage,
         publisher: publishing?.publisher ?? null,
+        runtimeUrl: publishing?.runtimeUrl ?? null,
       });
     },
     { prefix: '/api' },

@@ -22,8 +22,11 @@ const oneLine = (max: number) =>
     .pipe(z.string().min(1).max(max));
 
 // The same limits as the contact-form block's fields (packages/blocks).
+const formIdSchema = oneLine(100);
+
 const submissionBody = z.object({
-  formId: oneLine(100),
+  /** The block's id; a published form sends it in the address (`?formId=`) instead. */
+  formId: formIdSchema.optional(),
   name: oneLine(100),
   email: z.string().trim().max(254).pipe(z.email()),
   message: z.string().trim().min(1).max(5000),
@@ -75,8 +78,15 @@ export function contactFormModule({ mailer }: { mailer: Mailer }) {
     settings,
     defaultSettings: { recipient: null, language: 'bg' },
     routes: (r) => [
-      r.post('/submit', submissionBody, async ({ body }, ctx) => {
-        const record = await ctx.store.insert('submissions', { ...body });
+      r.post('/submit', submissionBody, async ({ body, query }, ctx) => {
+        const formId = body.formId ?? formIdSchema.safeParse(query.formId).data;
+        if (!formId) {
+          return {
+            status: 400,
+            body: { code: 'validation_failed', fields: { formId: 'invalid_type' } },
+          };
+        }
+        const record = await ctx.store.insert('submissions', { ...body, formId });
         const recipient = ctx.settings.recipient;
         if (recipient) {
           const submission = toSubmission(record);

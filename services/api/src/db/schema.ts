@@ -65,6 +65,13 @@ export const projects = pgTable('projects', {
   siteName: text('site_name').unique('projects_site_name_unique'),
   /** The publication that is online now. */
   publicationId: uuid('publication_id'),
+  /**
+   * The public key of the published site for the runtime (`site_…`), made at the first publish.
+   * It is in the site's pages, so it is not a secret, but nobody can guess it.
+   */
+  siteKey: text('site_key').unique('projects_site_key_unique'),
+  /** Where the messages of the site's contact forms go; null: to the owner's account. */
+  formRecipient: text('form_recipient'),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;
@@ -250,5 +257,32 @@ export const invitations = pgTable(
   (table) => [
     uniqueIndex('invitations_project_email_unique').on(table.projectId, table.email),
     uniqueIndex('invitations_token_hash_unique').on(table.tokenHash),
+  ],
+);
+
+/**
+ * What the feature modules of published sites keep (services/runtime): a contact form's
+ * messages, and later events, sign-ups, … Each row belongs to one site and one module.
+ */
+export const moduleRecords = pgTable(
+  'module_records',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    moduleId: text('module_id').notNull(),
+    /** e.g. `submissions`. */
+    collection: text('collection').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('module_records_list_index').on(
+      table.projectId,
+      table.moduleId,
+      table.collection,
+      table.createdAt,
+    ),
   ],
 );

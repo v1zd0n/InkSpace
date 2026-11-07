@@ -97,6 +97,20 @@ describe('loadConfig', () => {
     ).toBe(true);
   });
 
+  it('runs the runtime of published sites on port 3002, or where it is told', () => {
+    const local = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).runtime;
+    expect(local).toMatchObject({ port: 3002, publicUrl: 'http://127.0.0.1:3002' });
+    expect(local.manageToken.length).toBeGreaterThanOrEqual(24);
+    expect(
+      loadConfig({
+        DATABASE_URL: 'postgres://localhost/ssb',
+        RUNTIME_PORT: '4002',
+        RUNTIME_URL: 'https://forms.example.bg/',
+        RUNTIME_MANAGE_TOKEN: 'a-word',
+      }).runtime,
+    ).toEqual({ port: 4002, publicUrl: 'https://forms.example.bg', manageToken: 'a-word' });
+  });
+
   it('finds the vision service on its local port, or where it is told', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).visionUrl).toBe(
       'http://127.0.0.1:8000',

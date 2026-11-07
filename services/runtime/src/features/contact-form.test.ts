@@ -43,6 +43,21 @@ describe('contact form: sending', () => {
     });
   });
 
+  it('takes the form id from the address when the form does not send it (published sites)', async () => {
+    const { call } = setup();
+    const { formId, ...fields } = message;
+    const sent = await call('/submit', { method: 'POST', body: fields, query: { formId } });
+    expect(sent.status).toBe(201);
+    const list = await call('/submissions', { scope: 'manage', query: { formId } });
+    expect((list.body as { items: { formId: string }[] }).items[0]?.formId).toBe(formId);
+
+    const without = await call('/submit', { method: 'POST', body: fields });
+    expect(without).toMatchObject({
+      status: 400,
+      body: { code: 'validation_failed', fields: { formId: 'invalid_type' } },
+    });
+  });
+
   it('keeps the message without an email while no recipient is set', async () => {
     const mailer = memoryMailer();
     const { call } = setup(mailer);

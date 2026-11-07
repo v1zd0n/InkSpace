@@ -25,6 +25,7 @@
     "@ssb/build": "workspace:*",
     "@ssb/content": "workspace:*",
     "@ssb/deploy": "workspace:*",
+    "@ssb/runtime": "workspace:*",
     "@ssb/schema": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.5",
