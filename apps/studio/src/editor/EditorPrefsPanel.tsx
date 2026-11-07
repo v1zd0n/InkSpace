@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { paths } from '../paths';
-import { useProjectData } from '../projects/loaders';
 import { dockSections, type DockSide, useDock } from './dock/dockStore';
 import type { EditorMode } from './editorMode';
 import { editorSizes, sizePercent, useEditorPrefs } from './editorPrefs';
@@ -17,11 +16,11 @@ const sideChoices: readonly DockSide[] = ['right', 'left'];
 /**
  * "Редактор" in the settings: how people like the editor itself, kept in this browser – how big
  * it is drawn, where it opens, on which side of the site its sections are, and whether the tools
- * say what they do – and the way to the rest of the site's settings in "Управление".
+ * say what they do – and, given the project, the way to the rest of the site's settings in
+ * "Управление".
  */
-export function EditorPrefsPanel() {
+export function EditorPrefsPanel({ projectId }: { projectId?: string | undefined }) {
   const { t, i18n } = useTranslation();
-  const { project } = useProjectData();
   const { size, start, hints, change } = useEditorPrefs();
   const sides = useDock((state) => state.sides);
   const moveAll = useDock((state) => state.moveAll);
@@ -118,13 +117,15 @@ export function EditorPrefsPanel() {
         </label>
       </div>
 
-      <div className="editor-prefs__more">
-        <Link to={paths.manage(project.id)} className="button">
-          <ExternalLink className="icon" aria-hidden="true" />
-          {t('editor.prefs.more.link')}
-        </Link>
-        <p className="editor-prefs__hint">{t('editor.prefs.more.hint')}</p>
-      </div>
+      {projectId && (
+        <div className="editor-prefs__more">
+          <Link to={paths.manage(projectId)} className="button">
+            <ExternalLink className="icon" aria-hidden="true" />
+            {t('editor.prefs.more.link')}
+          </Link>
+          <p className="editor-prefs__hint">{t('editor.prefs.more.hint')}</p>
+        </div>
+      )}
     </div>
   );
 }

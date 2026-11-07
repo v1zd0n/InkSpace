@@ -164,10 +164,13 @@ function DrawHere({ onMode }: { onMode(mode: EditorMode): void }) {
 export function SettingsContent({
   labelledBy,
   onMode,
+  projectId,
 }: {
   labelledBy: string;
   /** Switches the editor's mode, for drawing on the selected block; none, no such way. */
   onMode?: ((mode: EditorMode) => void) | undefined;
+  /** The open project, for the way to its management; none, no such way. */
+  projectId?: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const page = useEditorStore((state) => state.page);
@@ -202,7 +205,11 @@ export function SettingsContent({
         { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
         { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
         { id: 'visitor', label: t('editor.settingsTabs.visitor'), content: <VisitorView /> },
-        { id: 'editor', label: t('editor.settingsTabs.editor'), content: <EditorPrefsPanel /> },
+        {
+          id: 'editor',
+          label: t('editor.settingsTabs.editor'),
+          content: <EditorPrefsPanel projectId={projectId} />,
+        },
       ]}
     />
   );

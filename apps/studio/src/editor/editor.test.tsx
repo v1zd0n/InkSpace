@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../test/renderApp';
+import { useDock } from './dock/dockStore';
 import { useEditorStore } from './editorStore';
 
 describe('editor frame', () => {
@@ -86,6 +87,8 @@ describe('editor frame', () => {
 
     await user.click(screen.getByRole('button', { name: 'Блокове' }));
     await waitFor(() => expect(router.state.location.search).toBe('?mode=blocks'));
+    // The address changes before the editor draws the new mode; wait until the sections follow it.
+    await waitFor(() => expect(useDock.getState().followed).toBe('blocks'));
     await user.click(screen.getByRole('button', { name: 'Настройки' }));
     const again = await screen.findByRole('complementary', { name: 'Настройки' });
     await user.click(await within(again).findByRole('button', { name: 'Скицирай блокове тук' }));

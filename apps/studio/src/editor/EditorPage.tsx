@@ -99,7 +99,9 @@ export function EditorPage() {
           mode={mode}
           onMode={setMode}
           blocks={(titleId) => <BlocksContent labelledBy={titleId} />}
-          settings={(titleId) => <SettingsContent labelledBy={titleId} onMode={setMode} />}
+          settings={(titleId) => (
+            <SettingsContent labelledBy={titleId} onMode={setMode} projectId={project.id} />
+          )}
           corner={
             <>
               <TogetherLauncher />
