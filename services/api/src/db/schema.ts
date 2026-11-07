@@ -286,3 +286,31 @@ export const moduleRecords = pgTable(
     ),
   ],
 );
+
+/**
+ * Keys for programs that read one site's data through the API (Management tab → Advanced).
+ * Only the SHA-256 of a key is kept; the whole key is shown once, when it is made.
+ */
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    keyHash: text('key_hash').notNull(),
+    /** The last characters of the key, so people can tell their keys apart. */
+    preview: text('preview').notNull(),
+    /** The key reads as this person (the owner who made it), within its own site only. */
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('api_keys_key_hash_unique').on(table.keyHash),
+    index('api_keys_project_id_index').on(table.projectId),
+  ],
+);

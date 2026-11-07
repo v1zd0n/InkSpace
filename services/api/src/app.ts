@@ -19,6 +19,8 @@ import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { formRoutes } from './forms/routes.js';
 import { analyticsRoutes } from './analytics/routes.js';
+import { apiKeyAccess, isApiKey } from './apiKeys/apiKeys.js';
+import { apiKeyRoutes } from './apiKeys/routes.js';
 import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
@@ -140,10 +142,21 @@ export async function buildApp({
   // A Supabase access token says who the request is (a token that is not valid says nobody).
   const tokens =
     supabase === 'stand-in' ? standInAuth(db) : supabase ? supabaseAuth(db, supabase) : null;
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     const header = request.headers.authorization;
-    if (!tokens || !header?.startsWith('Bearer ')) return;
-    const user = await tokens.userOf(header.slice('Bearer '.length).trim());
+    if (!header?.startsWith('Bearer ')) return;
+    const token = header.slice('Bearer '.length).trim();
+    // An API key of a site (`ssb_…`) reads that site only; an unknown key is nobody (401).
+    if (isApiKey(token)) {
+      const access = await apiKeyAccess(db, token, request.method, request.url);
+      if (access.kind === 'refused') {
+        return reply.code(403).send({ code: access.code, message: access.message });
+      }
+      if (access.kind === 'allowed') setBearerUser(request, access.user);
+      return;
+    }
+    if (!tokens) return;
+    const user = await tokens.userOf(token);
     if (user) setBearerUser(request, user);
   });
 
@@ -165,6 +178,7 @@ export async function buildApp({
         { name: 'media', description: 'Pictures uploaded for a site.' },
         { name: 'forms', description: "The site's contact forms and their messages." },
         { name: 'analytics', description: 'Visits of the published site.' },
+        { name: 'advanced', description: 'API keys and webhooks, for programmers.' },
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
         { name: 'sketch', description: 'Helpers for drawing a page.' },
@@ -176,7 +190,9 @@ export async function buildApp({
             type: 'http',
             scheme: 'bearer',
             bearerFormat: 'JWT',
-            description: 'The access token of a Supabase session of the project.',
+            description:
+              'The access token of a Supabase session of the project, or an API key of a ' +
+              "site (`ssb_…`), which may only read (GET) that site's endpoints.",
           },
         },
       },
@@ -216,6 +232,7 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(analyticsRoutes, { db });
+      await api.register(apiKeyRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
       await api.register(teamRoutes, {
