@@ -45,7 +45,9 @@ test('without a connection changes wait, and nothing is lost when it is back', a
   const settings = await openTitle(page);
   await context.setOffline(true);
   await settings.getByRole('textbox', { name: 'Текст' }).fill('Блогът на Мария без връзка');
-  await expect(page.getByRole('banner').getByText(/^Няма връзка\./)).toBeVisible({
+  await expect(
+    page.getByRole('banner').getByText('Без връзка – пази се тук', { exact: true }),
+  ).toBeVisible({
     timeout: 10_000,
   });
 
@@ -63,7 +65,9 @@ test('changes of a tab closed without a connection come back when the editor ope
   const settings = await openTitle(page);
   await context.setOffline(true);
   await settings.getByRole('textbox', { name: 'Текст' }).fill('Запазено на компютъра');
-  await expect(page.getByRole('banner').getByText(/^Няма връзка\./)).toBeVisible({
+  await expect(
+    page.getByRole('banner').getByText('Без връзка – пази се тук', { exact: true }),
+  ).toBeVisible({
     timeout: 10_000,
   });
   await page.close();
