@@ -17,7 +17,18 @@ export interface Config {
     secretAccessKey: string;
     bucket: string;
   };
+  /** Published sites: `<root>/<name>/` is the site at `<scheme>://<name>.<baseDomain>/`. */
+  sites: {
+    root: string;
+    baseDomain: string;
+    scheme: 'https' | 'http';
+    /** The API serves the sites itself (development); a web server does it in production. */
+    serve: boolean;
+  };
 }
+
+/** Where published sites are kept by default: `.sites/` in the repository (ignored by git). */
+const defaultSitesRoot = fileURLToPath(new URL('../../../.sites', import.meta.url));
 
 /** The repository's .env (from .env.example), shared with docker compose. */
 const rootEnvFile = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -48,11 +59,21 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secretAccessKey: env.S3_SECRET_KEY ?? '', // gitleaks:allow (read from .env, not a secret)
     bucket: env.S3_BUCKET ?? 'ssb-assets',
   };
+  const port = Number(env.API_PORT ?? 3000);
+  // Browsers send every *.localhost to this computer, so sites work locally with no set-up.
+  const baseDomain = env.SITES_DOMAIN || `localhost:${port}`;
+  const local = /^localhost(:\d+)?$/.test(baseDomain);
   return {
     databaseUrl,
     storage,
+    sites: {
+      root: env.SITES_ROOT || defaultSitesRoot,
+      baseDomain,
+      scheme: env.SITES_SCHEME === 'http' || (!env.SITES_SCHEME && local) ? 'http' : 'https',
+      serve: env.SITES_SERVE ? env.SITES_SERVE === 'true' : env.NODE_ENV !== 'production',
+    },
     host: env.API_HOST ?? '127.0.0.1',
-    port: Number(env.API_PORT ?? 3000),
+    port,
     secureCookies: env.NODE_ENV === 'production',
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,

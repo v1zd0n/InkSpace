@@ -21,6 +21,9 @@ import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
+import type { Publisher } from './publishing/publish.js';
+import { publishingRoutes } from './publishing/routes.js';
+import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { healthSchema } from './schemas.js';
 
 declare module 'fastify' {
@@ -38,7 +41,15 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** The Supabase project whose access tokens sign people in (none: only the session cookie). */
   supabase?: SupabaseSettings | null;
+  /** Where published sites go; without it the publishing endpoints answer 503. */
+  publishing?: PublishingOptions | null;
   logger?: boolean;
+}
+
+export interface PublishingOptions {
+  publisher: Publisher;
+  /** Development: also serve the published sites at `<name>.<baseDomain>` (see serve.ts). */
+  serve?: ServeSitesOptions | null;
 }
 
 const statusCodes: Record<number, string> = {
@@ -54,11 +65,14 @@ export async function buildApp({
   storage,
   secureCookies = false,
   supabase = null,
+  publishing = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+  // First, so a request for a published site never reaches the API's own routes.
+  if (publishing?.serve) serveSites(app, publishing.serve);
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
@@ -115,7 +129,7 @@ export async function buildApp({
       openapi: '3.1.0',
       info: {
         title: 'Sketch Site Builder API',
-        version: '0.14.0',
+        version: '0.15.0',
         description:
           'Generated from the Zod schemas in services/api/src/schemas.ts. The contract with ' +
           'the studio is docs/api/openapi.yaml; a test checks that every endpoint there exists.',
@@ -174,6 +188,11 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(publishingRoutes, {
+        db,
+        storage,
+        publisher: publishing?.publisher ?? null,
+      });
     },
     { prefix: '/api' },
   );

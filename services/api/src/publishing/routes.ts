@@ -1,0 +1,114 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+
+import { requireUser } from '../auth/routes.js';
+import { HttpError } from '../errors.js';
+import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
+import {
+  listPublications,
+  type PublishDeps,
+  publishProject,
+  restorePublication,
+} from './publish.js';
+
+export const publishResultSchema = z
+  .object({ publishedAt: timestamp, url: z.string() })
+  .meta({ id: 'PublishResult' });
+
+export const publicationSchema = z
+  .object({
+    id: z.string(),
+    publishedAt: timestamp,
+    url: z.string(),
+    current: z.boolean().describe('The publication that is online now.'),
+  })
+  .meta({ id: 'Publication' });
+
+export const publicationListSchema = z
+  .object({ items: z.array(publicationSchema) })
+  .meta({ id: 'PublicationList' });
+
+const publicationParamsSchema = projectParamsSchema.extend({ publicationId: z.string().min(1) });
+
+const publishErrors = {
+  400: errorSchema.describe('The site cannot be built (`invalid_site`, with `issues`).'),
+  401: errors.unauthorized,
+  403: errors.forbidden,
+  404: errors.notFound,
+  502: errorSchema.describe('The site was built but could not be put online (`publish_failed`).'),
+  503: errorSchema.describe('Publishing is not set up on this server (`publishing_unavailable`).'),
+};
+
+const unavailable = () =>
+  new HttpError(503, 'publishing_unavailable', 'Publishing is not set up on this server');
+
+export type PublishingRouteOptions = Omit<PublishDeps, 'publisher'> & {
+  /** Where sites go; null when publishing is not set up (the endpoints answer 503). */
+  publisher: PublishDeps['publisher'] | null;
+};
+
+export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = async (
+  app,
+  { db, storage, publisher },
+) => {
+  const deps = () => {
+    if (!publisher) throw unavailable();
+    return { db, storage, publisher };
+  };
+
+  app.post(
+    '/projects/:projectId/publish',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'publishProject',
+        summary: 'Build the site and put it online at its address',
+        params: projectParamsSchema,
+        response: { 200: publishResultSchema, ...publishErrors },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return publishProject(deps(), user.id, request.params.projectId);
+    },
+  );
+
+  app.get(
+    '/projects/:projectId/publications',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'listPublications',
+        summary: 'Earlier publications, newest first',
+        params: projectParamsSchema,
+        response: {
+          200: publicationListSchema,
+          401: errors.unauthorized,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return { items: await listPublications(db, user.id, request.params.projectId) };
+    },
+  );
+
+  app.post(
+    '/projects/:projectId/publications/:publicationId/restore',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'restorePublication',
+        summary: 'Put an earlier publication online again',
+        params: publicationParamsSchema,
+        response: { 200: publishResultSchema, ...publishErrors },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      const { projectId, publicationId } = request.params;
+      return restorePublication(deps(), user.id, projectId, publicationId);
+    },
+  );
+};

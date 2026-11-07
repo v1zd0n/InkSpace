@@ -28,7 +28,7 @@ const passwordField = z.string({
   error: (issue) => (issue.input === undefined ? 'required' : 'invalid'),
 });
 
-const timestamp = z.iso.datetime();
+export const timestamp = z.iso.datetime();
 const version = z.number().int().min(0);
 
 export const errorSchema = z
