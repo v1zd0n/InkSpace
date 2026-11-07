@@ -59,6 +59,16 @@ describe('loadConfig', () => {
     ).toBe('https://b.supabase.co');
   });
 
+  it('knows where the studio is, for links in e-mails', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).studioUrl).toBe(
+      'http://localhost:5173',
+    );
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', STUDIO_URL: 'https://studio.bg//' })
+        .studioUrl,
+    ).toBe('https://studio.bg');
+  });
+
   it('publishes sites to <name>.localhost over http and serves them itself in development', () => {
     const { sites } = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', API_PORT: '4000' });
     expect(sites).toMatchObject({ baseDomain: 'localhost:4000', scheme: 'http', serve: true });
@@ -99,6 +109,19 @@ describe('loadConfig', () => {
         RUNTIME_MANAGE_TOKEN: 'a-word',
       }).runtime,
     ).toEqual({ port: 4002, publicUrl: 'https://forms.example.bg', manageToken: 'a-word' });
+  });
+
+  it('finds the vision service on its local port, or where it is told', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).visionUrl).toBe(
+      'http://127.0.0.1:8000',
+    );
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', VISION_PORT: '8100' }).visionUrl,
+    ).toBe('http://127.0.0.1:8100');
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', VISION_URL: 'https://v.example/' })
+        .visionUrl,
+    ).toBe('https://v.example');
   });
 
   it('uses port 3000 and plain cookies in development', () => {

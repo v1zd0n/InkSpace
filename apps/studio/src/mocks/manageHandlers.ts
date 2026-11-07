@@ -157,6 +157,16 @@ export function manageHandlers(db: MockDb, delay: () => Promise<unknown>) {
       apiUrl('/projects/:projectId/team/members/:memberId'),
       route((user, { projectId, memberId }) => db.removeMember(user.id, projectId, memberId)),
     ),
+    // Invitation links come in e-mails of the real API (B); the mock sends none, so every link
+    // is unknown here (404), as an old or cancelled one is.
+    http.get<{ token: string }>(
+      apiUrl('/invitations/:token'),
+      route(() => undefined),
+    ),
+    http.post<{ token: string }>(
+      apiUrl('/invitations/:token/accept'),
+      route(() => undefined),
+    ),
     http.get<P>(
       apiUrl('/projects/:projectId/api-keys'),
       route((user, { projectId }) => db.listApiKeys(user.id, projectId)),

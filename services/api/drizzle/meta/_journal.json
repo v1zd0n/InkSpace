@@ -26,15 +26,29 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1794069630218,
-      "tag": "0003_module_records",
+      "when": 1794071445364,
+      "tag": "0003_page_version_seo",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
-      "when": 1794073199469,
-      "tag": "0004_form_recipient",
+      "when": 1794077065926,
+      "tag": "0004_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794077524884,
+      "tag": "0005_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794078615356,
+      "tag": "0006_forms",
       "breakpoints": true
     }
   ]

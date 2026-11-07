@@ -3,8 +3,18 @@ import { createRequire } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 
 import { type FontFile, fontFaceCss, fontFiles, registry, renderDocument } from '@ssb/blocks';
+import type { PublishedPost } from '@ssb/content';
 import { type Page, type Site, siteSchema, validate } from '@ssb/schema';
 
+import {
+  blogCss,
+  blogIndexPage,
+  type BlogPage,
+  blogSlug,
+  fillBlogPage,
+  postPage,
+  postPageSlug,
+} from './blog.js';
 import { notFoundPage, robotsTxt, seoHead, sitemapXml } from './seo.js';
 
 /** A built site: file paths inside the output folder (with "/"), and their contents. */
@@ -25,6 +35,8 @@ export interface BuildOptions {
    * Null if it does not exist. Without it, pictures are left out with a warning.
    */
   readMedia?: (name: string) => Promise<Uint8Array | null>;
+  /** The blog's published posts (B19): a list at /blog/ and a page for each post. */
+  posts?: readonly PublishedPost[];
   /** Reads a font file by its Fontsource path; by default from node_modules. */
   readFont?: (path: string) => Promise<Uint8Array>;
 }
@@ -75,7 +87,7 @@ function checkSite(site: Site): void {
  */
 export async function buildSite(site: Site, options: BuildOptions = {}): Promise<BuiltSite> {
   checkSite(site);
-  const { siteUrl, readMedia, readFont = readFontFromPackages } = options;
+  const { siteUrl, readMedia, readFont = readFontFromPackages, posts = [] } = options;
   const files = new Map<string, string | Uint8Array>();
   const warnings: string[] = [];
 
@@ -86,24 +98,45 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
   }
 
   const media = new Set<string>();
-  const render = (page: Page, path: string) => {
-    const head = [seoHead(page, site, siteUrl), fontCss && `<style>\n${fontCss}\n</style>`];
-    const html = renderDocument(page, {
+  const render = (page: Page, path: string, blog?: BlogPage) => {
+    const head = [
+      seoHead(page, site, siteUrl),
+      fontCss && `<style>\n${fontCss}\n</style>`,
+      blog && `<style>\n${blogCss}\n</style>`,
+    ];
+    const rendered = renderDocument(page, {
       registry,
       tokens: site.tokens,
       settings: site.settings,
       mode: 'publish',
       head: head.filter(Boolean).join('\n'),
     });
+    const html = blog ? fillBlogPage(rendered, blog) : rendered;
     files.set(path, html);
     for (const match of html.matchAll(mediaReference)) media.add(match[1] as string);
   };
   for (const page of site.pages) render(page, pagePath(page.slug));
+
+  const blogSlugs: string[] = [];
+  if (posts.length > 0) {
+    if (site.pages.some((page) => page.slug === blogSlug)) {
+      warnings.push(`A page has the address /${blogSlug}/, so the list of posts was left out`);
+    } else {
+      const index = blogIndexPage(site, posts);
+      render(index.page, pagePath(blogSlug), index);
+      blogSlugs.push(blogSlug);
+    }
+    for (const post of posts) {
+      const blog = postPage(site, post);
+      render(blog.page, pagePath(postPageSlug(post)), blog);
+      blogSlugs.push(postPageSlug(post));
+    }
+  }
   // Static hosts (Cloudflare Pages, Netlify, GitHub Pages) show 404.html for unknown addresses.
   render(notFoundPage(site.settings.language), '404.html');
 
   files.set('robots.txt', robotsTxt(siteUrl));
-  if (siteUrl) files.set('sitemap.xml', sitemapXml(site, siteUrl));
+  if (siteUrl) files.set('sitemap.xml', sitemapXml(site, siteUrl, blogSlugs));
 
   for (const name of media) {
     const bytes = readMedia ? await readMedia(name) : null;

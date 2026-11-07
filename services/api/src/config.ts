@@ -10,6 +10,8 @@ export interface Config {
   secureCookies: boolean;
   /** The Supabase project whose access tokens sign people in (null: only the session cookie). */
   supabaseUrl: string | null;
+  /** Where the studio is, for links in e-mails (invitations to a team). */
+  studioUrl: string;
   /**
    * Development without a Supabase project: trust the tokens of the studio's stand-in Supabase
    * (`SUPABASE_STAND_IN=true`, for the studio against the real API). Never in production.
@@ -23,6 +25,8 @@ export interface Config {
     secretAccessKey: string;
     bucket: string;
   };
+  /** The service that reads photos of paper sketches (services/vision). */
+  visionUrl: string;
   /** Published sites: `<root>/<name>/` is the site at `<scheme>://<name>.<baseDomain>/`. */
   sites: {
     root: string;
@@ -88,6 +92,10 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
   return {
     databaseUrl,
     storage,
+    visionUrl: (env.VISION_URL || `http://127.0.0.1:${env.VISION_PORT ?? 8000}`).replace(
+      /\/+$/,
+      '',
+    ),
     sites: {
       root: env.SITES_ROOT || defaultSitesRoot,
       baseDomain,
@@ -106,6 +114,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secureCookies: env.NODE_ENV === 'production',
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
+    studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     supabaseStandIn,
   };
 }

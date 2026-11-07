@@ -43,6 +43,8 @@ import { LabelPage } from './lab/LabelPage';
 import { UsabilityPage } from './lab/UsabilityPage';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
+import { joinTeamAction, joinTeamLoader } from './team/joinTeam';
+import { JoinTeamPage } from './team/JoinTeamPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
 import { PreviewPage, previewLoader } from './preview/PreviewPage';
 import { PersonPage, personLoader } from './profile/PersonPage';
@@ -158,6 +160,12 @@ export const routes: RouteObject[] = [
                 action: friendsAction,
               },
               { path: 'rooms/:roomId', Component: RoomPage, loader: roomLoader },
+              {
+                path: 'join/:token',
+                Component: JoinTeamPage,
+                loader: joinTeamLoader,
+                action: joinTeamAction,
+              },
               { path: 'new', Component: WizardPage },
               { path: 'lab/collect', Component: CollectPage },
               { path: 'lab/label', Component: LabelPage },

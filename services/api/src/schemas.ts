@@ -1,3 +1,4 @@
+import { seoSchema } from '@ssb/schema';
 import { z } from 'zod';
 
 import { roles, versionKinds } from './db/schema.js';
@@ -163,6 +164,13 @@ export const pageVersionListSchema = z
 export const restoreVersionRequestSchema = z
   .object({ baseVersion: version.describe('The current page version the editor has.') })
   .meta({ id: 'RestoreVersionRequest' });
+
+export const seoUpdateRequestSchema = z
+  .object({
+    baseVersion: version.describe('The current page version the editor has.'),
+    seo: seoSchema,
+  })
+  .meta({ id: 'SeoUpdate' });
 
 export const projectParamsSchema = z.object({ projectId: z.string().min(1) });
 export const pageParamsSchema = projectParamsSchema.extend({ pageId: z.string().min(1) });

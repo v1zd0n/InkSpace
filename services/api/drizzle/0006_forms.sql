@@ -8,6 +8,7 @@ CREATE TABLE "module_records" (
 );
 --> statement-breakpoint
 ALTER TABLE "projects" ADD COLUMN "site_key" text;--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN "form_recipient" text;--> statement-breakpoint
 ALTER TABLE "module_records" ADD CONSTRAINT "module_records_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "module_records_list_index" ON "module_records" USING btree ("project_id","module_id","collection","created_at");--> statement-breakpoint
 ALTER TABLE "projects" ADD CONSTRAINT "projects_site_key_unique" UNIQUE("site_key");

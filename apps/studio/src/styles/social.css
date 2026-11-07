@@ -28,6 +28,17 @@ img.avatar {
   max-width: 42rem;
 }
 
+/* /join/:token: an invitation to the team of a site. */
+.join-team {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 42rem;
+}
+
+.join-team form {
+  justify-self: start;
+}
+
 .profile-page__who {
   margin: 0;
   color: var(--color-muted);

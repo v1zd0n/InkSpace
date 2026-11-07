@@ -19,11 +19,16 @@ const xmlEscape = (value: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 
-/** sitemap.xml: every page search engines may show (pages marked noindex are left out). */
-export function sitemapXml(site: Site, siteUrl: string): string {
-  const urls = site.pages
-    .filter((page) => !page.seo.noindex)
-    .map((page) => `  <url><loc>${xmlEscape(pageUrl(siteUrl, page.slug))}</loc></url>`);
+/**
+ * sitemap.xml: every page search engines may show (pages marked noindex are left out), and the
+ * addresses of other pages the build made, e.g. the blog's.
+ */
+export function sitemapXml(site: Site, siteUrl: string, moreSlugs: readonly string[] = []): string {
+  const slugs = [
+    ...site.pages.filter((page) => !page.seo.noindex).map((page) => page.slug),
+    ...moreSlugs,
+  ];
+  const urls = slugs.map((slug) => `  <url><loc>${xmlEscape(pageUrl(siteUrl, slug))}</loc></url>`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

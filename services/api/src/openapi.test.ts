@@ -12,19 +12,12 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
  * a test below fails if a line names an endpoint the contract no longer has.
  */
 const notBuiltYet = [
-  // SEO settings of a page (B7 builds the output; the endpoint comes later)
-  'put /projects/{projectId}/pages/{pageId}/seo',
-  // Management tab (A17): domain, analytics, team, API keys, webhooks, modules
+  // Management tab (A17): domain, analytics, API keys, webhooks, modules
   'get /projects/{projectId}/domain',
   'put /projects/{projectId}/domain',
   'delete /projects/{projectId}/domain',
   'post /projects/{projectId}/domain/check',
   'get /projects/{projectId}/analytics',
-  'get /projects/{projectId}/team',
-  'post /projects/{projectId}/team/invitations',
-  'delete /projects/{projectId}/team/invitations/{invitationId}',
-  'patch /projects/{projectId}/team/members/{memberId}',
-  'delete /projects/{projectId}/team/members/{memberId}',
   'get /projects/{projectId}/api-keys',
   'post /projects/{projectId}/api-keys',
   'delete /projects/{projectId}/api-keys/{keyId}',
@@ -38,16 +31,7 @@ const notBuiltYet = [
   'post /projects/{projectId}/assistant/describe',
   'post /projects/{projectId}/assistant/alt-text',
   'post /projects/{projectId}/assistant/clean-text',
-  'post /projects/{projectId}/sketch/photo',
   'post /projects/{projectId}/sketch/improve',
-  // Blog (B19)
-  'get /projects/{projectId}/posts',
-  'post /projects/{projectId}/posts',
-  'get /projects/{projectId}/posts/{postId}',
-  'put /projects/{projectId}/posts/{postId}',
-  'delete /projects/{projectId}/posts/{postId}',
-  'post /projects/{projectId}/posts/{postId}/publish',
-  'post /projects/{projectId}/posts/{postId}/unpublish',
   // Feedback reports
   'post /feedback',
 ];

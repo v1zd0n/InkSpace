@@ -3433,5 +3433,26 @@
       "title": "Being said now",
       "line": "{{name}}: {{text}}"
     }
+  },
+  "team": {
+    "join": {
+      "title": "Invitation to the site “{{site}}”",
+      "missingTitle": "The invitation does not work",
+      "missing": "The link was used, cancelled or is wrong. Ask the owner of the site for a new invitation.",
+      "toProjects": "To my sites",
+      "intro": "{{name}} invites you to work on the site as “{{role}}”.",
+      "introNoName": "You are invited to work on the site as “{{role}}”.",
+      "can": {
+        "editor": "An editor changes and publishes the site.",
+        "viewer": "A viewer looks at the site and sees the messages of its forms."
+      },
+      "accept": "Accept the invitation",
+      "accepting": "Accepting…",
+      "joined": "You are on the team of the site now.",
+      "problems": {
+        "gone": "The invitation no longer works. Ask for a new one.",
+        "unexpected": "Something went wrong. Try again."
+      }
+    }
   }
 }

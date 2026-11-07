@@ -119,6 +119,37 @@ describe('contact forms of published sites', () => {
     });
   });
 
+  it('keeps the form sent to the runtime when a blog post rebuilds the site', async () => {
+    const owner = await registerUser(context.app, { email: 'blog@example.bg' });
+    const { project, url, action } = await publishedWithForm(owner, 'Пекарна с блог');
+    const post = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/posts`,
+      cookies: owner.cookies,
+      payload: {
+        title: 'Козунаци',
+        categories: [],
+        body: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Вече!' }] }],
+        },
+      },
+    });
+    expect(post.statusCode).toBe(201);
+    const published = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/posts/${post.json().id}/publish`,
+      cookies: owner.cookies,
+      payload: {},
+    });
+    expect(published.statusCode).toBe(200);
+    const siteName = new URL(url).hostname.split('.')[0]!;
+    const html = readFileSync(join(root, siteName, 'index.html'), 'utf8');
+    const after = /<form[^>]* action="([^"]+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&');
+    expect(after && new URL(after).href).toBe(action.href);
+    expect(readFileSync(join(root, siteName, 'blog', 'index.html'), 'utf8')).toContain('Козунаци');
+  });
+
   it('emails the address the owner set for the forms, at once', async () => {
     const owner = await registerUser(context.app, { email: 'pekar-2@example.bg' });
     const { project, url, origin, action } = await publishedWithForm(owner, 'Пекарна 2');

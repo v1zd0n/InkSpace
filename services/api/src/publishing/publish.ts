@@ -8,6 +8,7 @@ import type { Database } from '../db/client.js';
 import { media, pages, projects, publications } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
 import type { FileStorage } from '../media/storage.js';
+import { onlinePosts } from '../posts/posts.js';
 import { requireRole } from '../projects/members.js';
 import { withFormActions } from '../runtime/forms.js';
 import { siteNameCandidates, siteNameOf } from './siteName.js';
@@ -152,6 +153,8 @@ async function buildAndDeploy(
   try {
     const built = await buildSite(site, {
       siteUrl: publisher.urlOf(siteName),
+      // The blog is not part of a publication: the posts that are online now always go in.
+      posts: await onlinePosts(db, projectId),
       readMedia: async (name) =>
         allowed.has(name) ? ((await storage.get(name))?.bytes ?? null) : null,
     });
@@ -191,6 +194,23 @@ export async function publishProject(
     .set({ publishedAt: publication.publishedAt, url, publicationId: publication.id })
     .where(eq(projects.id, projectId));
   return { publishedAt: publication.publishedAt.toISOString(), url };
+}
+
+/**
+ * Builds the publication that is online again, with the blog's posts as they are now, so a post
+ * that was published, scheduled or taken back shows at once. The pages stay as they were
+ * published: changes not yet published do not go online this way. A site that is not online
+ * is left alone.
+ */
+export async function refreshSite(deps: PublishDeps, projectId: string): Promise<void> {
+  const { db } = deps;
+  const [current] = await db
+    .select({ siteName: projects.siteName, site: publications.site })
+    .from(projects)
+    .innerJoin(publications, eq(publications.id, projects.publicationId))
+    .where(eq(projects.id, projectId));
+  if (!current?.siteName) return;
+  await buildAndDeploy(deps, projectId, current.siteName, current.site);
 }
 
 /** Every publication of the project, newest first; `current` is the one online now. */

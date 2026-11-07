@@ -23,9 +23,15 @@ import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
 import type { Publisher } from './publishing/publish.js';
+import { postRoutes } from './posts/routes.js';
+import { refreshSite } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
+import { logMailer, type Mailer } from './mail.js';
+import { teamRoutes } from './team/routes.js';
 import { healthSchema } from './schemas.js';
+import { sketchRoutes } from './sketch/routes.js';
+import type { VisionClient } from './sketch/vision.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -40,6 +46,10 @@ export interface AppOptions {
   storage: FileStorage;
   /** Send the session cookie only over HTTPS (production). */
   secureCookies?: boolean;
+  /** Sends e-mail (team invitations); by default the e-mails are written to the log. */
+  mailer?: Mailer;
+  /** Where the studio is, for links in e-mails. */
+  studioUrl?: string;
   /**
    * The Supabase project whose access tokens sign people in (none: only the session cookie), or
    * in development `'stand-in'`: the studio's stand-in Supabase, whose tokens have no signature.
@@ -47,6 +57,8 @@ export interface AppOptions {
   supabase?: SupabaseSettings | 'stand-in' | null;
   /** Where published sites go; without it the publishing endpoints answer 503. */
   publishing?: PublishingOptions | null;
+  /** The service that reads photos of paper sketches; without it that endpoint answers 503. */
+  vision?: VisionClient | null;
   logger?: boolean;
 }
 
@@ -72,6 +84,9 @@ export async function buildApp({
   secureCookies = false,
   supabase = null,
   publishing = null,
+  mailer,
+  studioUrl = 'http://localhost:5173',
+  vision = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
@@ -148,6 +163,9 @@ export async function buildApp({
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
         { name: 'forms', description: "The site's contact forms and their messages." },
+        { name: 'team', description: 'People who work on a site, and invitations.' },
+        { name: 'blog', description: "The posts of the site's blog." },
+        { name: 'sketch', description: 'Helpers for drawing a page.' },
       ],
       components: {
         securitySchemes: {
@@ -197,6 +215,27 @@ export async function buildApp({
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
+      await api.register(teamRoutes, {
+        db,
+        mailer: mailer ?? logMailer((line) => app.log.info(line)),
+        studioUrl,
+      });
+      await api.register(postRoutes, {
+        db,
+        refreshSite: publishing
+          ? (projectId) =>
+              refreshSite(
+                {
+                  db,
+                  storage,
+                  publisher: publishing.publisher,
+                  runtimeUrl: publishing.runtimeUrl ?? null,
+                },
+                projectId,
+              )
+          : null,
+      });
+      await api.register(sketchRoutes, { db, vision });
       await api.register(publishingRoutes, {
         db,
         storage,

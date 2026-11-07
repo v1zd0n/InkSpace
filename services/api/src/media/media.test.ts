@@ -2,24 +2,15 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import { addProjectMember } from '../projects/members.js';
-import { createProject, registerUser, type TestUser, useTestApp } from '../test/helpers.js';
+import {
+  createProject,
+  multipart,
+  registerUser,
+  type TestUser,
+  useTestApp,
+} from '../test/helpers.js';
 import { testImage } from '../test/images.js';
 import { maxUploadBytes, variantWidths } from './images.js';
-
-const boundary = '----ssb-test-boundary';
-
-/** A multipart/form-data body with one file in the field `file`, like a browser sends. */
-function multipart(bytes: Buffer, filename: string, contentType: string, field = 'file') {
-  const head = Buffer.from(
-    `--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="${filename}"\r\n` +
-      `Content-Type: ${contentType}\r\n\r\n`,
-  );
-  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
-  return {
-    payload: Buffer.concat([head, bytes, tail]),
-    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
-  };
-}
 
 describe('media uploads', () => {
   const context = useTestApp();
