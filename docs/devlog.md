@@ -49,6 +49,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- B10 Site runtime: a public server for published sites, `/sites/<site key>/m/<module>/<path>`, that checks the site key, allows calls only from the site's own addresses (CORS), limits requests per visitor and site (429 with Retry-After), and for posts checks a hidden honeypot field and, when on, Cloudflare Turnstile (mocked with Cloudflare's dummy token). Plain HTML form posts work too, so forms need no JavaScript.
+- Hard: a bot must not learn it was caught, so a filled honeypot answers like a success and keeps nothing.
 - The assistant draws: asked for a rocket, it draws one over the site stroke by stroke, the snail's brush at the tip of the line, in a sketch, an outline, an illustration or a style said in words. What it draws stays a thing of its own – moved, sized, turned, recoloured and restyled by keyboard, buttons, typed words or voice, one undo step each – until it is put into the painting. Offline, about 85 things are drawn from the lines of their icons.
 - Hard: the painting is pixels, so a drawing kept as strokes had to live beside it – in every history step, in the file for the site and in the saved painting – and the first drawing landed in the wrong place while the paint mode was still laying itself out, so the assistant waits for the painting to be ready.
 - B12 Vercel adapter: the same `deploy({ site, files })` as the others. It asks Vercel for a deployment with the hashes of all files, uploads only the contents Vercel says are missing (each once), asks again and waits until the deployment is ready; tested against a stand-in for the Vercel API, with no account.
