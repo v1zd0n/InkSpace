@@ -22,9 +22,10 @@ import { accessToken, watchSignOut } from './supabase/auth';
 import { authorizedFetch } from './supabase/authorizedFetch';
 
 async function start() {
-  // Until services/api is ready, development runs against the mock API (src/mocks).
+  // Development runs against the mock API (src/mocks), unless `VITE_REAL_API=true` in .env:
+  // then the dev server passes /api and /media on to services/api (vite.config.ts).
   let mock: 'ready' | 'bypassed' = 'ready';
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV && import.meta.env.VITE_REAL_API !== 'true') {
     const { startMockApi } = await import('./mocks/browser');
     mock = await startMockApi();
   }
