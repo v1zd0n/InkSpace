@@ -14,6 +14,17 @@
 - `docker compose up -d` starts both, `docker compose ps` shows them as healthy, `docker compose down` stops them (data stays in named volumes).
 - `docker/db/*.sql` runs once on a fresh database volume (it enables the `vector` extension).
 
+## The whole app locally
+
+By default `pnpm dev` runs the studio against its mock API (`apps/studio/src/mocks`). To try the real thing, the studio against `services/api` and its database:
+
+1. `docker compose up -d db storage` (and `docker compose --profile vision up -d` for photos of paper sketches).
+2. In `.env`: `VITE_REAL_API=true`, and without a Supabase project also `SUPABASE_STAND_IN=true`.
+3. `pnpm --filter @ssb/api db:migrate`, then `pnpm --filter @ssb/api dev` (API on 3000, published sites at `http://<name>.localhost:3000/`).
+4. `pnpm --filter @ssb/studio dev` (studio on 5173; `/api` and `/media` go to the API).
+
+Sign up in the studio as usual: the stand-in Supabase makes the account, and the API makes its own row for it on the first request. Endpoints the API does not have yet answer 404 in the studio.
+
 ## Monorepo
 
 - Turborepo. Tasks: build, lint, typecheck, test, dev. `test` and `typecheck` depend on `^build`.

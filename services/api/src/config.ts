@@ -9,6 +9,11 @@ export interface Config {
   secureCookies: boolean;
   /** The Supabase project whose access tokens sign people in (null: only the session cookie). */
   supabaseUrl: string | null;
+  /**
+   * Development without a Supabase project: trust the tokens of the studio's stand-in Supabase
+   * (`SUPABASE_STAND_IN=true`, for the studio against the real API). Never in production.
+   */
+  supabaseStandIn: boolean;
   /** The S3-compatible file storage for uploads (RustFS in docker-compose.yml). */
   storage: {
     endpoint: string;
@@ -59,6 +64,11 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secretAccessKey: env.S3_SECRET_KEY ?? '', // gitleaks:allow (read from .env, not a secret)
     bucket: env.S3_BUCKET ?? 'ssb-assets',
   };
+  const supabaseStandIn = env.SUPABASE_STAND_IN === 'true';
+  if (supabaseStandIn && env.NODE_ENV === 'production') {
+    // Anyone can make a stand-in token: in production that would let anyone in as anyone.
+    throw new Error('SUPABASE_STAND_IN is for development only. Remove it in production.');
+  }
   const port = Number(env.API_PORT ?? 3000);
   // Browsers send every *.localhost to this computer, so sites work locally with no set-up.
   const baseDomain = env.SITES_DOMAIN || `localhost:${port}`;
@@ -77,6 +87,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secureCookies: env.NODE_ENV === 'production',
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
+    supabaseStandIn,
   };
 }
 
