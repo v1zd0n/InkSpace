@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import {
   createLocalJWKSet,
   createRemoteJWKSet,
+  decodeJwt,
   type JSONWebKeySet,
   type JWTPayload,
   jwtVerify,
@@ -72,6 +73,40 @@ export function supabaseAuth(db: Database, settings: SupabaseSettings): Supabase
   const keys = settings.jwks
     ? createLocalJWKSet(settings.jwks)
     : createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`));
+  return personAuth(db, (token) => verifiedClaims(token, keys, issuer));
+}
+
+/**
+ * The claims of a token of the studio's stand-in Supabase (development without a Supabase
+ * project, `apps/studio/src/mocks/supabase`): it makes tokens of the same shape, but without a
+ * signature, so only that they are for a signed-in person and not expired is checked.
+ */
+export function standInClaims(token: string, now = new Date()): JWTPayload | null {
+  let claims: JWTPayload;
+  try {
+    claims = decodeJwt(token);
+  } catch {
+    return null;
+  }
+  const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (!audience.includes('authenticated')) return null;
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now.getTime()) return null;
+  return claims;
+}
+
+/**
+ * Development only: trusts the tokens of the studio's stand-in Supabase. Anyone can make such a
+ * token, so `loadConfig` refuses `SUPABASE_STAND_IN` in production.
+ */
+export function standInAuth(db: Database): SupabaseAuth {
+  return personAuth(db, async (token) => standInClaims(token));
+}
+
+/** The `users` row of the person a token's claims name, made on their first request. */
+function personAuth(
+  db: Database,
+  claimsOf: (token: string) => Promise<JWTPayload | null>,
+): SupabaseAuth {
   // People of Supabase have no password here: a hash of something nobody knows.
   let noPassword: Promise<string> | null = null;
 
@@ -86,7 +121,7 @@ export function supabaseAuth(db: Database, settings: SupabaseSettings): Supabase
 
   return {
     async userOf(token) {
-      const claims = await verifiedClaims(token, keys, issuer);
+      const claims = await claimsOf(token);
       const person = claims && personOf(claims);
       if (!person) return null;
       const known = await find(person.id);
