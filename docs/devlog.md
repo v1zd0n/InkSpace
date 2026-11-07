@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- Team (services/api): the Management tab's team works on the real API. The owner invites people by e-mail, changes their roles and removes them; everybody on the team sees it, and anybody but the owner may leave. The e-mail carries a secret link to `/join/<secret>` in the studio, where the person sees the site, the role and who invited them, and joins with one button.
+- Hard: the first idea was to join people when they sign in with the invited address, but the studio signs people up without confirming their address, so a stranger could have taken the place. A secret link that works once is safe without that.
 - Publishing (services/api): `POST /projects/{id}/publish` builds the whole site with `@ssb/build` and puts it on its own subdomain with `@ssb/deploy`; every publish is kept, and `…/publications/{id}/restore` puts an earlier one online again exactly as it was. The address comes from the project's name in Latin letters ("Пекарна Роза" → `pekarna-roza`, `-2` when taken). In development the API serves the sites itself at `http://<name>.localhost:3000/`, so the whole path from drawing to a live site works on one computer.
 - Hard: the built pages link to `/fonts/…` and `/media/…` from the root, so a site cannot live under a path like `/sites/pekarna/`; it needs its own host. Browsers send every `*.localhost` to the computer, so the API tells sites apart by the Host header, with no set-up.
 
