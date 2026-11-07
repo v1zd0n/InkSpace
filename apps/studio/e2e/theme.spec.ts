@@ -73,7 +73,7 @@ test('a web font with Cyrillic loads in the preview, and the theme is saved', as
     .poll(() => title.evaluate(() => document.fonts.check("700 32px 'Lora'", 'Блог')))
     .toBe(true);
 
-  await expect(page.getByRole('banner').getByText('Всичко е записано.')).toBeVisible({
+  await expect(page.getByRole('banner').getByText('Записано', { exact: true })).toBeVisible({
     timeout: 10_000,
   });
   await page.reload();

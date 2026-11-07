@@ -106,12 +106,12 @@ describe('undo, redo and saving in the editor', () => {
   it('saves on its own after a pause and says so in words', async () => {
     const { user, text } = await openEditorWithTitleSelected();
     const banner = screen.getByRole('banner');
-    expect(within(banner).getByText('Всичко е записано.')).toBeInTheDocument();
+    expect(within(banner).getByText('Записано')).toBeInTheDocument();
 
     await user.type(text, '!');
-    expect(within(banner).getByText('Има незаписани промени.')).toBeInTheDocument();
+    expect(within(banner).getByText('Незаписани промени')).toBeInTheDocument();
 
-    await waitFor(() => expect(within(banner).getByText('Всичко е записано.')).toBeInTheDocument());
+    await waitFor(() => expect(within(banner).getByText('Записано')).toBeInTheDocument());
     const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
     const saved = mockDb.getPage(user0.id, 'demo-blog', 'blog-home');
     expect(findBlock(saved!.page, 'hero-title')?.block.props.text).toBe('Блогът на Мария!');

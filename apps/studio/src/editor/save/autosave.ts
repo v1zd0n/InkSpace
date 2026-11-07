@@ -25,9 +25,15 @@ export type ConflictScope = 'page' | 'site';
 interface SaveState {
   status: SaveStatus;
   conflicts: readonly ConflictScope[];
+  /** When everything was last saved (ms since 1970), or null before the first save. */
+  savedAt: number | null;
 }
 
-export const useSaveStatus = create<SaveState>()(() => ({ status: 'saved', conflicts: [] }));
+export const useSaveStatus = create<SaveState>()(() => ({
+  status: 'saved',
+  conflicts: [],
+  savedAt: null,
+}));
 
 export interface AutosaveOptions {
   /** Pause after the last change before saving (ms). */
@@ -108,7 +114,8 @@ export function createAutosaver({
   isOnline = () => navigator.onLine,
 }: AutosaveOptions = {}): Autosaver {
   const store = useEditorStore;
-  const setStatus = (status: SaveStatus) => useSaveStatus.setState({ status });
+  const setStatus = (status: SaveStatus) =>
+    useSaveStatus.setState(status === 'saved' ? { status, savedAt: Date.now() } : { status });
   const addConflict = (scope: ConflictScope) =>
     useSaveStatus.setState((state) => ({
       status: 'conflict',

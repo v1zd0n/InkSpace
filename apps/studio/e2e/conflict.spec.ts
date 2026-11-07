@@ -24,7 +24,7 @@ test('two tabs change the same page: the second keeps its change on the new vers
   await expect(second.getByRole('tree', { name: 'Слоеве на страницата' })).toBeVisible();
 
   await editText(page, /^Заглавие, ниво 1: /, 'Заглавие от първия раздел');
-  await expect(page.getByRole('banner').getByText('Всичко е записано.')).toBeVisible({
+  await expect(page.getByRole('banner').getByText('Записано', { exact: true })).toBeVisible({
     timeout: 10_000,
   });
 
@@ -35,7 +35,7 @@ test('two tabs change the same page: the second keeps its change on the new vers
 
   await notice.getByRole('button', { name: 'Запази моите промени върху новата версия' }).click();
   await expect(notice).toBeHidden();
-  await expect(second.getByRole('banner').getByText('Всичко е записано.')).toBeVisible({
+  await expect(second.getByRole('banner').getByText('Записано', { exact: true })).toBeVisible({
     timeout: 10_000,
   });
 

@@ -19,7 +19,7 @@ test('the top bar names the project, the history, the view and the save status',
       - link "Към моите проекти"
       - heading "Моят блог" [level=1]
       - navigation "Проект"
-      - paragraph: Всичко е записано.
+      - paragraph: /^Записано/
       - button "Достъпност"
       - group "История на промените":
         - button "Отмени" [disabled]

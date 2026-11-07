@@ -614,7 +614,17 @@
       "conflict": "The page was changed elsewhere. Reload it to see the latest version; unsaved changes stay kept here.",
       "error": "Saving failed. I will try again in a moment.",
       "backOnline": "The connection is back. Everything is saved.",
-      "restored": "Unsaved changes from last time are back."
+      "restored": "Unsaved changes from last time are back.",
+      "short": {
+        "saved": "Saved",
+        "saving": "Saving…",
+        "unsaved": "Unsaved changes",
+        "offline": "Offline – kept here",
+        "conflict": "Changed elsewhere",
+        "error": "Not saved"
+      },
+      "now": "Save now",
+      "retry": "Try again"
     },
     "settingsTabs": {
       "block": "Block",

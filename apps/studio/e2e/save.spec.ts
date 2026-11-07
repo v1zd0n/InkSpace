@@ -11,7 +11,7 @@ async function openTitle(page: Page) {
   return openSection(page, 'Настройки');
 }
 
-const saved = (page: Page) => page.getByRole('banner').getByText('Всичко е записано.');
+const saved = (page: Page) => page.getByRole('banner').getByText('Записано', { exact: true });
 
 test.beforeEach(async ({ page }) => {
   await logIn(page);
@@ -25,7 +25,9 @@ test('a change made in the phone view is saved and is still there after a reload
   await settings
     .getByRole('combobox', { name: 'Размер на текста' })
     .selectOption({ label: 'Малък' });
-  await expect(page.getByRole('banner').getByText('Има незаписани промени.')).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByText('Незаписани промени', { exact: true }),
+  ).toBeVisible();
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
 
   await page.reload();
