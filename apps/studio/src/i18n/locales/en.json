@@ -1346,6 +1346,80 @@
         "link": "More settings of the site",
         "hint": "In Management: search engines, domain, team, forms and publishing."
       }
+    },
+    "notebook": {
+      "contents": "Chapters of the notebook",
+      "chapters": {
+        "page": "The page",
+        "drawing": "How to draw",
+        "tools": "The sketch tools",
+        "gestures": "Pen gestures",
+        "voice": "Voice commands",
+        "keys": "Keys"
+      },
+      "part": "{{name}} ({{part}} of {{parts}})",
+      "count": "Page {{page}} of {{pages}}",
+      "turned": "Page {{page}} of {{pages}}: {{title}}.",
+      "previous": "Previous",
+      "next": "Next",
+      "toolsIntro": "The tools are above the sheet in Sketch. Choose one and draw with the mouse, a finger or a pen.",
+      "keysCaption": "Keys of the editor and what they do",
+      "keysPress": "Press",
+      "keysDo": "What happens",
+      "keys": {
+        "describe": {
+          "keys": "Alt + O",
+          "does": "Opens this notebook"
+        },
+        "voice": {
+          "keys": "Alt + M",
+          "does": "Listens for a voice command while you hold it"
+        },
+        "review": {
+          "keys": "F8 / Shift + F8",
+          "does": "The next or previous unsure block of the sketch"
+        },
+        "undo": {
+          "keys": "Ctrl + Z",
+          "does": "Undoes the last change"
+        },
+        "redo": {
+          "keys": "Ctrl + Shift + Z / Ctrl + Y",
+          "does": "Redoes the undone change"
+        },
+        "escape": {
+          "keys": "Esc",
+          "does": "Closes a window or cancels what was started"
+        },
+        "layers": {
+          "keys": "↑ ↓ Home End",
+          "does": "In Layers: move between the blocks; → and ← open and close"
+        },
+        "layersEdit": {
+          "keys": "Enter / F2 / Delete",
+          "does": "In Layers: select, rename or delete the block"
+        },
+        "paintCursor": {
+          "keys": "← → ↑ ↓",
+          "does": "In Painting: move the cursor; with Shift a big step, with Alt one pixel"
+        },
+        "paintPen": {
+          "keys": "Space / Enter",
+          "does": "In Painting: Space lifts and lowers the brush, Enter acts where the cursor is"
+        },
+        "paintCopy": {
+          "keys": "Ctrl + C / Ctrl + X",
+          "does": "In Painting: copy or cut the chosen piece"
+        },
+        "sketchShape": {
+          "keys": "← → ↑ ↓ / Delete",
+          "does": "In Sketch: move the chosen shape, with Shift resize it; Delete removes it"
+        },
+        "notebook": {
+          "keys": "Page Up / Page Down",
+          "does": "In this notebook: turn the pages (also the arrows, Ctrl + Home, Ctrl + End)"
+        }
+      }
     }
   },
   "sketch": {

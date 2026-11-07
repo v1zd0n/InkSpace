@@ -11,6 +11,35 @@ const symbols = {
   check: 'M22 34 40 50 74 14',
 } as const;
 
+/** The gestures, in the order they are explained. */
+export const gestureIds = Object.keys(symbols) as (keyof typeof symbols)[];
+export type GestureId = (typeof gestureIds)[number];
+
+/** One gesture: its mark, drawn small, and what it does in words (with the keyboard's way). */
+export function GestureItem({ gesture }: { gesture: GestureId }) {
+  const { t } = useTranslation();
+  return (
+    <li>
+      <svg
+        className="sketch-legend__symbol"
+        viewBox="0 0 96 64"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d={symbols[gesture]}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>{t(`sketch.gestures.${gesture}`)}</span>
+    </li>
+  );
+}
+
 /**
  * "Жестове с молива": what each stroke of the gesture tool does, and the keyboard's way to do
  * the same. A native <details>, like "Как се рисува".
@@ -25,25 +54,8 @@ export function GestureHelp() {
       </summary>
       <p className="sketch-legend__intro">{t('sketch.gestures.intro')}</p>
       <ul className="sketch-legend__list">
-        {(Object.keys(symbols) as (keyof typeof symbols)[]).map((gesture) => (
-          <li key={gesture}>
-            <svg
-              className="sketch-legend__symbol"
-              viewBox="0 0 96 64"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d={symbols[gesture]}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>{t(`sketch.gestures.${gesture}`)}</span>
-          </li>
+        {gestureIds.map((gesture) => (
+          <GestureItem key={gesture} gesture={gesture} />
         ))}
       </ul>
     </details>

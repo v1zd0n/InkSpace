@@ -9,6 +9,7 @@ import { useFocusWrap } from '../../components/useFocusWrap';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
 import { describePageSentences } from './describePage';
+import { Notebook } from './Notebook';
 import { useDescribeStore } from './describeStore';
 import { readAloud, stopReading, useReadAloud } from './readAloud';
 import { DrawnIcon } from '../../art/DrawnIcon';
@@ -61,10 +62,11 @@ export function DescribeButton() {
 }
 
 /**
- * "Опиши страницата" (A24): the page in plain words, short or part by part, made in the browser
+ * "Опиши страницата" (A24), a notebook (`Notebook`) whose first page is the page in plain words, short or part by part, made in the browser
  * without AI. It can be read aloud with the system's voice, copied, and – when people turn it on
  * and there is a connection – rewritten by AI in more natural words; the plain description stays
- * when the AI does not answer. A native modal dialog: focus moves in, stays inside, Escape closes
+ * when the AI does not answer. The pages after it explain how the editor is used. A native modal
+ * dialog: focus moves in, stays inside, Escape closes
  * it and focus returns to where it was.
  */
 export function DescribeDialog({ projectId }: { projectId: string }) {
@@ -248,89 +250,102 @@ export function DescribeDialog({ projectId }: { projectId: string }) {
       <h2 id={titleId} className="dialog__title">
         {t('editor.describe.dialog.title')}
       </h2>
-      <div className="describe-dialog__bar">
-        <fieldset className="segmented">
-          <legend className="visually-hidden">{t('editor.describe.dialog.level')}</legend>
-          {levels.map((option) => (
-            <label key={option} className="segmented__option">
-              <input
-                type="radio"
-                name={levelName}
-                value={option}
-                checked={level === option}
-                onChange={() => changeLevel(option)}
-                className="segmented__input"
-              />
-              <span className="segmented__label">{t(`editor.describe.dialog.${option}`)}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="describe-dialog__tools">
-          <button type="button" className="button" onClick={toggleReading}>
-            {speaking ? (
-              <Square className="icon" aria-hidden="true" />
-            ) : (
-              <DrawnIcon name="editor-read-aloud" icon={Volume2} />
-            )}
-            {t(
-              speaking ? 'editor.describe.dialog.stopReading' : 'editor.describe.dialog.readAloud',
-            )}
-          </button>
-          <button type="button" className="button" onClick={() => void copy()}>
-            <Copy className="icon" aria-hidden="true" />
-            {t('editor.describe.dialog.copy')}
-          </button>
-        </div>
-      </div>
-      {(noVoice || copied) && (
-        <p className="describe-dialog__note">
-          {noVoice ? t('editor.describe.dialog.noVoice') : null}
-          {noVoice && copied ? ' ' : null}
-          {copied ? t(`editor.describe.dialog.${copied}`) : null}
-        </p>
+      {/* Only while open: it starts on its first page – the page in words – every time. */}
+      {open && (
+        <Notebook
+          description={
+            <>
+              <div className="describe-dialog__bar">
+                <fieldset className="segmented">
+                  <legend className="visually-hidden">{t('editor.describe.dialog.level')}</legend>
+                  {levels.map((option) => (
+                    <label key={option} className="segmented__option">
+                      <input
+                        type="radio"
+                        name={levelName}
+                        value={option}
+                        checked={level === option}
+                        onChange={() => changeLevel(option)}
+                        className="segmented__input"
+                      />
+                      <span className="segmented__label">
+                        {t(`editor.describe.dialog.${option}`)}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="describe-dialog__tools">
+                  <button type="button" className="button" onClick={toggleReading}>
+                    {speaking ? (
+                      <Square className="icon" aria-hidden="true" />
+                    ) : (
+                      <DrawnIcon name="editor-read-aloud" icon={Volume2} />
+                    )}
+                    {t(
+                      speaking
+                        ? 'editor.describe.dialog.stopReading'
+                        : 'editor.describe.dialog.readAloud',
+                    )}
+                  </button>
+                  <button type="button" className="button" onClick={() => void copy()}>
+                    <Copy className="icon" aria-hidden="true" />
+                    {t('editor.describe.dialog.copy')}
+                  </button>
+                </div>
+              </div>
+              {(noVoice || copied) && (
+                <p className="describe-dialog__note">
+                  {noVoice ? t('editor.describe.dialog.noVoice') : null}
+                  {noVoice && copied ? ' ' : null}
+                  {copied ? t(`editor.describe.dialog.${copied}`) : null}
+                </p>
+              )}
+              <div id={textId} className="describe-dialog__text" lang={language}>
+                {paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </div>
+              {status && (
+                <p id={statusId} className="describe-dialog__status">
+                  {status}
+                </p>
+              )}
+              <div className="describe-dialog__options">
+                <div className="field__switch">
+                  <input
+                    id={naturalId}
+                    type="checkbox"
+                    role="switch"
+                    className="field__switch-input"
+                    checked={natural}
+                    aria-describedby={naturalHelpId}
+                    onChange={(event) => changeNatural(event.target.checked)}
+                  />
+                  <label htmlFor={naturalId} className="field__label">
+                    {t('editor.describe.dialog.natural')}
+                  </label>
+                </div>
+                <p id={naturalHelpId} className="describe-dialog__help">
+                  {t('editor.describe.dialog.naturalHelp')}
+                </p>
+                <div className="field__switch">
+                  <input
+                    id={readOnOpenId}
+                    type="checkbox"
+                    role="switch"
+                    className="field__switch-input"
+                    checked={readOnOpen}
+                    onChange={(event) => choose({ readOnOpen: event.target.checked })}
+                  />
+                  <label htmlFor={readOnOpenId} className="field__label">
+                    {t('editor.describe.dialog.readOnOpen')}
+                  </label>
+                </div>
+              </div>
+            </>
+          }
+        />
       )}
-      <div id={textId} className="describe-dialog__text" lang={language}>
-        {paragraphs.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-      </div>
-      {status && (
-        <p id={statusId} className="describe-dialog__status">
-          {status}
-        </p>
-      )}
-      <div className="describe-dialog__options">
-        <div className="field__switch">
-          <input
-            id={naturalId}
-            type="checkbox"
-            role="switch"
-            className="field__switch-input"
-            checked={natural}
-            aria-describedby={naturalHelpId}
-            onChange={(event) => changeNatural(event.target.checked)}
-          />
-          <label htmlFor={naturalId} className="field__label">
-            {t('editor.describe.dialog.natural')}
-          </label>
-        </div>
-        <p id={naturalHelpId} className="describe-dialog__help">
-          {t('editor.describe.dialog.naturalHelp')}
-        </p>
-        <div className="field__switch">
-          <input
-            id={readOnOpenId}
-            type="checkbox"
-            role="switch"
-            className="field__switch-input"
-            checked={readOnOpen}
-            onChange={(event) => choose({ readOnOpen: event.target.checked })}
-          />
-          <label htmlFor={readOnOpenId} className="field__label">
-            {t('editor.describe.dialog.readOnOpen')}
-          </label>
-        </div>
-      </div>
       <div className="dialog__actions">
         <button type="button" className="button button--primary" onClick={close}>
           {t('editor.describe.dialog.close')}

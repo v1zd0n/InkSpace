@@ -178,3 +178,93 @@ describe('"Опиши страницата" in the editor', () => {
     expect(within(dialog()).getByText('Описанието е копирано.')).toBeVisible();
   });
 });
+
+describe('the notebook of "Опиши страницата"', () => {
+  it('turns its pages with the buttons and says where it is', async () => {
+    const { user } = await openEditor();
+    await user.keyboard('{Alt>}o{/Alt}');
+    await screen.findByRole('dialog', { name: 'Описание на страницата' });
+    const notebook = within(dialog());
+    expect(notebook.getByRole('heading', { level: 3, name: 'Страницата' })).toBeVisible();
+    expect(notebook.getByText(/^Страница 1 от \d+$/)).toBeVisible();
+    const previous = notebook.getByRole('button', { name: 'Предишна' });
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
+
+    const next = notebook.getByRole('button', { name: 'Следваща' });
+    await user.click(next);
+    expect(
+      notebook.getByRole('heading', { level: 3, name: /^Как се рисува \(1 от \d+\)$/ }),
+    ).toBeVisible();
+    expect(notebook.getByText('става „Бутон“', { exact: false })).toBeVisible();
+    await waitFor(() =>
+      expect(liveText()).toMatch(/^Страница 2 от \d+: Как се рисува \(1 от \d+\)\.$/),
+    );
+    // The focus stays on the button, so the next page is one more press.
+    expect(next).toHaveFocus();
+    await user.click(previous);
+    expect(notebook.getByRole('heading', { level: 3, name: 'Страницата' })).toBeVisible();
+  });
+
+  it('opens a chapter from its tab, and turns with Page Down, the arrows and Ctrl+End', async () => {
+    const { user } = await openEditor();
+    await user.click(screen.getByRole('button', { name: 'Опиши страницата' }));
+    const notebook = within(await screen.findByRole('dialog', { name: 'Описание на страницата' }));
+    const chapters = notebook.getByRole('navigation', { name: 'Глави на тефтера' });
+
+    const tools = within(chapters).getByRole('button', { name: 'Инструментите на скицата' });
+    await user.click(tools);
+    expect(tools).toHaveAttribute('aria-current', 'true');
+    expect(notebook.getByText('Гума')).toBeVisible();
+    expect(notebook.getByText('Минете през линия или фигура, за да я изтриете.')).toBeVisible();
+
+    await user.keyboard('{PageDown}');
+    expect(notebook.getByRole('heading', { level: 3, name: 'Жестове с молива' })).toBeVisible();
+    await user.keyboard('{ArrowRight}');
+    expect(notebook.getByRole('heading', { level: 3, name: /^Гласови команди/ })).toBeVisible();
+    expect(
+      notebook.getByRole('rowheader', { name: '„добави заглавие, сложи снимка“' }),
+    ).toBeVisible();
+
+    await user.keyboard('{Control>}{End}{/Control}');
+    expect(notebook.getByRole('heading', { level: 3, name: /^Клавиши/ })).toBeVisible();
+    expect(notebook.getByRole('button', { name: 'Следваща' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.keyboard('{Control>}{Home}{/Control}');
+    expect(notebook.getByRole('heading', { level: 3, name: 'Страницата' })).toBeVisible();
+  });
+
+  it('leaves the arrows to the choices on the page in words', async () => {
+    const { user } = await openEditor();
+    await user.keyboard('{Alt>}o{/Alt}');
+    const notebook = within(await screen.findByRole('dialog', { name: 'Описание на страницата' }));
+    // The focus starts on the chosen level; the arrow chooses the other one, the page stays.
+    await user.keyboard('{ArrowRight}');
+    expect(notebook.getByRole('radio', { name: 'Подробно' })).toBeChecked();
+    expect(notebook.getByRole('heading', { level: 3, name: 'Страницата' })).toBeVisible();
+  });
+
+  it('opens on its first page every time', async () => {
+    const { user } = await openEditor();
+    await user.keyboard('{Alt>}o{/Alt}');
+    // From the choice on the first page: the focus goes on to the title of the next page.
+    await user.keyboard('{PageDown}');
+    expect(
+      within(dialog()).getByRole('heading', { level: 3, name: /^Как се рисува \(1/ }),
+    ).toHaveFocus();
+    await user.keyboard('{PageDown}');
+    expect(
+      within(dialog()).getByRole('heading', { level: 3, name: /^Как се рисува \(2/ }),
+    ).toBeVisible();
+    fireEvent(dialog(), new Event('cancel'));
+    await waitFor(() => expect(useDescribeStore.getState().open).toBe(false));
+    await user.keyboard('{Alt>}o{/Alt}');
+    expect(
+      within(await screen.findByRole('dialog', { name: 'Описание на страницата' })).getByRole(
+        'heading',
+        { level: 3, name: 'Страницата' },
+      ),
+    ).toBeVisible();
+  });
+});

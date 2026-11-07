@@ -19,7 +19,8 @@ import { type SketchTool, sketchTools } from './SketchBoard';
 import { DrawnIcon } from '../art/DrawnIcon';
 import { useEditorPrefs } from '../editor/editorPrefs';
 
-const toolIcons = {
+/** The sign of each sketch tool (also in the notebook "Опиши страницата"). */
+export const sketchToolIcons = {
   pen: Pencil,
   gesture: WandSparkles,
   eraser: Eraser,
@@ -67,7 +68,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
       <fieldset className="segmented" aria-describedby={hints ? hintId : undefined}>
         <legend className="visually-hidden">{t('sketch.tools.label')}</legend>
         {(props.tools ?? sketchTools).map((tool) => {
-          const Icon = toolIcons[tool];
+          const Icon = sketchToolIcons[tool];
           return (
             <label key={tool} className="segmented__option">
               <input

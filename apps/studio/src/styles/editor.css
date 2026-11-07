@@ -1494,7 +1494,7 @@ ol.assistant__log {
 /* ---------- "Опиши страницата" (A24) ---------- */
 /* The dialog itself scrolls, so arrow keys from any of its controls reach every line. */
 .describe-dialog {
-  width: min(44rem, calc(100vw - 2rem));
+  width: min(60rem, calc(100vw - 2rem));
   max-width: none;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
@@ -1563,6 +1563,357 @@ ol.assistant__log {
 
   .describe-dialog__text {
     padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* ---------- The notebook of "Опиши страницата" ---------- */
+/* A spiral notebook: ruled paper with a red margin, rings on the left, a stack of sheets behind,
+   and the chapters as coloured index tabs on the right (their names say what they are). */
+.notebook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  margin-top: var(--space-4);
+}
+
+.notebook__book {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 30rem;
+  padding: var(--space-5) var(--space-6) var(--space-4) 3.75rem;
+  background-color: var(--at-paper, #fff8ec);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 1.75rem,
+    rgb(47 91 196 / 13%) 1.75rem calc(1.75rem + 1px)
+  );
+  border: 1.5px solid var(--at-graphite, var(--color-text));
+  border-radius: 0.35rem 0.9rem 0.9rem 0.35rem;
+  box-shadow:
+    4px 4px 0 -1.5px var(--at-paper, #fff8ec),
+    4px 4px 0 0 var(--at-graphite, var(--color-text)),
+    8px 8px 0 -1.5px var(--at-paper, #fff8ec),
+    8px 8px 0 0 var(--at-graphite, var(--color-text));
+}
+
+/* The red margin. */
+.notebook__book::before {
+  position: absolute;
+  inset: 0 auto 0 2.85rem;
+  width: 2px;
+  background: rgb(217 65 47 / 40%);
+  content: '';
+}
+
+/* The spiral: a hole and a ring through it, all down the left edge. */
+.notebook__book::after {
+  position: absolute;
+  inset: 1rem auto 1rem -0.85rem;
+  width: 2.4rem;
+  background:
+    radial-gradient(
+      circle at 1.75rem 50%,
+      var(--at-graphite, #2a2522) 0 0.22rem,
+      transparent 0.24rem
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0 0.75rem,
+      var(--at-graphite, #2a2522) 0.75rem 1rem,
+      transparent 1rem
+    );
+  background-repeat: repeat-y;
+  background-size:
+    100% 1.75rem,
+    1.9rem 1.75rem;
+  border-radius: 0.5rem;
+  content: '';
+}
+
+.notebook__page {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  transform-origin: left center;
+}
+
+.notebook__page[data-turn='forward'] {
+  animation: notebook-forward 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.notebook__page[data-turn='back'] {
+  animation: notebook-back 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes notebook-forward {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-32deg) translateX(1.5rem);
+  }
+}
+
+@keyframes notebook-back {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(22deg) translateX(-1.5rem);
+  }
+}
+
+.notebook__title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--at-hand, cursive);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+  color: var(--at-graphite, var(--color-text));
+}
+
+/* The title takes the focus when its page turned up under it: a light dashed frame. */
+.notebook__title:focus {
+  outline: none;
+}
+
+.notebook__title:focus-visible {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 3px;
+}
+
+.notebook__intro {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.notebook__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook__list.sketch-legend__list {
+  gap: var(--space-3);
+  max-height: none;
+  overflow: visible;
+}
+
+.notebook__tools {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.notebook__tools li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.notebook__words {
+  display: grid;
+}
+
+.notebook__name {
+  font-weight: 800;
+}
+
+.notebook__gestures li > span {
+  font-size: var(--text-sm);
+}
+
+.notebook__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.notebook__table th,
+.notebook__table td {
+  padding: 0.45rem var(--space-3) 0.45rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px dashed rgb(42 37 34 / 22%);
+}
+
+.notebook__table thead th {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.notebook__table tbody th {
+  width: 40%;
+  font-weight: 700;
+}
+
+.notebook__keys {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  background: #fffdf8;
+  border: 1.5px solid var(--at-graphite, var(--color-text));
+  border-radius: 0.4rem;
+  box-shadow: 0 2px 0 var(--at-graphite, var(--color-text));
+}
+
+/* Turning: the buttons at the foot of the page, the number between them. */
+.notebook__turn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1.5px solid rgb(42 37 34 / 18%);
+}
+
+.notebook__flip[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.notebook__count {
+  min-width: 9rem;
+  margin: 0;
+  font-family: var(--at-hand, cursive);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The chapters: index tabs sticking out of the right edge. */
+.notebook__tabs ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook__tab {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.8rem 0.35rem 1rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 750;
+  color: var(--at-graphite, var(--color-text));
+  text-align: left;
+  cursor: pointer;
+  background: var(--tab-colour, var(--at-note, #ffe38a));
+  border: 1.5px solid var(--at-graphite, var(--color-text));
+  border-left: 0;
+  border-radius: 0 0.7rem 0.7rem 0;
+  transform: translateX(-3px);
+  transition: transform 150ms ease;
+}
+
+.notebook__tab:hover {
+  transform: translateX(0);
+}
+
+.notebook__tab:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The open chapter: its tab pulled out further, with a mark before its name (not colour alone). */
+.notebook__tab[aria-current='true'] {
+  box-shadow: 3px 3px 0 var(--at-graphite, var(--color-text));
+  transform: translateX(6px);
+}
+
+.notebook__tab[aria-current='true']::before {
+  margin-right: 0.35rem;
+  content: '●';
+}
+
+.notebook__tab[data-chapter='page'] {
+  --tab-colour: var(--at-gold, #ffd45a);
+}
+
+.notebook__tab[data-chapter='drawing'] {
+  --tab-colour: #ffc2b0;
+}
+
+.notebook__tab[data-chapter='tools'] {
+  --tab-colour: #c9e6d6;
+}
+
+.notebook__tab[data-chapter='gestures'] {
+  --tab-colour: #d6dcf7;
+}
+
+.notebook__tab[data-chapter='voice'] {
+  --tab-colour: #ffd9a8;
+}
+
+.notebook__tab[data-chapter='keys'] {
+  --tab-colour: #e8dccb;
+}
+
+/* Inside the notebook the description sits on the lines, not on a card. */
+.notebook .describe-dialog__bar {
+  margin-top: 0;
+}
+
+.notebook .describe-dialog__text {
+  background: rgb(255 255 255 / 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notebook__page[data-turn] {
+    animation: none;
+  }
+
+  .notebook__tab {
+    transition: none;
+  }
+}
+
+/* Narrow: the tabs go above the notebook, in a row that wraps. */
+@media (width <= 48rem) {
+  .notebook {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notebook__tabs {
+    order: -1;
+  }
+
+  .notebook__tabs ul {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 var(--space-3);
+  }
+
+  .notebook__tab,
+  .notebook__tab:hover,
+  .notebook__tab[aria-current='true'] {
+    width: auto;
+    border-left: 1.5px solid var(--at-graphite, var(--color-text));
+    border-radius: 0.7rem;
+    transform: none;
+  }
+
+  .notebook__book {
+    min-height: 0;
+    padding: var(--space-4) var(--space-3) var(--space-3) 2.75rem;
+  }
+
+  .notebook__book::before {
+    left: 2.1rem;
+  }
+
+  .notebook__count {
+    order: -1;
+    width: 100%;
+  }
+
+  .notebook__table tbody th {
+    width: auto;
   }
 }
 
