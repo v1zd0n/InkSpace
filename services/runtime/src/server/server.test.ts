@@ -29,6 +29,14 @@ const notes = defineModule({
       body: { count: await ctx.store.count('notes') },
     })),
   ],
+  manage: (r) => [
+    r.get('/export', async ({ query }) => ({
+      status: 200,
+      body: `a,b\r\n${query.x ?? ''}\r\n`,
+      headers: { 'content-type': 'text/csv; charset=utf-8' },
+    })),
+  ],
+  panel: { load: async (ctx) => ({ notes: await ctx.store.count('notes') }) },
 });
 
 const key = createSiteKey();
@@ -55,6 +63,7 @@ async function setup(options: { site?: Partial<RuntimeSite>; limit?: number } = 
     sites: memorySiteDirectory([{ ...site, ...options.site }]),
     turnstile: fakeTurnstile(),
     rateLimit: createRateLimiter({ limit: options.limit ?? 100, windowMs: 60_000, now: () => now }),
+    manageToken: 'test-manage-token',
     logger: false,
   });
   return {
@@ -213,6 +222,37 @@ describe('spam protection', () => {
     await setup({ site: { turnstile: true } });
     const answer = await app!.inject({ url: `/sites/${key}/m/notes/count`, headers: { origin } });
     expect(answer.statusCode).toBe(200);
+  });
+});
+
+describe('management endpoints (for the API only)', () => {
+  const manage = (url: string, token = 'test-manage-token') =>
+    app!.inject({ url, headers: { authorization: `Bearer ${token}` } });
+
+  it('runs a module owner endpoint by site id, with its own headers and a text body', async () => {
+    await setup();
+    const answer = await manage('/manage/sites/site-1/m/notes/export?x=1');
+    expect(answer.statusCode).toBe(200);
+    expect(answer.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(answer.body).toBe('a,b\r\n1\r\n');
+  });
+
+  it('gives the module list and the panel data', async () => {
+    await setup();
+    await send({ text: 'a' });
+    expect((await manage('/manage/sites/site-1/modules?language=en')).json()).toEqual({
+      items: [{ id: 'notes', name: 'Notes', description: 'Notes.', enabled: true }],
+    });
+    expect((await manage('/manage/sites/site-1/panels/notes')).json()).toEqual({ notes: 1 });
+    expect((await manage('/manage/sites/site-1/panels/other')).statusCode).toBe(404);
+  });
+
+  it('needs the service token, and owner endpoints are not public', async () => {
+    await setup();
+    expect((await manage('/manage/sites/site-1/m/notes/export', 'wrong')).statusCode).toBe(401);
+    expect((await app!.inject({ url: '/manage/sites/site-1/modules' })).statusCode).toBe(401);
+    expect((await manage('/manage/sites/nope/modules')).statusCode).toBe(404);
+    expect((await app!.inject({ url: `/sites/${key}/m/notes/export` })).statusCode).toBe(404);
   });
 });
 

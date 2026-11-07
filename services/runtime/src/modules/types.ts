@@ -30,11 +30,15 @@ export interface ModuleRequest<B> {
   body: B;
   /** Request headers in lower case, e.g. for a spam check (B10). */
   headers: Record<string, string | undefined>;
+  /** Query string values, e.g. `?formId=…`. */
+  query: Record<string, string | undefined>;
 }
 
 export interface ModuleResponse {
   status: number;
+  /** Sent as JSON, or as it is when it is a string (e.g. a CSV file). */
   body: unknown;
+  headers?: Record<string, string>;
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -77,6 +81,11 @@ export interface ModuleDefinition<S> {
   settings: z.ZodType<S>;
   defaultSettings: S;
   routes?: (r: RouteBuilder<S>) => ModuleRoute<S>[];
+  /**
+   * Endpoints for the site's owner (Management tab), reached only through the API with the
+   * owner's session: `/manage/sites/<site id>/m/<module id><path>` with the service token.
+   */
+  manage?: (r: RouteBuilder<S>) => ModuleRoute<S>[];
   /** The data its panel in the Management tab shows; read with the owner's session (API). */
   panel?: { load(ctx: ModuleContext<S>): Promise<unknown> };
 }
