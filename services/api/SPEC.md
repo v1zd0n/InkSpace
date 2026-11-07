@@ -25,6 +25,7 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 | `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations          | editor      |
 | `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                             | viewer      |
 | `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor      |
+| `PUT /api/projects/{projectId}/pages/{pageId}/seo`         | Change the page's search and sharing texts         | editor      |
 | `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer      |
 | `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
 | `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
@@ -51,6 +52,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Pages change only through operations. A batch is applied with `applyOps`, the result is checked with `validate(page, registry)`, and it is saved all or nothing in one transaction. An operation that has the wrong shape, does not fit the page or breaks a block rule is answered with 400 `invalid_operations` and nothing changes.
 - Every batch must name the version it was made on (`baseVersion`). If the page changed since, the answer is 409 `version_conflict` with `currentVersion`. The page row is locked during a save, so two saves never interleave.
 - Every saved batch is a row in `page_versions` with its operations and their inverses. Restoring version N applies the inverses of every later version, newest first, which gives exactly the page of version N (the property `@ssb/schema` tests); the result is saved as a new version (`kind: restore`), so nothing is lost and a restore can itself be undone.
+- A page's search and sharing texts (`seo`, checked with `seoSchema`) have no operation in `@ssb/schema`, so saving them is a version of its own (no operations, same `baseVersion` rule) whose row keeps the texts before and after (`page_versions.seo`). Restoring an older version applies the inverses as usual and then takes the texts from before the first later change of them, so texts come back with the rest of the page, and a restore that changed them records that too.
 - Roles per project: owner > editor > viewer. People who are not members get 404, never 403, so they cannot find out a project exists. A member whose role is too low gets 403.
 - Passwords are hashed with argon2id (OWASP minimum: 19 MiB, 2 passes). A wrong password and an unknown email get the same answer, and an unknown email is still checked against a dummy hash so both take the same time.
 - A Supabase access token is accepted only when its signature matches the project's public keys (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept and refreshed by jose), its issuer is `<SUPABASE_URL>/auth/v1` and its audience `authenticated`, and it has not expired; any other token counts as none. The person is the `users` row whose id is the token's `sub`, made on their first request with a password nobody knows. The token's e-mail is never used to reach an existing account (Supabase does not confirm e-mails for now): when an account of the cookie sign-in has it, the new one gets `<sub>@users.invalid`.
@@ -67,7 +69,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 ## Done when
 
 - Every endpoint above has tests through `app.inject` on the real test database: success, 400, 401, 403, 404 and 409 where they apply.
-- Saving refuses invalid operations and saves nothing; restoring gives back exactly the old page.
+- Saving refuses invalid operations and saves nothing; restoring gives back exactly the old page, its search texts included.
 - Uploads: stored with versions, served back, wrong type 415, broken picture 400, too large 413, viewer 403, stranger 404, metadata removed.
 - A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (the endpoints of later tasks are listed in `src/openapi.test.ts`).
 - `db:seed` creates one test account per role (listed in README.md) and can run twice.

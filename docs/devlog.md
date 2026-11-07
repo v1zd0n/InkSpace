@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- A page's search and sharing texts (title, description, picture, "hide from search engines") are saved by the API (`PUT …/pages/{pageId}/seo`) as a new page version, so going back to an older version brings the old texts back too.
 - Publishing (services/api): `POST /projects/{id}/publish` builds the whole site with `@ssb/build` and puts it on its own subdomain with `@ssb/deploy`; every publish is kept, and `…/publications/{id}/restore` puts an earlier one online again exactly as it was. The address comes from the project's name in Latin letters ("Пекарна Роза" → `pekarna-roza`, `-2` when taken). In development the API serves the sites itself at `http://<name>.localhost:3000/`, so the whole path from drawing to a live site works on one computer.
 - Hard: the built pages link to `/fonts/…` and `/media/…` from the root, so a site cannot live under a path like `/sites/pekarna/`; it needs its own host. Browsers send every `*.localhost` to the computer, so the API tells sites apart by the Host header, with no set-up.
 
