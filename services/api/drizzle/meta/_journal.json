@@ -26,8 +26,22 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1794073735854,
-      "tag": "0003_invitations",
+      "when": 1794071445364,
+      "tag": "0003_page_version_seo",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794077065926,
+      "tag": "0004_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794077524884,
+      "tag": "0005_invitations",
       "breakpoints": true
     }
   ]

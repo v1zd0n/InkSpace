@@ -26,7 +26,7 @@ export const forbidden = () =>
 export const notFound = (what = 'Resource') =>
   new HttpError(404, 'not_found', `${what} does not exist or belongs to someone else`);
 
-export const versionConflict = (what: 'page' | 'site', currentVersion: number) =>
+export const versionConflict = (what: 'page' | 'site' | 'post', currentVersion: number) =>
   new HttpError(409, 'version_conflict', `The ${what} changed since baseVersion`, {
     currentVersion,
   });

@@ -7,4 +7,5 @@ export {
   pagePath,
   writeSite,
 } from './build.js';
+export { blogSlug, postPageSlug } from './blog.js';
 export { notFoundPage, pageTitle, pageUrl, robotsTxt, seoHead, sitemapXml } from './seo.js';
