@@ -11,7 +11,7 @@ import { moduleRecords, projectMembers, projects, users } from '../db/schema.js'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Where a contact form's messages go until the owner sets an address: the owner's account. */
+/** Where a contact form's messages go until an address is set (`form_recipient`): the owner's account. */
 function ownerAddress(email: string | null): string | null {
   return email && !email.endsWith('@users.invalid') ? email : null;
 }
@@ -24,6 +24,7 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
         key: projects.siteKey,
         url: projects.url,
         settings: projects.settings,
+        formRecipient: projects.formRecipient,
         ownerEmail: users.email,
       })
       .from(projects)
@@ -46,7 +47,7 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
       modules: {
         'contact-form': {
           enabled: true,
-          settings: { recipient: ownerAddress(row.ownerEmail), language },
+          settings: { recipient: row.formRecipient ?? ownerAddress(row.ownerEmail), language },
         },
       },
     };

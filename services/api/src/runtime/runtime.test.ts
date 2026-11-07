@@ -119,6 +119,22 @@ describe('contact forms of published sites', () => {
     });
   });
 
+  it('emails the address the owner set for the forms, at once', async () => {
+    const owner = await registerUser(context.app, { email: 'pekar-2@example.bg' });
+    const { project, url, origin, action } = await publishedWithForm(owner, 'Пекарна 2');
+    const settings = await app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/forms/settings`,
+      cookies: owner.cookies,
+      payload: { recipient: 'poruchki@pekarna.bg' },
+    });
+    expect(settings.statusCode).toBe(200);
+
+    const fields = { name: 'Иван', email: 'ivan@example.bg', message: 'Две питки, моля.' };
+    expect((await send(action, origin, fields, url)).statusCode).toBe(201);
+    expect(mailer.sent.at(-1)).toMatchObject({ to: 'poruchki@pekarna.bg' });
+  });
+
   it('keeps the site key when the site is published again', async () => {
     const owner = await registerUser(context.app);
     const first = await publishedWithForm(owner, 'Ключ');

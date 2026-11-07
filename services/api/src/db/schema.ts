@@ -69,6 +69,8 @@ export const projects = pgTable('projects', {
    * It is in the site's pages, so it is not a secret, but nobody can guess it.
    */
   siteKey: text('site_key').unique('projects_site_key_unique'),
+  /** Where the messages of the site's contact forms go; null: to the owner's account. */
+  formRecipient: text('form_recipient'),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;

@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "form_recipient" text;
