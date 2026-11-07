@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- A page's search and sharing texts (title, description, picture, "hide from search engines") are saved by the API (`PUT …/pages/{pageId}/seo`) as a new page version, so going back to an older version brings the old texts back too.
 - A photo of a paper sketch now works through the API: `POST /projects/{id}/sketch/photo` passes the photo to the vision service and returns its strokes; when the service is off, the studio gets `vision_unavailable` and suggests drawing on the screen. Tested with a stand-in vision service, then with the real one in Docker.
 - The studio can run against the real API (`VITE_REAL_API=true`, and `SUPABASE_STAND_IN=true` without a Supabase project). Tried in the browser: a new account, the 7-step wizard, the editor, publishing, and the site at `pekarna-zora.localhost:3000`. The wizard's last step still fails: it saves the contact form's settings, an endpoint not built yet.
 - Publishing (services/api): `POST /projects/{id}/publish` builds the whole site with `@ssb/build` and puts it on its own subdomain with `@ssb/deploy`; every publish is kept, and `…/publications/{id}/restore` puts an earlier one online again exactly as it was. The address comes from the project's name in Latin letters ("Пекарна Роза" → `pekarna-roza`, `-2` when taken). In development the API serves the sites itself at `http://<name>.localhost:3000/`, so the whole path from drawing to a live site works on one computer.
