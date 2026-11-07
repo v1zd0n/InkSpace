@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +25,16 @@ export interface Config {
     scheme: 'https' | 'http';
     /** The API serves the sites itself (development); a web server does it in production. */
     serve: boolean;
+  };
+  /**
+   * The runtime of published sites (services/runtime), started by the API next to itself: the
+   * port it listens on, its public address (what published forms send to) and the service
+   * token for its owner endpoints.
+   */
+  runtime: {
+    port: number;
+    publicUrl: string;
+    manageToken: string;
   };
 }
 
@@ -60,6 +71,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     bucket: env.S3_BUCKET ?? 'ssb-assets',
   };
   const port = Number(env.API_PORT ?? 3000);
+  const runtimePort = Number(env.RUNTIME_PORT ?? 3002);
   // Browsers send every *.localhost to this computer, so sites work locally with no set-up.
   const baseDomain = env.SITES_DOMAIN || `localhost:${port}`;
   const local = /^localhost(:\d+)?$/.test(baseDomain);
@@ -71,6 +83,13 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
       baseDomain,
       scheme: env.SITES_SCHEME === 'http' || (!env.SITES_SCHEME && local) ? 'http' : 'https',
       serve: env.SITES_SERVE ? env.SITES_SERVE === 'true' : env.NODE_ENV !== 'production',
+    },
+    runtime: {
+      port: runtimePort,
+      publicUrl: (env.RUNTIME_URL || `http://127.0.0.1:${runtimePort}`).replace(/\/+$/, ''),
+      // A random token when none is set: only this process then knows it, which is enough while
+      // the API is the runtime's only caller.
+      manageToken: env.RUNTIME_MANAGE_TOKEN || randomBytes(24).toString('base64url'),
     },
     host: env.API_HOST ?? '127.0.0.1',
     port,

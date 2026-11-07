@@ -1,13 +1,15 @@
 import { BuildError, buildSite } from '@ssb/build';
 import { DeployError, subdomainAdapter, type SubdomainOptions, subdomainUrl } from '@ssb/deploy';
 import type { Site } from '@ssb/schema';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { createSiteKey } from '@ssb/runtime';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
 import { media, pages, projects, publications } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
 import type { FileStorage } from '../media/storage.js';
 import { requireRole } from '../projects/members.js';
+import { withFormActions } from '../runtime/forms.js';
 import { siteNameCandidates, siteNameOf } from './siteName.js';
 
 /** Where published sites go: their address, and putting the built files there. */
@@ -34,6 +36,25 @@ export interface PublishDeps {
   db: Database;
   storage: FileStorage;
   publisher: Publisher;
+  /**
+   * The public address of the runtime (services/runtime). With it, published contact forms send
+   * their messages there; without it they are published without an address.
+   */
+  runtimeUrl?: string | null;
+}
+
+/** The project's site key for the runtime, made the first time it is needed and kept. */
+async function siteKeyOf(db: Database, projectId: string): Promise<string> {
+  await db
+    .update(projects)
+    .set({ siteKey: createSiteKey() })
+    .where(and(eq(projects.id, projectId), isNull(projects.siteKey)));
+  const [row] = await db
+    .select({ siteKey: projects.siteKey })
+    .from(projects)
+    .where(eq(projects.id, projectId));
+  if (!row?.siteKey) throw notFound('Project');
+  return row.siteKey;
 }
 
 export interface PublishResult {
@@ -109,11 +130,14 @@ async function claimSiteName(db: Database, projectId: string, projectName: strin
  * names another project's picture gets it left out with a warning, never copied.
  */
 async function buildAndDeploy(
-  { db, storage, publisher }: PublishDeps,
+  { db, storage, publisher, runtimeUrl }: PublishDeps,
   projectId: string,
   siteName: string,
-  site: Site,
+  saved: Site,
 ): Promise<string> {
+  const site = runtimeUrl
+    ? withFormActions(saved, runtimeUrl, await siteKeyOf(db, projectId))
+    : saved;
   const own = await db
     .select({ fileName: media.fileName, variants: media.variants })
     .from(media)

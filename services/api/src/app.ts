@@ -50,6 +50,8 @@ export interface PublishingOptions {
   publisher: Publisher;
   /** Development: also serve the published sites at `<name>.<baseDomain>` (see serve.ts). */
   serve?: ServeSitesOptions | null;
+  /** The runtime's public address: published contact forms send there (see runtime/forms.ts). */
+  runtimeUrl?: string | null;
 }
 
 const statusCodes: Record<number, string> = {
@@ -192,6 +194,7 @@ export async function buildApp({
         db,
         storage,
         publisher: publishing?.publisher ?? null,
+        runtimeUrl: publishing?.runtimeUrl ?? null,
       });
     },
     { prefix: '/api' },
