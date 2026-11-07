@@ -13,7 +13,7 @@ import {
 } from 'fastify-type-provider-zod';
 
 import { authRoutes, setBearerUser } from './auth/routes.js';
-import { supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
+import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
 import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
@@ -39,8 +39,11 @@ export interface AppOptions {
   storage: FileStorage;
   /** Send the session cookie only over HTTPS (production). */
   secureCookies?: boolean;
-  /** The Supabase project whose access tokens sign people in (none: only the session cookie). */
-  supabase?: SupabaseSettings | null;
+  /**
+   * The Supabase project whose access tokens sign people in (none: only the session cookie), or
+   * in development `'stand-in'`: the studio's stand-in Supabase, whose tokens have no signature.
+   */
+  supabase?: SupabaseSettings | 'stand-in' | null;
   /** Where published sites go; without it the publishing endpoints answer 503. */
   publishing?: PublishingOptions | null;
   logger?: boolean;
@@ -116,7 +119,8 @@ export async function buildApp({
   await app.register(fastifyCookie);
 
   // A Supabase access token says who the request is (a token that is not valid says nobody).
-  const tokens = supabase ? supabaseAuth(db, supabase) : null;
+  const tokens =
+    supabase === 'stand-in' ? standInAuth(db) : supabase ? supabaseAuth(db, supabase) : null;
   app.addHook('onRequest', async (request) => {
     const header = request.headers.authorization;
     if (!tokens || !header?.startsWith('Bearer ')) return;
