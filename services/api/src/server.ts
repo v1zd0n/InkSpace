@@ -13,7 +13,11 @@ const app = await buildApp({
   storage,
   secureCookies: config.secureCookies,
   studioUrl: config.studioUrl,
-  supabase: config.supabaseUrl ? { url: config.supabaseUrl } : null,
+  supabase: config.supabaseUrl
+    ? { url: config.supabaseUrl }
+    : config.supabaseStandIn
+      ? 'stand-in'
+      : null,
   publishing: {
     publisher: subdomainPublisher(config.sites),
     serve: config.sites.serve ? config.sites : null,
