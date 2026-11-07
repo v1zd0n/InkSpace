@@ -1337,7 +1337,14 @@
       "gesture": "Gestures",
       "eraser": "Eraser",
       "select": "Move",
-      "hand": "Hand"
+      "hand": "Hand",
+      "hints": {
+        "pen": "Draw signs on the sheet: a box with an X is an image, a zigzag is text.",
+        "gesture": "Draw over the blocks of the site: a circle round a block selects it, scribbling deletes it, a line from a block moves it, a stroke under a heading makes it bigger.",
+        "eraser": "Go over a line or a shape to erase it.",
+        "select": "Take hold of a line or a shape and move it; the corner of a shape changes its size.",
+        "hand": "Move the sheet to see another part of it."
+      }
     },
     "history": "Undo and redo",
     "undone": "Undone.",

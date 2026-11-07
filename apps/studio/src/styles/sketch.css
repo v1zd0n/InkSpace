@@ -181,7 +181,11 @@
 }
 
 .sketch-board[data-tool='select'] .sketch-board__sheet {
-  cursor: default;
+  cursor: grab;
+}
+
+.sketch-board[data-tool='select'] .sketch-board__sheet:active {
+  cursor: grabbing;
 }
 
 /*

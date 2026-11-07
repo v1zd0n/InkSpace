@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useElementSize } from '../editor/preview/previewScale';
 import { drawSketch, toSketchPoint } from './drawSketch';
+import { moveStroke, strokeAt } from './sketchMove';
 import { shapeLabel } from './sketchTexts';
 
 export const sketchTools = ['pen', 'gesture', 'eraser', 'select', 'hand'] as const;
@@ -133,12 +134,14 @@ export function SketchBoard({
   const scale = viewScale(visible.width, sketch.width, zoom);
   const current = useRef<Stroke | null>(null);
   const gesture = useRef<{
-    kind: 'pan' | 'move' | 'resize' | 'erase';
+    kind: 'pan' | 'move' | 'resize' | 'erase' | 'line';
     startX: number;
     startY: number;
     scrollLeft: number;
     scrollTop: number;
     shape?: PlacedShape;
+    /** The line the move tool took hold of, as it was then. */
+    stroke?: Stroke;
     group: string;
   } | null>(null);
   const frame = useRef(0);
@@ -229,6 +232,21 @@ export function SketchBoard({
       gesture.current = { kind: 'erase', startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0, group };
       const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
       onChange(eraseAt(sketch, point, eraserRadius / scale), group);
+    } else if (tool === 'select') {
+      // The move tool takes hold of a line drawn by hand (the shapes are buttons of their own).
+      const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
+      const stroke = strokeAt(sketch, point, eraserRadius / scale);
+      if (stroke) {
+        gesture.current = {
+          kind: 'line',
+          startX: event.clientX,
+          startY: event.clientY,
+          scrollLeft: 0,
+          scrollTop: 0,
+          stroke,
+          group,
+        };
+      }
     } else if (tool === 'pen' || tool === 'gesture') {
       const first = samplePoint(event.nativeEvent, content(), scale);
       current.current = {
@@ -262,6 +280,10 @@ export function SketchBoard({
     if (active?.kind === 'pan') {
       board.scrollLeft = active.scrollLeft - (event.clientX - active.startX);
       board.scrollTop = active.scrollTop - (event.clientY - active.startY);
+    } else if (active?.kind === 'line' && active.stroke) {
+      const dx = (event.clientX - active.startX) / scale;
+      const dy = (event.clientY - active.startY) / scale;
+      onChange(moveStroke(latest.current.sketch, active.stroke, dx, dy), active.group);
     } else if (active?.kind === 'erase') {
       const point = toSketchPoint(event.clientX, event.clientY, content(), scale);
       const next = eraseAt(latest.current.sketch, point, eraserRadius / scale);

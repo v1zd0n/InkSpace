@@ -58,10 +58,11 @@ export function SketchToolbar(props: SketchToolbarProps) {
   const tremorId = useId();
   const groupsId = useId();
   const liveId = useId();
+  const hintId = useId();
 
   return (
     <div className="sketch-toolbar">
-      <fieldset className="segmented">
+      <fieldset className="segmented" aria-describedby={hintId}>
         <legend className="visually-hidden">{t('sketch.tools.label')}</legend>
         {(props.tools ?? sketchTools).map((tool) => {
           const Icon = toolIcons[tool];
@@ -83,6 +84,10 @@ export function SketchToolbar(props: SketchToolbarProps) {
           );
         })}
       </fieldset>
+      {/* What the chosen tool does, in a sentence (said when the tool changes). */}
+      <p id={hintId} className="sketch-toolbar__hint" aria-live="polite">
+        {t(`sketch.tools.hints.${props.tool}`)}
+      </p>
 
       <div role="group" aria-label={t('sketch.history')} className="button-group">
         <button
