@@ -14,7 +14,7 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 const notBuiltYet = [
   // SEO settings of a page (B7 builds the output; the endpoint comes later)
   'put /projects/{projectId}/pages/{pageId}/seo',
-  // Management tab (A17): forms, domain, analytics, team, API keys, webhooks, modules
+  // Management tab (A17): forms, domain, analytics, API keys, webhooks, modules
   'get /projects/{projectId}/forms/settings',
   'put /projects/{projectId}/forms/settings',
   'get /projects/{projectId}/forms',
@@ -24,11 +24,6 @@ const notBuiltYet = [
   'delete /projects/{projectId}/domain',
   'post /projects/{projectId}/domain/check',
   'get /projects/{projectId}/analytics',
-  'get /projects/{projectId}/team',
-  'post /projects/{projectId}/team/invitations',
-  'delete /projects/{projectId}/team/invitations/{invitationId}',
-  'patch /projects/{projectId}/team/members/{memberId}',
-  'delete /projects/{projectId}/team/members/{memberId}',
   'get /projects/{projectId}/api-keys',
   'post /projects/{projectId}/api-keys',
   'delete /projects/{projectId}/api-keys/{keyId}',

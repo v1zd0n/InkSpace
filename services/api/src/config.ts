@@ -9,6 +9,8 @@ export interface Config {
   secureCookies: boolean;
   /** The Supabase project whose access tokens sign people in (null: only the session cookie). */
   supabaseUrl: string | null;
+  /** Where the studio is, for links in e-mails (invitations to a team). */
+  studioUrl: string;
   /** The S3-compatible file storage for uploads (RustFS in docker-compose.yml). */
   storage: {
     endpoint: string;
@@ -77,6 +79,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     secureCookies: env.NODE_ENV === 'production',
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
+    studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   };
 }
 

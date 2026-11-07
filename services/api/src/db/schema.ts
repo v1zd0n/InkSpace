@@ -181,3 +181,28 @@ export const publications = pgTable(
   },
   (table) => [index('publications_project_id_index').on(table.projectId)],
 );
+
+/**
+ * People invited to a project by e-mail who have not joined yet. The e-mail carries a secret
+ * link; whoever opens it signed in joins with the invitation's role (see team/team.ts).
+ */
+export const invitations = pgTable(
+  'invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Trimmed and in lower case, like `users.email`. */
+    email: text('email').notNull(),
+    role: roleEnum('role').notNull(),
+    /** SHA-256 of the secret of the link; the secret itself is only in the e-mail. */
+    tokenHash: text('token_hash').notNull(),
+    invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('invitations_project_email_unique').on(table.projectId, table.email),
+    uniqueIndex('invitations_token_hash_unique').on(table.tokenHash),
+  ],
+);

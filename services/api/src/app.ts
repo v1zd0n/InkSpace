@@ -24,6 +24,8 @@ import type { FileStorage } from './media/storage.js';
 import type { Publisher } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
+import { logMailer, type Mailer } from './mail.js';
+import { teamRoutes } from './team/routes.js';
 import { healthSchema } from './schemas.js';
 
 declare module 'fastify' {
@@ -41,6 +43,10 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** The Supabase project whose access tokens sign people in (none: only the session cookie). */
   supabase?: SupabaseSettings | null;
+  /** Sends e-mail (team invitations); by default the e-mails are written to the log. */
+  mailer?: Mailer;
+  /** Where the studio is, for links in e-mails. */
+  studioUrl?: string;
   /** Where published sites go; without it the publishing endpoints answer 503. */
   publishing?: PublishingOptions | null;
   logger?: boolean;
@@ -66,6 +72,8 @@ export async function buildApp({
   secureCookies = false,
   supabase = null,
   publishing = null,
+  mailer,
+  studioUrl = 'http://localhost:5173',
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
@@ -140,6 +148,7 @@ export async function buildApp({
         { name: 'projects', description: 'Sites a user builds. One project is one website.' },
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
+        { name: 'team', description: 'People who work on a site, and invitations.' },
       ],
       components: {
         securitySchemes: {
@@ -188,6 +197,11 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(teamRoutes, {
+        db,
+        mailer: mailer ?? logMailer((line) => app.log.info(line)),
+        studioUrl,
+      });
       await api.register(publishingRoutes, {
         db,
         storage,
