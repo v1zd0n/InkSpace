@@ -15,6 +15,7 @@ export interface RuntimeSite extends SiteModules {
 /** Finds a site by its key; the API keeps the real list, tests use `memorySiteDirectory`. */
 export interface SiteDirectory {
   findByKey(key: string): Promise<RuntimeSite | null>;
+  findById(siteId: string): Promise<RuntimeSite | null>;
 }
 
 /** `site_` + 16 random bytes in base64url: unguessable, safe in a URL. */
@@ -28,5 +29,9 @@ export function isSiteKey(value: string): boolean {
 
 export function memorySiteDirectory(sites: RuntimeSite[]): SiteDirectory {
   const byKey = new Map(sites.map((site) => [site.key, site]));
-  return { findByKey: async (key) => byKey.get(key) ?? null };
+  const byId = new Map(sites.map((site) => [site.siteId, site]));
+  return {
+    findByKey: async (key) => byKey.get(key) ?? null,
+    findById: async (siteId) => byId.get(siteId) ?? null,
+  };
 }

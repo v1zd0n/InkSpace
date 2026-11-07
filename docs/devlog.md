@@ -55,6 +55,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-10-29
 
+- B11 Contact form module: messages are kept per site and form, emailed to the owner with the sender as Reply-To (the email provider is an interface; tests keep the emails in a list), and listed or exported as CSV for the Management tab through owner endpoints only the API can reach. `pnpm --filter @ssb/runtime dev` starts a demo site to try it.
+- Hard: a CSV file is a way into the owner's computer - a message starting with `=` would run as a formula in Excel - so such cells get a `'` first; and a name with a line break could add email headers, so one-line fields lose their control characters.
 - B10 Site runtime: a public server for published sites, `/sites/<site key>/m/<module>/<path>`, that checks the site key, allows calls only from the site's own addresses (CORS), limits requests per visitor and site (429 with Retry-After), and for posts checks a hidden honeypot field and, when on, Cloudflare Turnstile (mocked with Cloudflare's dummy token). Plain HTML form posts work too, so forms need no JavaScript.
 - Hard: a bot must not learn it was caught, so a filled honeypot answers like a success and keeps nothing.
 - The assistant draws: asked for a rocket, it draws one over the site stroke by stroke, the snail's brush at the tip of the line, in a sketch, an outline, an illustration or a style said in words. What it draws stays a thing of its own – moved, sized, turned, recoloured and restyled by keyboard, buttons, typed words or voice, one undo step each – until it is put into the painting. Offline, about 85 things are drawn from the lines of their icons.

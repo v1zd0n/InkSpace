@@ -1,9 +1,11 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import fastifyFormbody from '@fastify/formbody';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 
 import { dispatch } from '../modules/dispatch.js';
 import type { ModuleRegistry } from '../modules/registry.js';
-import type { HttpMethod, ModuleStore } from '../modules/types.js';
+import type { HttpMethod, ModuleResponse, ModuleStore } from '../modules/types.js';
 import type { RateLimiter } from './rate-limit.js';
 import { isSiteKey, type RuntimeSite, type SiteDirectory } from './sites.js';
 import type { TurnstileVerifier } from './turnstile.js';
@@ -17,6 +19,11 @@ export interface RuntimeOptions {
   logger?: boolean;
   /** Behind a proxy, so the visitor's address comes from X-Forwarded-For. */
   trustProxy?: boolean;
+  /**
+   * The service token the API sends to reach the owner endpoints (`/manage/...`), from `.env`
+   * (`RUNTIME_MANAGE_TOKEN`). The API checks the owner's session and role first.
+   */
+  manageToken: string;
 }
 
 /** The hidden field real people leave empty; the contact form block adds it (see SPEC.md). */
@@ -24,6 +31,13 @@ export const HONEYPOT_FIELD = 'website';
 export const TURNSTILE_FIELD = 'cf-turnstile-response';
 
 const methods = new Set<HttpMethod>(['GET', 'POST', 'PUT', 'DELETE']);
+
+const digest = (text: string) => createHash('sha256').update(text).digest();
+
+function sendAnswer(reply: FastifyReply, answer: ModuleResponse) {
+  for (const [name, value] of Object.entries(answer.headers ?? {})) reply.header(name, value);
+  return reply.code(answer.status).send(answer.body);
+}
 
 function corsHeaders(reply: FastifyReply, origin: string) {
   reply.header('access-control-allow-origin', origin);
@@ -116,9 +130,63 @@ export async function buildRuntime(options: RuntimeOptions): Promise<FastifyInst
         path: `/${rest.join('/')}`,
         body,
         headers: request.headers as Record<string, string | undefined>,
+        query: request.query as Record<string, string | undefined>,
       });
-      return reply.code(answer.status).send(answer.body);
+      return sendAnswer(reply, answer);
     },
+  });
+
+  // Owner endpoints: only the API reaches them, with the service token, after it has checked
+  // the owner's session and role. Sites are found by id here, not by their public key.
+  if (!options.manageToken) throw new Error('The runtime needs a manage token.');
+  const expected = digest(`Bearer ${options.manageToken}`);
+  await app.register(async (manage) => {
+    manage.addHook('onRequest', async (request, reply) => {
+      const given = digest(request.headers.authorization ?? '');
+      if (!timingSafeEqual(given, expected)) {
+        return reply.code(401).send({ code: 'unauthorized' });
+      }
+    });
+
+    manage.get<{ Params: { siteId: string }; Querystring: { language?: string } }>(
+      '/manage/sites/:siteId/modules',
+      async (request, reply) => {
+        const site = await options.sites.findById(request.params.siteId);
+        if (!site) return reply.code(404).send({ code: 'not_found' });
+        const language = request.query.language === 'en' ? 'en' : 'bg';
+        return { items: options.registry.catalog(language, site) };
+      },
+    );
+
+    manage.get<{ Params: { siteId: string; moduleId: string } }>(
+      '/manage/sites/:siteId/panels/:moduleId',
+      async (request, reply) => {
+        const site = await options.sites.findById(request.params.siteId);
+        const data =
+          site && (await options.registry.panelData(request.params.moduleId, site, options.store));
+        if (!data) return reply.code(404).send({ code: 'not_found' });
+        return data;
+      },
+    );
+
+    manage.route<{ Params: { siteId: string; '*': string } }>({
+      method: ['GET', 'POST', 'PUT', 'DELETE'],
+      url: '/manage/sites/:siteId/m/*',
+      async handler(request, reply) {
+        const site = await options.sites.findById(request.params.siteId);
+        if (!site) return reply.code(404).send({ code: 'not_found' });
+        const [moduleId = '', ...rest] = request.params['*'].split('/');
+        const answer = await dispatch(options.registry, options.store, site, {
+          moduleId,
+          method: request.method as HttpMethod,
+          path: `/${rest.join('/')}`,
+          body: request.body,
+          query: request.query as Record<string, string | undefined>,
+          scope: 'manage',
+        });
+        return sendAnswer(reply, answer);
+      },
+    });
   });
 
   return app;
