@@ -536,6 +536,9 @@ importers:
       '@ssb/build':
         specifier: workspace:*
         version: link:../build
+      '@ssb/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@ssb/deploy':
         specifier: workspace:*
         version: link:../deploy

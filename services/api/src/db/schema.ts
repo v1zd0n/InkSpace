@@ -1,4 +1,5 @@
 import type { DesignTokens, Operation, Page, Site, SiteSettings } from '@ssb/schema';
+import { type PostBody, postStatuses } from '@ssb/content';
 import {
   foreignKey,
   index,
@@ -180,4 +181,38 @@ export const publications = pgTable(
     publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('publications_project_id_index').on(table.projectId)],
+);
+
+export const postStatusEnum = pgEnum('post_status', postStatuses);
+
+/** The blog's posts (B19): drafts, scheduled posts and published ones. */
+export const posts = pgTable(
+  'posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    /** The post's address on the site, after /blog/; unique inside its project. */
+    slug: text('slug').notNull(),
+    status: postStatusEnum('status').notNull().default('draft'),
+    categories: jsonb('categories').$type<string[]>().notNull().default([]),
+    /** The text: a ProseMirror document (`PostBody` of @ssb/content). */
+    body: jsonb('body').$type<PostBody>().notNull(),
+    excerpt: text('excerpt').notNull(),
+    /** For a scheduled post: when it goes online. */
+    publishAt: timestamp('publish_at', { withTimezone: true }),
+    /** For a published post: when it went online. */
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    /** Grows with every save, publish and unpublish. */
+    version: integer('version').notNull().default(1),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('posts_project_slug_unique').on(table.projectId, table.slug),
+    index('posts_scheduled_index').on(table.status, table.publishAt),
+  ],
 );
