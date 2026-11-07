@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
@@ -6,6 +6,7 @@ import { useProjectData } from '../projects/loaders';
 import { PaintWorkspace } from '../paint/PaintWorkspace';
 import { SketchWorkspace } from '../sketch/SketchWorkspace';
 import { useEditorMode } from './editorMode';
+import { useEditorPrefs } from './editorPrefs';
 import { resetDrawing } from '../paint/drawings/drawingConductor';
 import { usePaintBridge } from '../paint/drawings/paintBridge';
 import { useEditorRoom } from '../rooms/editorRoom';
@@ -33,7 +34,18 @@ import { VoiceController } from './voice/VoiceControl';
 export function EditorPage() {
   const { t } = useTranslation();
   const { project } = useProjectData();
-  const [mode, setMode] = useEditorMode();
+  // Where the editor opens: as people chose, read once, so choosing again changes the next time.
+  const [start] = useState(() => useEditorPrefs.getState().start);
+  const [mode, setMode] = useEditorMode(start);
+  const size = useEditorPrefs((state) => state.size);
+  // The size people chose for the editor (styles/editor.css), only while it is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.editorSize = size;
+    return () => {
+      delete root.dataset.editorSize;
+    };
+  }, [size]);
   const title =
     mode === 'sketch'
       ? t('sketch.title', { name: project.name })

@@ -11,9 +11,12 @@ export type EditorMode = (typeof editorModes)[number];
 /** The mode the editor opens in: painting, the simplest way to start. */
 export const startMode: EditorMode = 'paint';
 
-/** The mode an address asks for (`?mode=`); anything else is the one it opens in. */
-export function modeFromSearch(value: string | null): EditorMode {
-  return editorModes.find((mode) => mode === value) ?? startMode;
+/**
+ * The mode an address asks for (`?mode=`); anything else is the one it opens in (`start`, which
+ * people may choose; painting unless they did).
+ */
+export function modeFromSearch(value: string | null, start: EditorMode = startMode): EditorMode {
+  return editorModes.find((mode) => mode === value) ?? start;
 }
 
 /**
@@ -21,9 +24,11 @@ export function modeFromSearch(value: string | null): EditorMode {
  * shows the new mode at once and replaces the address (the router updates it a moment later);
  * the back button still leaves the editor, and an address changed from outside wins.
  */
-export function useEditorMode(): [EditorMode, (mode: EditorMode) => void] {
+export function useEditorMode(
+  start: EditorMode = startMode,
+): [EditorMode, (mode: EditorMode) => void] {
   const [params, setParams] = useSearchParams();
-  const fromAddress = modeFromSearch(params.get('mode'));
+  const fromAddress = modeFromSearch(params.get('mode'), start);
   const [mode, setLocalMode] = useState(fromAddress);
   const [seen, setSeen] = useState(fromAddress);
   if (seen !== fromAddress) {
@@ -36,14 +41,14 @@ export function useEditorMode(): [EditorMode, (mode: EditorMode) => void] {
       setParams(
         (current) => {
           const updated = new URLSearchParams(current);
-          if (next === startMode) updated.delete('mode');
+          if (next === start) updated.delete('mode');
           else updated.set('mode', next);
           return updated;
         },
         { replace: true },
       );
     },
-    [setParams],
+    [setParams, start],
   );
   return [mode, setMode];
 }

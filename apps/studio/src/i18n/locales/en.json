@@ -631,7 +631,8 @@
       "theme": "Site theme",
       "assistant": "Assistant",
       "voice": "Voice",
-      "visitor": "Visitor"
+      "visitor": "Visitor",
+      "editor": "Editor"
     },
     "theme": {
       "presets": "Ready-made themes",
@@ -1319,6 +1320,31 @@
       "column": {
         "left": "Left strip",
         "right": "Right strip"
+      }
+    },
+    "prefs": {
+      "size": {
+        "label": "Size of the editor",
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "percent": "{{percent}} %",
+        "hint": "How big the buttons and text are here. The \"Large targets\" mode of Accessibility is always full size.",
+        "changed": "The editor is {{name}}."
+      },
+      "start": {
+        "label": "The editor opens in",
+        "hint": "From the next time you open the editor."
+      },
+      "side": {
+        "label": "The parts of the editor",
+        "right": "Right of the site",
+        "left": "Left of the site"
+      },
+      "hints": "Hints under the tools",
+      "more": {
+        "link": "More settings of the site",
+        "hint": "In Management: search engines, domain, team, forms and publishing."
       }
     }
   },

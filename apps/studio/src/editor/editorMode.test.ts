@@ -10,5 +10,8 @@ describe('the mode of the editor', () => {
     expect(modeFromSearch(null)).toBe('paint');
     expect(modeFromSearch('SKETCH')).toBe('paint');
     expect(modeFromSearch('<script>')).toBe('paint');
+    // Where people chose to start.
+    expect(modeFromSearch(null, 'blocks')).toBe('blocks');
+    expect(modeFromSearch('sketch', 'blocks')).toBe('sketch');
   });
 });

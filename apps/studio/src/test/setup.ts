@@ -7,6 +7,7 @@ import { useDisplayStore } from '../display/displayStore';
 import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { useDescribeStore } from '../editor/describe/describeStore';
 import { useDock } from '../editor/dock/dockStore';
+import { useEditorPrefs } from '../editor/editorPrefs';
 import { useReadAloud } from '../editor/describe/readAloud';
 import { useEditorStore } from '../editor/editorStore';
 import { useInbox } from '../friends/inbox';
@@ -53,6 +54,8 @@ afterEach(async () => {
   autosaver.stop();
   useEditorStore.getState().reset();
   useDock.getState().reset();
+  useEditorPrefs.getState().reset();
+  delete document.documentElement.dataset.editorSize;
   useAssistantStore.getState().reset();
   useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
   useReadAloud.setState({ speaking: false, noVoice: false });

@@ -10,6 +10,7 @@ import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
 import { useSettingsTab } from './voice/voiceStore';
 import { blockName } from './blockLabels';
+import { EditorPrefsPanel } from './EditorPrefsPanel';
 import type { EditorMode } from './editorMode';
 import { deviceHeights, deviceWidths, useEditorStore } from './editorStore';
 import { LayersTree } from './layers/LayersTree';
@@ -201,6 +202,7 @@ export function SettingsContent({
         { id: 'theme', label: t('editor.settingsTabs.theme'), content: <ThemePanel /> },
         { id: 'voice', label: t('editor.settingsTabs.voice'), content: <VoicePanel /> },
         { id: 'visitor', label: t('editor.settingsTabs.visitor'), content: <VisitorView /> },
+        { id: 'editor', label: t('editor.settingsTabs.editor'), content: <EditorPrefsPanel /> },
       ]}
     />
   );

@@ -217,6 +217,10 @@ Every page outside the editor lies on the same desk (`styles/atelier.css`, `styl
 - "Как се рисува" (A13, `SketchLegend`): a native `<details>` above the palette listing every sketch signature of every block (from the same definitions as the meaning rules), drawn as a small symbol and said in words with Bulgarian adjectives that agree with the shape ("Малък широк правоъгълник става „Бутон“").
 - "Оцвети групите" (A11) draws each group of strokes (`preprocess()` of `@ssb/sketch`) in its own colour, strokes dropped as noise faintly, and the summary says how many groups there are.
 
+### The editor's own settings
+
+- The settings' tab "Редактор" (`EditorPrefsPanel`, `editorPrefs.ts`) holds how people like the editor itself, kept in this browser (localStorage `ssb.editor.prefs`), not with the site: "Размер на редактора" (Малък 75 %, Среден 87,5 %, Голям 100 % – the root font size while the editor is open, `data-editor-size`; "Големи цели" is always full size), "Редакторът се отваря в" (Рисунка, Скица or Блокове when the address names no mode, from the next opening), "Частите на редактора" (all sections right or left of the site), "Подсказки под инструментите" (the sentence under the sketch tools that says what the chosen one does) and a link to "Управление" for the rest of the site's settings.
+
 ### The visitor's eyes
 
 - In the settings' tab "Посетител", "Как го вижда посетител" (a native select, `src/editor/visitor`) shows the page as one kind of visitor meets it, with a sentence on who that is; the preview gets it as a `simulate` message and nothing about the page changes.

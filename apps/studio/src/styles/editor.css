@@ -9,6 +9,11 @@
   font-size: 75%;
 }
 
+:root[data-editor-size='medium']:has(.editor) {
+  font-size: 87.5%;
+}
+
+:root[data-editor-size='large']:has(.editor),
 :root[data-targets='large']:has(.editor) {
   font-size: 100%;
 }
@@ -2575,4 +2580,96 @@ ol.assistant__log {
 .assistant-drawing__text {
   margin: 0;
   font-size: var(--text-sm);
+}
+
+/* ======================================== The editor's own settings ======================================== */
+
+.editor-prefs {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.editor-prefs__group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor-prefs__legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 800;
+}
+
+/* The choices: tiles in a row, centred, the chosen one lifted on a graphite line. */
+.editor-prefs__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.editor-prefs__choice {
+  position: relative;
+  flex: 1 1 7rem;
+  max-width: 12rem;
+}
+
+.editor-prefs__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.editor-prefs__tile {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: center;
+  min-height: 3.25rem;
+  padding: 0.55rem 0.5rem;
+  font-weight: 750;
+  text-align: center;
+  background: rgb(42 37 34 / 5%);
+  border: 1.5px solid transparent;
+  border-radius: 0.75rem;
+}
+
+.editor-prefs__input:hover + .editor-prefs__tile {
+  background: rgb(42 37 34 / 9%);
+}
+
+.editor-prefs__input:checked + .editor-prefs__tile {
+  background: #fffdf8;
+  border-color: var(--at-graphite, var(--color-text));
+  box-shadow: 0 2px 0 var(--at-graphite, var(--color-text));
+}
+
+.editor-prefs__input:focus-visible + .editor-prefs__tile {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.editor-prefs__note,
+.editor-prefs__hint {
+  margin: 0;
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.editor-prefs__hint {
+  text-align: center;
+}
+
+.editor-prefs__more {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  padding-top: var(--space-4);
+  border-top: 1px dashed rgb(42 37 34 / 18%);
 }
