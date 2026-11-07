@@ -25,6 +25,8 @@ import type { Publisher } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { healthSchema } from './schemas.js';
+import { sketchRoutes } from './sketch/routes.js';
+import type { VisionClient } from './sketch/vision.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -46,6 +48,8 @@ export interface AppOptions {
   supabase?: SupabaseSettings | 'stand-in' | null;
   /** Where published sites go; without it the publishing endpoints answer 503. */
   publishing?: PublishingOptions | null;
+  /** The service that reads photos of paper sketches; without it that endpoint answers 503. */
+  vision?: VisionClient | null;
   logger?: boolean;
 }
 
@@ -69,6 +73,7 @@ export async function buildApp({
   secureCookies = false,
   supabase = null,
   publishing = null,
+  vision = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
@@ -144,6 +149,7 @@ export async function buildApp({
         { name: 'projects', description: 'Sites a user builds. One project is one website.' },
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
+        { name: 'sketch', description: 'Helpers for drawing a page.' },
       ],
       components: {
         securitySchemes: {
@@ -192,6 +198,7 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(sketchRoutes, { db, vision });
       await api.register(publishingRoutes, {
         db,
         storage,

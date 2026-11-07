@@ -42,7 +42,6 @@ const notBuiltYet = [
   'post /projects/{projectId}/assistant/describe',
   'post /projects/{projectId}/assistant/alt-text',
   'post /projects/{projectId}/assistant/clean-text',
-  'post /projects/{projectId}/sketch/photo',
   'post /projects/{projectId}/sketch/improve',
   // Blog (B19)
   'get /projects/{projectId}/posts',
