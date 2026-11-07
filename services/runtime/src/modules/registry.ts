@@ -21,8 +21,10 @@ export class ModuleDefinitionError extends Error {
 export interface ModuleRegistry {
   list(): AnyModule[];
   get(id: string): AnyModule | undefined;
-  /** The module's routes, made once when the registry is created. */
+  /** The module's public routes, made once when the registry is created. */
   routes(id: string): ModuleRoute<unknown>[];
+  /** The module's routes for the site's owner. */
+  manageRoutes(id: string): ModuleRoute<unknown>[];
   /** Saved settings merged over the defaults and checked; throws when they do not fit. */
   settings(id: string, saved: unknown): unknown;
   /** The module list for the studio (`GET /projects/{id}/modules`). */
@@ -49,6 +51,7 @@ export function createModuleRegistry(
 ): ModuleRegistry {
   const byId = new Map<string, AnyModule>();
   const routesById = new Map<string, ModuleRoute<unknown>[]>();
+  const manageById = new Map<string, ModuleRoute<unknown>[]>();
   const knownBlocks = options.blockTypes ? new Set(options.blockTypes) : null;
 
   for (const module of modules) {
@@ -63,16 +66,19 @@ export function createModuleRegistry(
     for (const block of module.blocks) {
       if (knownBlocks && !knownBlocks.has(block)) fail(`unknown block type ${block}`);
     }
-    const routes = module.routes?.(routeBuilder()) ?? [];
-    const seen = new Set<string>();
-    for (const route of routes) {
-      if (!pathPattern.test(route.path)) fail(`bad path ${route.path}`);
-      const key = `${route.method} ${route.path}`;
-      if (seen.has(key)) fail(`route ${key} defined twice`);
-      seen.add(key);
-    }
+    const checkRoutes = (routes: ModuleRoute<unknown>[]) => {
+      const seen = new Set<string>();
+      for (const route of routes) {
+        if (!pathPattern.test(route.path)) fail(`bad path ${route.path}`);
+        const key = `${route.method} ${route.path}`;
+        if (seen.has(key)) fail(`route ${key} defined twice`);
+        seen.add(key);
+      }
+      return routes;
+    };
     byId.set(module.id, module);
-    routesById.set(module.id, routes);
+    routesById.set(module.id, checkRoutes(module.routes?.(routeBuilder()) ?? []));
+    manageById.set(module.id, checkRoutes(module.manage?.(routeBuilder()) ?? []));
   }
 
   const settings = (id: string, saved: unknown) => {
@@ -89,6 +95,7 @@ export function createModuleRegistry(
     list: () => [...byId.values()],
     get: (id) => byId.get(id),
     routes: (id) => routesById.get(id) ?? [],
+    manageRoutes: (id) => manageById.get(id) ?? [],
     settings,
     catalog: (language, site) =>
       [...byId.values()].map((module) => ({

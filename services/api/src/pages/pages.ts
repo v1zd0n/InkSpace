@@ -5,12 +5,21 @@ import {
   OperationError,
   operationSchema,
   type Page,
+  type Seo,
   validate,
 } from '@ssb/schema';
+import { isDeepStrictEqual } from 'node:util';
 import { and, desc, eq, gt, sql } from 'drizzle-orm';
 
 import type { Database, Transaction } from '../db/client.js';
-import { pages, pageVersions, projects, users, type VersionKind } from '../db/schema.js';
+import {
+  pages,
+  pageVersions,
+  projects,
+  type SeoChange,
+  users,
+  type VersionKind,
+} from '../db/schema.js';
 import { HttpError, invalidOperations, notFound, versionConflict } from '../errors.js';
 import { requireRole } from '../projects/members.js';
 
@@ -98,6 +107,7 @@ interface Commit {
   operations: Operation[];
   inverses: Operation[];
   restoredFrom?: number;
+  seo?: SeoChange;
 }
 
 /** Stores the new page, its version row, and marks the project as changed. */
@@ -111,6 +121,7 @@ async function commit(tx: Transaction, change: Commit): Promise<void> {
     operations: change.operations,
     inverses: change.inverses,
     restoredFrom: change.restoredFrom ?? null,
+    seo: change.seo ?? null,
     authorId: change.userId,
   });
   await tx
@@ -144,6 +155,39 @@ export async function savePageOperations(
     const { page, inverses } = applyAndValidate(current.document, operations);
     const version = current.version + 1;
     await commit(tx, { address, userId, version, kind: 'edit', page, operations, inverses });
+    return version;
+  });
+}
+
+/**
+ * Saves a page's search and sharing texts as a new version. There is no operation for them, so
+ * the version row keeps the texts before and after, and restoring reads them from there.
+ */
+export async function savePageSeo(
+  db: Database,
+  userId: string,
+  address: PageAddress,
+  baseVersion: number,
+  seo: Seo,
+): Promise<number> {
+  await requireRole(db, userId, address.projectId, 'editor');
+
+  return db.transaction(async (tx) => {
+    const current = await lockPage(tx, address);
+    if (current.version !== baseVersion) throw versionConflict('page', current.version);
+
+    const page = { ...current.document, seo };
+    const version = current.version + 1;
+    await commit(tx, {
+      address,
+      userId,
+      version,
+      kind: 'edit',
+      page,
+      operations: [],
+      inverses: [],
+      seo: { before: current.document.seo, after: seo },
+    });
     return version;
   });
 }
@@ -211,7 +255,7 @@ export async function restorePageVersion(
     }
 
     const later = await tx
-      .select({ inverses: pageVersions.inverses })
+      .select({ inverses: pageVersions.inverses, seo: pageVersions.seo })
       .from(pageVersions)
       .where(
         and(
@@ -223,7 +267,11 @@ export async function restorePageVersion(
       .orderBy(desc(pageVersions.version));
 
     const operations = later.flatMap((row) => row.inverses);
-    const { page, inverses } = applyAndValidate(current.document, operations);
+    const restored = applyAndValidate(current.document, operations);
+    // The texts before the first later change of them are the texts of the target version.
+    const firstSeoChange = later.findLast((row) => row.seo)?.seo;
+    const page = firstSeoChange ? { ...restored.page, seo: firstSeoChange.before } : restored.page;
+    const seoChanged = !isDeepStrictEqual(page.seo, current.document.seo);
     const version = current.version + 1;
     await commit(tx, {
       address,
@@ -232,8 +280,9 @@ export async function restorePageVersion(
       kind: 'restore',
       page,
       operations,
-      inverses,
+      inverses: restored.inverses,
       restoredFrom: target,
+      ...(seoChanged && { seo: { before: current.document.seo, after: page.seo } }),
     });
     return { page, version };
   });

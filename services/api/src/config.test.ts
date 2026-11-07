@@ -87,6 +87,19 @@ describe('loadConfig', () => {
     ).toBe(true);
   });
 
+  it('finds the vision service on its local port, or where it is told', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).visionUrl).toBe(
+      'http://127.0.0.1:8000',
+    );
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', VISION_PORT: '8100' }).visionUrl,
+    ).toBe('http://127.0.0.1:8100');
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', VISION_URL: 'https://v.example/' })
+        .visionUrl,
+    ).toBe('https://v.example');
+  });
+
   it('uses port 3000 and plain cookies in development', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' });
     expect(config.port).toBe(3000);

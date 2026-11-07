@@ -10,10 +10,17 @@ import {
   restoreVersionRequestSchema,
   saveOperationsRequestSchema,
   saveOperationsResultSchema,
+  seoUpdateRequestSchema,
   versionConflictSchema,
   versionParamsSchema,
 } from '../schemas.js';
-import { getPage, listPageVersions, restorePageVersion, savePageOperations } from './pages.js';
+import {
+  getPage,
+  listPageVersions,
+  restorePageVersion,
+  savePageOperations,
+  savePageSeo,
+} from './pages.js';
 
 /** A batch of up to 500 operations that insert whole blocks can be larger than 1 MiB. */
 const operationsBodyLimit = 5 * 1024 * 1024;
@@ -74,6 +81,35 @@ export const pageRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, {
         operations,
       );
       return { version };
+    },
+  );
+
+  app.put(
+    '/projects/:projectId/pages/:pageId/seo',
+    {
+      schema: {
+        tags: ['pages'],
+        operationId: 'savePageSeo',
+        summary: 'Change the search and sharing texts of a page',
+        description:
+          "Replaces the page's `seo` object (checked with `seoSchema` of @ssb/schema) and saves it " +
+          'as a new version, which restoring can undo. Needs the role editor or owner.',
+        params: pageParamsSchema,
+        body: seoUpdateRequestSchema,
+        response: {
+          200: saveOperationsResultSchema,
+          400: errors.validationFailed,
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+          409: versionConflictSchema,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      const { baseVersion, seo } = request.body;
+      return { version: await savePageSeo(db, user.id, request.params, baseVersion, seo) };
     },
   );
 

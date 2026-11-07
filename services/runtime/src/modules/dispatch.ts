@@ -8,6 +8,9 @@ export interface ModuleCall {
   path: string;
   body?: unknown;
   headers?: Record<string, string | undefined>;
+  query?: Record<string, string | undefined>;
+  /** `public` for visitors (default), `manage` for the site's owner. */
+  scope?: 'public' | 'manage';
 }
 
 const notFound: ModuleResponse = { status: 404, body: { code: 'not_found' } };
@@ -26,9 +29,11 @@ export async function dispatch(
   const module = registry.get(call.moduleId);
   const state = site.modules[call.moduleId];
   if (!module || !state?.enabled) return notFound;
-  const route = registry
-    .routes(module.id)
-    .find((candidate) => candidate.method === call.method && candidate.path === call.path);
+  const routes =
+    call.scope === 'manage' ? registry.manageRoutes(module.id) : registry.routes(module.id);
+  const route = routes.find(
+    (candidate) => candidate.method === call.method && candidate.path === call.path,
+  );
   if (!route) return notFound;
 
   let body: unknown = undefined;
@@ -47,7 +52,7 @@ export async function dispatch(
 
   try {
     return await route.handler(
-      { body, headers: call.headers ?? {} },
+      { body, headers: call.headers ?? {}, query: call.query ?? {} },
       {
         siteId: site.siteId,
         settings: registry.settings(module.id, state.settings),

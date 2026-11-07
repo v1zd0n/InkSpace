@@ -1,4 +1,4 @@
-import type { DesignTokens, Operation, Page, Site, SiteSettings } from '@ssb/schema';
+import type { DesignTokens, Operation, Page, Seo, Site, SiteSettings } from '@ssb/schema';
 import { type PostBody, postStatuses } from '@ssb/content';
 import {
   foreignKey,
@@ -117,6 +117,12 @@ export const versionKindEnum = pgEnum('page_version_kind', versionKinds);
  * One row per saved batch: the operations and their inverses. Applying the inverses of the
  * newer rows, newest first, gives back the page of an older version.
  */
+/** A change of a page's `seo` object (see `pageVersions.seo`). */
+export interface SeoChange {
+  before: Seo;
+  after: Seo;
+}
+
 export const pageVersions = pgTable(
   'page_versions',
   {
@@ -129,6 +135,11 @@ export const pageVersions = pgTable(
     inverses: jsonb('inverses').$type<Operation[]>().notNull(),
     /** For a restore: the version that was brought back. */
     restoredFrom: integer('restored_from'),
+    /**
+     * The page's search and sharing texts before and after, when this version changed them; there
+     * is no operation for them, so restoring an older version reads them from here.
+     */
+    seo: jsonb('seo').$type<SeoChange>(),
     authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },

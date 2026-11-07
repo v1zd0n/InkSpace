@@ -22,6 +22,8 @@ export interface Config {
     secretAccessKey: string;
     bucket: string;
   };
+  /** The service that reads photos of paper sketches (services/vision). */
+  visionUrl: string;
   /** Published sites: `<root>/<name>/` is the site at `<scheme>://<name>.<baseDomain>/`. */
   sites: {
     root: string;
@@ -76,6 +78,10 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
   return {
     databaseUrl,
     storage,
+    visionUrl: (env.VISION_URL || `http://127.0.0.1:${env.VISION_PORT ?? 8000}`).replace(
+      /\/+$/,
+      '',
+    ),
     sites: {
       root: env.SITES_ROOT || defaultSitesRoot,
       baseDomain,

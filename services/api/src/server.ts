@@ -4,6 +4,7 @@ import { createDatabase } from './db/client.js';
 import { s3Storage } from './media/storage.js';
 import { startPostScheduler } from './posts/schedule.js';
 import { refreshSite, subdomainPublisher } from './publishing/publish.js';
+import { httpVision } from './sketch/vision.js';
 
 // `pnpm --filter @ssb/api dev` (restarts on changes) or `start`.
 const config = loadConfig();
@@ -23,6 +24,7 @@ const app = await buildApp({
     publisher,
     serve: config.sites.serve ? config.sites : null,
   },
+  vision: httpVision({ url: config.visionUrl }),
 });
 
 // Scheduled blog posts go online by themselves when their time comes.
