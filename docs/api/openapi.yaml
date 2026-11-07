@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.14.0-draft
+  version: 0.15.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -376,6 +376,10 @@ paths:
       tags: [publishing]
       operationId: publishProject
       summary: Build the site and put it online at its address
+      description: >-
+        Editors and owners. The address comes from the project's name at the first publish
+        ("Пекарна Роза" → `pekarna-roza.<domain>`, `pekarna-roza-2` when taken) and stays.
+        Every publish is kept as a publication.
       responses:
         '200':
           description: Published.
@@ -383,10 +387,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublishResult'
+        '400':
+          $ref: '#/components/responses/InvalidSite'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/PublishFailed'
+        '503':
+          $ref: '#/components/responses/PublishingUnavailable'
   /projects/{projectId}/forms/settings:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -501,6 +513,9 @@ paths:
       tags: [publishing]
       operationId: restorePublication
       summary: Put an earlier publication online again
+      description: >-
+        Editors and owners. The site goes online exactly as it was then, at the same address,
+        and that publication becomes the current one.
       responses:
         '200':
           description: Done.
@@ -508,10 +523,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublishResult'
+        '400':
+          $ref: '#/components/responses/InvalidSite'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/PublishFailed'
+        '503':
+          $ref: '#/components/responses/PublishingUnavailable'
   /projects/{projectId}/pages/{pageId}/seo:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1471,6 +1494,28 @@ components:
             $ref: '#/components/schemas/Error'
     NotFound:
       description: The resource does not exist or belongs to someone else (`code` = `not_found`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidSite:
+      description: >-
+        The site cannot be built (`code` = `invalid_site`, the problems in `issues`, a list of
+        strings). Nothing went online.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PublishFailed:
+      description: >-
+        The site was built but the host did not take it (`code` = `publish_failed`). The site
+        that was online stays online.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PublishingUnavailable:
+      description: Publishing is not set up on this server (`code` = `publishing_unavailable`).
       content:
         application/json:
           schema:
