@@ -11,7 +11,7 @@ Puts a built site online. Every hosting adapter has the same small interface, so
   - `files`: `buildSite(...).files` of `@ssb/build`, a map of paths with `/` to text or bytes. It must contain `index.html`.
 - Adapter settings, given when the adapter is made:
   - `zipAdapter()`: none.
-  - `subdomainAdapter({ root, baseDomain })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`).
+  - `subdomainAdapter({ root, baseDomain, scheme? })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`; `scheme: 'http'` for `localhost`, which has no TLS).
   - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
   - `vercelAdapter({ token, project, teamId?, apiUrl?, fetch?, pollMs?, maxPolls? })`: the same for Vercel; `teamId` when the project belongs to a team.
 
@@ -32,7 +32,7 @@ interface DeployResult {
 ```
 
 - Failures are `DeployError` with a `code`: `no_index`, `bad_path`, `bad_site_name`, `host_failed`, `timeout`.
-- Helpers: `checkFiles`, `contentType`, `sha1`, `toBytes`, `isValidSubdomain`.
+- Helpers: `checkFiles`, `contentType`, `sha1`, `toBytes`, `isValidSubdomain`, `subdomainUrl` (the address of a site before it is deployed, for the build's canonical links).
 
 ## Depends on
 
