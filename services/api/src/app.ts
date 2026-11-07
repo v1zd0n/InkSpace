@@ -22,6 +22,8 @@ import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
 import type { Publisher } from './publishing/publish.js';
+import { postRoutes } from './posts/routes.js';
+import { refreshSite } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { healthSchema } from './schemas.js';
@@ -140,6 +142,7 @@ export async function buildApp({
         { name: 'projects', description: 'Sites a user builds. One project is one website.' },
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
+        { name: 'blog', description: "The posts of the site's blog." },
       ],
       components: {
         securitySchemes: {
@@ -188,6 +191,12 @@ export async function buildApp({
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
+      await api.register(postRoutes, {
+        db,
+        refreshSite: publishing
+          ? (projectId) => refreshSite({ db, storage, publisher: publishing.publisher }, projectId)
+          : null,
+      });
       await api.register(publishingRoutes, {
         db,
         storage,
