@@ -3,6 +3,7 @@ import {
   cloudflareTurnstile,
   contactFormModule,
   createModuleRegistry,
+  visitsModule,
   createRateLimiter,
   fakeTurnstile,
   type Mailer,
@@ -30,7 +31,7 @@ export interface SiteRuntimeOptions {
  */
 export function buildSiteRuntime(options: SiteRuntimeOptions): Promise<FastifyInstance> {
   return buildRuntime({
-    registry: createModuleRegistry([contactFormModule({ mailer: options.mailer })]),
+    registry: createModuleRegistry([contactFormModule({ mailer: options.mailer }), visitsModule()]),
     store: databaseModuleStore(options.db),
     sites: databaseSiteDirectory(options.db),
     turnstile: options.turnstileSecret

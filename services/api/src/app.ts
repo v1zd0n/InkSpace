@@ -18,6 +18,7 @@ import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { formRoutes } from './forms/routes.js';
+import { analyticsRoutes } from './analytics/routes.js';
 import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
@@ -163,6 +164,7 @@ export async function buildApp({
         { name: 'pages', description: 'Pages, the operations that change them, and versions.' },
         { name: 'media', description: 'Pictures uploaded for a site.' },
         { name: 'forms', description: "The site's contact forms and their messages." },
+        { name: 'analytics', description: 'Visits of the published site.' },
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
         { name: 'sketch', description: 'Helpers for drawing a page.' },
@@ -213,6 +215,7 @@ export async function buildApp({
       await api.register(authRoutes, { db, secureCookies });
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
+      await api.register(analyticsRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
       await api.register(teamRoutes, {

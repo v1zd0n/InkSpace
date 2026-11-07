@@ -1,7 +1,7 @@
 import { BuildError, buildSite } from '@ssb/build';
 import { DeployError, subdomainAdapter, type SubdomainOptions, subdomainUrl } from '@ssb/deploy';
 import type { Site } from '@ssb/schema';
-import { createSiteKey } from '@ssb/runtime';
+import { createSiteKey, VISITS_MODULE_ID, visitBeaconScript } from '@ssb/runtime';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
@@ -136,9 +136,8 @@ async function buildAndDeploy(
   siteName: string,
   saved: Site,
 ): Promise<string> {
-  const site = runtimeUrl
-    ? withFormActions(saved, runtimeUrl, await siteKeyOf(db, projectId))
-    : saved;
+  const siteKey = runtimeUrl ? await siteKeyOf(db, projectId) : null;
+  const site = runtimeUrl && siteKey ? withFormActions(saved, runtimeUrl, siteKey) : saved;
   const own = await db
     .select({ fileName: media.fileName, variants: media.variants })
     .from(media)
@@ -155,6 +154,11 @@ async function buildAndDeploy(
       siteUrl: publisher.urlOf(siteName),
       // The blog is not part of a publication: the posts that are online now always go in.
       posts: await onlinePosts(db, projectId),
+      // Every page counts its visits at the runtime (B13): no cookies, only the page's path.
+      ...(runtimeUrl &&
+        siteKey && {
+          bodyEnd: visitBeaconScript(`${runtimeUrl}/sites/${siteKey}/m/${VISITS_MODULE_ID}/hit`),
+        }),
       readMedia: async (name) =>
         allowed.has(name) ? ((await storage.get(name))?.bytes ?? null) : null,
     });
