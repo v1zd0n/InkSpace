@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- Contact forms on published sites work: publishing gives each site a key and points every contact form at the runtime, which the API now starts next to itself on its database; a message is kept in `module_records` and emailed to the owner (in the log until there is an email provider). A visitor without JavaScript gets a "Благодарим! Съобщението ви е изпратено." page with a link back, not raw JSON. Tried in the browser: a published "Цветарница Лале", a message sent, kept and in the log.
+- Hard: the form block has no field for its id, and changing a shared block needs both reviews; so the id goes in the form's address (`?formId=`), which the runtime reads when the body has none.
 - Publishing (services/api): `POST /projects/{id}/publish` builds the whole site with `@ssb/build` and puts it on its own subdomain with `@ssb/deploy`; every publish is kept, and `…/publications/{id}/restore` puts an earlier one online again exactly as it was. The address comes from the project's name in Latin letters ("Пекарна Роза" → `pekarna-roza`, `-2` when taken). In development the API serves the sites itself at `http://<name>.localhost:3000/`, so the whole path from drawing to a live site works on one computer.
 - Hard: the built pages link to `/fonts/…` and `/media/…` from the root, so a site cannot live under a path like `/sites/pekarna/`; it needs its own host. Browsers send every `*.localhost` to the computer, so the API tells sites apart by the Host header, with no set-up.
 

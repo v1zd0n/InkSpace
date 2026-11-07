@@ -60,9 +60,10 @@ const guestbook = defineModule({
 | `GET/POST/PUT/DELETE /sites/<key>/m/<module id>/<path>` | the module endpoint's answer (via `dispatch`)                 |
 | `OPTIONS /sites/<key>/m/…`                              | CORS preflight: 204 for the site's own origins, 403 otherwise |
 
-- `sites: SiteDirectory { findByKey(key) }` → `RuntimeSite { siteId, key, origins, turnstile, modules }`. `memorySiteDirectory` for tests; the API will keep the real list (a table of published sites).
+- `sites: SiteDirectory { findByKey(key) }` → `RuntimeSite { siteId, key, origins, turnstile, language?, modules }`. `memorySiteDirectory` for tests; the API keeps the real list (its published projects, `services/api/src/runtime/sites.ts`).
 - Site keys: `createSiteKey()` → `site_` + 16 random bytes (base64url). Public (they are in the site's pages), but unguessable, so nobody can post to a site that is not published.
 - Bodies: JSON or a plain HTML form (`application/x-www-form-urlencoded`), so forms work without JavaScript; at most 64 KB.
+- A plain HTML form post gets a short page instead of JSON, in the site's `language` (default `bg`): "Благодарим! Съобщението ви е изпратено." or what went wrong (fields, too many messages, any other error), with a link back to the page it came from when that page is one of the site's addresses, else to the site's home page. Calls from JavaScript keep getting JSON.
 - `rateLimit: createRateLimiter({ limit, windowMs })`: a fixed window per visitor address and site, in memory.
 - `turnstile: TurnstileVerifier { verify(token, ip) }`: `fakeTurnstile()` accepts only Cloudflare's dummy token `XXXX.DUMMY.TOKEN.XXXX`; `cloudflareTurnstile({ secret })` asks Cloudflare's `siteverify` (secret from `.env`, `TURNSTILE_SECRET`; not used in tests).
 - Errors: `404 not_found`, `403 origin_not_allowed`, `429 rate_limited` with `Retry-After`, `400 spam_check_failed`, and the module's own answers.
@@ -84,7 +85,7 @@ A wrong or missing token is `401 unauthorized`. A handler may answer with its ow
 `contactFormModule({ mailer })`, id `contact-form`, for the `contact-form` block.
 
 - Settings: `{ recipient: email | null, language: 'bg' | 'en' }` (defaults `null`, `bg`); `recipient` is the API's `FormSettings.recipient`.
-- `POST /sites/<key>/m/contact-form/submit` with `{ formId, name, email, message }` (`formId` is the block's id) → `201 { ok: true }`. The limits are the block's: name ≤ 100, email ≤ 254 and valid, message ≤ 5000; everything trimmed, and control characters in one-line fields (name, formId) become spaces, so nothing can add an email header.
+- `POST /sites/<key>/m/contact-form/submit` with `{ formId, name, email, message }` (`formId` is the block's id; a published form sends it in the address instead, `?formId=<block id>`, since the form has no field for it) → `201 { ok: true }`; neither: `400` with `fields.formId`. The limits are the block's: name ≤ 100, email ≤ 254 and valid, message ≤ 5000; everything trimmed, and control characters in one-line fields (name, formId) become spaces, so nothing can add an email header.
 - The message is kept first, then emailed to `recipient` with the sender as `Reply-To`. No recipient: kept, no email. The email fails: still kept (and logged), the visitor still gets 201, the owner sees it in the Management tab.
 - Owner endpoints: `GET …/m/contact-form/submissions[?formId=…]` → `{ items: Submission[] }` newest first (`Submission { id, formId, receivedAt, name, email, message }` of openapi.yaml), and `GET …/submissions/csv[?formId=…]` → `submissions.csv`.
 - Panel data: `{ recipient, forms: { [formId]: count }, total }`.
@@ -134,7 +135,6 @@ The email to the owner is printed in the terminal; everything is in memory and g
 
 ## Out of scope
 
-- Keeping the published sites' list (keys, origins, modules) in the database: the API, when publishing is connected.
 - A rate limit shared by several runtime processes (needs a shared counter).
-- Visitor stats (B13). A PostgreSQL module store and a real email provider: when the API connects publishing to the runtime.
+- Visitor stats (B13). A real email provider (until then the API prints the owner's email to its log).
 - Storing which modules a project has on (the API's `modules` endpoints) and the studio's panels (A17).
