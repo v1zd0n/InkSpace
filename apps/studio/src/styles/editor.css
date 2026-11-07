@@ -1,5 +1,45 @@
 /* The editor: top bar, panels, preview canvas, layers tree, settings, colours, moving, theme. */
 
+/*
+ * The editor holds many tools at once, so its sizes – all in rem – are three quarters of the
+ * rest of the studio's, and it fits a laptop's screen. The large targets of "Достъпност" keep the
+ * full size (their controls stay at least 48 px), and people can still zoom the page.
+ */
+:root:has(.editor) {
+  font-size: 75%;
+}
+
+:root[data-targets='large']:has(.editor) {
+  font-size: 100%;
+}
+
+/* Smaller, the smallest controls still keep 24 px (WCAG 2.5.8): the switches, the sliders and the
+   keyboard's cursor on the painting. */
+.editor .field__switch-input {
+  width: 42px;
+  height: 24px;
+}
+
+.editor .field__switch-input::before {
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+}
+
+.editor .field__switch-input:checked::before {
+  transform: translateX(18px);
+}
+
+.editor input[type='range'] {
+  min-height: 24px;
+}
+
+.editor .paint-cursor {
+  min-width: 24px;
+  min-height: 24px;
+}
+
 .editor {
   display: flex;
   flex-direction: column;
@@ -436,6 +476,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  justify-content: center;
   margin-bottom: var(--space-3);
 }
 

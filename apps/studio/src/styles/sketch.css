@@ -28,7 +28,8 @@
   flex: none;
 }
 
-/* The tools stacked in their section: two tools per row. */
+/* The tools stacked in their section, everything centred: the tools are tiles (a drawing over a
+   word) like the painting's, the rows of buttons in the middle. */
 .dock-tools .sketch-toolbar {
   position: static;
   flex-direction: column;
@@ -41,13 +42,61 @@
 }
 
 .dock-tools .sketch-toolbar .segmented {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.dock-tools .sketch-toolbar .segmented__option {
+  position: relative;
+  flex: 1 1 6rem;
+  max-width: 9rem;
 }
 
 .dock-tools .sketch-toolbar .segmented__label {
+  flex-direction: column;
+  justify-content: center;
   width: 100%;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.3rem;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--at-muted);
+  text-align: center;
+  background: rgb(42 37 34 / 5%);
+  border: 1.5px solid transparent;
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+.dock-tools .sketch-toolbar .segmented__input:hover + .segmented__label {
+  color: var(--at-graphite);
+  background: rgb(42 37 34 / 9%);
+}
+
+.dock-tools .sketch-toolbar .segmented__input:checked + .segmented__label {
+  color: var(--at-graphite);
+  background: #fffdf8;
+  border-color: var(--at-graphite);
+  box-shadow: 0 2px 0 var(--at-graphite);
+}
+
+/* What the chosen tool does, under the tiles. */
+.sketch-toolbar__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+  text-align: center;
+}
+
+.dock-tools .sketch-toolbar .button-group {
+  justify-content: center;
 }
 
 .dock-tools .sketch-toolbar__clear {
@@ -56,6 +105,7 @@
 
 .dock-tools .sketch-zoom {
   flex-wrap: wrap;
+  justify-content: center;
 }
 
 .dock-tools .sketch-zoom .button:last-child {
