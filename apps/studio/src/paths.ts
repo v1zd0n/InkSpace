@@ -25,6 +25,8 @@ export const paths = {
   room: (roomId: string) => generatePath('/rooms/:roomId', { roomId }),
   /** A link that makes the one who opens it a friend of the one who sent it. */
   invite: (code: string) => generatePath('/invite/:code', { code }),
+  /** The link of an invitation to the team of a site (sent by e-mail). */
+  joinTeam: (token: string) => generatePath('/join/:token', { token }),
   newSite: '/new',
   /** Development only (A12). */
   templates: '/dev/templates',

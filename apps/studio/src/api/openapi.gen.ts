@@ -522,6 +522,45 @@ export interface paths {
     patch: operations['changeRole'];
     trace?: never;
   };
+  '/invitations/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The secret of the invitation link (`/join/{token}` in the studio). */
+        token: string;
+      };
+      cookie?: never;
+    };
+    /** What an invitation link offers - the site, the role and who invited */
+    get: operations['getInvitation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/invitations/{token}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Join the team of an invitation link; the link stops working */
+    post: operations['acceptInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/api-keys': {
     parameters: {
       query?: never;
@@ -1138,6 +1177,18 @@ export interface components {
     RoleChange: {
       /** @enum {string} */
       role: 'editor' | 'viewer';
+    };
+    InvitationDetails: {
+      projectId: string;
+      projectName: string;
+      /** @enum {string} */
+      role: 'editor' | 'viewer';
+      /** @description Who invited, while their account exists. */
+      invitedBy: string | null;
+    };
+    AcceptedInvitation: {
+      projectId: string;
+      role: components['schemas']['Role'];
     };
     ApiKey: {
       id: string;
@@ -2398,6 +2449,55 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The secret of the invitation link (`/join/{token}` in the studio). */
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationDetails'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  acceptInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Joined. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AcceptedInvitation'];
+        };
+      };
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
     };
