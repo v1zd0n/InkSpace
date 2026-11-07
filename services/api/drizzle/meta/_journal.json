@@ -29,6 +29,13 @@
       "when": 1794071445364,
       "tag": "0003_page_version_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794077065926,
+      "tag": "0004_posts",
+      "breakpoints": true
     }
   ]
 }

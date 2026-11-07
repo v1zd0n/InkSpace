@@ -41,14 +41,6 @@ const notBuiltYet = [
   'post /projects/{projectId}/assistant/alt-text',
   'post /projects/{projectId}/assistant/clean-text',
   'post /projects/{projectId}/sketch/improve',
-  // Blog (B19)
-  'get /projects/{projectId}/posts',
-  'post /projects/{projectId}/posts',
-  'get /projects/{projectId}/posts/{postId}',
-  'put /projects/{projectId}/posts/{postId}',
-  'delete /projects/{projectId}/posts/{postId}',
-  'post /projects/{projectId}/posts/{postId}/publish',
-  'post /projects/{projectId}/posts/{postId}/unpublish',
   // Feedback reports
   'post /feedback',
 ];

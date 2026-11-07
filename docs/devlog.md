@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-07
 
+- Blog (B19): the studio's blog now works against the API: posts are kept with versions, published now or at a set time, and the published site gets a list at /blog/ and a page for each post, in its own menu, footer and theme. Publishing a post updates the site that is online at once, from its last publication, so unfinished page changes never slip online with it. `packages/content` has the post format and its safe HTML (no script can get in through a post).
 - A page's search and sharing texts (title, description, picture, "hide from search engines") are saved by the API (`PUT …/pages/{pageId}/seo`) as a new page version, so going back to an older version brings the old texts back too.
 - A photo of a paper sketch now works through the API: `POST /projects/{id}/sketch/photo` passes the photo to the vision service and returns its strokes; when the service is off, the studio gets `vision_unavailable` and suggests drawing on the screen. Tested with a stand-in vision service, then with the real one in Docker.
 - The studio can run against the real API (`VITE_REAL_API=true`, and `SUPABASE_STAND_IN=true` without a Supabase project). Tried in the browser: a new account, the 7-step wizard, the editor, publishing, and the site at `pekarna-zora.localhost:3000`. The wizard's last step still fails: it saves the contact form's settings, an endpoint not built yet.

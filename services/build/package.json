@@ -21,6 +21,7 @@
     "@fontsource/pt-sans": "^5.3.0",
     "@fontsource/pt-serif": "^5.3.0",
     "@ssb/blocks": "workspace:*",
+    "@ssb/content": "workspace:*",
     "@ssb/schema": "workspace:*"
   },
   "devDependencies": {

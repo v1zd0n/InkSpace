@@ -23,6 +23,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@ssb/blocks": "workspace:*",
     "@ssb/build": "workspace:*",
+    "@ssb/content": "workspace:*",
     "@ssb/deploy": "workspace:*",
     "@ssb/schema": "workspace:*",
     "drizzle-orm": "^0.45.4",
