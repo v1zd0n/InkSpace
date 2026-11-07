@@ -29,6 +29,7 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 | `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor      |
 | `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor      |
 | `GET /media/{name}`                                        | A stored picture or version (public)               | –           |
+| `POST /api/projects/{projectId}/sketch/photo`              | Read a photo of a paper sketch into strokes        | editor      |
 | `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                   | editor      |
 | `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one   | viewer      |
 | `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again            | editor      |
@@ -61,6 +62,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Files are stored under `<id>.<ext>` and `<id>-<width>.webp` with random ids and served at `/media/<name>` with a one-year immutable cache and `nosniff`; any other name is 404.
 - Publishing: the whole site (every page, the tokens, the settings) is built with `@ssb/build` and put on our own subdomain with `@ssb/deploy`, which swaps the folder whole, so visitors never see half a site. The site name comes from the project's name at the first publish, in Latin letters ("Пекарна Роза" → `pekarna-roza`, then `-2`, `-3` when taken) and never changes. The site as it was published is kept in `publications`, so a restore builds exactly that site again. Only the project's own uploaded pictures are copied into a site. When the build or the host fails, nothing is kept and the site that was online stays.
 - In development the API also answers requests for `<name>.<SITES_DOMAIN>` with the site's files (browsers send every `*.localhost` to this computer). Paths with `..`, `\`, `:` or bad encoding are 404; only GET and HEAD. In production a web server serves `SITES_ROOT` instead.
+- A photo of a paper sketch (at most 12 MB, JPEG, PNG or WebP by its first bytes) goes to the vision service (`services/vision`, `POST /photo`, at `VISION_URL`, by default `http://127.0.0.1:<VISION_PORT or 8000>`) and its strokes come back as they are; the photo is not kept. What the service says about a photo it cannot read (400, 413, 415) is passed on; when it is not running, fails or answers another shape, the answer is 503 `vision_unavailable`, so the studio can say to draw on the screen instead.
 - The schema changes only through Drizzle migrations in `drizzle/` (`db:generate`, then commit).
 - Tests run against a real PostgreSQL database (`<name>_test`), never the development data.
 
@@ -69,6 +71,7 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 - Every endpoint above has tests through `app.inject` on the real test database: success, 400, 401, 403, 404 and 409 where they apply.
 - Saving refuses invalid operations and saves nothing; restoring gives back exactly the old page.
 - Uploads: stored with versions, served back, wrong type 415, broken picture 400, too large 413, viewer 403, stranger 404, metadata removed.
+- Sketch photos: the strokes come back, a GIF or other file 415, no photo 400, over 12 MB 413, the vision service's own refusals passed on, no service / down / failing / wrong shape 503, viewer 403, stranger 404; and the HTTP client against a stand-in vision service.
 - A test checks that the generated OpenAPI document covers every endpoint of `docs/api/openapi.yaml` (the endpoints of later tasks are listed in `src/openapi.test.ts`).
 - `db:seed` creates one test account per role (listed in README.md) and can run twice.
 - Publishing: the site is served at its address, a second project with the same name gets `-2`, an earlier publication comes back exactly, only the project's own pictures are copied, viewer 403, stranger 404, host failure 502 with nothing kept.

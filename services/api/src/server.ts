@@ -3,6 +3,7 @@ import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { s3Storage } from './media/storage.js';
 import { subdomainPublisher } from './publishing/publish.js';
+import { httpVision } from './sketch/vision.js';
 
 // `pnpm --filter @ssb/api dev` (restarts on changes) or `start`.
 const config = loadConfig();
@@ -17,6 +18,7 @@ const app = await buildApp({
     publisher: subdomainPublisher(config.sites),
     serve: config.sites.serve ? config.sites : null,
   },
+  vision: httpVision({ url: config.visionUrl }),
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
