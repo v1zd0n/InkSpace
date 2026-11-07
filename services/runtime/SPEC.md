@@ -120,7 +120,6 @@ The email to the owner is printed in the terminal; everything is in memory and g
 - A module never sees another site's or another module's data: its store is always scoped to one site and one module.
 - A module that is off for a site has no endpoints for that site (404, the same as unknown).
 - Handlers return `{ status, body }` and know nothing about the HTTP server, so modules are tested without it and B10 can mount them under `/sites/<site key>/m/<module id><path>`.
-
 - Checks run in this order: a known site key (404 otherwise, also for keys that are not even well-formed), the request's `Origin` is one of the site's addresses (403 otherwise; requests without `Origin` are not from a browser page and pass), the rate limit (429), then for POST and PUT the honeypot and Turnstile.
 - Honeypot: the hidden field `website` (`HONEYPOT_FIELD`). When a bot fills it, the answer is `200 { ok: true }` and nothing is kept, so the bot learns nothing. The contact form block needs this field (see the report to A: `packages/blocks`).
 - Turnstile: when the site has it on, every POST and PUT needs a valid `cf-turnstile-response`; reads never do. Both fields are removed before the module sees the body.
@@ -137,6 +136,5 @@ The email to the owner is printed in the terminal; everything is in memory and g
 
 - Keeping the published sites' list (keys, origins, modules) in the database: the API, when publishing is connected.
 - A rate limit shared by several runtime processes (needs a shared counter).
-
 - Visitor stats (B13). A PostgreSQL module store and a real email provider: when the API connects publishing to the runtime.
 - Storing which modules a project has on (the API's `modules` endpoints) and the studio's panels (A17).
