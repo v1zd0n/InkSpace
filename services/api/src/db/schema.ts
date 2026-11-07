@@ -1,4 +1,4 @@
-import type { DesignTokens, Operation, Page, SiteSettings } from '@ssb/schema';
+import type { DesignTokens, Operation, Page, Site, SiteSettings } from '@ssb/schema';
 import {
   foreignKey,
   index,
@@ -60,6 +60,10 @@ export const projects = pgTable('projects', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   url: text('url'),
+  /** The site's own subdomain (`pekarna` → pekarna.<domain>), chosen at the first publish. */
+  siteName: text('site_name').unique('projects_site_name_unique'),
+  /** The publication that is online now. */
+  publicationId: uuid('publication_id'),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;
@@ -157,4 +161,23 @@ export const media = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index('media_project_id_index').on(table.projectId)],
+);
+
+/**
+ * One row per publish: the whole site as it went online (pages, design tokens, settings), so an
+ * earlier publication can be built and put online again exactly as it was.
+ */
+export const publications = pgTable(
+  'publications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    site: jsonb('site').$type<Site>().notNull(),
+    url: text('url').notNull(),
+    publishedBy: uuid('published_by').references(() => users.id, { onDelete: 'set null' }),
+    publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('publications_project_id_index').on(table.projectId)],
 );

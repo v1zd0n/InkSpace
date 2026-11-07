@@ -1,0 +1,84 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import Fastify from 'fastify';
+import { describe, expect, it } from 'vitest';
+
+import { filesOfPath, serveSites, siteOfHost } from './serve.js';
+
+describe('siteOfHost', () => {
+  it('finds the site of a subdomain of the base domain, port included', () => {
+    expect(siteOfHost('pekarna.localhost:3000', 'localhost:3000')).toBe('pekarna');
+    expect(siteOfHost('Pekarna.LOCALHOST:3000', 'localhost:3000')).toBe('pekarna');
+    expect(siteOfHost('pekarna.sites.example.bg', 'sites.example.bg')).toBe('pekarna');
+  });
+
+  it('is null for the API itself, other ports, deeper names and our own names', () => {
+    expect(siteOfHost('localhost:3000', 'localhost:3000')).toBeNull();
+    expect(siteOfHost('127.0.0.1:3000', 'localhost:3000')).toBeNull();
+    expect(siteOfHost('pekarna.localhost:5173', 'localhost:3000')).toBeNull();
+    expect(siteOfHost('a.b.localhost:3000', 'localhost:3000')).toBeNull();
+    expect(siteOfHost('api.localhost:3000', 'localhost:3000')).toBeNull();
+    expect(siteOfHost(undefined, 'localhost:3000')).toBeNull();
+  });
+});
+
+describe('filesOfPath', () => {
+  it('finds pages the way static hosts do', () => {
+    expect(filesOfPath('/')).toEqual(['index.html']);
+    expect(filesOfPath('/za-nas/')).toEqual(['za-nas/index.html']);
+    expect(filesOfPath('/za-nas')).toEqual(['za-nas', 'za-nas/index.html']);
+    expect(filesOfPath('/media/a.png?v=2')).toEqual(['media/a.png', 'media/a.png/index.html']);
+    expect(filesOfPath('/%D0%B0.png')).toEqual(['а.png', 'а.png/index.html']);
+  });
+
+  it('refuses paths that try to leave the folder', () => {
+    expect(filesOfPath('/../secret')).toBeNull();
+    expect(filesOfPath('/a/%2e%2e/%2e%2e/secret')).toBeNull();
+    expect(filesOfPath('/a\\..\\b')).toBeNull();
+    expect(filesOfPath('/C:/windows')).toBeNull();
+    expect(filesOfPath('/%E0%A4%A')).toBeNull();
+  });
+});
+
+describe('serveSites', () => {
+  const setup = async () => {
+    const root = mkdtempSync(join(tmpdir(), 'ssb-serve-'));
+    mkdirSync(join(root, 'pekarna', 'za-nas'), { recursive: true });
+    writeFileSync(join(root, 'pekarna', 'index.html'), '<h1>Начало</h1>');
+    writeFileSync(join(root, 'pekarna', 'za-nas', 'index.html'), '<h1>За нас</h1>');
+    writeFileSync(join(root, 'pekarna', '404.html'), '<h1>Няма я</h1>');
+    writeFileSync(join(root, 'secret.txt'), 'not for visitors');
+    const app = Fastify();
+    serveSites(app, { root, baseDomain: 'localhost:3000' });
+    app.get('/api/health', () => ({ ok: true }));
+    const visit = (path: string, host = 'pekarna.localhost:3000', method: 'GET' | 'POST' = 'GET') =>
+      app.inject({ method, url: path, headers: { host } });
+    return { app, visit };
+  };
+
+  it('serves the pages and the 404 page of a site', async () => {
+    const { visit } = await setup();
+    expect((await visit('/')).body).toBe('<h1>Начало</h1>');
+    expect((await visit('/za-nas')).body).toBe('<h1>За нас</h1>');
+    const missing = await visit('/nyama');
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).toBe('<h1>Няма я</h1>');
+    expect((await visit('/', 'drug.localhost:3000')).statusCode).toBe(404);
+  });
+
+  it('never serves files outside the site and only answers GET', async () => {
+    const { visit } = await setup();
+    const escape = await visit('/%2e%2e/secret.txt');
+    expect(escape.statusCode).toBe(404);
+    expect(escape.body).not.toContain('not for visitors');
+    expect((await visit('/', 'pekarna.localhost:3000', 'POST')).statusCode).toBe(405);
+  });
+
+  it('leaves requests for the API alone', async () => {
+    const { visit } = await setup();
+    const health = await visit('/api/health', 'localhost:3000');
+    expect(health.json()).toEqual({ ok: true });
+  });
+});

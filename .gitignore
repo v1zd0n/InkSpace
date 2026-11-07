@@ -158,3 +158,6 @@ packages/blocks/src/registry.gen.ts
 
 # The camera tools' runtime and models, put there by apps/studio/scripts/vision-files.mjs
 apps/studio/public/vision/
+
+# Sites published locally by the API (services/api, SITES_ROOT)
+.sites/

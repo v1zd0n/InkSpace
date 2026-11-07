@@ -22,6 +22,8 @@
     "@fastify/swagger-ui": "^6.1.2",
     "@node-rs/argon2": "^2.2.2",
     "@ssb/blocks": "workspace:*",
+    "@ssb/build": "workspace:*",
+    "@ssb/deploy": "workspace:*",
     "@ssb/schema": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.5",

@@ -1,0 +1,220 @@
+import { BuildError, buildSite } from '@ssb/build';
+import { DeployError, subdomainAdapter, type SubdomainOptions, subdomainUrl } from '@ssb/deploy';
+import type { Site } from '@ssb/schema';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+
+import type { Database } from '../db/client.js';
+import { media, pages, projects, publications } from '../db/schema.js';
+import { HttpError, notFound } from '../errors.js';
+import type { FileStorage } from '../media/storage.js';
+import { requireRole } from '../projects/members.js';
+import { siteNameCandidates, siteNameOf } from './siteName.js';
+
+/** Where published sites go: their address, and putting the built files there. */
+export interface Publisher {
+  /** The public address of a site name, ending with `/`. */
+  urlOf(siteName: string): string;
+  /** Puts the files online under the site name and answers its address. */
+  deploy(siteName: string, files: Map<string, string | Uint8Array>): Promise<string>;
+}
+
+/** Our own subdomains: `<root>/<name>/` is served at `<scheme>://<name>.<baseDomain>/`. */
+export function subdomainPublisher(options: SubdomainOptions): Publisher {
+  const adapter = subdomainAdapter(options);
+  return {
+    urlOf: (siteName) => subdomainUrl(siteName, options),
+    async deploy(siteName, files) {
+      const result = await adapter.deploy({ site: siteName, files });
+      return result.url ?? subdomainUrl(siteName, options);
+    },
+  };
+}
+
+export interface PublishDeps {
+  db: Database;
+  storage: FileStorage;
+  publisher: Publisher;
+}
+
+export interface PublishResult {
+  publishedAt: string;
+  url: string;
+}
+
+export interface PublicationView extends PublishResult {
+  id: string;
+  current: boolean;
+}
+
+const invalidSite = (issues: string[]) =>
+  new HttpError(400, 'invalid_site', 'The site cannot be built', { issues });
+
+const publishFailed = () =>
+  new HttpError(502, 'publish_failed', 'The site was built but could not be put online');
+
+/** The whole site of a project as @ssb/schema has it: every page, the tokens and settings. */
+export async function loadSite(db: Database, projectId: string): Promise<Site> {
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!project) throw notFound('Project');
+  const rows = await db
+    .select({ document: pages.document })
+    .from(pages)
+    .where(eq(pages.projectId, projectId))
+    .orderBy(asc(pages.position), asc(pages.id));
+  return {
+    settings: project.settings,
+    tokens: project.tokens,
+    pages: rows.map((row) => row.document),
+  };
+}
+
+/** True when Postgres refused a row because a unique value is taken. */
+function isUniqueViolation(error: unknown): boolean {
+  const codeOf = (value: unknown) =>
+    typeof value === 'object' && value !== null && 'code' in value ? value.code : undefined;
+  // Drizzle wraps the driver's error; its code is then on `cause`.
+  const cause = error instanceof Error ? error.cause : undefined;
+  return codeOf(error) === '23505' || codeOf(cause) === '23505';
+}
+
+/**
+ * The project's site name: the one it has, or the first free name its own name suggests
+ * ("Пекарна Роза" → pekarna-roza, pekarna-roza-2, …), kept from then on.
+ */
+async function claimSiteName(db: Database, projectId: string, projectName: string) {
+  const candidates = siteNameCandidates(siteNameOf(projectName));
+  const taken = new Set(
+    (
+      await db
+        .select({ siteName: projects.siteName })
+        .from(projects)
+        .where(inArray(projects.siteName, candidates))
+    ).map((row) => row.siteName),
+  );
+  for (const name of candidates) {
+    if (taken.has(name)) continue;
+    try {
+      await db.update(projects).set({ siteName: name }).where(eq(projects.id, projectId));
+      return name;
+    } catch (error) {
+      // Another project took it a moment ago: try the next one.
+      if (!isUniqueViolation(error)) throw error;
+    }
+  }
+  throw new HttpError(409, 'site_name_taken', 'No free address for this site name');
+}
+
+/**
+ * Builds a site and puts it online. Only the project's own uploaded pictures go in: a page that
+ * names another project's picture gets it left out with a warning, never copied.
+ */
+async function buildAndDeploy(
+  { db, storage, publisher }: PublishDeps,
+  projectId: string,
+  siteName: string,
+  site: Site,
+): Promise<string> {
+  const own = await db
+    .select({ fileName: media.fileName, variants: media.variants })
+    .from(media)
+    .where(eq(media.projectId, projectId));
+  const allowed = new Set(
+    own.flatMap((row) => [
+      row.fileName,
+      ...row.variants.map((variant) => variant.url.replace(/^\/media\//, '')),
+    ]),
+  );
+  let files: Map<string, string | Uint8Array>;
+  try {
+    const built = await buildSite(site, {
+      siteUrl: publisher.urlOf(siteName),
+      readMedia: async (name) =>
+        allowed.has(name) ? ((await storage.get(name))?.bytes ?? null) : null,
+    });
+    files = built.files;
+  } catch (error) {
+    if (error instanceof BuildError) throw invalidSite(error.issues);
+    throw error;
+  }
+  try {
+    return await publisher.deploy(siteName, files);
+  } catch (error) {
+    if (error instanceof DeployError) throw publishFailed();
+    throw error;
+  }
+}
+
+/** Publishes the project as it is now: builds it, puts it online and keeps the publication. */
+export async function publishProject(
+  deps: PublishDeps,
+  userId: string,
+  projectId: string,
+): Promise<PublishResult> {
+  const { db } = deps;
+  await requireRole(db, userId, projectId, 'editor');
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!project) throw notFound('Project');
+  const siteName = project.siteName ?? (await claimSiteName(db, projectId, project.name));
+  const site = await loadSite(db, projectId);
+  const url = await buildAndDeploy(deps, projectId, siteName, site);
+  const [publication] = await db
+    .insert(publications)
+    .values({ projectId, site, url, publishedBy: userId })
+    .returning();
+  if (!publication) throw new Error('The publication was not saved');
+  await db
+    .update(projects)
+    .set({ publishedAt: publication.publishedAt, url, publicationId: publication.id })
+    .where(eq(projects.id, projectId));
+  return { publishedAt: publication.publishedAt.toISOString(), url };
+}
+
+/** Every publication of the project, newest first; `current` is the one online now. */
+export async function listPublications(
+  db: Database,
+  userId: string,
+  projectId: string,
+): Promise<PublicationView[]> {
+  await requireRole(db, userId, projectId, 'viewer');
+  const [project] = await db
+    .select({ publicationId: projects.publicationId })
+    .from(projects)
+    .where(eq(projects.id, projectId));
+  const rows = await db
+    .select({ id: publications.id, url: publications.url, publishedAt: publications.publishedAt })
+    .from(publications)
+    .where(eq(publications.projectId, projectId))
+    .orderBy(desc(publications.publishedAt), desc(publications.id));
+  return rows.map((row) => ({
+    id: row.id,
+    url: row.url,
+    publishedAt: row.publishedAt.toISOString(),
+    current: row.id === project?.publicationId,
+  }));
+}
+
+/** Puts an earlier publication online again, exactly as it was then. */
+export async function restorePublication(
+  deps: PublishDeps,
+  userId: string,
+  projectId: string,
+  publicationId: string,
+): Promise<PublishResult> {
+  const { db } = deps;
+  await requireRole(db, userId, projectId, 'editor');
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuid.test(publicationId)) throw notFound('Publication');
+  const [publication] = await db
+    .select()
+    .from(publications)
+    .where(and(eq(publications.id, publicationId), eq(publications.projectId, projectId)));
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!publication || !project?.siteName) throw notFound('Publication');
+  const url = await buildAndDeploy(deps, projectId, project.siteName, publication.site);
+  const publishedAt = new Date();
+  await db
+    .update(projects)
+    .set({ publishedAt, url, publicationId: publication.id })
+    .where(eq(projects.id, projectId));
+  return { publishedAt: publishedAt.toISOString(), url };
+}
