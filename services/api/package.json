@@ -27,6 +27,7 @@
     "@ssb/deploy": "workspace:*",
     "@ssb/runtime": "workspace:*",
     "@ssb/schema": "workspace:*",
+    "@ssb/sketch": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.5",
     "fastify-type-provider-zod": "^7.0.0",

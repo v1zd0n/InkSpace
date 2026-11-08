@@ -18,6 +18,8 @@ import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { formRoutes } from './forms/routes.js';
+import { aiRoutes } from './ai/routes.js';
+import { type AiHelper, standInHelper } from './ai/standIn.js';
 import { analyticsRoutes } from './analytics/routes.js';
 import { type DomainDns, systemDns } from './domains/domains.js';
 import { domainRoutes } from './domains/routes.js';
@@ -56,6 +58,8 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Sends e-mail (team invitations); by default the e-mails are written to the log. */
   mailer?: Mailer;
+  /** The AI helpers (page description, sketch improvement, blog texts); by default fixed rules. */
+  ai?: AiHelper;
   /** Looks up own domains' DNS records; by default the system's DNS. */
   dns?: DomainDns;
   /** Sends webhooks; by default over https, to public addresses only. */
@@ -101,6 +105,7 @@ export async function buildApp({
   mailer,
   webhookSender = httpsSender(),
   dns = systemDns(),
+  ai = standInHelper(),
   studioUrl = 'http://localhost:5173',
   vision = null,
   logger = true,
@@ -198,6 +203,7 @@ export async function buildApp({
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
         { name: 'sketch', description: 'Helpers for drawing a page.' },
+        { name: 'assistant', description: 'AI helpers for writing and describing pages.' },
       ],
       components: {
         securitySchemes: {
@@ -279,6 +285,7 @@ export async function buildApp({
           : null,
       });
       await api.register(sketchRoutes, { db, vision });
+      await api.register(aiRoutes, { db, ai });
       await api.register(publishingRoutes, {
         db,
         storage,
