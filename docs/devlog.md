@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-08
 
+- Webhooks (services/api): the owner adds https addresses in the Management tab (Advanced) that are told when the site is published or a visitor sends a contact form. Every delivery is signed with the webhook's own secret, so the receiver can check it came from us.
+- Hard: a webhook is an address a user chooses, so it could point at our own servers (this computer, the cloud's metadata service). The address is checked when it is saved, and again when sending: the name is looked up once, refused if any address is private, and the connection goes only to the checked address. Node's BlockList also matched plain IPv4 addresses against the IPv6 rule for mapped addresses, which made every IPv4 address look private; the two kinds are kept in separate lists.
 - API keys (services/api): the owner makes keys in the Management tab (Advanced), so a program can read the site's pages and data through the API. A key can only read, only its own site, and only its hash is kept, so a stolen database gives no working keys; the whole key is shown once.
 
 ## 2026-11-07
