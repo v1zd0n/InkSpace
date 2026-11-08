@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-08
+
+- API keys (services/api): the owner makes keys in the Management tab (Advanced), so a program can read the site's pages and data through the API. A key can only read, only its own site, and only its hash is kept, so a stolen database gives no working keys; the whole key is shown once.
+
 ## 2026-11-07
 
 - Visitor stats (B13): every published page tells the runtime which page was opened, with a few lines of script and no cookies; only the path and the time are kept, and robots are left out. The Management tab's visitors panel shows the real numbers per day and per page.
