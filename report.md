@@ -1,6 +1,6 @@
 # Sketch recognizer accuracy
 
-Run of 2026-11-07 on commit `f6dcafb`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
+Run of 2026-11-08 on commit `910004f`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
 
 > Only synthetic drawings so far. Collect drawings from people with the studio's /lab/collect page, label them at /lab/label and add the files to `packages/sketch/test-set/` (docs/accuracy/README.md).
 
@@ -116,6 +116,7 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 
 | Date | Drawings | By people | Shapes | Blocks | Tree |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-11-08 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-07 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-06 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-05 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
@@ -125,4 +126,3 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 | 2026-11-01 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-10-29 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-10-28 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
-| 2026-10-27 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
