@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { isIPv4 } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 export interface Config {
@@ -34,6 +35,8 @@ export interface Config {
     scheme: 'https' | 'http';
     /** The API serves the sites itself (development); a web server does it in production. */
     serve: boolean;
+    /** The public IPv4 address of the sites' server, for own domains' A records (`SITES_IPV4`). */
+    ipv4: string | null;
   };
   /**
    * The runtime of published sites (services/runtime), started by the API next to itself: the
@@ -101,6 +104,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
       baseDomain,
       scheme: env.SITES_SCHEME === 'http' || (!env.SITES_SCHEME && local) ? 'http' : 'https',
       serve: env.SITES_SERVE ? env.SITES_SERVE === 'true' : env.NODE_ENV !== 'production',
+      ipv4: sitesIpv4(env.SITES_IPV4),
     },
     runtime: {
       port: runtimePort,
@@ -117,6 +121,13 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     supabaseStandIn,
   };
+}
+
+/** `SITES_IPV4`: an IPv4 address, or nothing. */
+function sitesIpv4(value: string | undefined): string | null {
+  if (!value) return null;
+  if (isIPv4(value.trim())) return value.trim();
+  throw new Error(`SITES_IPV4 must be an IPv4 address, not "${value}".`);
 }
 
 /** The address of the test database: the same server, the database name with `_test` added. */

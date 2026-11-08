@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-08
 
+- Own domains (services/api): the Management tab's domain steps work on the real API. The owner types a domain, gets the DNS records to add (a TXT record proving it is theirs, and a CNAME for `www`), and a check finds them; then the site's forms and page addresses use the domain. The tests use a stand-in DNS, so nothing is looked up on the internet.
+- Hard: if typing a domain reserved it, anyone could block a real owner's domain. Many sites may have a domain pending; only a site whose TXT record is found gets it, and only one at a time.
 - Webhooks (services/api): the owner adds https addresses in the Management tab (Advanced) that are told when the site is published or a visitor sends a contact form. Every delivery is signed with the webhook's own secret, so the receiver can check it came from us.
 - Hard: a webhook is an address a user chooses, so it could point at our own servers (this computer, the cloud's metadata service). The address is checked when it is saved, and again when sending: the name is looked up once, refused if any address is private, and the connection goes only to the checked address. Node's BlockList also matched plain IPv4 addresses against the IPv6 rule for mapped addresses, which made every IPv4 address look private; the two kinds are kept in separate lists.
 - API keys (services/api): the owner makes keys in the Management tab (Advanced), so a program can read the site's pages and data through the API. A key can only read, only its own site, and only its hash is kept, so a stolen database gives no working keys; the whole key is shown once.

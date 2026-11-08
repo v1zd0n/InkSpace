@@ -87,6 +87,7 @@ describe('loadConfig', () => {
       baseDomain: 'sites.example.bg',
       scheme: 'https',
       serve: false,
+      ipv4: null,
     });
     expect(
       loadConfig({
@@ -95,6 +96,15 @@ describe('loadConfig', () => {
         NODE_ENV: 'production',
       }).sites.serve,
     ).toBe(true);
+  });
+
+  it("reads the sites' server's IPv4 address for own domains, and refuses anything else", () => {
+    const config = (SITES_IPV4: string) =>
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', SITES_IPV4 });
+    expect(config(' 203.0.113.10 ').sites.ipv4).toBe('203.0.113.10');
+    expect(config('').sites.ipv4).toBeNull();
+    expect(() => config('sites.example.bg')).toThrow('SITES_IPV4');
+    expect(() => config('2001:db8::1')).toThrow('SITES_IPV4');
   });
 
   it('runs the runtime of published sites on port 3002, or where it is told', () => {

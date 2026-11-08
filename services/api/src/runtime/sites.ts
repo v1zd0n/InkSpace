@@ -2,7 +2,7 @@ import type { ModuleStore, RuntimeSite, SiteDirectory, StoredRecord } from '@ssb
 import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
-import { moduleRecords, projectMembers, projects, users } from '../db/schema.js';
+import { customDomains, moduleRecords, projectMembers, projects, users } from '../db/schema.js';
 
 /**
  * The runtime's view of the published sites, read from the API's database: a site is a
@@ -26,8 +26,13 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
         settings: projects.settings,
         formRecipient: projects.formRecipient,
         ownerEmail: users.email,
+        domain: customDomains.name,
       })
       .from(projects)
+      .leftJoin(
+        customDomains,
+        and(eq(customDomains.projectId, projects.id), eq(customDomains.status, 'active')),
+      )
       .leftJoin(
         projectMembers,
         and(eq(projectMembers.projectId, projects.id), eq(projectMembers.role, 'owner')),
@@ -41,7 +46,11 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
     return {
       siteId: row.id,
       key: row.key,
-      origins: [new URL(row.url).origin],
+      // Forms are sent from the subdomain, and from the own domain once it is active.
+      origins: [
+        new URL(row.url).origin,
+        ...(row.domain ? [`https://${row.domain}`, `https://www.${row.domain}`] : []),
+      ],
       turnstile: false,
       language,
       modules: {

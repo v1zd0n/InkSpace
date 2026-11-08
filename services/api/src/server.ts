@@ -30,6 +30,7 @@ const app = await buildApp({
     publisher,
     serve: config.sites.serve ? config.sites : null,
     runtimeUrl: config.runtime.publicUrl,
+    ipv4: config.sites.ipv4,
   },
   vision: httpVision({ url: config.visionUrl }),
 });
