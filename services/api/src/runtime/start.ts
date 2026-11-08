@@ -11,6 +11,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 
 import type { Database } from '../db/client.js';
+import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { databaseModuleStore, databaseSiteDirectory } from './sites.js';
 
 export interface SiteRuntimeOptions {
@@ -23,6 +24,8 @@ export interface SiteRuntimeOptions {
   /** Behind a proxy in production, so the visitor's address comes from X-Forwarded-For. */
   trustProxy?: boolean;
   logger?: boolean;
+  /** Tells the site's webhooks about each contact form message. */
+  notify?: NotifyWebhooks;
 }
 
 /**
@@ -32,7 +35,16 @@ export interface SiteRuntimeOptions {
 export function buildSiteRuntime(options: SiteRuntimeOptions): Promise<FastifyInstance> {
   return buildRuntime({
     registry: createModuleRegistry([contactFormModule({ mailer: options.mailer }), visitsModule()]),
-    store: databaseModuleStore(options.db),
+    store: databaseModuleStore(options.db, (siteId, moduleId, collection, record) => {
+      if (moduleId === 'contact-form' && collection === 'submissions') {
+        const { id, createdAt, data } = record;
+        void options.notify?.(siteId, 'form-submitted', {
+          ...(data as Record<string, unknown>),
+          id,
+          receivedAt: createdAt.toISOString(),
+        });
+      }
+    }),
     sites: databaseSiteDirectory(options.db),
     turnstile: options.turnstileSecret
       ? cloudflareTurnstile({ secret: options.turnstileSecret })

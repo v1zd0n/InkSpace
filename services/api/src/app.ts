@@ -32,6 +32,9 @@ import { publishingRoutes } from './publishing/routes.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { logMailer, type Mailer } from './mail.js';
 import { teamRoutes } from './team/routes.js';
+import { httpsSender, type WebhookSender } from './webhooks/deliver.js';
+import { webhookRoutes } from './webhooks/routes.js';
+import { webhookNotifier } from './webhooks/webhooks.js';
 import { healthSchema } from './schemas.js';
 import { sketchRoutes } from './sketch/routes.js';
 import type { VisionClient } from './sketch/vision.js';
@@ -51,6 +54,8 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Sends e-mail (team invitations); by default the e-mails are written to the log. */
   mailer?: Mailer;
+  /** Sends webhooks; by default over https, to public addresses only. */
+  webhookSender?: WebhookSender;
   /** Where the studio is, for links in e-mails. */
   studioUrl?: string;
   /**
@@ -88,6 +93,7 @@ export async function buildApp({
   supabase = null,
   publishing = null,
   mailer,
+  webhookSender = httpsSender(),
   studioUrl = 'http://localhost:5173',
   vision = null,
   logger = true,
@@ -138,6 +144,8 @@ export async function buildApp({
   );
 
   await app.register(fastifyCookie);
+
+  const notify = webhookNotifier(db, webhookSender, (line) => app.log.warn(line));
 
   // A Supabase access token says who the request is (a token that is not valid says nobody).
   const tokens =
@@ -233,6 +241,7 @@ export async function buildApp({
       await api.register(pageRoutes, { db });
       await api.register(analyticsRoutes, { db });
       await api.register(apiKeyRoutes, { db });
+      await api.register(webhookRoutes, { db });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
       await api.register(teamRoutes, {
@@ -261,6 +270,7 @@ export async function buildApp({
         storage,
         publisher: publishing?.publisher ?? null,
         runtimeUrl: publishing?.runtimeUrl ?? null,
+        notify,
       });
     },
     { prefix: '/api' },

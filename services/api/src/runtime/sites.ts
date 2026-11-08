@@ -66,8 +66,16 @@ const toRecord = (row: typeof moduleRecords.$inferSelect): StoredRecord => ({
   data: row.data,
 });
 
+/** Called after a record is kept, e.g. to tell webhooks about a contact form message. */
+export type RecordKept = (
+  siteId: string,
+  moduleId: string,
+  collection: string,
+  record: StoredRecord,
+) => void;
+
 /** The modules' data in PostgreSQL; each store sees only one site's and one module's rows. */
-export function databaseModuleStore(db: Database): ModuleStore {
+export function databaseModuleStore(db: Database, onKept?: RecordKept): ModuleStore {
   return {
     forModule(siteId, moduleId) {
       const scope = (collection: string) =>
@@ -83,7 +91,9 @@ export function databaseModuleStore(db: Database): ModuleStore {
             .values({ projectId: siteId, moduleId, collection, data })
             .returning();
           if (!row) throw new Error('The record was not saved');
-          return toRecord(row);
+          const record = toRecord(row);
+          onKept?.(siteId, moduleId, collection, record);
+          return record;
         },
         async list(collection, { limit = 100 } = {}) {
           const rows = await db

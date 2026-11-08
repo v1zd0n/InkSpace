@@ -2062,6 +2062,11 @@ components:
         createdAt:
           type: string
           format: date-time
+        secret:
+          description: >-
+            Owner only. Every delivery has `X-SSB-Signature: sha256=<hex>`, the HMAC-SHA256 of
+            `<X-SSB-Timestamp>.<body>` with this secret.
+          type: string
     WebhookList:
       type: object
       required: [items]

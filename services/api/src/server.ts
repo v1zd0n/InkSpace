@@ -8,6 +8,8 @@ import { startPostScheduler } from './posts/schedule.js';
 import { refreshSite, subdomainPublisher } from './publishing/publish.js';
 import { buildSiteRuntime } from './runtime/start.js';
 import { httpVision } from './sketch/vision.js';
+import { httpsSender } from './webhooks/deliver.js';
+import { webhookNotifier } from './webhooks/webhooks.js';
 
 // `pnpm --filter @ssb/api dev` (restarts on changes) or `start`.
 const config = loadConfig();
@@ -50,6 +52,7 @@ const runtime = await buildSiteRuntime({
   // No email provider yet: the messages are kept, and the email to the owner goes to the log.
   mailer: consoleMailer((line) => app.log.info(line)),
   manageToken: config.runtime.manageToken,
+  notify: webhookNotifier(database.db, httpsSender(), (line) => app.log.warn(line)),
   turnstileSecret: process.env.TURNSTILE_SECRET,
   trustProxy: config.secureCookies,
 });
