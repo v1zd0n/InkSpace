@@ -1217,6 +1217,8 @@ export interface components {
       events: ('published' | 'form-submitted')[];
       /** Format: date-time */
       createdAt: string;
+      /** @description Owner only. Every delivery has `X-SSB-Signature: sha256=<hex>`, the HMAC-SHA256 of `<X-SSB-Timestamp>.<body>` with this secret. */
+      secret?: string;
     };
     WebhookList: {
       items: components['schemas']['Webhook'][];
