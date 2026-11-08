@@ -23,6 +23,7 @@ import { type DomainDns, systemDns } from './domains/domains.js';
 import { domainRoutes } from './domains/routes.js';
 import { apiKeyAccess, isApiKey } from './apiKeys/apiKeys.js';
 import { apiKeyRoutes } from './apiKeys/routes.js';
+import { moduleRoutes } from './modules/routes.js';
 import { pageRoutes } from './pages/routes.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
@@ -38,6 +39,7 @@ import { httpsSender, type WebhookSender } from './webhooks/deliver.js';
 import { webhookRoutes } from './webhooks/routes.js';
 import { webhookNotifier } from './webhooks/webhooks.js';
 import { healthSchema } from './schemas.js';
+import { siteModuleRegistry } from './runtime/start.js';
 import { sketchRoutes } from './sketch/routes.js';
 import type { VisionClient } from './sketch/vision.js';
 
@@ -194,6 +196,7 @@ export async function buildApp({
         { name: 'forms', description: "The site's contact forms and their messages." },
         { name: 'analytics', description: 'Visits of the published site.' },
         { name: 'domain', description: "The site's own domain." },
+        { name: 'modules', description: 'Features of the site that need a server.' },
         { name: 'advanced', description: 'API keys and webhooks, for programmers.' },
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
@@ -250,6 +253,7 @@ export async function buildApp({
       await api.register(analyticsRoutes, { db });
       await api.register(apiKeyRoutes, { db });
       await api.register(webhookRoutes, { db });
+      await api.register(moduleRoutes, { db, registry: siteModuleRegistry() });
       await api.register(domainRoutes, {
         db,
         publisher: publishing?.publisher ?? null,

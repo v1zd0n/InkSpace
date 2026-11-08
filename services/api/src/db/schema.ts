@@ -2,6 +2,7 @@ import type { DesignTokens, Operation, Page, Seo, Site, SiteSettings } from '@ss
 import { type PostBody, postStatuses } from '@ssb/content';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   foreignKey,
   index,
   integer,
@@ -364,4 +365,18 @@ export const customDomains = pgTable(
       .where(sql`${table.status} = 'active'`),
     index('custom_domains_name_index').on(table.name),
   ],
+);
+
+/** Which feature modules (services/runtime) a site has turned on or off; no row: the default. */
+export const siteModules = pgTable(
+  'site_modules',
+  {
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    moduleId: text('module_id').notNull(),
+    enabled: boolean('enabled').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.moduleId] })],
 );

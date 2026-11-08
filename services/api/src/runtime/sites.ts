@@ -2,6 +2,7 @@ import type { ModuleStore, RuntimeSite, SiteDirectory, StoredRecord } from '@ssb
 import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
+import { enabledModules } from '../modules/modules.js';
 import { customDomains, moduleRecords, projectMembers, projects, users } from '../db/schema.js';
 
 /**
@@ -43,6 +44,7 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
       .limit(1);
     if (!row?.key || !row.url) return null;
     const language = row.settings.language === 'en' ? 'en' : 'bg';
+    const enabled = await enabledModules(db, row.id);
     return {
       siteId: row.id,
       key: row.key,
@@ -55,11 +57,11 @@ export function databaseSiteDirectory(db: Database): SiteDirectory {
       language,
       modules: {
         'contact-form': {
-          enabled: true,
+          enabled: enabled.has('contact-form'),
           settings: { recipient: row.formRecipient ?? ownerAddress(row.ownerEmail), language },
         },
         // Visitor stats (B13) are always on: they keep no personal data.
-        visits: { enabled: true, settings: {} },
+        visits: { enabled: enabled.has('visits'), settings: {} },
       },
     };
   };

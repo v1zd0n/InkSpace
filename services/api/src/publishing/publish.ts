@@ -11,6 +11,7 @@ import type { FileStorage } from '../media/storage.js';
 import { onlinePosts } from '../posts/posts.js';
 import { requireRole } from '../projects/members.js';
 import { withFormActions } from '../runtime/forms.js';
+import { enabledModules } from '../modules/modules.js';
 import { siteNameCandidates, siteNameOf } from './siteName.js';
 
 /** Where published sites go: their address, and putting the built files there. */
@@ -153,6 +154,7 @@ async function buildAndDeploy(
     .select({ name: customDomains.name })
     .from(customDomains)
     .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
+  const counting = (await enabledModules(db, projectId)).has(VISITS_MODULE_ID);
   let files: Map<string, string | Uint8Array>;
   try {
     const built = await buildSite(site, {
@@ -161,7 +163,8 @@ async function buildAndDeploy(
       posts: await onlinePosts(db, projectId),
       // Every page counts its visits at the runtime (B13): no cookies, only the page's path.
       ...(runtimeUrl &&
-        siteKey && {
+        siteKey &&
+        counting && {
           bodyEnd: visitBeaconScript(`${runtimeUrl}/sites/${siteKey}/m/${VISITS_MODULE_ID}/hit`),
         }),
       readMedia: async (name) =>

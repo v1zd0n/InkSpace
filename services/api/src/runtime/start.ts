@@ -7,6 +7,7 @@ import {
   createRateLimiter,
   fakeTurnstile,
   type Mailer,
+  type ModuleRegistry,
 } from '@ssb/runtime';
 import type { FastifyInstance } from 'fastify';
 
@@ -32,9 +33,17 @@ export interface SiteRuntimeOptions {
  * The runtime of published sites (services/runtime) on the API's database: it finds sites by
  * the keys publishing gave them and keeps what visitors send in `module_records`.
  */
+/**
+ * The feature modules of published sites. The API uses the same list for the Management tab's
+ * catalog; there the mailer is never used, since visitors only reach the runtime.
+ */
+export function siteModuleRegistry(mailer: Mailer = { send: async () => {} }): ModuleRegistry {
+  return createModuleRegistry([contactFormModule({ mailer }), visitsModule()]);
+}
+
 export function buildSiteRuntime(options: SiteRuntimeOptions): Promise<FastifyInstance> {
   return buildRuntime({
-    registry: createModuleRegistry([contactFormModule({ mailer: options.mailer }), visitsModule()]),
+    registry: siteModuleRegistry(options.mailer),
     store: databaseModuleStore(options.db, (siteId, moduleId, collection, record) => {
       if (moduleId === 'contact-form' && collection === 'submissions') {
         const { id, createdAt, data } = record;
