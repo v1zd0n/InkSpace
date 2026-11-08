@@ -314,3 +314,24 @@ export const apiKeys = pgTable(
     index('api_keys_project_id_index').on(table.projectId),
   ],
 );
+
+/** The events a webhook can be told about. */
+export const webhookEvents = ['published', 'form-submitted'] as const;
+export type WebhookEvent = (typeof webhookEvents)[number];
+
+/** Addresses (https only) that get a signed POST when something happens on a site. */
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    events: text('events').array().$type<WebhookEvent[]>().notNull(),
+    /** Signs every delivery (HMAC-SHA256), so the receiver knows it came from us. */
+    secret: text('secret').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index('webhooks_project_id_index').on(table.projectId)],
+);

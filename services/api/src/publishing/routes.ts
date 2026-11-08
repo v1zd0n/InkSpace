@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../auth/routes.js';
 import { HttpError } from '../errors.js';
+import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
 import {
   listPublications,
@@ -45,11 +46,13 @@ const unavailable = () =>
 export type PublishingRouteOptions = Omit<PublishDeps, 'publisher'> & {
   /** Where sites go; null when publishing is not set up (the endpoints answer 503). */
   publisher: PublishDeps['publisher'] | null;
+  /** Tells the site's webhooks that it was published. */
+  notify?: NotifyWebhooks;
 };
 
 export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = async (
   app,
-  { db, storage, publisher, runtimeUrl = null },
+  { db, storage, publisher, runtimeUrl = null, notify },
 ) => {
   const deps = () => {
     if (!publisher) throw unavailable();
@@ -69,7 +72,10 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
     },
     async (request) => {
       const user = await requireUser(db, request);
-      return publishProject(deps(), user.id, request.params.projectId);
+      const { projectId } = request.params;
+      const result = await publishProject(deps(), user.id, projectId);
+      void notify?.(projectId, 'published', result);
+      return result;
     },
   );
 
@@ -108,7 +114,9 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
     async (request) => {
       const user = await requireUser(db, request);
       const { projectId, publicationId } = request.params;
-      return restorePublication(deps(), user.id, projectId, publicationId);
+      const result = await restorePublication(deps(), user.id, projectId, publicationId);
+      void notify?.(projectId, 'published', result);
+      return result;
     },
   );
 };
