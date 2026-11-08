@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-08
 
+- Feature modules (services/api): the Management tab's Modules panel lists the runtime's real modules (the contact form and visitor stats) and the owner turns them on and off; the runtime follows at once, and the visit counter leaves the pages with the next publish. The API and the runtime use one module list, so they can never disagree.
 - Own domains (services/api): the Management tab's domain steps work on the real API. The owner types a domain, gets the DNS records to add (a TXT record proving it is theirs, and a CNAME for `www`), and a check finds them; then the site's forms and page addresses use the domain. The tests use a stand-in DNS, so nothing is looked up on the internet.
 - Hard: if typing a domain reserved it, anyone could block a real owner's domain. Many sites may have a domain pending; only a site whose TXT record is found gets it, and only one at a time.
 - Webhooks (services/api): the owner adds https addresses in the Management tab (Advanced) that are told when the site is published or a visitor sends a contact form. Every delivery is signed with the webhook's own secret, so the receiver can check it came from us.
