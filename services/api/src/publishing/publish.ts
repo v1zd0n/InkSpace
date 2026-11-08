@@ -5,7 +5,7 @@ import { createSiteKey, VISITS_MODULE_ID, visitBeaconScript } from '@ssb/runtime
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
-import { media, pages, projects, publications } from '../db/schema.js';
+import { customDomains, media, pages, projects, publications } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
 import type { FileStorage } from '../media/storage.js';
 import { onlinePosts } from '../posts/posts.js';
@@ -103,7 +103,7 @@ function isUniqueViolation(error: unknown): boolean {
  * The project's site name: the one it has, or the first free name its own name suggests
  * ("Пекарна Роза" → pekarna-roza, pekarna-roza-2, …), kept from then on.
  */
-async function claimSiteName(db: Database, projectId: string, projectName: string) {
+export async function claimSiteName(db: Database, projectId: string, projectName: string) {
   const candidates = siteNameCandidates(siteNameOf(projectName));
   const taken = new Set(
     (
@@ -148,10 +148,15 @@ async function buildAndDeploy(
       ...row.variants.map((variant) => variant.url.replace(/^\/media\//, '')),
     ]),
   );
+  // With an own domain that is active, the pages' addresses (canonical, sitemap) use it.
+  const [ownDomain] = await db
+    .select({ name: customDomains.name })
+    .from(customDomains)
+    .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
   let files: Map<string, string | Uint8Array>;
   try {
     const built = await buildSite(site, {
-      siteUrl: publisher.urlOf(siteName),
+      siteUrl: ownDomain ? `https://www.${ownDomain.name}/` : publisher.urlOf(siteName),
       // The blog is not part of a publication: the posts that are online now always go in.
       posts: await onlinePosts(db, projectId),
       // Every page counts its visits at the runtime (B13): no cookies, only the page's path.

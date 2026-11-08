@@ -1,5 +1,6 @@
 import type { DesignTokens, Operation, Page, Seo, Site, SiteSettings } from '@ssb/schema';
 import { type PostBody, postStatuses } from '@ssb/content';
+import { sql } from 'drizzle-orm';
 import {
   foreignKey,
   index,
@@ -334,4 +335,33 @@ export const webhooks = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index('webhooks_project_id_index').on(table.projectId)],
+);
+
+export const domainStatuses = ['pending', 'active'] as const;
+export type DomainStatus = (typeof domainStatuses)[number];
+
+/**
+ * A site's own domain (`pekarna.bg`). It is `pending` until its DNS records are found, with the
+ * TXT record proving that whoever set the domain up owns it; only one site has a domain active.
+ */
+export const customDomains = pgTable(
+  'custom_domains',
+  {
+    projectId: uuid('project_id')
+      .primaryKey()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Lower case, in ASCII (an IDN like `пекарна.бг` is kept as `xn--…`), without `www.`. */
+    name: text('name').notNull(),
+    /** The value of the TXT record that proves the domain is the site owner's. */
+    token: text('token').notNull(),
+    status: text('status').$type<DomainStatus>().notNull().default('pending'),
+    createdAt: createdAt(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('custom_domains_active_name_unique')
+      .on(table.name)
+      .where(sql`${table.status} = 'active'`),
+    index('custom_domains_name_index').on(table.name),
+  ],
 );

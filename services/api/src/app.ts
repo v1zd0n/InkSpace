@@ -19,6 +19,8 @@ import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { formRoutes } from './forms/routes.js';
 import { analyticsRoutes } from './analytics/routes.js';
+import { type DomainDns, systemDns } from './domains/domains.js';
+import { domainRoutes } from './domains/routes.js';
 import { apiKeyAccess, isApiKey } from './apiKeys/apiKeys.js';
 import { apiKeyRoutes } from './apiKeys/routes.js';
 import { pageRoutes } from './pages/routes.js';
@@ -54,6 +56,8 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Sends e-mail (team invitations); by default the e-mails are written to the log. */
   mailer?: Mailer;
+  /** Looks up own domains' DNS records; by default the system's DNS. */
+  dns?: DomainDns;
   /** Sends webhooks; by default over https, to public addresses only. */
   webhookSender?: WebhookSender;
   /** Where the studio is, for links in e-mails. */
@@ -76,6 +80,8 @@ export interface PublishingOptions {
   serve?: ServeSitesOptions | null;
   /** The runtime's public address: published contact forms send there (see runtime/forms.ts). */
   runtimeUrl?: string | null;
+  /** The sites' server's public IPv4 address, for own domains' A record (`SITES_IPV4`). */
+  ipv4?: string | null;
 }
 
 const statusCodes: Record<number, string> = {
@@ -94,6 +100,7 @@ export async function buildApp({
   publishing = null,
   mailer,
   webhookSender = httpsSender(),
+  dns = systemDns(),
   studioUrl = 'http://localhost:5173',
   vision = null,
   logger = true,
@@ -186,6 +193,7 @@ export async function buildApp({
         { name: 'media', description: 'Pictures uploaded for a site.' },
         { name: 'forms', description: "The site's contact forms and their messages." },
         { name: 'analytics', description: 'Visits of the published site.' },
+        { name: 'domain', description: "The site's own domain." },
         { name: 'advanced', description: 'API keys and webhooks, for programmers.' },
         { name: 'team', description: 'People who work on a site, and invitations.' },
         { name: 'blog', description: "The posts of the site's blog." },
@@ -242,6 +250,12 @@ export async function buildApp({
       await api.register(analyticsRoutes, { db });
       await api.register(apiKeyRoutes, { db });
       await api.register(webhookRoutes, { db });
+      await api.register(domainRoutes, {
+        db,
+        publisher: publishing?.publisher ?? null,
+        ipv4: publishing?.ipv4 ?? null,
+        dns,
+      });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
       await api.register(teamRoutes, {
