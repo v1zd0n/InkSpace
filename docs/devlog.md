@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-09
+
+- Accessibility reports (services/api): the statement's "Съобщете за проблем" form now sends to the real API. Anyone can report, logged in or not; every report is kept, and with `FEEDBACK_EMAIL` set it is emailed to the team with the sender's address for an answer. This was the last endpoint of the contract that the API did not have, apart from the assistant chat.
+- Hard: the report must never be lost - a failed email is only logged, the sender still gets the receipt.
+
 ## 2026-11-08
 
 - Feature modules (services/api): the Management tab's Modules panel lists the runtime's real modules (the contact form and visitor stats) and the owner turns them on and off; the runtime follows at once, and the visit counter leaves the pages with the next publish. The API and the runtime use one module list, so they can never disagree.
