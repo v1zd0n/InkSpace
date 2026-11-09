@@ -79,6 +79,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /auth/login:
     post:
       tags: [auth]
@@ -106,6 +108,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /auth/logout:
     post:
       tags: [auth]
@@ -1523,6 +1527,18 @@ components:
         type: string
         minLength: 1
   responses:
+    TooManyAttempts:
+      description: >-
+        Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in
+        15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TooManyAttempts'
     ValidationFailed:
       description: The request body is invalid (`code` = `validation_failed`, details in `fields`).
       content:
@@ -2554,6 +2570,18 @@ components:
           format: date-time
         url:
           type: string
+    TooManyAttempts:
+      type: object
+      required: [code, message, retryAfterSeconds]
+      properties:
+        code:
+          type: string
+          const: too_many_attempts
+        message:
+          type: string
+        retryAfterSeconds:
+          type: integer
+          description: How long to wait before trying again.
     Error:
       type: object
       required: [code, message]

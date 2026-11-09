@@ -1489,6 +1489,13 @@ export interface components {
       publishedAt: string;
       url: string;
     };
+    TooManyAttempts: {
+      /** @constant */
+      code: 'too_many_attempts';
+      message: string;
+      /** @description How long to wait before trying again. */
+      retryAfterSeconds: number;
+    };
     Error: {
       /** @description Machine-readable error code, for example `invalid_credentials`. */
       code: string;
@@ -1501,6 +1508,16 @@ export interface components {
     };
   };
   responses: {
+    /** @description Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in 15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait. */
+    TooManyAttempts: {
+      headers: {
+        'Retry-After'?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['TooManyAttempts'];
+      };
+    };
     /** @description The request body is invalid (`code` = `validation_failed`, details in `fields`). */
     ValidationFailed: {
       headers: {
@@ -1608,6 +1625,7 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      429: components['responses']['TooManyAttempts'];
     };
   };
   login: {
@@ -1642,6 +1660,7 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      429: components['responses']['TooManyAttempts'];
     };
   };
   logout: {

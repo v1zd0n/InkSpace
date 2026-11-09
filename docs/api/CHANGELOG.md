@@ -4,6 +4,13 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.16.0-draft (limits on logins) - by B
+
+- `POST /auth/register` and `POST /auth/login` may answer `429` (`TooManyAttempts`,
+  `code` = `too_many_attempts`) after 20 attempts from one address in 15 minutes, with a
+  `Retry-After` header and `retryAfterSeconds`. The studio signs in with Supabase, so it does
+  not meet this answer.
+
 ## 0.15.0-draft (publishing) - by B
 
 - `POST /projects/{projectId}/publish`, `GET /projects/{projectId}/publications` and
