@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-08
 
+- AI helpers (services/api): the studio's AI buttons now work on the real API: "Подобри с изкуствен интелект" after drawing a page, "По-естествен език" in the page description for blind people, and the blog's picture description and dictated text. With no AI model connected yet, the answers come from the same fixed rules as the studio's mock API, behind one interface a real model can replace.
+- Hard: the rules lived only in the studio's mocks; the server copies them (the sketch rules come from the shared `@ssb/sketch`), and the tests pin the exact words so both sides give the same answer.
 - Own domains (services/api): the Management tab's domain steps work on the real API. The owner types a domain, gets the DNS records to add (a TXT record proving it is theirs, and a CNAME for `www`), and a check finds them; then the site's forms and page addresses use the domain. The tests use a stand-in DNS, so nothing is looked up on the internet.
 - Hard: if typing a domain reserved it, anyone could block a real owner's domain. Many sites may have a domain pending; only a site whose TXT record is found gets it, and only one at a time.
 - Webhooks (services/api): the owner adds https addresses in the Management tab (Advanced) that are told when the site is published or a visitor sends a contact form. Every delivery is signed with the webhook's own secret, so the receiver can check it came from us.
