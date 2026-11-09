@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-09
+
+- Demo publishing (apps/studio, `pnpm dev` only): with the mock API, "Публикувай" now builds the site with `services/build`, the same compiler the real API uses, into `.sites/demo/<project>/` and the dev server serves it as its own site at `http://127.0.0.1:4000/<project>/`. Before, the link was a made-up `https://<project>.example`, which looked broken in a presentation. Tests keep the made-up address; uploaded pictures are not on the demo site.
+
 ## 2026-11-08
 
 - AI helpers (services/api): the studio's AI buttons now work on the real API: "Подобри с изкуствен интелект" after drawing a page, "По-естествен език" in the page description for blind people, and the blog's picture description and dictated text. With no AI model connected yet, the answers come from the same fixed rules as the studio's mock API, behind one interface a real model can replace.
