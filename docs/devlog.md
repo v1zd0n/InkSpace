@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-09
 
+- Limits on logins (services/api): 20 logins or registrations per address in 15 minutes, then 429 with how long to wait. Behind Caddy every request comes from Caddy, so the API now reads the visitor's address from X-Forwarded-For in production; without that one limit would have locked everybody out at once.
 - Email (services/runtime, services/api): with `SMTP_HOST` and `MAIL_FROM` set, contact form messages and team invitations are really sent, through any SMTP provider (nodemailer). Before, every email only went to the log, so a hosted site's owner never heard from its visitors. Without the settings nothing changes for development.
 - Hosting (docker-compose.prod.yml, docs/hosting.md): the whole app now runs on one server with `docker compose -f docker-compose.prod.yml up -d --build`: Caddy with HTTPS in front of the studio, the API, the runtime and every published site, plus the database and the picture storage. The API serves sites' own domains (`www.` shows the site, the bare name moves there), and Caddy makes a site's certificate on its first visit, only after the API says the name is ours. Tried: the API starts in production mode, migrates a fresh database and answers.
 - Hard: the domain list is cached so ordinary API requests do not query the database, which made the tests see an old list; the cache's age is an app option, 0 in tests.
