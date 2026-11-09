@@ -1,3 +1,4 @@
+import type { RateLimiter } from '@ssb/runtime';
 import { eq } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -25,7 +26,16 @@ import {
 export interface AuthOptions {
   db: Database;
   secureCookies: boolean;
+  /** Counts logins and registrations per address (the server's: 20 per 15 minutes); none: no limit. */
+  attempts?: RateLimiter | null;
 }
+
+const tooManyAttemptsSchema = errorSchema
+  .extend({
+    retryAfterSeconds: z.number().int().describe('How long to wait before trying again.'),
+  })
+  .meta({ id: 'TooManyAttempts' })
+  .describe('Too many logins or registrations from this address (`too_many_attempts`).');
 
 /** People of requests that carry a valid Supabase access token (see `bearerUsers`). */
 const bearerUsers = new WeakMap<FastifyRequest, SessionUser>();
@@ -52,8 +62,19 @@ const publicRoute = { security: [] };
 
 export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
   app,
-  { db, secureCookies },
+  { db, secureCookies, attempts = null },
 ) => {
+  /** Refuses the request once its address has used up its attempts (password guessing, spam). */
+  function countAttempt(request: FastifyRequest, reply: FastifyReply): void {
+    if (!attempts) return;
+    const { allowed, retryAfterSeconds } = attempts.hit(request.ip);
+    if (allowed) return;
+    reply.header('retry-after', String(retryAfterSeconds));
+    throw new HttpError(429, 'too_many_attempts', 'Too many attempts; try again later', {
+      retryAfterSeconds,
+    });
+  }
+
   async function startSession(reply: FastifyReply, userId: string): Promise<void> {
     const { token, expiresAt } = await createSession(db, userId);
     reply.setCookie(sessionCookieName, token, {
@@ -78,10 +99,12 @@ export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
           201: userSchema,
           400: errors.validationFailed,
           409: errorSchema.describe('An account with this email exists (`email_taken`).'),
+          429: tooManyAttemptsSchema,
         },
       },
     },
     async (request, reply) => {
+      countAttempt(request, reply);
       const { name, email, password } = request.body;
       const passwordHash = await hashPassword(password);
       const [user] = await db
@@ -109,10 +132,12 @@ export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
           200: userSchema,
           400: errors.validationFailed,
           401: errorSchema.describe('Wrong email or password (`invalid_credentials`).'),
+          429: tooManyAttemptsSchema,
         },
       },
     },
     async (request, reply) => {
+      countAttempt(request, reply);
       const { email, password } = request.body;
       const [user] = await db.select().from(users).where(eq(users.email, email));
       const valid = await verifyPassword(user?.passwordHash ?? null, password);

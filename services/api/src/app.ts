@@ -1,4 +1,5 @@
 import fastifyCookie from '@fastify/cookie';
+import type { RateLimiter } from '@ssb/runtime';
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUi from '@fastify/swagger-ui';
 import { sql } from 'drizzle-orm';
@@ -79,6 +80,13 @@ export interface AppOptions {
   vision?: VisionClient | null;
   /** How long the list of active own domains is kept before it is read again (30 s). */
   ownDomainsMaxAgeMs?: number;
+  /**
+   * Behind a web server (production): the visitor's address comes from its X-Forwarded-For
+   * header, so limits count people, not the web server.
+   */
+  trustProxy?: boolean;
+  /** Counts logins and registrations per address; none: no limit (tests). */
+  authAttempts?: RateLimiter | null;
   logger?: boolean;
 }
 
@@ -113,9 +121,11 @@ export async function buildApp({
   studioUrl = 'http://localhost:5173',
   vision = null,
   ownDomainsMaxAgeMs = 30_000,
+  trustProxy = false,
+  authAttempts = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger, trustProxy }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // First, so a request for a published site never reaches the API's own routes.
@@ -277,7 +287,7 @@ export async function buildApp({
 
       api.get('/openapi.json', { schema: { hide: true } }, () => app.swagger());
 
-      await api.register(authRoutes, { db, secureCookies });
+      await api.register(authRoutes, { db, secureCookies, attempts: authAttempts });
       await api.register(projectRoutes, { db });
       await api.register(pageRoutes, { db });
       await api.register(analyticsRoutes, { db });

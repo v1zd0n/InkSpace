@@ -2,6 +2,8 @@ import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { sessions, users } from '../db/schema.js';
+import { createRateLimiter } from '@ssb/runtime';
+
 import { registerUser, sessionCookies, useTestApp } from '../test/helpers.js';
 import { sessionCookieName } from './sessions.js';
 
@@ -193,5 +195,44 @@ describe('auth', () => {
       const response = await context.app.inject({ method: 'POST', url: '/api/auth/logout' });
       expect(response.statusCode).toBe(204);
     });
+  });
+});
+
+describe('auth attempts', () => {
+  const context = useTestApp({
+    authAttempts: createRateLimiter({ limit: 3, windowMs: 60_000 }),
+    trustProxy: true,
+  });
+
+  const login = (address: string) =>
+    context.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'x-forwarded-for': address },
+      payload: { email: 'ana@example.com', password: 'greshna-parola' },
+    });
+
+  it('refuses an address after its attempts are used up, and only that address', async () => {
+    const register = await context.app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      headers: { 'x-forwarded-for': '203.0.113.7' },
+      payload: { name: 'Ана', email: 'ana@example.com', password: 'dobra-parola' },
+    });
+    expect(register.statusCode).toBe(201);
+    expect((await login('203.0.113.7')).statusCode).toBe(401);
+    expect((await login('203.0.113.7')).statusCode).toBe(401);
+
+    const refused = await login('203.0.113.7');
+    expect(refused.statusCode).toBe(429);
+    expect(refused.json()).toEqual({
+      code: 'too_many_attempts',
+      message: expect.any(String),
+      retryAfterSeconds: 60,
+    });
+    expect(refused.headers['retry-after']).toBe('60');
+
+    // The address comes from the web server's header, so other people are not refused.
+    expect((await login('198.51.100.20')).statusCode).toBe(401);
   });
 });

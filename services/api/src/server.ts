@@ -1,4 +1,4 @@
-import { consoleMailer, smtpMailer } from '@ssb/runtime';
+import { consoleMailer, createRateLimiter, smtpMailer } from '@ssb/runtime';
 
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -24,6 +24,10 @@ const app = await buildApp({
   secureCookies: config.secureCookies,
   studioUrl: config.studioUrl,
   ...(mailer && { mailer }),
+  // In production the API is behind Caddy, which names the visitor in X-Forwarded-For.
+  trustProxy: config.secureCookies,
+  // 20 logins or registrations per address in 15 minutes: enough for people, not for guessing.
+  authAttempts: createRateLimiter({ limit: 20, windowMs: 15 * 60_000 }),
   supabase: config.supabaseUrl
     ? { url: config.supabaseUrl }
     : config.supabaseStandIn
