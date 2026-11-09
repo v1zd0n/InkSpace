@@ -1,3 +1,9 @@
+import { readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type { Site } from '@ssb/schema';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 import { loadEnv, type Plugin } from 'vite';
@@ -169,6 +175,105 @@ function mockSupabase(): Plugin {
   };
 }
 
+/** Where `pnpm dev` puts and serves the sites published in demo mode (ignored by git). */
+const demoSitesRoot = fileURLToPath(new URL('../../.sites/demo/', import.meta.url));
+const demoSitesPort = 4000;
+
+const contentTypes: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+/**
+ * Demo mode only (`pnpm dev` with the mock API): "Публикувай" builds the site with
+ * services/build, the same compiler the real API uses, and serves the folder as its own site
+ * at http://127.0.0.1:4000/<projectId>/, so the published site is a real, separate website.
+ */
+function demoPublish(): Plugin {
+  return {
+    name: 'ssb-demo-publish',
+    apply: 'serve',
+    configureServer(server) {
+      const sites = createServer((request, response) => {
+        void (async () => {
+          let path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname);
+          if (path.endsWith('/')) path += 'index.html';
+          const file = resolve(demoSitesRoot, `.${path}`);
+          if (!file.startsWith(demoSitesRoot)) {
+            response.statusCode = 403;
+            return response.end();
+          }
+          try {
+            const contents = await readFile(file);
+            response.setHeader(
+              'content-type',
+              contentTypes[extname(file)] ?? 'application/octet-stream',
+            );
+            response.end(contents);
+          } catch {
+            // A folder without the slash, or a missing page.
+            if (!extname(file)) {
+              response.statusCode = 301;
+              response.setHeader('location', `${path}/`);
+              return response.end();
+            }
+            response.statusCode = 404;
+            response.end('Not found');
+          }
+        })();
+      });
+      sites.on('error', (error) => server.config.logger.warn(`demo sites: ${String(error)}`));
+      sites.listen(demoSitesPort, '127.0.0.1');
+      server.httpServer?.on('close', () => sites.close());
+
+      server.middlewares.use('/__demo-publish', (request, response) => {
+        let body = '';
+        request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        request.on('end', () => {
+          void (async () => {
+            try {
+              const { id, site } = JSON.parse(body) as { id: string; site: Site };
+              if (!/^[\w-]+$/.test(id)) throw new Error('bad project id');
+              const build = (await server.ssrLoadModule(
+                fileURLToPath(new URL('../../services/build/src/index.ts', import.meta.url)),
+              )) as DemoBuild;
+              const built = await build.buildSite(site);
+              const folder = resolve(demoSitesRoot, id);
+              await rm(folder, { recursive: true, force: true });
+              await build.writeSite(built, folder);
+              const pages = [...built.files.keys()].filter((path) => path.endsWith('.html'));
+              const home = pages.includes('index.html')
+                ? ''
+                : (pages.find((path) => path !== '404.html') ?? '').replace(/index\.html$/, '');
+              response.setHeader('content-type', 'application/json');
+              response.end(
+                JSON.stringify({ url: `http://127.0.0.1:${demoSitesPort}/${id}/${home}` }),
+              );
+            } catch (error) {
+              response.statusCode = 500;
+              response.end(String(error));
+            }
+          })();
+        });
+      });
+    },
+  };
+}
+
+interface DemoBuild {
+  buildSite(site: Site): Promise<{ files: Map<string, string | Uint8Array> }>;
+  writeSite(built: { files: Map<string, string | Uint8Array> }, folder: string): Promise<void>;
+}
+
 export default defineConfig(({ mode }) => {
   // One .env for the whole repository (only VITE_ variables reach the browser).
   const env = loadEnv(mode, '../..', '');
@@ -182,6 +287,7 @@ export default defineConfig(({ mode }) => {
       // With the real API, /media and /api are its own (see `server.proxy`).
       ...(realApi ? [] : [mockMedia()]),
       mockSupabase(),
+      demoPublish(),
       ...(realApi ? [] : [mockMissing()]),
     ],
     server: {

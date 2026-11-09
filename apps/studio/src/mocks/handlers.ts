@@ -283,7 +283,24 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       await delay();
       const user = db.sessionUser();
       if (!user) return errorResponse(401, 'unauthorized');
-      const published = db.publish(user.id, params.projectId);
+      // `pnpm dev`: the dev server builds the site with services/build and serves it on its own
+      // port (vite.config.ts); tests keep the stand-in address.
+      let url: string | undefined;
+      try {
+        const site =
+          import.meta.env.MODE === 'test' ? undefined : db.siteForBuild(user.id, params.projectId);
+        if (site) {
+          const built = await fetch('/__demo-publish', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: params.projectId, site }),
+          });
+          if (built.ok) url = ((await built.json()) as { url: string }).url;
+        }
+      } catch {
+        // No dev server build: keep the stand-in address.
+      }
+      const published = db.publish(user.id, params.projectId, url);
       return published ? HttpResponse.json(published) : errorResponse(404, 'not_found');
     }),
   ];

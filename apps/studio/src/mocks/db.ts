@@ -21,6 +21,9 @@ import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
 import { demoAccount, demoUserId } from './demoAccount';
 import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 
+/** A stand-in address; in `pnpm dev`, "Публикувай" builds a real site instead (vite.config.ts). */
+const demoSiteUrl = (id: string) => `https://${id}.example`;
+
 /**
  * In-memory stand-in for services/api, used by the MSW handlers in development and tests
  * until the real API exists. Development only: the real API stores password hashes.
@@ -90,7 +93,7 @@ function demoProject(
     name,
     ...dates,
     homePageId: page.id,
-    url: dates.publishedAt ? `https://${id}.example` : null,
+    url: dates.publishedAt ? demoSiteUrl(id) : null,
     settings: { name, language: 'bg' },
     tokens: copy(defaultTokens),
     siteVersion: 1,
@@ -223,7 +226,9 @@ export interface MockDb extends ManageDb, BlogDb {
     baseVersion: number,
     operations: SiteOperation[],
   ): SaveResult;
-  publish(userId: string, projectId: string): PublishResult | undefined;
+  publish(userId: string, projectId: string, url?: string): PublishResult | undefined;
+  /** Demo only: the whole site, for building it into a real separate site. */
+  siteForBuild(userId: string, projectId: string): unknown;
   getFormSettings(userId: string, projectId: string): { recipient: string | null } | undefined;
   saveFormSettings(
     userId: string,
@@ -439,11 +444,21 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       return { ok: true, version: project.siteVersion };
     },
 
-    publish(userId, projectId) {
+    siteForBuild(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      return {
+        pages: project.pages.map((stored) => stored.page),
+        tokens: project.tokens,
+        settings: project.settings,
+      };
+    },
+
+    publish(userId, projectId, url) {
       const project = ownProject(userId, projectId);
       if (!project) return undefined;
       project.publishedAt = new Date().toISOString();
-      project.url = `https://${project.id}.example`;
+      project.url = url ?? demoSiteUrl(project.id);
       save();
       const result = { publishedAt: project.publishedAt, url: project.url };
       manage.recordPublication(userId, projectId, result);
