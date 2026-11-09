@@ -11,6 +11,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 
 import { authRoutes, setBearerUser } from './auth/routes.js';
 import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
@@ -33,6 +34,7 @@ import type { Publisher } from './publishing/publish.js';
 import { postRoutes } from './posts/routes.js';
 import { refreshSite } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
+import { activeOwnDomains, ownDomainLookup, tlsAllowed } from './publishing/hosts.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { logMailer, type Mailer } from './mail.js';
 import { teamRoutes } from './team/routes.js';
@@ -75,6 +77,8 @@ export interface AppOptions {
   publishing?: PublishingOptions | null;
   /** The service that reads photos of paper sketches; without it that endpoint answers 503. */
   vision?: VisionClient | null;
+  /** How long the list of active own domains is kept before it is read again (30 s). */
+  ownDomainsMaxAgeMs?: number;
   logger?: boolean;
 }
 
@@ -108,13 +112,36 @@ export async function buildApp({
   ai = standInHelper(),
   studioUrl = 'http://localhost:5173',
   vision = null,
+  ownDomainsMaxAgeMs = 30_000,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // First, so a request for a published site never reaches the API's own routes.
-  if (publishing?.serve) serveSites(app, publishing.serve);
+  if (publishing?.serve) {
+    const sites = publishing.serve;
+    serveSites(
+      app,
+      sites,
+      ownDomainLookup(() => activeOwnDomains(db), ownDomainsMaxAgeMs),
+    );
+    // The production web server asks this before it gets a certificate for a new name. Not
+    // under /api, so the web server never passes it on from outside.
+    app.get(
+      '/internal/tls-allowed',
+      {
+        schema: {
+          hide: true,
+          querystring: z.object({ domain: z.string().min(1).max(253) }),
+        },
+      },
+      async (request, reply) =>
+        (await tlsAllowed(db, request.query.domain, sites.baseDomain))
+          ? { allowed: true }
+          : reply.code(404).send({ code: 'not_found', message: 'Not one of our sites' }),
+    );
+  }
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
