@@ -1,5 +1,14 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { BuildError, buildSite } from '@ssb/build';
-import { DeployError, subdomainAdapter, type SubdomainOptions, subdomainUrl } from '@ssb/deploy';
+import {
+  DeployError,
+  isValidSubdomain,
+  subdomainAdapter,
+  type SubdomainOptions,
+  subdomainUrl,
+} from '@ssb/deploy';
 import type { Site } from '@ssb/schema';
 import { createSiteKey, VISITS_MODULE_ID, visitBeaconScript } from '@ssb/runtime';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
@@ -19,6 +28,8 @@ export interface Publisher {
   urlOf(siteName: string): string;
   /** Puts the files online under the site name and answers its address. */
   deploy(siteName: string, files: Map<string, string | Uint8Array>): Promise<string>;
+  /** Takes the site offline (its project was deleted); nothing to do if it is not online. */
+  remove(siteName: string): Promise<void>;
 }
 
 /** Our own subdomains: `<root>/<name>/` is served at `<scheme>://<name>.<baseDomain>/`. */
@@ -29,6 +40,11 @@ export function subdomainPublisher(options: SubdomainOptions): Publisher {
     async deploy(siteName, files) {
       const result = await adapter.deploy({ site: siteName, files });
       return result.url ?? subdomainUrl(siteName, options);
+    },
+    async remove(siteName) {
+      // Only a valid name: it is a folder name under the sites' root.
+      if (!isValidSubdomain(siteName)) return;
+      await rm(join(options.root, siteName), { recursive: true, force: true });
     },
   };
 }

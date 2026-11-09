@@ -237,6 +237,7 @@ describe('publishing when it cannot go online', () => {
     const failing: Publisher = {
       urlOf: (name) => `https://${name}.example.bg/`,
       deploy: () => Promise.reject(new DeployError('host_failed', 'The host is down')),
+      remove: async () => {},
     };
     const { app, owner, project, publish } = await setup(failing);
     const answer = await publish();

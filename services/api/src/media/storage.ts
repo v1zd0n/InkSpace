@@ -1,5 +1,6 @@
 import {
   CreateBucketCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
   NoSuchKey,
@@ -19,6 +20,8 @@ export interface FileStorage {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /** The file, or null if there is none with this key. */
   get(key: string): Promise<StoredFile | null>;
+  /** Deletes the files; keys that do not exist are fine. */
+  delete(keys: readonly string[]): Promise<void>;
 }
 
 /** The part of the S3 client we use, so tests can pass a stand-in. */
@@ -91,6 +94,24 @@ export function s3Storage(options: S3Options): FileStorage {
         throw error;
       }
     },
+
+    async delete(keys) {
+      // S3 deletes at most 1000 objects per request.
+      for (let start = 0; start < keys.length; start += 1000) {
+        const answer = (await client.send(
+          new DeleteObjectsCommand({
+            Bucket,
+            Delete: {
+              Objects: keys.slice(start, start + 1000).map((Key) => ({ Key })),
+              Quiet: true,
+            },
+          }),
+        )) as { Errors?: { Key?: string; Message?: string }[] };
+        if (answer.Errors?.length) {
+          throw new Error(`Could not delete ${answer.Errors.map((e) => e.Key).join(', ')}`);
+        }
+      }
+    },
   };
 }
 
@@ -104,5 +125,8 @@ export function memoryStorage(): FileStorage & { files: Map<string, StoredFile> 
       files.set(key, { bytes, contentType });
     },
     get: async (key) => files.get(key) ?? null,
+    delete: async (keys) => {
+      for (const key of keys) files.delete(key);
+    },
   };
 }

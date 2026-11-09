@@ -28,6 +28,7 @@ import { domainRoutes } from './domains/routes.js';
 import { apiKeyAccess, isApiKey } from './apiKeys/apiKeys.js';
 import { apiKeyRoutes } from './apiKeys/routes.js';
 import { pageRoutes } from './pages/routes.js';
+import { deleteProjectRoutes } from './projects/delete.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
@@ -289,6 +290,12 @@ export async function buildApp({
 
       await api.register(authRoutes, { db, secureCookies, attempts: authAttempts });
       await api.register(projectRoutes, { db });
+      await api.register(deleteProjectRoutes, {
+        db,
+        storage,
+        publisher: publishing?.publisher ?? null,
+        warn: (line) => app.log.warn(line),
+      });
       await api.register(pageRoutes, { db });
       await api.register(analyticsRoutes, { db });
       await api.register(apiKeyRoutes, { db });
