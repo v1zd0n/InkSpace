@@ -53,6 +53,9 @@ In `.env`:
 - The "Production" part: `STUDIO_DOMAIN`, `SITES_DOMAIN`, `RUNTIME_DOMAIN` and `ACME_EMAIL`
   (Let's Encrypt writes there when a certificate has a problem). `SITES_IPV4` = the server's
   address, so owners of own domains also get an A record for the bare domain.
+- Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` of any SMTP
+  provider (Brevo and Mailjet have free plans; with Gmail use an app password). Contact form
+  messages and team invitations are sent with it; without it they are only written to the log.
 - Optional: `FEEDBACK_EMAIL` (where accessibility reports go), `TURNSTILE_SECRET` (spam
   protection of contact forms).
 - Leave `SUPABASE_STAND_IN` and `VITE_REAL_API` off: they are for development, and the API
@@ -107,9 +110,5 @@ Published sites can also be made again from the database: publishing a site rebu
 
 ## Not done yet
 
-- **E-mail is not sent** until an e-mail provider is connected: the e-mails are written to the
-  API's log. Contact form messages are still kept (the owner sees them in the Management tab →
-  Forms), but a team invitation's link reaches nobody; for now it can be copied from
-  `docker compose -f docker-compose.prod.yml logs api`.
 - The AI assistant's chat answers only in development (its endpoint is a later task); the
   other AI helpers work.

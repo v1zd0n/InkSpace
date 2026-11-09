@@ -9,7 +9,7 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 - HTTP requests from the studio under `/api`, as described in `docs/api/openapi.yaml`. Bodies are JSON and checked with the Zod schemas in `src/schemas.ts`.
 - The access token of a Supabase session (`Authorization: Bearer <JWT>`), which is how the studio signs people in; or the older session cookie `ssb_session` (HTTP-only, SameSite=Lax, HTTPS-only in production).
 - Page operations (`Operation`) and site operations (`SiteOperation`) from `@ssb/schema`.
-- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, `SUPABASE_URL` (else the studio's `VITE_SUPABASE_URL`; without either only the cookie signs in), and for published sites `SITES_ROOT` (default `.sites/` in the repository), `SITES_DOMAIN` (default `localhost:<API_PORT>`), `SITES_SCHEME` (`http` for localhost, else `https`) and `SITES_SERVE` (the API serves the sites itself; on by default outside production); for the runtime of published sites `RUNTIME_PORT` (3002), `RUNTIME_URL` (its public address, default `http://127.0.0.1:<RUNTIME_PORT>`), `RUNTIME_MANAGE_TOKEN` (random when not set) and `TURNSTILE_SECRET`; and `STUDIO_URL` (default `http://localhost:5173`) for the links in e-mails.
+- Settings from the environment or the root `.env`: `DATABASE_URL`, `API_HOST`, `API_PORT`, `NODE_ENV`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (email through SMTP for team invitations and the runtime's contact forms; without `SMTP_HOST` it goes to the log; `MAIL_FROM` is required with it), `SUPABASE_URL` (else the studio's `VITE_SUPABASE_URL`; without either only the cookie signs in), and for published sites `SITES_ROOT` (default `.sites/` in the repository), `SITES_DOMAIN` (default `localhost:<API_PORT>`), `SITES_SCHEME` (`http` for localhost, else `https`) and `SITES_SERVE` (the API serves the sites itself; on by default outside production); for the runtime of published sites `RUNTIME_PORT` (3002), `RUNTIME_URL` (its public address, default `http://127.0.0.1:<RUNTIME_PORT>`), `RUNTIME_MANAGE_TOKEN` (random when not set) and `TURNSTILE_SECRET`; and `STUDIO_URL` (default `http://localhost:5173`) for the links in e-mails.
 - Pictures as `multipart/form-data` (field `file`).
 
 ## Outputs
@@ -130,5 +130,5 @@ Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `f
 ## Out of scope
 
 - How sites are built and uploaded (`services/build`, `services/deploy`); other hosts than our subdomains (later); the modules themselves (`services/runtime`), the AI assistant (`services/agent`), listing and deleting pictures (later).
-- Sending e-mail through a real provider (SMTP or an e-mail API); deleting projects or accounts: later tasks.
+- Deleting projects or accounts: later tasks.
 - Rate limiting of login attempts: later, before the API is public.
