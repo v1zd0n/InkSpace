@@ -15,11 +15,11 @@
     "db:seed": "tsx src/seed-cli.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1156.0",
-    "@fastify/cookie": "^11.1.3",
-    "@fastify/multipart": "^10.1.6",
-    "@fastify/swagger": "^9.9.2",
-    "@fastify/swagger-ui": "^6.1.2",
+    "@aws-sdk/client-s3": "^3.1163.0",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/multipart": "^10.1.8",
+    "@fastify/swagger": "^9.9.3",
+    "@fastify/swagger-ui": "^6.1.3",
     "@node-rs/argon2": "^2.2.2",
     "@ssb/blocks": "workspace:*",
     "@ssb/build": "workspace:*",
@@ -29,19 +29,19 @@
     "@ssb/schema": "workspace:*",
     "@ssb/sketch": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.12.5",
+    "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
-    "jose": "6.2.12",
+    "jose": "6.2.15",
     "pg": "^8.23.1",
     "sharp": "^0.35.5",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
-    "vitest": "^5.0.3",
+    "vitest": "^5.1.0",
     "yaml": "^2.9.1"
   }
 }
