@@ -17,6 +17,7 @@ import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabas
 import { sessionCookieName } from './auth/sessions.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
+import { feedbackRoutes } from './feedback/routes.js';
 import { formRoutes } from './forms/routes.js';
 import { aiRoutes } from './ai/routes.js';
 import { type AiHelper, standInHelper } from './ai/standIn.js';
@@ -68,6 +69,8 @@ export interface AppOptions {
   webhookSender?: WebhookSender;
   /** Where the studio is, for links in e-mails. */
   studioUrl?: string;
+  /** Where reports from the accessibility statement's form are emailed; none: only kept. */
+  feedbackEmail?: string | null;
   /**
    * The Supabase project whose access tokens sign people in (none: only the session cookie), or
    * in development `'stand-in'`: the studio's stand-in Supabase, whose tokens have no signature.
@@ -109,6 +112,7 @@ export async function buildApp({
   dns = systemDns(),
   ai = standInHelper(),
   studioUrl = 'http://localhost:5173',
+  feedbackEmail = null,
   vision = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
@@ -207,6 +211,10 @@ export async function buildApp({
         { name: 'blog', description: "The posts of the site's blog." },
         { name: 'sketch', description: 'Helpers for drawing a page.' },
         { name: 'assistant', description: 'AI helpers for writing and describing pages.' },
+        {
+          name: 'feedback',
+          description: 'Reports from people about the studio, e.g. an accessibility problem.',
+        },
       ],
       components: {
         securitySchemes: {
@@ -268,10 +276,13 @@ export async function buildApp({
       });
       await api.register(mediaRoutes, { db, storage });
       await api.register(formRoutes, { db });
-      await api.register(teamRoutes, {
+      const mail = mailer ?? logMailer((line) => app.log.info(line));
+      await api.register(teamRoutes, { db, mailer: mail, studioUrl });
+      await api.register(feedbackRoutes, {
         db,
-        mailer: mailer ?? logMailer((line) => app.log.info(line)),
-        studioUrl,
+        mailer: mail,
+        feedbackEmail,
+        warn: (line) => app.log.warn(line),
       });
       await api.register(postRoutes, {
         db,

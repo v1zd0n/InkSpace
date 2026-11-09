@@ -21,6 +21,7 @@ const app = await buildApp({
   storage,
   secureCookies: config.secureCookies,
   studioUrl: config.studioUrl,
+  feedbackEmail: config.feedbackEmail,
   supabase: config.supabaseUrl
     ? { url: config.supabaseUrl }
     : config.supabaseStandIn

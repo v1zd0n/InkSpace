@@ -40,12 +40,20 @@ export function setBearerUser(request: FastifyRequest, user: SessionUser): void 
  * else of its session cookie; 401 if there is neither or they expired.
  */
 export async function requireUser(db: Database, request: FastifyRequest): Promise<SessionUser> {
+  const user = await currentUser(db, request);
+  if (!user) throw unauthorized();
+  return user;
+}
+
+/** The user of the request like `requireUser`, or null for nobody (no or an expired session). */
+export async function currentUser(
+  db: Database,
+  request: FastifyRequest,
+): Promise<SessionUser | null> {
   const bearer = bearerUsers.get(request);
   if (bearer) return bearer;
   const token = request.cookies[sessionCookieName];
-  const user = token ? await findSessionUser(db, token) : null;
-  if (!user) throw unauthorized();
-  return user;
+  return token ? findSessionUser(db, token) : null;
 }
 
 const publicRoute = { security: [] };

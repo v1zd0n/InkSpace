@@ -69,6 +69,17 @@ describe('loadConfig', () => {
     ).toBe('https://studio.bg');
   });
 
+  it('emails accessibility reports to the team only when its address is set', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).feedbackEmail).toBeNull();
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', FEEDBACK_EMAIL: ' ' }).feedbackEmail,
+    ).toBeNull();
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', FEEDBACK_EMAIL: ' a11y@ssb.bg ' })
+        .feedbackEmail,
+    ).toBe('a11y@ssb.bg');
+  });
+
   it('publishes sites to <name>.localhost over http and serves them itself in development', () => {
     const { sites } = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', API_PORT: '4000' });
     expect(sites).toMatchObject({ baseDomain: 'localhost:4000', scheme: 'http', serve: true });

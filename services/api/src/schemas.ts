@@ -17,7 +17,7 @@ const requiredText = (max: number) =>
     .min(1, { error: 'required' })
     .max(max, { error: 'too_long' });
 
-const emailField = z
+export const emailField = z
   .string({ error: (issue) => (issue.input === undefined ? 'required' : 'invalid') })
   .trim()
   .toLowerCase()
