@@ -1,4 +1,4 @@
-import { consoleMailer } from '@ssb/runtime';
+import { consoleMailer, smtpMailer } from '@ssb/runtime';
 
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -16,11 +16,14 @@ const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
 const storage = s3Storage(config.storage);
 const publisher = subdomainPublisher(config.sites);
+// Without an SMTP server the emails are written to the log (development).
+const mailer = config.mail ? smtpMailer(config.mail) : null;
 const app = await buildApp({
   db: database.db,
   storage,
   secureCookies: config.secureCookies,
   studioUrl: config.studioUrl,
+  ...(mailer && { mailer }),
   supabase: config.supabaseUrl
     ? { url: config.supabaseUrl }
     : config.supabaseStandIn
@@ -50,8 +53,8 @@ const scheduler = startPostScheduler({
 // The runtime of published sites runs next to the API, on its own port and address.
 const runtime = await buildSiteRuntime({
   db: database.db,
-  // No email provider yet: the messages are kept, and the email to the owner goes to the log.
-  mailer: consoleMailer((line) => app.log.info(line)),
+  // The messages are kept either way; without SMTP the email to the owner goes to the log.
+  mailer: mailer ?? consoleMailer((line) => app.log.info(line)),
   manageToken: config.runtime.manageToken,
   notify: webhookNotifier(database.db, httpsSender(), (line) => app.log.warn(line)),
   turnstileSecret: process.env.TURNSTILE_SECRET,
