@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far: download as ZIP, our own subdomain, Netlify (B8) and Vercel (B12). Later: Cloudflare, FTP/SFTP, GitHub Pages.
+Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far: download as ZIP, our own subdomain, Netlify (B8), Vercel (B12) and GitHub Pages. Later: Cloudflare, FTP/SFTP.
 
 ## Inputs
 
@@ -14,6 +14,7 @@ Puts a built site online. Every hosting adapter has the same small interface, so
   - `subdomainAdapter({ root, baseDomain, scheme? })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`; `scheme: 'http'` for `localhost`, which has no TLS).
   - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
   - `vercelAdapter({ token, project, teamId?, apiUrl?, fetch?, pollMs?, maxPolls? })`: the same for Vercel; `teamId` when the project belongs to a team.
+  - `githubPagesAdapter({ token, repository, branch?, apiUrl?, fetch?, pollMs?, maxPolls? })`: a token that may write the repository's contents and Pages, the repository as `owner/name`, and the branch Pages serves (`gh-pages` by default).
 
 ## Outputs
 
@@ -23,7 +24,7 @@ interface DeployAdapter {
   deploy(request: DeployRequest): Promise<DeployResult>;
 }
 interface DeployResult {
-  adapter: string; // 'zip' | 'subdomain' | 'netlify' | 'vercel' | …
+  adapter: string; // 'zip' | 'subdomain' | 'netlify' | 'vercel' | 'github-pages' | …
   id: string; // the host's deploy id, or a generated one
   url: string | null; // the public address ending with '/', null for ZIP
   fileCount: number;
@@ -32,7 +33,7 @@ interface DeployResult {
 ```
 
 - Failures are `DeployError` with a `code`: `no_index`, `bad_path`, `bad_site_name`, `host_failed`, `timeout`.
-- Helpers: `checkFiles`, `contentType`, `sha1`, `toBytes`, `isValidSubdomain`, `subdomainUrl` (the address of a site before it is deployed, for the build's canonical links).
+- Helpers: `checkFiles`, `contentType`, `sha1`, `gitBlobSha` (a content's git blob id), `toBytes`, `isValidSubdomain`, `subdomainUrl` (the address of a site before it is deployed, for the build's canonical links).
 
 ## Depends on
 
@@ -45,6 +46,7 @@ interface DeployResult {
 - Subdomain: the name is one DNS label (lower-case letters, digits, inner hyphens, at most 63 characters) and not one of ours (`www`, `api`, `app`, `studio`, `admin`, `mail`, `static`, `cdn`). The new files are written into a fresh folder that then replaces the old one by renaming, so visitors never get a mix, and files of the old version do not stay behind.
 - Netlify: the file digest API. The list of paths with their SHA-1 goes first; only the contents Netlify asks for are uploaded, each content once even if several paths share it; then the deploy is checked until it is `ready` (error → `host_failed`, still not ready after `maxPolls` → `timeout`).
 - Vercel: the REST API's file flow. `POST /v13/deployments` with every path, its SHA-1 and size; Vercel answers `400 missing_files` with the contents it lacks; those are uploaded once each to `POST /v2/files` (header `x-vercel-digest`), and the deployment is asked for again. Then `GET /v13/deployments/{id}` until `READY` (`ERROR` or `CANCELED` → `host_failed`, too long → `timeout`). `projectSettings.framework: null` because the files are already built.
+- GitHub Pages: GitHub's REST API, without a git program. The branch's last commit is read (none before the first deploy) and the ids of its files; only contents GitHub has not got are uploaded as blobs (the git blob id is worked out first, and GitHub's answer must match it). A tree with exactly the new files (no base tree, so old pages do not stay behind) and `.nojekyll` (the files are already built, and folders starting with `_` must be served) becomes one commit on top of the last one; the branch moves to it without force. Pages is turned on for the branch if it is off. Then `GET /pages/builds/latest` until that commit is `built` (`errored` → `host_failed`, too long → `timeout`). The deploy's id is the commit. Pages on a private repository needs a paid GitHub plan.
 - No real tokens in the code or the tests; tests use a stand-in for the host API, and no test goes to the internet.
 
 ## Done when
@@ -52,6 +54,7 @@ interface DeployResult {
 - ZIP: unzipping gives back exactly the files.
 - Subdomain: the folder has exactly the new files after a second deploy; bad names are refused.
 - Vercel: missing contents are uploaded once each and nothing when Vercel has them all; the team id goes with every call; a refused token, a failed deployment and a time-out are reported; a site without `index.html` never reaches Vercel.
+- GitHub Pages: the first deploy makes the branch with exactly the files and `.nojekyll`, turns Pages on and waits for the build; the next uploads only new contents, leaves no old page and builds on the last commit; another branch when asked; a refused token, a failed build and a time-out are reported; a site without `index.html` never reaches GitHub; the git blob ids are git's own.
 - Netlify: the calls are the ones the API documents (create with digests, upload the required files, check the state), with the token; host errors and time-outs are reported.
 
 ## Out of scope

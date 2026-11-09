@@ -9,3 +9,4 @@ export {
 } from './subdomain.js';
 export { netlifyAdapter, type NetlifyOptions } from './netlify.js';
 export { vercelAdapter, type VercelOptions } from './vercel.js';
+export { gitBlobSha, type GitHubPagesOptions, githubPagesAdapter } from './githubPages.js';
