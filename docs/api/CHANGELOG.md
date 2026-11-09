@@ -4,6 +4,13 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.17.0-draft (deleting a project) - by B
+
+- New: `DELETE /projects/{projectId}` (`deleteProject`), owner only: `204`; editors and
+  viewers `403`, strangers `404`. Everything of the project goes, its pictures and its
+  published site too. Built in `services/api`. Still needed in the studio (A): the mock handler
+  and a "Изтрий сайта" button that asks first (for example, typing the site's name).
+
 ## 0.16.0-draft (limits on logins) - by B
 
 - `POST /auth/register` and `POST /auth/login` may answer `429` (`TooManyAttempts`,

@@ -103,7 +103,13 @@ export interface paths {
     get: operations['getProject'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete a project for good, with its pages, pictures and published site
+     * @description Owner only. Everything of the project goes: pages with their versions, posts, the contact
+     *     forms' messages, the team, API keys, webhooks, the own domain, the pictures and the
+     *     published site. It cannot be undone, so the studio asks first.
+     */
+    delete: operations['deleteProject'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1770,6 +1776,37 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      /** @description Only the owner deletes a project (`code` = `forbidden`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
     };
   };
