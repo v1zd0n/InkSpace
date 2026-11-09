@@ -1,0 +1,14 @@
+# Keeps the build context small and free of local data: images install and build their own.
+**/node_modules
+**/dist
+**/.turbo
+.git
+.sites
+.env
+.env.*
+!.env.example
+apps/studio/public/vision
+apps/studio/test-results
+apps/studio/playwright-report
+services/vision/.venv
+**/__pycache__

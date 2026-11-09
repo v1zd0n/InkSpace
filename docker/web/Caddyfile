@@ -1,0 +1,60 @@
+# Production web server (docker-compose.prod.yml). Domains come from .env:
+#   STUDIO_DOMAIN   the studio, with the API at /api and pictures at /media
+#   RUNTIME_DOMAIN  the runtime of published sites (contact forms, visits)
+#   everything else published sites: <name>.SITES_DOMAIN and the sites' own domains
+{
+	email {$ACME_EMAIL}
+	# Certificates for sites are made when a site is first visited, and only for names the
+	# API says are ours (a published subdomain or an active own domain).
+	on_demand_tls {
+		ask http://api:3000/internal/tls-allowed
+	}
+}
+
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$STUDIO_DOMAIN} {
+	import security
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle /media/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv/studio
+		# The studio is one page: every route of the app gets index.html.
+		try_files {path} /index.html
+		file_server
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+	}
+}
+
+{$RUNTIME_DOMAIN} {
+	import security
+	reverse_proxy api:3002
+}
+
+# Every published site. The API knows which site a name is, and serves its files.
+https:// {
+	import security
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy api:3000
+}
+
+# Plain HTTP for any other name moves to HTTPS (certificate challenges are answered first).
+http:// {
+	redir https://{host}{uri} permanent
+}
