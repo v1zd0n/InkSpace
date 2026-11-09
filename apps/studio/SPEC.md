@@ -107,6 +107,8 @@ Its buttons lead to registration and login, or to the projects for people who ar
 
 Every page outside the editor lies on the same desk (`styles/atelier.css`, `styles/atelier-pages.css`): the page on a sheet of paper, or on its one card (login, the wizard, "not found"), held by washi tape; titles in Unbounded, notes in Caveat, the rest in Manrope; pill buttons with a graphite outline, the important one coral with graphite letters (4.8:1). Text always stands on paper. There is no bar across the top: the name lies on a paper label in one corner (to the start page, or to the projects once logged in) and the menu is a pad of sticky notes in the other (`layout/DeskMenu.tsx`, at the bottom on phones). It opens a modal dialog – a notebook sheet – with who is logged in, the chapters of the page, the pages ("Вход" and "Създайте профил", or "Моите проекти" and "Нов сайт"), "Достъпност", the language and "Изход". The editor keeps its own bar, on a paper strip, and shows the site on the desk. In high contrast the desk and the paper are plain white.
 
+While the studio loads (a restart, a first visit) it shows the desk with a sheet taped to it, where a pencil sketches a little site – a header, a picture, text, a button – stroke by stroke, the tip always on the line being drawn (`layout/LoadingSketch.tsx`, `loadingTimeline.ts`); the colours wash in and it starts again. Under it the name, "Зареждане…" (the `status` screen readers hear) and a few words that change ("Острим моливите…", for the eyes only). With less motion the finished drawing lies still and the words stay.
+
 ## Rules
 
 - Every page change goes through operations from `@ssb/schema`. The editor store only loads pages; it never edits them.

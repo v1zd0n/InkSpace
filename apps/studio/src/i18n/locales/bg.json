@@ -7,7 +7,13 @@
     "skipToContent": "Към основното съдържание",
     "loading": "Зареждане…",
     "backToProjects": "Към моите проекти",
-    "cancel": "Отказ"
+    "cancel": "Отказ",
+    "loadingLines": {
+      "pencils": "Острим моливите…",
+      "paper": "Разстиламе хартията…",
+      "paints": "Смесваме боите…",
+      "blocks": "Подреждаме блоковете…"
+    }
   },
   "language": {
     "label": "Език",
