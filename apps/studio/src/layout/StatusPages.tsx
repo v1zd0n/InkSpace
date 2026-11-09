@@ -6,6 +6,7 @@ import { PageHeading } from '../components/PageHeading';
 import { mainContentId, SkipLink } from '../components/SkipLink';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
+import { LoadingSketch } from './LoadingSketch';
 import { PublicLayout } from './PublicLayout';
 
 type Message = 'errors.notFound' | 'errors.projectNotFound' | 'errors.generic';
@@ -48,16 +49,11 @@ export function useLogRouteError(error: unknown) {
   }, [error]);
 }
 
-/** Shown while the first page loads. */
+/** Shown while the first page loads: a pencil sketching a little site on the desk. */
 export function LoadingPage() {
-  const { t } = useTranslation();
-
   return (
     <main id={mainContentId} className="loading-page">
-      <div>
-        <div className="loading-page__spinner" aria-hidden="true" />
-        <p role="status">{t('common.loading')}</p>
-      </div>
+      <LoadingSketch />
     </main>
   );
 }

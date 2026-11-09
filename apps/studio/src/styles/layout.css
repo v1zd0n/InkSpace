@@ -474,21 +474,100 @@
 }
 
 /* Loading and status pages */
+/* Loading: a sheet taped to the desk, a pencil sketching a little site on it. */
 .loading-page {
   display: grid;
   place-items: center;
   min-height: 100vh;
-  color: var(--color-muted);
+  padding: var(--space-6) var(--space-4);
+  color: var(--at-graphite);
+  background: var(--at-desk);
 }
 
-.loading-page__spinner {
-  width: 2.5rem;
-  height: 2.5rem;
-  margin: 0 auto var(--space-3);
-  border: 3px solid var(--brand-100);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
+.loading-sketch {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  animation: pop-in var(--duration-slow) var(--ease-out) both;
+}
+
+.loading-sketch__sheet {
+  position: relative;
+  width: min(22rem, 80vw);
+  padding: 1.1rem 1.1rem 0.9rem;
+  background-color: var(--at-paper);
+  background-image: radial-gradient(circle at 1px 1px, rgb(42 37 34 / 12%) 1px, transparent 0);
+  background-size: 12px 12px;
+  border-radius: 3px;
+  box-shadow:
+    0 2px 5px rgb(30 20 10 / 14%),
+    0 26px 44px -22px rgb(30 20 10 / 55%);
+  transform: rotate(-2deg);
+}
+
+/* A strip of washi tape holds the sheet. */
+.loading-sketch__tape {
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  width: 5.5rem;
+  height: 1.4rem;
+  background: rgb(255 212 90 / 80%);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 6px,
+    rgb(255 255 255 / 30%) 6px 9px
+  );
+  box-shadow: 0 1px 2px rgb(30 20 10 / 15%);
+  transform: translateX(-50%) rotate(3deg);
+}
+
+.loading-sketch__stage {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.loading-sketch__line {
+  fill: none;
+  stroke: var(--at-graphite);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.loading-sketch__pencil {
+  filter: drop-shadow(1px 2px 1px rgb(30 20 10 / 30%));
+}
+
+.loading-sketch__name {
+  margin: var(--space-6) 0 0;
+  font-family: var(--at-display);
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--at-coral-ink);
+  letter-spacing: -0.02em;
+}
+
+.loading-sketch__status {
+  margin: var(--space-2) 0 0;
+  font-family: var(--at-hand);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.loading-sketch__line-text {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--at-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-sketch {
+    animation: none;
+  }
 }
 
 @keyframes spin {

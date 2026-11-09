@@ -7,7 +7,13 @@
     "skipToContent": "Skip to main content",
     "loading": "Loading…",
     "backToProjects": "Back to my projects",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "loadingLines": {
+      "pencils": "Sharpening the pencils…",
+      "paper": "Spreading out the paper…",
+      "paints": "Mixing the paints…",
+      "blocks": "Laying out the blocks…"
+    }
   },
   "language": {
     "label": "Language",
