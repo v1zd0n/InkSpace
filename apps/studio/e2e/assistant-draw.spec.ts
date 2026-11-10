@@ -12,6 +12,47 @@ test.describe('the assistant draws', () => {
   test('draws what is asked on the painting, which then moves by keyboard and words', async ({
     page,
   }) => {
+    // Explicit vector fixture: the quality mode never silently falls back to library icons.
+    const drawing = {
+      id: 'rocket-fixture',
+      name: 'Ракета',
+      style: { kind: 'illustration' },
+      place: 'top-right',
+      strokes: [
+        {
+          points: '50,5 70,45 70,80 30,80 30,45 50,5',
+          brush: 'pen',
+          color: '#2a2522',
+          width: 2,
+          fill: '#ff8fab',
+          closed: true,
+        },
+      ],
+    };
+    await page.context().route('http://127.0.0.1:9/assistant/chat', async (route) => {
+      const headers = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'content-type',
+      };
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      const parts = [
+        { type: 'start' },
+        { type: 'data-drawing', id: drawing.id, data: drawing },
+        { type: 'finish' },
+      ];
+      await route.fulfill({
+        headers: {
+          ...headers,
+          'content-type': 'text/event-stream',
+          'x-vercel-ai-ui-message-stream': 'v1',
+        },
+        body:
+          parts.map((part) => `data: ${JSON.stringify(part)}\n\n`).join('') + 'data: [DONE]\n\n',
+      });
+    });
     const launcher = page.getByRole('button', { name: 'Попитай асистента' });
     await launcher.click();
     const input = page.getByRole('textbox', { name: 'Вашата молба' });

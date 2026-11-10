@@ -50,6 +50,15 @@ export interface Drawing {
   /** Turned around the middle of its box, in degrees clockwise. */
   rotation: number;
   strokes: DrawingStroke[];
+  /** Painted bitmap artwork; its details are edited with an image model rather than strokes. */
+  image?: {
+    dataUrl: string;
+    width: number;
+    height: number;
+    prompt: string;
+    model: string;
+    background?: 'transparent' | 'scene';
+  };
 }
 
 /** No drawing gets smaller than this, so it can still be seen and grabbed. */

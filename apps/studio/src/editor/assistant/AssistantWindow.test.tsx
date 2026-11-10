@@ -238,7 +238,7 @@ describe('drawing with the assistant', () => {
     ]);
   });
 
-  it('draws from the library when the assistant cannot answer', async () => {
+  it('keeps the painting unchanged when the illustration service cannot answer', async () => {
     const uninstall = installFakeCanvas();
     document.documentElement.dataset.motion = 'reduced';
     server.use(
@@ -253,14 +253,7 @@ describe('drawing with the assistant', () => {
         'нарисувай ракета{Enter}',
       );
       expect(await screen.findByRole('alert')).toHaveTextContent('Асистентът не отговори');
-      expect(
-        await screen.findByRole('button', { name: /^Ракета – /, hidden: true }),
-      ).toBeInTheDocument();
-      await waitFor(() =>
-        expect(liveText()).toMatch(
-          /^Асистентът не е на линия, затова нарисувах „Ракета“ от библиотеката – /,
-        ),
-      );
+      expect(screen.queryByRole('button', { name: /^Ракета – /, hidden: true })).toBeNull();
     } finally {
       delete document.documentElement.dataset.motion;
       uninstall();
@@ -276,7 +269,7 @@ describe('drawing with the assistant', () => {
     expect(await within(log).findByText(/^Локалният AI не е свързан/)).toBeInTheDocument();
   });
 
-  it('draws from the library when the drawing assistant is not running', async () => {
+  it('shows an unavailable illustration service instead of substituting library shapes', async () => {
     const uninstall = installFakeCanvas();
     document.documentElement.dataset.motion = 'reduced';
     server.use(
@@ -286,13 +279,15 @@ describe('drawing with the assistant', () => {
       }),
     );
     try {
-      const { user, log } = await openAssistant();
+      const { user } = await openAssistant();
       await user.type(
         screen.getByRole('textbox', { name: 'Вашата молба' }),
         'нарисувай ракета{Enter}',
       );
-      expect(await within(log).findByRole('region', { name: 'Нарисувах: Ракета' })).toBeVisible();
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Няма връзка със сървъра на охлюва',
+      );
+      expect(screen.queryByRole('region', { name: 'Нарисувах: Ракета' })).toBeNull();
     } finally {
       delete document.documentElement.dataset.motion;
       uninstall();

@@ -210,6 +210,10 @@ export class PaintEngine {
   private sketching: { drawing: Drawing; progress: number; pen: boolean } | null = null;
   private penImage: CanvasImageSource | null = null;
   private drawingCache = new WeakMap<Drawing, PaintOp[]>();
+  private imageCache = new WeakMap<
+    NonNullable<Drawing['image']>,
+    { image: HTMLImageElement; ready: Promise<void> }
+  >();
   private listeners: PaintListeners | null = null;
   /** The painting as the listeners last heard of it. */
   private synced: Snapshot | null = null;
@@ -409,11 +413,46 @@ export class PaintEngine {
     return ops;
   }
 
+  /** Decode once per artwork, shared by moves, undo snapshots and exports. */
+  prepareDrawingImage(drawing: Pick<Drawing, 'image'>): Promise<void> {
+    if (!drawing.image) return Promise.resolve();
+    const cached = this.imageCache.get(drawing.image);
+    if (cached) return cached.ready;
+    const image = new Image();
+    const ready = new Promise<void>((resolve, reject) => {
+      image.onload = () => {
+        this.requestRender();
+        resolve();
+      };
+      image.onerror = () => reject(new Error('drawing_invalid_art'));
+    });
+    this.imageCache.set(drawing.image, { image, ready });
+    image.src = drawing.image.dataUrl;
+    return ready;
+  }
+
+  private drawOneDrawing(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
+    if (!drawing.image) {
+      applyOps(ctx, this.opsOf(drawing));
+      return;
+    }
+    void this.prepareDrawingImage(drawing).catch(() => undefined);
+    const image = this.imageCache.get(drawing.image)?.image;
+    if (!image?.complete || !image.naturalWidth) return;
+    const { x, y, width, height } = drawing.box;
+    ctx.save();
+    ctx.translate(x + width / 2, y + height / 2);
+    ctx.rotate((drawing.rotation * Math.PI) / 180);
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    ctx.restore();
+  }
+
   /** The drawings over the layer, and the one being drawn so far. */
   private drawDrawings(ctx: CanvasRenderingContext2D): void {
-    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
     if (this.sketching) {
-      applyOps(ctx, drawingOps(this.sketching.drawing, this.sketching.progress));
+      if (this.sketching.drawing.image) this.drawOneDrawing(ctx, this.sketching.drawing);
+      else applyOps(ctx, drawingOps(this.sketching.drawing, this.sketching.progress));
     }
   }
 
@@ -477,7 +516,7 @@ export class PaintEngine {
     if (this.drawingList.length > 0) {
       source = context(canvas(this.width, this.height));
       source.drawImage(this.layer, 0, 0);
-      for (const drawing of this.drawingList) applyOps(source, this.opsOf(drawing));
+      for (const drawing of this.drawingList) this.drawOneDrawing(source, drawing);
     }
     const out = canvas(Math.max(1, box.width), Math.max(1, box.height));
     context(out).putImageData(source.getImageData(box.x, box.y, out.width, out.height), 0, 0);
@@ -589,7 +628,8 @@ export class PaintEngine {
   flattenDrawing(id: string): boolean {
     const drawing = this.drawingList.find((item) => item.id === id);
     if (!drawing) return false;
-    applyOps(this.layerCtx, this.opsOf(drawing));
+    if (drawing.image && !this.imageCache.get(drawing.image)?.image.naturalWidth) return false;
+    this.drawOneDrawing(this.layerCtx, drawing);
     this.direct = true;
     this.drawingList = this.drawingList.filter((item) => item.id !== id);
     if (this.selected === id) this.selected = null;
@@ -600,7 +640,13 @@ export class PaintEngine {
   /** Puts every drawing into the pixels (what the site keeps is pixels); one step, if any. */
   flattenDrawings(): boolean {
     if (this.drawingList.length === 0) return false;
-    for (const drawing of this.drawingList) applyOps(this.layerCtx, this.opsOf(drawing));
+    if (
+      this.drawingList.some(
+        (drawing) => drawing.image && !this.imageCache.get(drawing.image)?.image.naturalWidth,
+      )
+    )
+      return false;
+    for (const drawing of this.drawingList) this.drawOneDrawing(this.layerCtx, drawing);
     this.direct = true;
     this.drawingList = [];
     this.selected = null;
@@ -1217,6 +1263,7 @@ export class PaintEngine {
     this.sketching = null;
     this.selected = null;
     this.drawingList = [...drawings];
+    for (const drawing of drawings) void this.prepareDrawingImage(drawing).catch(() => undefined);
     this.setSize(width, height);
     this.layerCtx.clearRect(0, 0, width, height);
     if (image) this.layerCtx.drawImage(image, 0, 0, width, height);
@@ -1230,16 +1277,17 @@ export class PaintEngine {
   }
 
   /** The painting as a file: over its background, or transparent where it has none. */
-  toBlob(
+  async toBlob(
     type: 'image/png' | 'image/webp' | 'image/jpeg' = 'image/png',
     withBackground = true,
   ): Promise<Blob | null> {
+    await Promise.all(this.drawingList.map((drawing) => this.prepareDrawingImage(drawing)));
     const out = canvas(this.width, this.height);
     const ctx = context(out);
     if (withBackground) this.drawBackground(ctx, false);
     for (const other of this.companions.below) ctx.drawImage(other, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
-    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
     for (const other of this.companions.above) ctx.drawImage(other, 0, 0);
     if (this.floatingPiece) {
       const { image, box } = this.floatingPiece;
@@ -1258,7 +1306,7 @@ export class PaintEngine {
     const ctx = context(out);
     for (const other of below) ctx.drawImage(other, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
-    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
     for (const other of above) ctx.drawImage(other, 0, 0);
     return ctx.getImageData(0, top, this.width, Math.max(1, height));
   }
@@ -1281,7 +1329,7 @@ export class PaintEngine {
     const ctx = context(out);
     this.drawBackground(ctx, false);
     ctx.drawImage(this.layer, 0, 0);
-    for (const drawing of this.drawingList) applyOps(ctx, this.opsOf(drawing));
+    for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
     return ctx.getImageData(0, 0, this.width, this.height);
   }
 }

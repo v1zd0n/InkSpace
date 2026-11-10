@@ -38,7 +38,9 @@ for (const scene of scenes) {
         return;
       }
       const path = new URL(route.request().url()).pathname;
-      const body = route.request().postData();
+      const rawBody = route.request().postData();
+      // This opt-in regression covers the legacy vector provider, independently of Horde.
+      const body = rawBody ? JSON.stringify({ ...JSON.parse(rawBody), rendering: 'vector' }) : null;
       if (body) requests.push(JSON.parse(body));
       const base = test.info().project.use.baseURL ?? 'http://localhost:5174';
       const response = await fetch(new URL(path.replace(/^\/assistant/, '/__assistant'), base), {

@@ -1,6 +1,6 @@
 import { prepareAnnouncer } from '@ssb/a11y';
 import { waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
 import { PaintEngine, type PaintOptions, type PaintTool } from '../PaintEngine';
@@ -63,6 +63,26 @@ afterEach(() => {
 });
 
 describe('drawing what the assistant sends', () => {
+  it('keeps a decoded painted image as a movable layer and undoes it in one step', async () => {
+    vi.spyOn(engine, 'prepareDrawingImage').mockResolvedValue();
+    const image = {
+      dataUrl: 'data:image/png;base64,YWJj',
+      width: 512,
+      height: 512,
+      prompt: 'a painted dog',
+      model: 'test',
+    };
+    receiveDrawingPart({ type: 'data-drawing', data: { ...start, strokes: [], image } });
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+    expect(engine.drawings[0]?.image).toEqual(image);
+    expect(canvasContext()?.drawings[0]?.image).toEqual(image);
+    await applyDrawingChange({ change: 'left', amount: 30 });
+    expect(engine.drawings[0]?.image).toEqual(image);
+    engine.undo();
+    expect(engine.drawings).toHaveLength(1);
+    engine.undo();
+    expect(engine.drawings).toHaveLength(0);
+  });
   it('finishes an animation on Stop and leaves it as one undoable drawing', async () => {
     receiveDrawingPart({
       type: 'data-drawing',

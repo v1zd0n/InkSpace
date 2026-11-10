@@ -44,4 +44,8 @@ Nothing.
 
 ## Out of scope
 
+`Drawing.image` optionally holds a painted bitmap (`dataUrl`, dimensions, prompt and model).
+Geometry operations preserve this metadata; the Studio canvas decodes and renders it. Its detail
+edits use an image model rather than pretending bitmap pixels are editable vector strokes.
+
 - Canvases, pointer and keyboard handling, storage and uploading (the studio's paint mode).

@@ -23,6 +23,7 @@ export const connectionSchema = z.object({
   ]),
   model: z.string(),
   provider: z.enum(['ollama', 'gemini', 'groq']),
+  image: z.enum(['configured', 'key-missing']).optional(),
 });
 export type DrawingConnection = z.infer<typeof connectionSchema>;
 

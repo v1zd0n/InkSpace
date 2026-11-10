@@ -2,6 +2,7 @@ import type { Drawing } from '@ssb/paint';
 import { create } from 'zustand';
 
 import type { PaintEngine, PaintTool } from '../PaintEngine';
+import type { GenerationProgress } from '../../editor/assistant/drawingParts';
 import { type StrokeData, strokeData } from './drawingSchema';
 
 /**
@@ -15,6 +16,8 @@ interface PaintBridge {
   /** The drawings on the painting now (the chat's cards follow them). */
   drawings: readonly Drawing[];
   drawingInProgress: boolean;
+  generationProgress: GenerationProgress | null;
+  setGenerationProgress(progress: GenerationProgress | null): void;
   /** Picks a tool of the paint mode (null while the mode is closed). */
   chooseTool: ((tool: PaintTool) => void) | null;
   /** Opens the paint mode (the editor page sets it). */
@@ -30,6 +33,8 @@ export const usePaintBridge = create<PaintBridge>()((set, get) => ({
   engine: null,
   drawings: [],
   drawingInProgress: false,
+  generationProgress: null,
+  setGenerationProgress: (generationProgress) => set({ generationProgress }),
   chooseTool: null,
   openPaint: null,
   connect: (engine, chooseTool) => set({ engine, chooseTool, drawings: engine.drawings }),
@@ -84,6 +89,7 @@ export interface CanvasContext {
     style?: Drawing['style'];
     /** The strokes of the selected and the newest drawings, so the assistant can change them. */
     strokes?: StrokeData[];
+    image?: Drawing['image'];
   }[];
   selected: string | null;
   image?: string;
@@ -119,19 +125,22 @@ export function canvasContext(): CanvasContext | null {
   return {
     width: engine.width,
     height: engine.height,
-    drawings: engine.drawings.map(({ id, name, box, strokes, style, rotation }, index, all) => ({
-      id,
-      name,
-      x: Math.round(box.x),
-      y: Math.round(box.y),
-      width: Math.round(box.width),
-      height: Math.round(box.height),
-      rotation,
-      style,
-      ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
-        ? { strokes: strokes.map(strokeData) }
-        : {}),
-    })),
+    drawings: engine.drawings.map(
+      ({ id, name, box, strokes, style, rotation, image }, index, all) => ({
+        id,
+        name,
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        rotation,
+        style,
+        ...(image && id === (engine.selectedDrawing?.id ?? all.at(-1)?.id) ? { image } : {}),
+        ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
+          ? { strokes: strokes.map(strokeData) }
+          : {}),
+      }),
+    ),
     selected: engine.selectedDrawing?.id ?? null,
   };
 }

@@ -114,6 +114,15 @@ export function VoiceController({ projectId }: { projectId: string }) {
         if (usePaintBridge.getState().drawingInProgress) break;
         const change = drawingChangeFromWords(words, drawings);
         if (!change) continue;
+        if (
+          (change.change === 'recolor' || change.change === 'restyle') &&
+          drawings.some((drawing) => drawing.image)
+        ) {
+          set({ heard: words, interim: '', problem: null });
+          context.askAssistant(words);
+          answer(t('editor.voice.askingToDraw'), true);
+          return true;
+        }
         set({ heard: words, interim: '', problem: null });
         // The change says itself (where the drawing is now); the panel shows that it was done.
         const done = await applyDrawingChange(change);

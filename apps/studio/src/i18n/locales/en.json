@@ -772,7 +772,10 @@
         "title": "Drew: {{name}}",
         "style": "{{style}}, strokes: {{count}}.",
         "again": "Draw it again",
-        "remove": "Remove the drawing"
+        "remove": "Remove the drawing",
+        "painted": "Painted illustration · {{width}} × {{height}} pixels. Describe details to change them.",
+        "transparent": "Transparent background",
+        "download": "Download PNG"
       },
       "tab": "Assistant",
       "name": "Assistant",
@@ -796,7 +799,10 @@
         "setup": "Install Ollama, download the model and start the project. For a modest computer, choose qwen3.5:0.8b with OLLAMA_MODEL in .env.",
         "download": "Download Ollama",
         "voiceNote": "Voice works in Chrome and Edge with microphone permission. Speech recognition may require an internet connection.",
-        "retry": "Check connection"
+        "retry": "Check connection",
+        "imageReady": "Illustrations: AI Horde is configured",
+        "imageMissing": "Illustrations: AI Horde key needed",
+        "imageExplanation": "AI Horde paints images through a free volunteer network. Queues can take several minutes. With a registered key, we request public sharing disabled."
       },
       "voice": {
         "talk": "Talk to the snail",
@@ -873,8 +879,17 @@
       },
       "open": "Ask the assistant",
       "close": "Close the chat",
-      "tagline": "Helps you change the site in words",
-      "placeholder": "Write what to change…"
+      "tagline": "Draw and edit with your voice or text",
+      "placeholder": "Write what to change…",
+      "imageKeyError": "For painted illustrations, add a free HORDE_API_KEY to .env and restart Studio. Create a key at aihorde.net/register. Groq understands the request but does not generate images.",
+      "imageTimeoutError": "The free drawing queue took longer than 10 minutes. Your painting is preserved. Try again later.",
+      "imageError": "The image generator could not finish this illustration. Your painting is preserved. Try again later.",
+      "transparencyError": "The generator did not return a genuinely transparent background. The image was not added. Try again.",
+      "generation": {
+        "planning": "Planning the composition…",
+        "queued": "Waiting for an available artist. Position: {{position}}, approximately {{seconds}} sec.",
+        "painting": "Painting the illustration — textures, colours and light…"
+      }
     },
     "publishing": {
       "working": "Publishing…",

@@ -5,7 +5,6 @@ import { WebSocketServer } from 'ws';
 import { defineConfig } from 'vitest/config';
 
 import { createDrawingHandler } from '../../services/agent/src/drawing/http';
-import { providerSettings } from '../../services/agent/src/drawing/provider';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
@@ -22,7 +21,7 @@ function drawingAssistant(env: Record<string, string>): Plugin {
     server.middlewares.use(
       '/__assistant',
       createDrawingHandler({
-        settings: providerSettings(env),
+        env,
         prefix: '',
         sameOrigin: true,
       }),

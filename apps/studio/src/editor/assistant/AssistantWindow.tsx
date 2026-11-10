@@ -19,12 +19,10 @@ import { apiUrl } from '../../api/client';
 import avatar from '../../art/avatar.webp';
 import {
   drawAgain,
-  drawFromLibrary,
   finishDrawing,
   receiveDrawingPart,
   stopDrawing,
 } from '../../paint/drawings/drawingConductor';
-import { asksToDraw } from '../../paint/drawings/drawingWords';
 import { canvasContext, canvasSnapshot, usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
@@ -167,13 +165,38 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
       <h3 id={titleId} className="assistant-drawing__title">
         {t('editor.assistant.drawing.title', { name: drawing.name })}
       </h3>
+      {drawing.image && (
+        <img
+          className="assistant-drawing__preview"
+          data-transparent={drawing.image.background === 'transparent' || undefined}
+          src={drawing.image.dataUrl}
+          alt={drawing.name}
+        />
+      )}
       <p className="assistant-drawing__text">
-        {t('editor.assistant.drawing.style', {
-          style: drawing.style.description ?? t(`paint.drawings.styles.${drawing.style.kind}`),
-          count: drawing.strokes.length,
-        })}
+        {drawing.image
+          ? t('editor.assistant.drawing.painted', {
+              width: drawing.image.width,
+              height: drawing.image.height,
+            })
+          : t('editor.assistant.drawing.style', {
+              style: drawing.style.description ?? t(`paint.drawings.styles.${drawing.style.kind}`),
+              count: drawing.strokes.length,
+            })}
       </p>
+      {drawing.image?.background === 'transparent' && (
+        <p className="assistant-drawing__text">{t('editor.assistant.drawing.transparent')}</p>
+      )}
       <div className="assistant-proposal__actions">
+        {drawing.image && (
+          <a
+            className="button button--small"
+            href={drawing.image.dataUrl}
+            download={`${drawing.name}.png`}
+          >
+            {t('editor.assistant.drawing.download')}
+          </a>
+        )}
         <button
           type="button"
           className="button button--small"
@@ -258,12 +281,22 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         credentials: 'include',
         // Look fetch up on every call, so mocks installed after start-up still see the requests.
         fetch: (input, init) => globalThis.fetch(input, init),
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: {
+            ...body,
+            messages: messages.map((message) => ({
+              ...message,
+              parts: message.parts.filter((part) => part.type === 'text'),
+            })),
+          },
+        }),
         // The page in the editor right now, and the language to answer in.
         body: async () => {
           const { page, pageVersion } = useEditorStore.getState();
           const canvas = canvasContext();
           const image = canvas ? await canvasSnapshot() : undefined;
           return {
+            rendering: 'image',
             pageId: page?.id,
             pageVersion,
             language: i18n.language,
@@ -281,22 +314,17 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const { messages, sendMessage, status, error, regenerate, stop, clearError } =
     useChat<AssistantMessage>({ chat });
   const drawingInProgress = usePaintBridge((state) => state.drawingInProgress);
+  const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
 
   // An answer that ends (or is stopped) before its drawing does keeps what was drawn of it.
   useEffect(() => {
-    if (!networkBusy) stopDrawing();
+    if (!networkBusy) {
+      stopDrawing();
+      usePaintBridge.getState().setGenerationProgress(null);
+    }
   }, [networkBusy]);
-
-  // The assistant could not answer a request to draw: the library draws it if it knows it.
-  const failedRequest = error ? messages.findLast((message) => message.role === 'user') : null;
-  const failedText = failedRequest ? messageContent(failedRequest).text : '';
-  const providerFailure = !!error?.message.includes('drawing_');
-  useEffect(() => {
-    if (failedText && !providerFailure && asksToDraw(failedText))
-      void drawFromLibrary(failedText, i18n.language);
-  }, [failedText, providerFailure, i18n]);
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);
@@ -406,7 +434,14 @@ export function AssistantChat({ projectId }: { projectId: string }) {
       </div>
 
       <p role="status" className="assistant__status">
-        {busy ? t('editor.assistant.thinking') : ''}
+        {busy
+          ? progress
+            ? t(`editor.assistant.generation.${progress.phase}`, {
+                position: progress.position ?? 0,
+                seconds: Math.ceil(progress.seconds ?? 0),
+              })
+            : t('editor.assistant.thinking')
+          : ''}
       </p>
       {!connected && (
         <p role="alert" className="assistant__problem">
@@ -417,19 +452,27 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         <div role="alert" className="assistant__problem">
           <p>
             {t(
-              error.message.includes('drawing_quota')
-                ? 'editor.assistant.quotaError'
-                : error.message.includes('drawing_service_offline')
-                  ? 'editor.assistant.serviceError'
-                  : /drawing_key_(invalid|missing)/.test(error.message)
-                    ? 'editor.assistant.keyError'
-                    : error.message.includes('drawing_model_missing')
-                      ? 'editor.assistant.modelError'
-                      : error.message.includes('drawing_invalid_art')
-                        ? 'editor.assistant.artError'
-                        : error.message.includes('drawing_free_unavailable')
-                          ? 'editor.assistant.freeError'
-                          : 'editor.assistant.error',
+              error.message.includes('drawing_transparency_unavailable')
+                ? 'editor.assistant.transparencyError'
+                : error.message.includes('drawing_image_key_missing')
+                  ? 'editor.assistant.imageKeyError'
+                  : error.message.includes('drawing_image_timeout')
+                    ? 'editor.assistant.imageTimeoutError'
+                    : error.message.includes('drawing_image_')
+                      ? 'editor.assistant.imageError'
+                      : error.message.includes('drawing_quota')
+                        ? 'editor.assistant.quotaError'
+                        : error.message.includes('drawing_service_offline')
+                          ? 'editor.assistant.serviceError'
+                          : /drawing_key_(invalid|missing)/.test(error.message)
+                            ? 'editor.assistant.keyError'
+                            : error.message.includes('drawing_model_missing')
+                              ? 'editor.assistant.modelError'
+                              : error.message.includes('drawing_invalid_art')
+                                ? 'editor.assistant.artError'
+                                : error.message.includes('drawing_free_unavailable')
+                                  ? 'editor.assistant.freeError'
+                                  : 'editor.assistant.error',
             )}
           </p>
           <button
@@ -484,6 +527,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               onClick={() => {
                 useAssistantStore.setState({ request: null, queuedRequests: [] });
                 void stop();
+                usePaintBridge.getState().setGenerationProgress(null);
                 finishDrawing();
               }}
             >

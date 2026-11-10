@@ -166,6 +166,7 @@ export function planReply(page: Page, request: string, language: Language): Repl
 }
 
 const requestSchema = z.object({
+  rendering: z.enum(['image', 'vector']).optional(),
   messages: z.array(z.object({ role: z.string(), parts: z.array(z.unknown()) })).min(1),
   pageId: z.string().min(1),
   language: z.enum(['bg', 'en']).catch('bg'),
@@ -241,7 +242,7 @@ function defaultAgentUrl(): string | undefined {
 }
 
 /** Sends a drawing request to the drawing assistant of services/agent, past the mock. */
-async function toAgent(agentUrl: string, body: unknown): Promise<Response> {
+async function toAgent(agentUrl: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   return fetch(
     bypass(
       new Request(
@@ -253,6 +254,7 @@ async function toAgent(agentUrl: string, body: unknown): Promise<Response> {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
+          signal,
         },
       ),
     ),
@@ -265,7 +267,7 @@ export interface AssistantMockOptions {
    * http://127.0.0.1:8100 from `pnpm --filter @ssb/agent dev`); none: the library draws.
    */
   agentUrl?: string;
-  send?: (agentUrl: string, body: unknown) => Promise<Response>;
+  send?: (agentUrl: string, body: unknown, signal?: AbortSignal) => Promise<Response>;
 }
 
 /**
@@ -291,7 +293,11 @@ export function assistantHandlers(
         // Drawing on the painting: a change of a drawing there, or a new drawing.
         const said = lastRequest(parsed.data.messages);
         const language = parsed.data.language;
-        const change = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
+        const candidate = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
+        const imageChange =
+          parsed.data.rendering === 'image' &&
+          (candidate?.change === 'recolor' || candidate?.change === 'restyle');
+        const change = imageChange ? null : candidate;
         // While the painting is open, everything but a change the mock makes on the page is for
         // the drawing assistant ("добави пламъци на ракетата").
         const forPage =
@@ -303,8 +309,12 @@ export function assistantHandlers(
         if (agentUrl && !change && (asksToDraw(said) || (parsed.data.canvas && !forPage))) {
           // The real drawing assistant, past the mock; when it is not running or has no key,
           // the mock answers.
-          const { messages, canvas } = parsed.data;
-          const answer = await send(agentUrl, { messages, language, canvas }).catch(() => null);
+          const { messages, canvas, rendering } = parsed.data;
+          const answer = await send(
+            agentUrl,
+            { messages, language, canvas, rendering },
+            request.signal,
+          ).catch(() => null);
           // A configured provider's quota/key/validation problem must reach the user, rather
           // than silently substituting an unrelated library icon for their detailed request.
           if (answer) {
@@ -319,6 +329,7 @@ export function assistantHandlers(
             }
             if (problem?.code !== 'drawing_key_missing') return answer;
           }
+          if (rendering === 'image') return errorResponse(503, 'drawing_service_offline');
         }
         if (change || asksToDraw(said)) {
           const stream = createUIMessageStream<AssistantMessage>({

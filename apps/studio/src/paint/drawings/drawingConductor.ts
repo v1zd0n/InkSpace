@@ -22,6 +22,7 @@ import {
   drawingPartSchema,
   type DrawingStart,
   drawingStartSchema,
+  generationProgressSchema,
   strokePartSchema,
 } from '../../editor/assistant/drawingParts';
 import { i18n } from '../../i18n';
@@ -50,6 +51,7 @@ interface Run {
   replaced: Drawing | null;
   strokes: (DrawingStroke | undefined)[];
   done: boolean;
+  loading: boolean;
   engine: PaintEngine | null;
   drawing: Drawing | null;
   progress: number;
@@ -132,7 +134,7 @@ function step(current: Run, time: number): void {
     }
   }
   current.engine.sketchDrawing(drawing, current.progress, !lessMotion());
-  if (current.done && current.progress >= strokes.length) {
+  if (current.done && !current.loading && current.progress >= strokes.length) {
     complete(current);
     return;
   }
@@ -149,7 +151,7 @@ function complete(current: Run): void {
   const replaced = current.replaced;
   // What was hidden while it was drawn again comes back as it was, so one step undoes the change.
   if (replaced) engine.previewDrawing(replaced);
-  if (strokes.length === 0) {
+  if (strokes.length === 0 && !current.drawing.image) {
     engine.sketchDrawing(null);
     announce(t('paint.drawings.stopped', { name: current.start.name }));
     return;
@@ -188,6 +190,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
     replaced: null,
     strokes: [],
     done: false,
+    loading: false,
     engine: null,
     drawing: null,
     progress: 0,
@@ -206,7 +209,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
     ? (engine.drawings.find((drawing) => drawing.id === start.replaces) ?? null)
     : null;
   current.replaced = replaced;
-  if (replaced) engine.previewDrawing({ ...replaced, strokes: [] });
+  if (replaced && !replaced.image) engine.previewDrawing({ ...replaced, strokes: [] });
   const box =
     replaced?.box ?? placeBox(start.place ?? 'center', engine, start.size ?? 0.35, inView(engine));
   current.drawing = {
@@ -240,6 +243,24 @@ export async function endDrawing(part: DrawingPart, fromLibrary = false): Promis
     const stroke = strokeOf(data);
     if (stroke) current.strokes[index] = stroke;
   });
+  if (part.image) {
+    current.loading = true;
+    const engine = current.engine ?? (await whenPaintReady());
+    try {
+      await engine.prepareDrawingImage(part);
+    } catch {
+      if (run === current) {
+        current.loading = false;
+        current.done = true;
+        schedule(current);
+      }
+      return;
+    }
+    if (run !== current || !current.drawing) return;
+    current.loading = false;
+    current.drawing = { ...current.drawing, image: part.image };
+    usePaintBridge.getState().setGenerationProgress(null);
+  }
   current.done = true;
   schedule(current);
 }
@@ -365,6 +386,11 @@ export async function applyDrawingChange(change: DrawingChange): Promise<boolean
 /** A data part of the assistant's answer about drawings, wherever it comes from. */
 export function receiveDrawingPart(part: { type: string; data?: unknown }): void {
   switch (part.type) {
+    case 'data-generation-progress': {
+      const parsed = generationProgressSchema.safeParse(part.data);
+      if (parsed.success) usePaintBridge.getState().setGenerationProgress(parsed.data);
+      break;
+    }
     case 'data-drawing-start': {
       const parsed = drawingStartSchema.safeParse(part.data);
       if (parsed.success) void startDrawing(parsed.data);
@@ -408,4 +434,5 @@ export function resetDrawing(): void {
   if (run?.frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(run.frame);
   run = null;
   usePaintBridge.getState().setDrawingInProgress(false);
+  usePaintBridge.getState().setGenerationProgress(null);
 }

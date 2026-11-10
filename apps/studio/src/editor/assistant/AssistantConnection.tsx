@@ -53,10 +53,19 @@ export function AssistantConnection({
     <details className="assistant-connection">
       <summary>
         {t(
-          `editor.assistant.connection.${state === 'ready' && connection?.provider !== 'ollama' ? 'cloudReady' : state}`,
+          `editor.assistant.connection.${state === 'ready' && connection?.image ? (connection.image === 'configured' ? 'imageReady' : 'imageMissing') : state === 'ready' && connection?.provider !== 'ollama' ? 'cloudReady' : state}`,
           { model: connection?.model, provider },
         )}
       </summary>
+      {connection?.image && <p>{t('editor.assistant.connection.imageExplanation')}</p>}
+      {connection?.image === 'key-missing' && (
+        <>
+          <p>{t('editor.assistant.imageKeyError')}</p>
+          <a href="https://aihorde.net/register" target="_blank" rel="noreferrer">
+            {t('editor.assistant.connection.createKey', { provider: 'AI Horde' })}
+          </a>
+        </>
+      )}
       <p>
         {t(
           `editor.assistant.connection.${connection?.provider === 'ollama' ? 'explanation' : 'cloudExplanation'}`,
