@@ -1,7 +1,13 @@
 import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
 
-import { editMask, generateIllustration, hordeSettings, preserveOutsideEdit } from './horde.js';
+import {
+  editMask,
+  generateIllustration,
+  hasCutoutAlpha,
+  hordeSettings,
+  preserveOutsideEdit,
+} from './horde.js';
 import type { DrawingRequest, GenerationProgress } from './protocol.js';
 
 const request: DrawingRequest = {
@@ -12,6 +18,7 @@ const request: DrawingRequest = {
 const provider = { provider: 'groq' as const, apiKey: 'groq-test', model: 'test', timeoutMs: 1000 };
 const settings = { ...hordeSettings({ HORDE_API_KEY: 'registered-test' }), pollMs: 1 };
 const plan = {
+  background: 'scene',
   text: 'Рисувам куче.',
   name: 'Куче',
   prompt: 'A beautifully painted golden retriever with detailed fur in warm sunlight.',
@@ -25,6 +32,60 @@ const solid = (color: string) =>
     .toBuffer();
 
 describe('painted illustrations', () => {
+  it('requests actual alpha removal for isolated subjects and rejects an opaque substitute', async () => {
+    const subject = await solid('#aabbcc');
+    const cutout = await sharp(subject)
+      .ensureAlpha()
+      .extend({ top: 16, bottom: 16, left: 16, right: 16, background: '#00000000' })
+      .png()
+      .toBuffer();
+    expect(await hasCutoutAlpha(cutout)).toBe(true);
+    expect(await hasCutoutAlpha(await sharp(subject).ensureAlpha().png().toBuffer())).toBe(false);
+    for (const bytes of [cutout, subject]) {
+      const send = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          plannerAnswer({ text: plan.text, name: plan.name, prompt: plan.prompt }),
+        )
+        .mockResolvedValueOnce(answer({ id: 'cutout' }))
+        .mockResolvedValueOnce(answer({ done: true }))
+        .mockResolvedValueOnce(
+          answer({
+            shared: false,
+            generations: [{ img: bytes.toString('base64'), model: 'SDXL' }],
+          }),
+        );
+      const result = generateIllustration(
+        request,
+        provider,
+        settings,
+        new AbortController().signal,
+        vi.fn(),
+        send,
+      );
+      if (bytes === cutout) expect((await result).drawing.image?.background).toBe('transparent');
+      else await expect(result).rejects.toThrow('drawing_transparency_unavailable');
+      expect(JSON.parse(send.mock.calls[1]![1]!.body as string)).toMatchObject({
+        allow_downgrade: true,
+        params: { post_processing: ['strip_background'] },
+      });
+    }
+  });
+
+  it('replaces pixels with transparency inside an edit while preserving the outside', async () => {
+    const original = await solid('#ff0000');
+    const empty = await sharp({
+      create: { width: 64, height: 64, channels: 4, background: '#00000000' },
+    })
+      .png()
+      .toBuffer();
+    const edited = await sharp(await preserveOutsideEdit(original, empty, [25, 25, 50, 50]))
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    expect(edited[3]).toBe(255);
+    expect(edited[(32 * 64 + 32) * 4 + 3]).toBe(0);
+  });
   it('requires an explicit key or anonymous opt-in before submitting anything', async () => {
     const send = vi.fn<typeof fetch>();
     expect(hordeSettings({ HORDE_API_KEY: '0000000000' }).apiKey).toBe('');
@@ -77,7 +138,7 @@ describe('painted illustrations', () => {
       shared: false,
       r2: false,
       nsfw: false,
-      params: { width: 512, height: 512, n: 1 },
+      params: { width: 1024, height: 1024, n: 1 },
     });
   });
 

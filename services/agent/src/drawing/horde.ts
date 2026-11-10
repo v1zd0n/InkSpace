@@ -21,7 +21,7 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
   return {
     apiKey: key || (anonymous ? '0000000000' : ''),
     anonymous,
-    models: (env.HORDE_MODELS ?? 'Deliberate,Dreamshaper')
+    models: (env.HORDE_MODELS ?? 'AlbedoBase XL 3.1,AlbedoBase XL (SDXL),Juggernaut XL')
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean),
@@ -33,7 +33,7 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
 
 const base = 'https://aihorde.net/api/v2';
 const negative =
-  'low quality, blurry, deformed anatomy, extra limbs, missing limbs, distorted face, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes';
+  'low quality, blurry, deformed anatomy, extra limbs, duplicate legs, fused paws, missing limbs, extra heads, distorted face, asymmetrical eyes, plastic texture, glossy airbrush, oversaturated, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes';
 const resultSchema = z.object({
   shared: z.boolean().optional(),
   generations: z.array(
@@ -45,6 +45,19 @@ const resultSchema = z.object({
     }),
   ),
 });
+
+/** Reject painted white or checkerboard backgrounds masquerading as transparent PNGs. */
+export async function hasCutoutAlpha(bytes: Buffer): Promise<boolean> {
+  if (!(await sharp(bytes).metadata()).hasAlpha) return false;
+  const alpha = await sharp(bytes).extractChannel('alpha').raw().toBuffer();
+  let clear = 0,
+    solid = 0;
+  for (const value of alpha) {
+    if (value < 16) clear += 1;
+    if (value > 220) solid += 1;
+  }
+  return clear >= alpha.length * 0.01 && solid >= alpha.length * 0.01;
+}
 
 function editBounds(width: number, height: number, region: readonly number[]) {
   const [x, y, w, h] = region;
@@ -82,12 +95,28 @@ export async function preserveOutsideEdit(
   generated: Buffer,
   region: readonly number[],
 ): Promise<Buffer> {
-  const { width, height } = await sharp(source).metadata();
-  if (!width || !height) throw new DrawingProviderError('drawing_invalid_art', 502);
+  const original = await sharp(source, { limitInputPixels: 2048 * 2048 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = original.info;
   const bounds = editBounds(width, height, region);
-  const patch = await sharp(generated).resize(width, height).extract(bounds).png().toBuffer();
-  return sharp(source)
-    .composite([{ input: patch, left: bounds.left, top: bounds.top }])
+  const patch = await sharp(generated, { limitInputPixels: 2048 * 2048 })
+    .resize(width, height)
+    .extract(bounds)
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  for (let row = 0; row < bounds.height; row += 1) {
+    const start = row * bounds.width * 4;
+    patch.copy(
+      original.data,
+      ((bounds.top + row) * width + bounds.left) * 4,
+      start,
+      start + bounds.width * 4,
+    );
+  }
+  return sharp(original.data, { raw: { width, height, channels: 4 } })
     .png()
     .toBuffer();
 }
@@ -115,17 +144,19 @@ export async function generateIllustration(
     'content-type': 'application/json',
     'Client-Agent': 'SketchSiteBuilder:0.1:https://github.com/v1zd0n/sketch-site-builder',
   };
-  const size = 512;
+  const size = source ? 512 : 1024;
+  const transparent = plan.background === 'transparent';
   const payload = {
-    prompt: `${plan.prompt} ### ${negative}`,
+    prompt: `${plan.prompt}${transparent ? ', isolated subject, plain white background, full subject visible, generous clear margin' : ''} ### ${negative}${transparent ? ', scenery, landscape, grass, sky, floor, checkerboard, background pattern, decorative border' : ''}`,
     models: source ? [settings.editModel] : settings.models,
     params: {
       width: size,
       height: size,
-      steps: 25,
+      steps: 30,
       n: 1,
-      sampler_name: 'k_euler_a',
-      cfg_scale: 7,
+      sampler_name: 'k_dpmpp_2m',
+      cfg_scale: 6,
+      ...(transparent ? { post_processing: ['strip_background'] } : {}),
       ...(source ? { denoising_strength: 0.8 } : {}),
     },
     nsfw: false,
@@ -134,6 +165,7 @@ export async function generateIllustration(
     slow_workers: true,
     r2: false,
     shared: false,
+    allow_downgrade: true,
     ...(sourceBytes && plan.edit
       ? {
           source_image: (
@@ -216,6 +248,10 @@ export async function generateIllustration(
       meta.height > 2048
     )
       throw new DrawingProviderError('drawing_invalid_art', 502);
+    if (transparent) {
+      if (!(await hasCutoutAlpha(bytes)))
+        throw new DrawingProviderError('drawing_transparency_unavailable', 503);
+    }
     bytes =
       sourceBytes && plan.edit
         ? await preserveOutsideEdit(sourceBytes, bytes, plan.edit.region)
@@ -238,6 +274,7 @@ export async function generateIllustration(
           height: dimensions.height!,
           model: image.model,
           prompt: plan.prompt,
+          background: plan.background,
         },
       },
     };

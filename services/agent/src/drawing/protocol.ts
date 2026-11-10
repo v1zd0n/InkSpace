@@ -11,6 +11,7 @@ export const illustrationImageSchema = z.object({
   height: z.number().int().min(64).max(2048),
   prompt: z.string().max(4000),
   model: z.string().max(120),
+  background: z.enum(['transparent', 'scene']).optional(),
 });
 export type IllustrationImage = z.infer<typeof illustrationImageSchema>;
 export const generationProgressSchema = z.object({
