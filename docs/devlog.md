@@ -5,6 +5,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 ## 2026-11-09
 
 - Demo publishing (apps/studio, `pnpm dev` only): with the mock API, "Публикувай" now builds the site with `services/build`, the same compiler the real API uses, into `.sites/demo/<project>/` and the dev server serves it as its own site at `http://127.0.0.1:4000/<project>/`. Before, the link was a made-up `https://<project>.example`, which looked broken in a presentation. Tests keep the made-up address; uploaded pictures are not on the demo site.
+- Accessibility reports (services/api): the statement's "Съобщете за проблем" form now sends to the real API. Anyone can report, logged in or not; every report is kept, and with `FEEDBACK_EMAIL` set it is emailed to the team with the sender's address for an answer. This was the last endpoint of the contract that the API did not have, apart from the assistant chat.
+- Hard: the report must never be lost - a failed email is only logged, the sender still gets the receipt.
 
 ## 2026-11-08
 

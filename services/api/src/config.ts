@@ -13,6 +13,8 @@ export interface Config {
   supabaseUrl: string | null;
   /** Where the studio is, for links in e-mails (invitations to a team). */
   studioUrl: string;
+  /** Where reports from the accessibility statement's form are emailed (null: only kept). */
+  feedbackEmail: string | null;
   /**
    * Development without a Supabase project: trust the tokens of the studio's stand-in Supabase
    * (`SUPABASE_STAND_IN=true`, for the studio against the real API). Never in production.
@@ -119,6 +121,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     // The studio's own setting is the same project.
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
     studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+    feedbackEmail: env.FEEDBACK_EMAIL?.trim() || null,
     supabaseStandIn,
   };
 }

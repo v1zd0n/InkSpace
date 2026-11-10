@@ -14,8 +14,6 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 const notBuiltYet = [
   // Assistant and sketch helpers (services/agent, services/vision)
   'post /projects/{projectId}/assistant/chat',
-  // Feedback reports
-  'post /feedback',
 ];
 
 interface OpenApiDocument {

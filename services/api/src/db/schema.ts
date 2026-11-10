@@ -380,3 +380,22 @@ export const siteModules = pgTable(
   },
   (table) => [primaryKey({ columns: [table.projectId, table.moduleId] })],
 );
+
+/**
+ * Reports about the studio from the accessibility statement's form (`POST /feedback`). Anyone
+ * may send one; `userId` is who was logged in, if anyone. The email is only for an answer.
+ */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').$type<'accessibility'>().notNull(),
+    message: text('message').notNull(),
+    page: text('page'),
+    assistiveTech: text('assistive_tech'),
+    email: text('email'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [index('feedback_created_at_index').on(table.createdAt)],
+);
