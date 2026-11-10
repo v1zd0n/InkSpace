@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-09
 
+- Loading screen (apps/studio): instead of a spinner, a pencil sketches a little site on a sheet taped to the desk, the colours wash in and it starts again; screen readers hear only "Зареждане…". With less motion the finished drawing lies still.
+- Hard: the pencil and the line drifted apart, because the motion path and the dashes measure jumps between strokes differently; each stroke is now timed on its own and the pencil gets a continuous path with matching key points.
 - GitHub Pages adapter (services/deploy): a site can be published to a GitHub repository's Pages, through GitHub's API only (no git program on the server). Each publish is one commit with exactly the site's files, so old pages disappear; only new contents are uploaded. Tested against a stand-in GitHub that names files the way git does.
 - Deleting a project (services/api): `DELETE /projects/{id}` for the owner removes the project with everything in it, its pictures in the storage and its published site, which goes offline at once. The studio still needs the button (A).
 - Limits on logins (services/api): 20 logins or registrations per address in 15 minutes, then 429 with how long to wait. Behind Caddy every request comes from Caddy, so the API now reads the visitor's address from X-Forwarded-For in production; without that one limit would have locked everybody out at once.
