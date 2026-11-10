@@ -9,6 +9,7 @@ import {
   preserveOutsideEdit,
 } from './horde.js';
 import type { DrawingRequest, GenerationProgress } from './protocol.js';
+import { generationProgressSchema } from './protocol.js';
 
 const request: DrawingRequest = {
   rendering: 'image',
@@ -33,6 +34,71 @@ const solid = (color: string) =>
     .toBuffer();
 
 describe('painted illustrations', () => {
+  it('survives a dropped queue check and a temporary result error without restarting the job', async () => {
+    const img = (await solid('#aabbcc')).toString('base64');
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(plannerAnswer())
+      .mockResolvedValueOnce(answer({ id: 'keep-this-job' }))
+      .mockResolvedValueOnce(answer({ done: false, queue_position: -1, wait_time: null }))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(answer({ done: true }))
+      .mockResolvedValueOnce(new Response('{}', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new TypeError('connection closed while reading'));
+            },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        answer({ shared: false, generations: [{ img, model: 'Deliberate' }] }),
+      );
+    const progress: GenerationProgress[] = [];
+    const result = await generateIllustration(
+      request,
+      provider,
+      settings,
+      new AbortController().signal,
+      (part) => progress.push(part),
+      send,
+      async () => undefined,
+    );
+    expect(result.drawing.image?.model).toBe('Deliberate');
+    expect(progress.every((part) => generationProgressSchema.safeParse(part).success)).toBe(true);
+    expect(send.mock.calls.filter(([url]) => String(url).endsWith('/generate/async'))).toHaveLength(
+      1,
+    );
+    expect(send.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  });
+
+  it('reports a persistent connection failure explicitly and cancels the same job', async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(plannerAnswer())
+      .mockResolvedValueOnce(answer({ id: 'failed-job' }))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(answer({}));
+    await expect(
+      generateIllustration(
+        request,
+        provider,
+        settings,
+        new AbortController().signal,
+        vi.fn(),
+        send,
+        async () => undefined,
+      ),
+    ).rejects.toThrow('drawing_network_error');
+    expect(send.mock.calls.at(-1)).toMatchObject([
+      'https://aihorde.net/api/v2/generate/status/failed-job',
+      { method: 'DELETE' },
+    ]);
+  });
   it('requests actual alpha removal for isolated subjects and rejects an opaque substitute', async () => {
     const subject = await solid('#aabbcc');
     const cutout = await sharp(subject)

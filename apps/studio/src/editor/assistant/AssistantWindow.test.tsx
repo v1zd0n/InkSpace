@@ -437,6 +437,33 @@ describe('the assistant', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
   });
 
+  it('explains a broken connection during drawing instead of the generic assistant error', async () => {
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () => HttpResponse.error()),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Връзката с генератора беше прекъсната',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Асистентът не отговори');
+  });
+
+  it.each([
+    ['drawing_review_unavailable', 'проверката му временно не е достъпна'],
+    ['drawing_unavailable', 'Генераторът на изображения не завърши рисунката'],
+  ])('explains %s without the generic assistant failure', async (code, expected) => {
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () =>
+        HttpResponse.json({ code }, { status: 503 }),
+      ),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Асистентът не отговори');
+  });
+
   it('says when the assistant fails and tries again on request', async () => {
     let calls = 0;
     server.use(

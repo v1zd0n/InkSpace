@@ -85,6 +85,13 @@ Before insertion, a separate vision check rejects obvious colour, shape or unwan
 failures. One corrective attempt receives the review feedback; both attempts share a 15-minute
 deadline. A rejected candidate never reaches the drawing stream or overwrites the old layer.
 
+Queue/result GET requests tolerate up to three transient failures without submitting a second
+generation. Optional queue metrics are normalized before streaming. Groq JSON accepts a single
+object wrapped in an array/code fence and retries transient failures; an unreadable review has
+its own error code. SSE heartbeats keep long waits alive. Safe failure diagnostics expose only
+the code, stage, duration and error class. The opt-in live browser test uses the complete chat
+path and embedded service; deterministic tests inject dropped connections and malformed reviews.
+
 ## Out of scope of the page-operation assistant
 
 - The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.

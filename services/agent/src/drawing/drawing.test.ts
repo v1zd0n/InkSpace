@@ -154,6 +154,54 @@ describe('Ollama provider', () => {
 });
 
 describe('drawing HTTP service', () => {
+  it('keeps a pending image stream alive and reports the failure stage without request content', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    const server = createDrawingServer({
+      settings: { provider: 'groq', apiKey: 'test', model: 'test', timeoutMs: 1000 },
+      imageSettings: hordeSettings({ HORDE_API_KEY: 'test' }),
+      heartbeatMs: 5,
+      send: vi.fn<typeof fetch>().mockImplementation(() => pending),
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/assistant`;
+    try {
+      const response = await fetch(`${base}/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...request, rendering: 'image' }),
+        signal: AbortSignal.timeout(2000),
+      });
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      while (!text.includes(': keep-alive')) {
+        const chunk = await reader.read();
+        expect(chunk.done).toBe(false);
+        text += decoder.decode(chunk.value);
+      }
+      release(new Response('{}', { status: 429 }));
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        text += decoder.decode(chunk.value);
+      }
+      expect(text).toContain('drawing_quota');
+      const status = (await (await fetch(`${base}/status`)).json()) as {
+        lastFailure: { code: string; phase: string; elapsedMs: number };
+      };
+      expect(status.lastFailure).toMatchObject({ code: 'drawing_quota', phase: 'planning' });
+      expect(status.lastFailure.elapsedMs).toBeGreaterThanOrEqual(0);
+      expect(JSON.stringify(status)).not.toContain('Нарисувай');
+    } finally {
+      release(new Response('{}', { status: 429 }));
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
   it('streams image planning failures as explicit errors without replacing a drawing', async () => {
     const send = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 429 }));
     const server = createDrawingServer({

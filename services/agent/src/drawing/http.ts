@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { clearInterval, setInterval } from 'node:timers';
 
 import { drawingRequestSchema } from './protocol.js';
 import { hordeSettings, type HordeSettings } from './horde.js';
@@ -21,6 +22,7 @@ export interface DrawingServerOptions {
   prefix?: string;
   /** Accept the hosting Studio's own origin, including its automatically chosen port. */
   sameOrigin?: boolean;
+  heartbeatMs?: number;
 }
 
 /** The same bounded handler for standalone use and Studio's server-side middleware. */
@@ -32,9 +34,16 @@ export function createDrawingHandler({
   send = fetch,
   prefix = '/assistant',
   sameOrigin = false,
+  heartbeatMs = 10_000,
 }: DrawingServerOptions = {}) {
   let active = false;
   let lastFailure: string | null = null;
+  let lastDiagnostic: {
+    code: string;
+    phase: string | null;
+    elapsedMs: number;
+    errorName: string;
+  } | null = null;
   return (req: IncomingMessage, res: ServerResponse) => {
     void handle(req, res);
   };
@@ -71,18 +80,21 @@ export function createDrawingHandler({
     const path = req.url?.split('?')[0];
     if (req.method === 'GET' && path === `${prefix}/status`) {
       const status = await providerStatus(settings, send);
-      return json(
-        200,
-        lastFailure === 'drawing_free_unavailable'
-          ? { ...status, state: 'free-unavailable' }
-          : { ...status, image: imageSettings.apiKey ? 'configured' : 'key-missing' },
-      );
+      return json(200, {
+        ...status,
+        ...(lastFailure === 'drawing_free_unavailable' ? { state: 'free-unavailable' } : {}),
+        image: imageSettings.apiKey ? 'configured' : 'key-missing',
+        ...(lastDiagnostic ? { lastFailure: lastDiagnostic } : {}),
+      });
     }
     if (req.method !== 'POST' || path !== `${prefix}/chat`) return json(404, { code: 'not_found' });
     if (active) return json(429, { code: 'assistant_busy' });
     if (!req.headers['content-type']?.startsWith('application/json'))
       return json(415, { code: 'json_required' });
     active = true;
+    const started = Date.now();
+    let phase: string | null = null;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
     const controller = new AbortController();
     const write = (part: unknown) => res.write(`data: ${JSON.stringify(part)}\n\n`);
     const begin = () => {
@@ -93,8 +105,15 @@ export function createDrawingHandler({
       });
       res.flushHeaders();
       write({ type: 'start', messageId: crypto.randomUUID() });
+      heartbeat = setInterval(() => {
+        if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
+      }, heartbeatMs);
+      heartbeat.unref();
     };
-    res.on('close', () => controller.abort());
+    res.on('close', () => {
+      clearInterval(heartbeat);
+      controller.abort();
+    });
     try {
       const chunks: Buffer[] = [];
       let bytes = 0;
@@ -121,12 +140,15 @@ export function createDrawingHandler({
             settings,
             imageSettings,
             controller.signal,
-            (progress) =>
-              write({ type: 'data-generation-progress', data: progress, transient: true }),
+            (progress) => {
+              phase = progress.phase;
+              write({ type: 'data-generation-progress', data: progress, transient: true });
+            },
             send,
           )
         : await generateDrawing(parsed.data, settings, controller.signal, send);
       lastFailure = null;
+      lastDiagnostic = null;
       if (controller.signal.aborted) return;
       // The AI SDK UI message protocol. Send only a fully checked turn, so a failed generation
       // cannot overwrite a drawing. The studio animates the strokes at a drawing hand's speed.
@@ -153,7 +175,21 @@ export function createDrawingHandler({
       res.end('data: [DONE]\n\n');
     } catch (error) {
       if (controller.signal.aborted) return;
-      lastFailure = error instanceof DrawingProviderError ? error.code : null;
+      lastFailure =
+        error instanceof DrawingProviderError
+          ? error.code
+          : error instanceof SyntaxError || (error instanceof Error && error.name === 'ZodError')
+            ? 'drawing_invalid_art'
+            : error instanceof TypeError ||
+                (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name))
+              ? 'drawing_network_error'
+              : 'drawing_unavailable';
+      lastDiagnostic = {
+        code: lastFailure,
+        phase,
+        elapsedMs: Date.now() - started,
+        errorName: error instanceof Error ? error.name : 'Error',
+      };
       if (res.headersSent) {
         write({ type: 'error', errorText: lastFailure ?? 'drawing_unavailable' });
         res.end('data: [DONE]\n\n');
@@ -165,9 +201,10 @@ export function createDrawingHandler({
           : error instanceof DrawingProviderError
             ? error.status
             : 503,
-        { code: error instanceof DrawingProviderError ? error.code : 'drawing_unavailable' },
+        { code: lastFailure },
       );
     } finally {
+      clearInterval(heartbeat);
       active = false;
     }
   }

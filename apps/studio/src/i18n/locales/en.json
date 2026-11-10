@@ -886,6 +886,9 @@
       "imageError": "The image generator could not finish this illustration. Your painting is preserved. Try again later.",
       "transparencyError": "The generator did not return a genuinely transparent background. The image was not added. Try again.",
       "qualityError": "The illustration failed the check for colours, shape or unwanted elements. It was not added to the canvas. Try again with more detail.",
+      "networkError": "The connection to the generator was interrupted. Your painting is preserved. Try again shortly.",
+      "reviewError": "The image was generated, but its check is temporarily unavailable. It was not added to the canvas. Try again shortly.",
+      "busyError": "The previous drawing is still running. Wait for it to finish and try again.",
       "generation": {
         "planning": "Planning the composition…",
         "cutout": "Removing the background and refining transparent edges…",

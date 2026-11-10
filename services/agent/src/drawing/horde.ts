@@ -37,6 +37,61 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
 }
 
 const base = 'https://aihorde.net/api/v2';
+
+/** Retry only reads of the same job; never submit a duplicate image on a lost connection. */
+async function readJob(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  send: typeof fetch,
+  pause: (ms: number, signal: AbortSignal) => Promise<unknown>,
+): Promise<unknown> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    signal.throwIfAborted();
+    let response: Response;
+    try {
+      response = await send(`${base}${path}`, {
+        headers,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      });
+    } catch {
+      signal.throwIfAborted();
+      if (attempt === 2) throw new DrawingProviderError('drawing_network_error', 503);
+      await pause(1000 * (attempt + 1), signal);
+      continue;
+    }
+    if (response.ok) {
+      try {
+        return await response.json();
+      } catch (error) {
+        signal.throwIfAborted();
+        if (attempt === 2)
+          throw new DrawingProviderError(
+            error instanceof SyntaxError ? 'drawing_image_unavailable' : 'drawing_network_error',
+            503,
+          );
+        await pause(1000 * (attempt + 1), signal);
+        continue;
+      }
+    }
+    if ((response.status !== 429 && response.status < 500) || attempt === 2) {
+      throw new DrawingProviderError(
+        response.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
+        response.status === 429 ? 429 : 503,
+      );
+    }
+    const retry = Number(response.headers.get('retry-after'));
+    // Respect a provider's backoff without exceeding the request's overall deadline.
+    if (retry > 60)
+      throw new DrawingProviderError(
+        response.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
+        response.status === 429 ? 429 : 503,
+      );
+    await pause(Number.isFinite(retry) && retry > 0 ? retry * 1000 : 1000 * (attempt + 1), signal);
+  }
+  throw new DrawingProviderError('drawing_network_error', 503);
+}
+
 const negative =
   'low quality, blurry, deformed anatomy, extra limbs, duplicate legs, fused paws, missing limbs, extra heads, distorted face, asymmetrical eyes, plastic texture, glossy airbrush, oversaturated, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes, cropped, cut off, close-up, out of frame, collage, multiple panels, contact sheet';
 const resultSchema = z.object({
@@ -208,27 +263,31 @@ export async function generateIllustration(
   try {
     while (Date.now() < deadline) {
       signal.throwIfAborted();
-      const check = await send(`${base}/generate/check/${encodeURIComponent(id)}`, {
+      const check = await readJob(
+        `/generate/check/${encodeURIComponent(id)}`,
         headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-      });
-      if (!check.ok) throw new DrawingProviderError('drawing_image_unavailable', 503);
+        signal,
+        send,
+        pause,
+      );
       const state = z
         .object({
           done: z.boolean(),
           faulted: z.boolean().optional(),
-          processing: z.number().optional(),
-          queue_position: z.number().optional(),
-          wait_time: z.number().optional(),
+          processing: z.number().nullish(),
+          queue_position: z.number().nullish(),
+          wait_time: z.number().nullish(),
           is_possible: z.boolean().optional(),
         })
-        .parse(await check.json());
+        .parse(check);
       if (state.faulted || state.is_possible === false)
         throw new DrawingProviderError('drawing_image_unavailable', 503);
       onProgress({
-        phase: state.processing ? 'painting' : 'queued',
-        position: state.queue_position,
-        seconds: state.wait_time,
+        phase: (state.processing ?? 0) > 0 ? 'painting' : 'queued',
+        ...(state.queue_position != null && state.queue_position >= 0
+          ? { position: Math.floor(state.queue_position) }
+          : {}),
+        ...(state.wait_time != null && state.wait_time >= 0 ? { seconds: state.wait_time } : {}),
       });
       if (state.done) {
         completed = true;
@@ -237,12 +296,14 @@ export async function generateIllustration(
       await pause(settings.pollMs, signal);
     }
     if (!completed) throw new DrawingProviderError('drawing_image_timeout', 503);
-    const result = await send(`${base}/generate/status/${encodeURIComponent(id)}`, {
+    const result = await readJob(
+      `/generate/status/${encodeURIComponent(id)}`,
       headers,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-    });
-    if (!result.ok) throw new DrawingProviderError('drawing_image_unavailable', 503);
-    const data = resultSchema.parse(await result.json());
+      signal,
+      send,
+      pause,
+    );
+    const data = resultSchema.parse(result);
     if (data.shared && !settings.anonymous)
       throw new DrawingProviderError('drawing_image_privacy', 503);
     const image = data.generations[0];
