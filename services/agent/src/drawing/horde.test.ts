@@ -62,13 +62,17 @@ describe('painted illustrations', () => {
         new AbortController().signal,
         vi.fn(),
         send,
+        undefined,
+        async () => bytes,
       );
       if (bytes === cutout) expect((await result).drawing.image?.background).toBe('transparent');
       else await expect(result).rejects.toThrow('drawing_transparency_unavailable');
       expect(JSON.parse(send.mock.calls[1]![1]!.body as string)).toMatchObject({
         allow_downgrade: true,
-        params: { post_processing: ['strip_background'] },
       });
+      expect(JSON.parse(send.mock.calls[1]![1]!.body as string).params).not.toHaveProperty(
+        'post_processing',
+      );
     }
   });
 

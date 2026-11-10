@@ -40,7 +40,7 @@ export const drawingPartSchema = drawingStartSchema.extend({
 export type DrawingPart = z.infer<typeof drawingPartSchema>;
 
 export const generationProgressSchema = z.object({
-  phase: z.enum(['planning', 'queued', 'painting']),
+  phase: z.enum(['planning', 'queued', 'painting', 'cutout']),
   position: z.number().int().nonnegative().optional(),
   seconds: z.number().nonnegative().optional(),
 });

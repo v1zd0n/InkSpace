@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { type DrawingPart, type DrawingRequest, type GenerationProgress } from './protocol.js';
 import { planIllustration } from './imagePlanner.js';
+import { removeBackground } from './background.js';
 import { DrawingProviderError, type ProviderSettings } from './provider.js';
 
 export interface HordeSettings {
@@ -26,7 +27,7 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
       .map((name) => name.trim())
       .filter(Boolean),
     editModel: env.HORDE_EDIT_MODEL ?? 'Deliberate Inpainting',
-    waitMs: 600_000,
+    waitMs: 900_000,
     pollMs: 5000,
   };
 }
@@ -96,6 +97,7 @@ export async function preserveOutsideEdit(
   region: readonly number[],
 ): Promise<Buffer> {
   const original = await sharp(source, { limitInputPixels: 2048 * 2048 })
+    .toColourspace('srgb')
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -131,6 +133,7 @@ export async function generateIllustration(
   send = fetch,
   pause: (ms: number, signal: AbortSignal) => Promise<unknown> = (ms, abort) =>
     sleep(ms, undefined, { signal: abort }),
+  cutout: typeof removeBackground = removeBackground,
 ): Promise<{ text: string; drawing: DrawingPart; changes: [] }> {
   if (!settings.apiKey) throw new DrawingProviderError('drawing_image_key_missing', 503);
   onProgress({ phase: 'planning' });
@@ -147,7 +150,7 @@ export async function generateIllustration(
   const size = source ? 512 : 1024;
   const transparent = plan.background === 'transparent';
   const payload = {
-    prompt: `${plan.prompt}${transparent ? ', isolated subject, plain white background, full subject visible, generous clear margin' : ''} ### ${negative}${transparent ? ', scenery, landscape, grass, sky, floor, checkerboard, background pattern, decorative border' : ''}`,
+    prompt: `${plan.prompt}${transparent ? ', isolated subject, plain white background, full subject visible, generous clear margin' : ''} ### ${negative}${transparent ? ', scenery, landscape, grass, sky, floor, cast shadow, drop shadow, checkerboard, background pattern, decorative border' : ''}`,
     models: source ? [settings.editModel] : settings.models,
     params: {
       width: size,
@@ -156,7 +159,6 @@ export async function generateIllustration(
       n: 1,
       sampler_name: 'k_dpmpp_2m',
       cfg_scale: 6,
-      ...(transparent ? { post_processing: ['strip_background'] } : {}),
       ...(source ? { denoising_strength: 0.8 } : {}),
     },
     nsfw: false,
@@ -169,7 +171,11 @@ export async function generateIllustration(
     ...(sourceBytes && plan.edit
       ? {
           source_image: (
-            await sharp(sourceBytes).resize(size, size).webp({ lossless: true }).toBuffer()
+            await sharp(sourceBytes)
+              .resize(size, size)
+              .flatten({ background: '#ffffff' })
+              .webp({ lossless: true })
+              .toBuffer()
           ).toString('base64'),
           source_mask: (
             await sharp(await editMask(size, size, plan.edit.region))
@@ -249,6 +255,15 @@ export async function generateIllustration(
     )
       throw new DrawingProviderError('drawing_invalid_art', 502);
     if (transparent) {
+      if (!(await hasCutoutAlpha(bytes))) {
+        onProgress({ phase: 'cutout' });
+        try {
+          bytes = await cutout(bytes, signal);
+        } catch {
+          signal.throwIfAborted();
+          throw new DrawingProviderError('drawing_transparency_unavailable', 503);
+        }
+      }
       if (!(await hasCutoutAlpha(bytes)))
         throw new DrawingProviderError('drawing_transparency_unavailable', 503);
     }

@@ -58,6 +58,7 @@ clothing or additional animals. Add a setting/background or extra objects ONLY w
 requested. For "draw a dog", draw one anatomically correct dog alone, no collar and no background.
 Set background="scene" ONLY if the user explicitly asks for a background or a scene/location.
 Do not draw a checkerboard to represent transparency; real alpha is added after generation.
+For a transparent subject, put shading only inside the subject; do not add ground, a cast shadow or a drop shadow.
 For edits, preserve the source background setting unless the user explicitly asks to change it.
 For an EDIT, preserve identity and describe the requested addition/change in the same painting style.
 The diffusion prompt for an edit must START with the desired local detail, e.g.
@@ -99,6 +100,7 @@ LATEST USER REQUEST (fulfil every colour and detail): ${JSON.stringify(latest)}`
       limitInputPixels: 2048 * 2048,
     })
       .resize(640, 640)
+      .flatten({ background: '#ffffff' })
       .composite([
         {
           input: Buffer.from(
