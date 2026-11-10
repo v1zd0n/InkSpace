@@ -73,13 +73,17 @@ the chosen rectangle. Images are validated data URLs, never executable markup. T
 providers and check pixel preservation, privacy settings, cancellation and failure behaviour.
 
 New artwork defaults to only the requested subject on a transparent background. A scene is
-generated only when explicitly requested. SDXL models request 1024px output with free automatic
-downgrade allowed; local CPU U-2-NetP produces actual alpha, checked before accepting the PNG.
+generated only when explicitly requested. The compatible standard model pool uses native 512px
+output; SDXL 1024px is an explicit configuration option. Local CPU U-2-NetP produces actual alpha,
+checked before accepting the PNG.
 An opaque substitute is an explicit error. Rectangle edits copy raw RGBA bytes so transparency
 can be added or erased without changing pixels outside the selected region.
 The 4.7 MB background model is downloaded once to the user's cache with the upstream checksum.
 ONNX Runtime uses two CPU threads; optional GPU downloads are disabled. Unit tests inject masks,
 so CI never downloads weights or contacts cloud services. The queue timeout is 15 minutes.
+Before insertion, a separate vision check rejects obvious colour, shape or unwanted-subject
+failures. One corrective attempt receives the review feedback; both attempts share a 15-minute
+deadline. A rejected candidate never reaches the drawing stream or overwrites the old layer.
 
 ## Out of scope of the page-operation assistant
 

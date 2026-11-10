@@ -885,9 +885,12 @@
       "imageTimeoutError": "The free drawing queue took longer than 15 minutes. Your painting is preserved. Try again later.",
       "imageError": "The image generator could not finish this illustration. Your painting is preserved. Try again later.",
       "transparencyError": "The generator did not return a genuinely transparent background. The image was not added. Try again.",
+      "qualityError": "The illustration failed the check for colours, shape or unwanted elements. It was not added to the canvas. Try again with more detail.",
       "generation": {
         "planning": "Planning the composition…",
         "cutout": "Removing the background and refining transparent edges…",
+        "checking": "Checking colours, shape and details…",
+        "correcting": "Correcting the detected issues with one more attempt…",
         "queued": "Waiting for an available artist. Position: {{position}}, approximately {{seconds}} sec.",
         "painting": "Painting the illustration — textures, colours and light…"
       }

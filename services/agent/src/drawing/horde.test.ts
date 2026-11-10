@@ -22,6 +22,7 @@ const plan = {
   text: 'Рисувам куче.',
   name: 'Куче',
   prompt: 'A beautifully painted golden retriever with detailed fur in warm sunlight.',
+  negativePrompt: 'collar, leash, tag',
 };
 const answer = (value: unknown) => new Response(JSON.stringify(value));
 const plannerAnswer = (value: unknown = plan) =>
@@ -142,8 +143,11 @@ describe('painted illustrations', () => {
       shared: false,
       r2: false,
       nsfw: false,
-      params: { width: 1024, height: 1024, n: 1 },
+      params: { width: 512, height: 512, n: 1 },
     });
+    expect(JSON.parse(send.mock.calls[1]![1]!.body as string).prompt).toContain(
+      '### collar, leash, tag, low quality',
+    );
   });
 
   it('cancels the remote job when the person stops waiting', async () => {

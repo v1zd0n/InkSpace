@@ -15,7 +15,7 @@ export const illustrationImageSchema = z.object({
 });
 export type IllustrationImage = z.infer<typeof illustrationImageSchema>;
 export const generationProgressSchema = z.object({
-  phase: z.enum(['planning', 'queued', 'painting', 'cutout']),
+  phase: z.enum(['planning', 'queued', 'painting', 'cutout', 'checking', 'correcting']),
   position: z.number().int().nonnegative().optional(),
   seconds: z.number().nonnegative().optional(),
 });

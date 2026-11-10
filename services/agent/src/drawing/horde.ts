@@ -14,6 +14,7 @@ export interface HordeSettings {
   editModel: string;
   waitMs: number;
   pollMs: number;
+  imageSize: number;
 }
 export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettings {
   const rawKey = env.HORDE_API_KEY?.trim() ?? '';
@@ -22,19 +23,22 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
   return {
     apiKey: key || (anonymous ? '0000000000' : ''),
     anonymous,
-    models: (env.HORDE_MODELS ?? 'AlbedoBase XL 3.1,AlbedoBase XL (SDXL),Juggernaut XL')
+    models: (env.HORDE_MODELS ?? 'Deliberate,Deliberate 3.0,Dreamshaper')
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean),
     editModel: env.HORDE_EDIT_MODEL ?? 'Deliberate Inpainting',
     waitMs: 900_000,
     pollMs: 5000,
+    imageSize: ['512', '768', '1024'].includes(env.HORDE_IMAGE_SIZE ?? '')
+      ? Number(env.HORDE_IMAGE_SIZE)
+      : 512,
   };
 }
 
 const base = 'https://aihorde.net/api/v2';
 const negative =
-  'low quality, blurry, deformed anatomy, extra limbs, duplicate legs, fused paws, missing limbs, extra heads, distorted face, asymmetrical eyes, plastic texture, glossy airbrush, oversaturated, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes';
+  'low quality, blurry, deformed anatomy, extra limbs, duplicate legs, fused paws, missing limbs, extra heads, distorted face, asymmetrical eyes, plastic texture, glossy airbrush, oversaturated, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes, cropped, cut off, close-up, out of frame, collage, multiple panels, contact sheet';
 const resultSchema = z.object({
   shared: z.boolean().optional(),
   generations: z.array(
@@ -134,10 +138,11 @@ export async function generateIllustration(
   pause: (ms: number, signal: AbortSignal) => Promise<unknown> = (ms, abort) =>
     sleep(ms, undefined, { signal: abort }),
   cutout: typeof removeBackground = removeBackground,
+  feedback: readonly string[] = [],
 ): Promise<{ text: string; drawing: DrawingPart; changes: [] }> {
   if (!settings.apiKey) throw new DrawingProviderError('drawing_image_key_missing', 503);
   onProgress({ phase: 'planning' });
-  const plan = await planIllustration(request, provider, signal, send);
+  const plan = await planIllustration(request, provider, signal, send, feedback);
   const source = plan.edit
     ? request.canvas?.drawings.find((drawing) => drawing.id === plan.edit!.target)?.image
     : undefined;
@@ -147,10 +152,10 @@ export async function generateIllustration(
     'content-type': 'application/json',
     'Client-Agent': 'SketchSiteBuilder:0.1:https://github.com/v1zd0n/sketch-site-builder',
   };
-  const size = source ? 512 : 1024;
+  const size = source ? 512 : settings.imageSize;
   const transparent = plan.background === 'transparent';
   const payload = {
-    prompt: `${plan.prompt}${transparent ? ', isolated subject, plain white background, full subject visible, generous clear margin' : ''} ### ${negative}${transparent ? ', scenery, landscape, grass, sky, floor, cast shadow, drop shadow, checkerboard, background pattern, decorative border' : ''}`,
+    prompt: `${plan.prompt}${transparent ? ', isolated subject, plain white background, full subject visible, generous clear margin' : ''} ### ${plan.negativePrompt ? `${plan.negativePrompt}, ` : ''}${negative}${transparent ? ', scenery, landscape, grass, sky, floor, cast shadow, drop shadow, checkerboard, background pattern, decorative border' : ''}`,
     models: source ? [settings.editModel] : settings.models,
     params: {
       width: size,

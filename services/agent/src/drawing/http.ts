@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 import { drawingRequestSchema } from './protocol.js';
-import { generateIllustration, hordeSettings, type HordeSettings } from './horde.js';
+import { hordeSettings, type HordeSettings } from './horde.js';
+import { generateCheckedIllustration } from './illustration.js';
 import {
   DrawingProviderError,
   generateDrawing,
@@ -115,7 +116,7 @@ export function createDrawingHandler({
         throw new DrawingProviderError('drawing_image_key_missing', 503);
       if (painted) begin();
       const result = painted
-        ? await generateIllustration(
+        ? await generateCheckedIllustration(
             parsed.data,
             settings,
             imageSettings,

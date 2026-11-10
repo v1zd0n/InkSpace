@@ -452,27 +452,29 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         <div role="alert" className="assistant__problem">
           <p>
             {t(
-              error.message.includes('drawing_transparency_unavailable')
-                ? 'editor.assistant.transparencyError'
-                : error.message.includes('drawing_image_key_missing')
-                  ? 'editor.assistant.imageKeyError'
-                  : error.message.includes('drawing_image_timeout')
-                    ? 'editor.assistant.imageTimeoutError'
-                    : error.message.includes('drawing_image_')
-                      ? 'editor.assistant.imageError'
-                      : error.message.includes('drawing_quota')
-                        ? 'editor.assistant.quotaError'
-                        : error.message.includes('drawing_service_offline')
-                          ? 'editor.assistant.serviceError'
-                          : /drawing_key_(invalid|missing)/.test(error.message)
-                            ? 'editor.assistant.keyError'
-                            : error.message.includes('drawing_model_missing')
-                              ? 'editor.assistant.modelError'
-                              : error.message.includes('drawing_invalid_art')
-                                ? 'editor.assistant.artError'
-                                : error.message.includes('drawing_free_unavailable')
-                                  ? 'editor.assistant.freeError'
-                                  : 'editor.assistant.error',
+              error.message.includes('drawing_quality_rejected')
+                ? 'editor.assistant.qualityError'
+                : error.message.includes('drawing_transparency_unavailable')
+                  ? 'editor.assistant.transparencyError'
+                  : error.message.includes('drawing_image_key_missing')
+                    ? 'editor.assistant.imageKeyError'
+                    : error.message.includes('drawing_image_timeout')
+                      ? 'editor.assistant.imageTimeoutError'
+                      : error.message.includes('drawing_image_')
+                        ? 'editor.assistant.imageError'
+                        : error.message.includes('drawing_quota')
+                          ? 'editor.assistant.quotaError'
+                          : error.message.includes('drawing_service_offline')
+                            ? 'editor.assistant.serviceError'
+                            : /drawing_key_(invalid|missing)/.test(error.message)
+                              ? 'editor.assistant.keyError'
+                              : error.message.includes('drawing_model_missing')
+                                ? 'editor.assistant.modelError'
+                                : error.message.includes('drawing_invalid_art')
+                                  ? 'editor.assistant.artError'
+                                  : error.message.includes('drawing_free_unavailable')
+                                    ? 'editor.assistant.freeError'
+                                    : 'editor.assistant.error',
             )}
           </p>
           <button
