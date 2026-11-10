@@ -8,6 +8,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-08
 
+- Feature modules (services/api): the Management tab's Modules panel lists the runtime's real modules (the contact form and visitor stats) and the owner turns them on and off; the runtime follows at once, and the visit counter leaves the pages with the next publish. The API and the runtime use one module list, so they can never disagree.
 - AI helpers (services/api): the studio's AI buttons now work on the real API: "Подобри с изкуствен интелект" after drawing a page, "По-естествен език" in the page description for blind people, and the blog's picture description and dictated text. With no AI model connected yet, the answers come from the same fixed rules as the studio's mock API, behind one interface a real model can replace.
 - Hard: the rules lived only in the studio's mocks; the server copies them (the sketch rules come from the shared `@ssb/sketch`), and the tests pin the exact words so both sides give the same answer.
 - Own domains (services/api): the Management tab's domain steps work on the real API. The owner types a domain, gets the DNS records to add (a TXT record proving it is theirs, and a CNAME for `www`), and a check finds them; then the site's forms and page addresses use the domain. The tests use a stand-in DNS, so nothing is looked up on the internet.

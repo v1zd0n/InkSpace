@@ -12,9 +12,6 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
  * a test below fails if a line names an endpoint the contract no longer has.
  */
 const notBuiltYet = [
-  // Management tab (A17): modules
-  'get /projects/{projectId}/modules',
-  'patch /projects/{projectId}/modules/{moduleId}',
   // Assistant and sketch helpers (services/agent, services/vision)
   'post /projects/{projectId}/assistant/chat',
   // Feedback reports
