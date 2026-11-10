@@ -57,7 +57,12 @@ describe('own domains and certificates on the server', () => {
   writeFileSync(join(root, 'pekarna', 'index.html'), '<h1>Пекарна</h1>');
   const sites = { root, baseDomain: 'sites.example.bg', scheme: 'https' as const };
   const context = useTestApp({
-    publishing: { publisher: subdomainPublisher(sites), serve: sites },
+    publishing: {
+      publisher: subdomainPublisher(sites),
+      serve: sites,
+      runtimeUrl: 'https://forms.example.bg',
+    },
+    studioUrl: 'https://studio.example.bg',
     // Every request reads the domains again, so a domain added in a test is seen at once.
     ownDomainsMaxAgeMs: 0,
   });
@@ -101,6 +106,16 @@ describe('own domains and certificates on the server', () => {
       expect(await tlsAllowed(context.db, domain, 'sites.example.bg'), domain).toBe(false);
       expect((await allowed(domain)).statusCode, domain).toBe(404);
     }
+  });
+
+  it("allows certificates for the studio's and the runtime's own names", async () => {
+    for (const domain of ['studio.example.bg', 'forms.example.bg', 'STUDIO.example.bg']) {
+      expect((await allowed(domain)).statusCode, domain).toBe(200);
+    }
+    expect(
+      await tlsAllowed(context.db, 'studio.example.bg', 'sites.example.bg', ['studio.example.bg']),
+    ).toBe(true);
+    expect((await allowed('evil.example.bg')).statusCode).toBe(404);
   });
 
   it('refuses certificates for a domain that is still pending', async () => {

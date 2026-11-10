@@ -65,10 +65,17 @@ export function ownDomainLookup(
 /**
  * Whether the production web server may get a TLS certificate for a host (Caddy's on-demand
  * TLS asks before every new name): a published site's subdomain or an active own domain, with
- * or without `www.`. Anything else is refused, so nobody can make us ask for certificates for
+ * or without `www.`, and our own names (`ownHosts`: the studio, the runtime). Anything else is refused, so nobody can make us ask for certificates for
  * names that are not ours.
  */
-export async function tlsAllowed(db: Database, host: string, baseDomain: string): Promise<boolean> {
+export async function tlsAllowed(
+  db: Database,
+  host: string,
+  baseDomain: string,
+  ownHosts: readonly string[] = [],
+): Promise<boolean> {
+  // The studio's and the runtime's own names: the web server may serve them on demand too.
+  if (ownHosts.includes(hostnameOf(host))) return true;
   const site = siteOfHost(host, baseDomain);
   if (site) {
     const [project] = await db
