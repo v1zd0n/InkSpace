@@ -51,7 +51,13 @@ describe('serveSites', () => {
     writeFileSync(join(root, 'pekarna', '404.html'), '<h1>Няма я</h1>');
     writeFileSync(join(root, 'secret.txt'), 'not for visitors');
     const app = Fastify();
-    serveSites(app, { root, baseDomain: 'localhost:3000' });
+    serveSites(app, { root, baseDomain: 'localhost:3000' }, async (host) =>
+      host === 'www.pekarna.bg'
+        ? { site: 'pekarna' }
+        : host === 'pekarna.bg'
+          ? { redirect: 'https://www.pekarna.bg' }
+          : null,
+    );
     app.get('/api/health', () => ({ ok: true }));
     const visit = (path: string, host = 'pekarna.localhost:3000', method: 'GET' | 'POST' = 'GET') =>
       app.inject({ method, url: path, headers: { host } });
@@ -80,5 +86,15 @@ describe('serveSites', () => {
     const { visit } = await setup();
     const health = await visit('/api/health', 'localhost:3000');
     expect(health.json()).toEqual({ ok: true });
+  });
+
+  it("serves a site's own domain at www and moves the bare domain there, path kept", async () => {
+    const { visit } = await setup();
+    expect((await visit('/za-nas', 'www.pekarna.bg')).body).toBe('<h1>За нас</h1>');
+    const bare = await visit('/za-nas?x=1', 'pekarna.bg');
+    expect(bare.statusCode).toBe(301);
+    expect(bare.headers.location).toBe('https://www.pekarna.bg/za-nas?x=1');
+    // A host that is neither a site nor an own domain reaches the API.
+    expect((await visit('/api/health', 'studio.example.bg')).json()).toEqual({ ok: true });
   });
 });

@@ -31,4 +31,5 @@ export {
 export { contactFormModule, submissionsCsv, type Submission } from './features/contact-form.js';
 export { isRobot, visitBeaconScript, visitsModule, VISITS_MODULE_ID } from './features/visits.js';
 export { consoleMailer, memoryMailer, type Mailer } from './features/mailer.js';
+export { mailOptions, smtpMailer, type SmtpSettings, transportOptions } from './features/smtp.js';
 export { type PageLanguage } from './server/formPage.js';

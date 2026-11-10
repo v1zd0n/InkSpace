@@ -80,6 +80,33 @@ describe('loadConfig', () => {
     ).toBe('a11y@ssb.bg');
   });
 
+  it('sends email through SMTP only when a server is set, and needs a sender then', () => {
+    const base = { DATABASE_URL: 'postgres://localhost/ssb' };
+    expect(loadConfig(base).mail).toBeNull();
+    expect(
+      loadConfig({
+        ...base,
+        SMTP_HOST: ' smtp.example.bg ',
+        SMTP_USER: 'no-reply@example.bg',
+        SMTP_PASSWORD: 'secret',
+        MAIL_FROM: 'Sketch Site Builder <no-reply@example.bg>',
+      }).mail,
+    ).toEqual({
+      host: 'smtp.example.bg',
+      port: 587,
+      user: 'no-reply@example.bg',
+      password: 'secret',
+      from: 'Sketch Site Builder <no-reply@example.bg>',
+    });
+    expect(
+      loadConfig({ ...base, SMTP_HOST: 'relay', SMTP_PORT: '465', MAIL_FROM: 'a@b.bg' }).mail,
+    ).toMatchObject({ port: 465, user: null, password: null });
+    expect(() => loadConfig({ ...base, SMTP_HOST: 'relay' })).toThrow('MAIL_FROM');
+    expect(() =>
+      loadConfig({ ...base, SMTP_HOST: 'relay', SMTP_PORT: 'x', MAIL_FROM: 'a@b.bg' }),
+    ).toThrow('SMTP_PORT');
+  });
+
   it('publishes sites to <name>.localhost over http and serves them itself in development', () => {
     const { sites } = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', API_PORT: '4000' });
     expect(sites).toMatchObject({ baseDomain: 'localhost:4000', scheme: 'http', serve: true });

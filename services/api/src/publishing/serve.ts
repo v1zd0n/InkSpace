@@ -16,6 +16,11 @@ export interface ServeSitesOptions {
   baseDomain: string;
 }
 
+/** Where an own domain's request goes (see hosts.ts); null when the host is not one. */
+export type OwnDomainResolver = (
+  host: string,
+) => Promise<{ site: string } | { redirect: string } | null>;
+
 /** The site a Host header names, or null when the request is not for a site. */
 export function siteOfHost(host: string | undefined, baseDomain: string): string | null {
   if (!host) return null;
@@ -52,10 +57,25 @@ async function readIfFile(file: string): Promise<Buffer | null> {
   }
 }
 
-/** Answers requests for `<name>.<baseDomain>` with the files of the published site. */
-export function serveSites(app: FastifyInstance, { root, baseDomain }: ServeSitesOptions): void {
+/**
+ * Answers requests for `<name>.<baseDomain>` with the files of the published site, and with
+ * `ownDomains` also the sites' own domains (`www.<name>`; `<name>` itself moves to `www.`).
+ */
+export function serveSites(
+  app: FastifyInstance,
+  { root, baseDomain }: ServeSitesOptions,
+  ownDomains?: OwnDomainResolver,
+): void {
   app.addHook('onRequest', async (request, reply) => {
-    const site = siteOfHost(request.headers.host, baseDomain);
+    const host = request.headers.host;
+    let site = siteOfHost(host, baseDomain);
+    if (!site && host && ownDomains) {
+      const target = await ownDomains(host);
+      if (target && 'redirect' in target) {
+        return reply.redirect(`${target.redirect}${request.url}`, 301);
+      }
+      site = target?.site ?? null;
+    }
     if (!site) return;
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return reply.code(405).header('allow', 'GET, HEAD').send();

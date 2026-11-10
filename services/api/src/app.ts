@@ -1,4 +1,5 @@
 import fastifyCookie from '@fastify/cookie';
+import type { RateLimiter } from '@ssb/runtime';
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUi from '@fastify/swagger-ui';
 import { sql } from 'drizzle-orm';
@@ -11,6 +12,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 
 import { authRoutes, setBearerUser } from './auth/routes.js';
 import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
@@ -28,6 +30,7 @@ import { apiKeyAccess, isApiKey } from './apiKeys/apiKeys.js';
 import { apiKeyRoutes } from './apiKeys/routes.js';
 import { moduleRoutes } from './modules/routes.js';
 import { pageRoutes } from './pages/routes.js';
+import { deleteProjectRoutes } from './projects/delete.js';
 import { projectRoutes } from './projects/routes.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
@@ -35,6 +38,7 @@ import type { Publisher } from './publishing/publish.js';
 import { postRoutes } from './posts/routes.js';
 import { refreshSite } from './publishing/publish.js';
 import { publishingRoutes } from './publishing/routes.js';
+import { activeOwnDomains, ownDomainLookup, tlsAllowed } from './publishing/hosts.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { logMailer, type Mailer } from './mail.js';
 import { teamRoutes } from './team/routes.js';
@@ -80,6 +84,15 @@ export interface AppOptions {
   publishing?: PublishingOptions | null;
   /** The service that reads photos of paper sketches; without it that endpoint answers 503. */
   vision?: VisionClient | null;
+  /** How long the list of active own domains is kept before it is read again (30 s). */
+  ownDomainsMaxAgeMs?: number;
+  /**
+   * Behind a web server (production): the visitor's address comes from its X-Forwarded-For
+   * header, so limits count people, not the web server.
+   */
+  trustProxy?: boolean;
+  /** Counts logins and registrations per address; none: no limit (tests). */
+  authAttempts?: RateLimiter | null;
   logger?: boolean;
 }
 
@@ -114,13 +127,42 @@ export async function buildApp({
   studioUrl = 'http://localhost:5173',
   feedbackEmail = null,
   vision = null,
+  ownDomainsMaxAgeMs = 30_000,
+  trustProxy = false,
+  authAttempts = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger, trustProxy }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   // First, so a request for a published site never reaches the API's own routes.
-  if (publishing?.serve) serveSites(app, publishing.serve);
+  if (publishing?.serve) {
+    const sites = publishing.serve;
+    // The studio's and the runtime's names, which the web server serves next to the sites.
+    const ownHosts = [studioUrl, publishing.runtimeUrl].flatMap((url) =>
+      url ? [new URL(url).hostname] : [],
+    );
+    serveSites(
+      app,
+      sites,
+      ownDomainLookup(() => activeOwnDomains(db), ownDomainsMaxAgeMs),
+    );
+    // The production web server asks this before it gets a certificate for a new name. Not
+    // under /api, so the web server never passes it on from outside.
+    app.get(
+      '/internal/tls-allowed',
+      {
+        schema: {
+          hide: true,
+          querystring: z.object({ domain: z.string().min(1).max(253) }),
+        },
+      },
+      async (request, reply) =>
+        (await tlsAllowed(db, request.query.domain, sites.baseDomain, ownHosts))
+          ? { allowed: true }
+          : reply.code(404).send({ code: 'not_found', message: 'Not one of our sites' }),
+    );
+  }
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
@@ -261,8 +303,14 @@ export async function buildApp({
 
       api.get('/openapi.json', { schema: { hide: true } }, () => app.swagger());
 
-      await api.register(authRoutes, { db, secureCookies });
+      await api.register(authRoutes, { db, secureCookies, attempts: authAttempts });
       await api.register(projectRoutes, { db });
+      await api.register(deleteProjectRoutes, {
+        db,
+        storage,
+        publisher: publishing?.publisher ?? null,
+        warn: (line) => app.log.warn(line),
+      });
       await api.register(pageRoutes, { db });
       await api.register(analyticsRoutes, { db });
       await api.register(apiKeyRoutes, { db });

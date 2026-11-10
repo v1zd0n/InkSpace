@@ -1,5 +1,6 @@
 import {
   CreateBucketCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
   NoSuchKey,
@@ -10,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { memoryStorage, s3Storage, type S3Like } from './storage.js';
 
 /** A stand-in for the S3 client that keeps objects in a map and records every command. */
-function fakeS3(options: { bucketExists?: boolean } = {}) {
+function fakeS3(options: { bucketExists?: boolean; refuse?: string[] } = {}) {
+  const deleteBatches: number[] = [];
   const objects = new Map<string, { body: Uint8Array; contentType: string }>();
   const commands: string[] = [];
   let bucketExists = options.bucketExists ?? true;
@@ -41,10 +43,19 @@ function fakeS3(options: { bucketExists?: boolean } = {}) {
           Body: { transformToByteArray: async () => object.body },
         };
       }
+      if (command instanceof DeleteObjectsCommand) {
+        const keys = (command.input.Delete?.Objects ?? []).map((object) => object.Key!);
+        deleteBatches.push(keys.length);
+        const refused = keys.filter((key) => options.refuse?.includes(key));
+        for (const key of keys) {
+          if (!refused.includes(key)) objects.delete(`${command.input.Bucket}/${key}`);
+        }
+        return { Errors: refused.map((Key) => ({ Key, Message: 'AccessDenied' })) };
+      }
       throw new Error('unexpected command');
     },
   };
-  return { client, objects, commands };
+  return { client, objects, commands, deleteBatches };
 }
 
 describe('s3Storage', () => {
@@ -72,6 +83,24 @@ describe('s3Storage', () => {
   });
 });
 
+describe('s3Storage deleting', () => {
+  it('deletes the files, at most 1000 per request, and missing keys are fine', async () => {
+    const s3 = fakeS3();
+    const storage = s3Storage({ bucket: 'ssb-assets', client: s3.client });
+    await storage.put('a.png', Buffer.from('a'), 'image/png');
+    const keys = ['a.png', ...Array.from({ length: 1500 }, (_, i) => `missing-${i}.png`)];
+    await storage.delete(keys);
+    expect(await storage.get('a.png')).toBeNull();
+    expect(s3.deleteBatches).toEqual([1000, 501]);
+  });
+
+  it('says which files it could not delete', async () => {
+    const s3 = fakeS3({ refuse: ['b.png'] });
+    const storage = s3Storage({ bucket: 'ssb-assets', client: s3.client });
+    await expect(storage.delete(['a.png', 'b.png'])).rejects.toThrow('b.png');
+  });
+});
+
 describe('memoryStorage', () => {
   it('stores and reads back a file', async () => {
     const storage = memoryStorage();
@@ -79,5 +108,7 @@ describe('memoryStorage', () => {
     await storage.put('b.png', Buffer.from('png'), 'image/png');
     expect(await storage.get('b.png')).toMatchObject({ contentType: 'image/png' });
     expect(await storage.get('c.png')).toBeNull();
+    await storage.delete(['b.png', 'c.png']);
+    expect(await storage.get('b.png')).toBeNull();
   });
 });

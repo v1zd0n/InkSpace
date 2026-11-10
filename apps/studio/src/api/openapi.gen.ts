@@ -103,7 +103,13 @@ export interface paths {
     get: operations['getProject'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete a project for good, with its pages, pictures and published site
+     * @description Owner only. Everything of the project goes: pages with their versions, posts, the contact
+     *     forms' messages, the team, API keys, webhooks, the own domain, the pictures and the
+     *     published site. It cannot be undone, so the studio asks first.
+     */
+    delete: operations['deleteProject'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1489,6 +1495,13 @@ export interface components {
       publishedAt: string;
       url: string;
     };
+    TooManyAttempts: {
+      /** @constant */
+      code: 'too_many_attempts';
+      message: string;
+      /** @description How long to wait before trying again. */
+      retryAfterSeconds: number;
+    };
     Error: {
       /** @description Machine-readable error code, for example `invalid_credentials`. */
       code: string;
@@ -1501,6 +1514,16 @@ export interface components {
     };
   };
   responses: {
+    /** @description Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in 15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait. */
+    TooManyAttempts: {
+      headers: {
+        'Retry-After'?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['TooManyAttempts'];
+      };
+    };
     /** @description The request body is invalid (`code` = `validation_failed`, details in `fields`). */
     ValidationFailed: {
       headers: {
@@ -1608,6 +1631,7 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      429: components['responses']['TooManyAttempts'];
     };
   };
   login: {
@@ -1642,6 +1666,7 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      429: components['responses']['TooManyAttempts'];
     };
   };
   logout: {
@@ -1751,6 +1776,37 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      /** @description Only the owner deletes a project (`code` = `forbidden`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
     };
   };

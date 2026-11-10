@@ -1,0 +1,144 @@
+# The whole app on one server (docs/hosting.md). Ports 80 and 443 are the only ones open:
+#
+#   cp .env.example .env     # then fill in the "Production" part and change every password
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml ps        # every service running (healthy)
+#   docker compose -f docker-compose.prod.yml logs -f api
+#
+# The data stays in named volumes: the database, the pictures, the published sites and the
+# web server's certificates.
+name: sketch-site-builder-prod
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  storage-permissions:
+    image: alpine:3.22
+    volumes:
+      - storage-data:/data
+    command: chown -R 10001:10001 /data
+    restart: 'no'
+
+  storage:
+    image: rustfs/rustfs:1.0.1
+    depends_on:
+      storage-permissions:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?copy .env.example to .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?copy .env.example to .env}
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # The API and, next to it, the runtime of published sites. Runs the migrations at start.
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      S3_ENDPOINT: http://storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-ssb-assets}
+      SUPABASE_URL: ${VITE_SUPABASE_URL:?set VITE_SUPABASE_URL in .env}
+      STUDIO_URL: https://${STUDIO_DOMAIN:?set STUDIO_DOMAIN in .env}
+      SITES_ROOT: /srv/sites
+      SITES_DOMAIN: ${SITES_DOMAIN:?set SITES_DOMAIN in .env}
+      SITES_SCHEME: https
+      # The API serves the sites' files; the web server in front only adds HTTPS.
+      SITES_SERVE: 'true'
+      SITES_IPV4: ${SITES_IPV4:-}
+      RUNTIME_URL: https://${RUNTIME_DOMAIN:?set RUNTIME_DOMAIN in .env}
+      RUNTIME_MANAGE_TOKEN: ${RUNTIME_MANAGE_TOKEN:-}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      FEEDBACK_EMAIL: ${FEEDBACK_EMAIL:-}
+      VISION_URL: http://vision:8000
+    volumes:
+      - sites-data:/srv/sites
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    restart: unless-stopped
+
+  # Caddy with the built studio: HTTPS for the studio, the runtime and every published site.
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN}
+      RUNTIME_DOMAIN: ${RUNTIME_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (Let's Encrypt writes there about certificates)}
+      # acme (Let's Encrypt) on a server; internal to try it on this computer (docs/hosting.md).
+      CERT_ISSUER: ${CERT_ISSUER:-acme}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  # Reads photos of paper sketches. Optional: docker compose ... --profile vision up -d
+  vision:
+    build: ./services/vision
+    profiles: [vision]
+    environment:
+      VISION_CORS_ORIGINS: https://${STUDIO_DOMAIN}
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  storage-data:
+  sites-data:
+  caddy-data:
+  caddy-config:

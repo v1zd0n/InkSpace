@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
+import type { SmtpSettings } from '@ssb/runtime';
+
 export interface Config {
   databaseUrl: string;
   host: string;
@@ -15,6 +17,8 @@ export interface Config {
   studioUrl: string;
   /** Where reports from the accessibility statement's form are emailed (null: only kept). */
   feedbackEmail: string | null;
+  /** The SMTP server that sends our email; null: emails are written to the log instead. */
+  mail: SmtpSettings | null;
   /**
    * Development without a Supabase project: trust the tokens of the studio's stand-in Supabase
    * (`SUPABASE_STAND_IN=true`, for the studio against the real API). Never in production.
@@ -122,7 +126,31 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || null,
     studioUrl: (env.STUDIO_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     feedbackEmail: env.FEEDBACK_EMAIL?.trim() || null,
+    mail: smtpSettings(env),
     supabaseStandIn,
+  };
+}
+
+/** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`; none without a host. */
+function smtpSettings(env: Record<string, string | undefined>): SmtpSettings | null {
+  const host = env.SMTP_HOST?.trim();
+  if (!host) return null;
+  const port = Number(env.SMTP_PORT?.trim() || 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`SMTP_PORT must be a port number, not "${env.SMTP_PORT}".`);
+  }
+  const from = env.MAIL_FROM?.trim();
+  if (!from) {
+    throw new Error(
+      'Set MAIL_FROM (e.g. "Sketch Site Builder <no-reply@example.bg>") with SMTP_HOST.',
+    );
+  }
+  return {
+    host,
+    port,
+    user: env.SMTP_USER?.trim() || null,
+    password: env.SMTP_PASSWORD || null,
+    from,
   };
 }
 

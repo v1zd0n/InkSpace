@@ -80,6 +80,10 @@ Modules can also have `manage: (r) => [...]` routes for the site's owner. Only t
 
 A wrong or missing token is `401 unauthorized`. A handler may answer with its own headers and a text body (a CSV file).
 
+### Email
+
+- `smtpMailer({ host, port, user, password, from })` sends through any SMTP server with nodemailer (MIT-0): port 465 speaks TLS at once, every other port must switch to TLS (STARTTLS) before logging in, so mail never goes as plain text; without a user it sends without logging in. The sender is always `from`; a message's `replyTo` (the visitor of a contact form) is where answers go. A failure is thrown to the caller. `memoryMailer` and `consoleMailer` are for tests and development.
+
 ### The contact form module (B11)
 
 `contactFormModule({ mailer })`, id `contact-form`, for the `contact-form` block.

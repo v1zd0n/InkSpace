@@ -79,6 +79,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /auth/login:
     post:
       tags: [auth]
@@ -106,6 +108,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /auth/logout:
     post:
       tags: [auth]
@@ -179,6 +183,27 @@ paths:
                 $ref: '#/components/schemas/Project'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [projects]
+      operationId: deleteProject
+      summary: Delete a project for good, with its pages, pictures and published site
+      description: |
+        Owner only. Everything of the project goes: pages with their versions, posts, the contact
+        forms' messages, the team, API keys, webhooks, the own domain, the pictures and the
+        published site. It cannot be undone, so the studio asks first.
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Only the owner deletes a project (`code` = `forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           $ref: '#/components/responses/NotFound'
   /projects/{projectId}/site:
@@ -1523,6 +1548,18 @@ components:
         type: string
         minLength: 1
   responses:
+    TooManyAttempts:
+      description: >-
+        Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in
+        15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TooManyAttempts'
     ValidationFailed:
       description: The request body is invalid (`code` = `validation_failed`, details in `fields`).
       content:
@@ -2554,6 +2591,18 @@ components:
           format: date-time
         url:
           type: string
+    TooManyAttempts:
+      type: object
+      required: [code, message, retryAfterSeconds]
+      properties:
+        code:
+          type: string
+          const: too_many_attempts
+        message:
+          type: string
+        retryAfterSeconds:
+          type: integer
+          description: How long to wait before trying again.
     Error:
       type: object
       required: [code, message]

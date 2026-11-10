@@ -25,6 +25,10 @@ By default `pnpm dev` runs the studio against its mock API (`apps/studio/src/moc
 
 Sign up in the studio as usual: the stand-in Supabase makes the account, and the API makes its own row for it on the first request. Endpoints the API does not have yet answer 404 in the studio.
 
+## Hosting
+
+- The whole app on one server: `docker-compose.prod.yml`, step by step in [hosting.md](hosting.md).
+
 ## Monorepo
 
 - Turborepo. Tasks: build, lint, typecheck, test, dev. `test` and `typecheck` depend on `^build`.
