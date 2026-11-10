@@ -75,6 +75,25 @@ while its certificate is made).
 
 To read photos of paper sketches as well, add `--profile vision` to both commands.
 
+## Trying it on one computer
+
+The same setup runs on a computer with Docker, under `*.localhost` names (they always reach the
+computer itself). Put the settings in a file of their own, so `pnpm dev` keeps using `.env`:
+
+```sh
+cp .env .env.docker
+# in .env.docker:
+#   STUDIO_DOMAIN=studio.localhost  SITES_DOMAIN=sites.localhost  RUNTIME_DOMAIN=forms.localhost
+#   ACME_EMAIL=admin@example.com    CERT_ISSUER=internal
+#   VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY of a Supabase project (to sign in)
+docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --build
+```
+
+Then open `https://studio.localhost`. `CERT_ISSUER=internal` makes Caddy sign the certificates
+itself, since no public authority signs `.localhost` names, so the browser warns once
+(Advanced → Accept). On a real server leave `CERT_ISSUER` out: certificates come from Let's
+Encrypt.
+
 ## Updating
 
 ```sh
