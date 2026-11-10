@@ -4,6 +4,9 @@
 #   everything else published sites: <name>.SITES_DOMAIN and the sites' own domains
 {
 	email {$ACME_EMAIL}
+	# Where certificates come from: Let's Encrypt (acme), or Caddy's own (internal) to try the
+	# setup on one computer with *.localhost names, which no public authority signs.
+	cert_issuer {$CERT_ISSUER:acme}
 	# Certificates for sites are made when a site is first visited, and only for names the
 	# API says are ours (a published subdomain or an active own domain).
 	on_demand_tls {
