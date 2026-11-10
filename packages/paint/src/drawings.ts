@@ -1,7 +1,10 @@
 import { brushSegment, type BrushStyle, brushStyles } from './brushes.js';
 import { rgba, seededRandom } from './color.js';
 import { curvePoints } from './live.js';
+import { drawingPlaces, drawingStyleKinds } from './drawingVocabulary.js';
 import type { Box, PaintOp, Point } from './types.js';
+
+export { drawingPlaces, drawingStyleKinds } from './drawingVocabulary.js';
 
 /**
  * A drawing is a picture made of strokes that stays a thing of its own over the painting – the
@@ -12,7 +15,6 @@ import type { Box, PaintOp, Point } from './types.js';
 
 /** How a drawing looks: a hand-drawn sketch, a plain outline, a coloured illustration, or a style
  * described in words. */
-export const drawingStyleKinds = ['sketch', 'outline', 'illustration', 'custom'] as const;
 export type DrawingStyleKind = (typeof drawingStyleKinds)[number];
 
 export interface DrawingStyle {
@@ -321,17 +323,6 @@ export function restyleDrawing(drawing: Drawing, style: DrawingStyle): Drawing {
 }
 
 /** Where a new drawing goes on the painting, in words a person or the assistant says. */
-export const drawingPlaces = [
-  'center',
-  'top',
-  'bottom',
-  'left',
-  'right',
-  'top-left',
-  'top-right',
-  'bottom-left',
-  'bottom-right',
-] as const;
 export type DrawingPlace = (typeof drawingPlaces)[number];
 
 /**

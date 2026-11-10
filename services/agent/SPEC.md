@@ -53,7 +53,17 @@ Each tool answers `{ ok: true, … }` or `{ ok: false, error }`; the model reads
 
 - With the fake model: a proposal from reading the outline and changing a heading, the page untouched; wrong operations (empty heading, unknown block, unknown type, a child where none is allowed) answered with errors and left out; insert-then-change works; move and remove; no proposal without changes; tools sent with JSON Schemas; unknown tools and bad input answered; the step limit; a failing model reported as unavailable.
 
-## Out of scope
+## Drawing service added to A18 and A20
+
+`src/drawing` and `src/server.ts` implement a separate real drawing assistant, started by
+`pnpm dev` on loopback port 8100. Studio also mounts the same handler automatically in its own
+dev/preview server, without requiring this standalone process. It supports Groq Free tier, Gemini and optional Ollama,
+validated vector generation, indexed detail edits that preserve old strokes, bounded retries,
+canvas vision, cancellation, request limits and AI SDK drawing streams. See
+[`docs/assistant.md`](../../docs/assistant.md) for setup, limits and the opt-in live test.
+The existing page-operation assistant above keeps its original contract.
+
+## Out of scope of the page-operation assistant
 
 - The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.
 - A real model provider and its key, retrieval (RAG, pgvector), site operations (colours, fonts).
