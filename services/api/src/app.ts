@@ -121,6 +121,10 @@ export async function buildApp({
   // First, so a request for a published site never reaches the API's own routes.
   if (publishing?.serve) {
     const sites = publishing.serve;
+    // The studio's and the runtime's names, which the web server serves next to the sites.
+    const ownHosts = [studioUrl, publishing.runtimeUrl].flatMap((url) =>
+      url ? [new URL(url).hostname] : [],
+    );
     serveSites(
       app,
       sites,
@@ -137,7 +141,7 @@ export async function buildApp({
         },
       },
       async (request, reply) =>
-        (await tlsAllowed(db, request.query.domain, sites.baseDomain))
+        (await tlsAllowed(db, request.query.domain, sites.baseDomain, ownHosts))
           ? { allowed: true }
           : reply.code(404).send({ code: 'not_found', message: 'Not one of our sites' }),
     );

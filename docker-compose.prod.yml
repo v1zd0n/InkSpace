@@ -112,6 +112,8 @@ services:
       STUDIO_DOMAIN: ${STUDIO_DOMAIN}
       RUNTIME_DOMAIN: ${RUNTIME_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (Let's Encrypt writes there about certificates)}
+      # acme (Let's Encrypt) on a server; internal to try it on this computer (docs/hosting.md).
+      CERT_ISSUER: ${CERT_ISSUER:-acme}
     ports:
       - '80:80'
       - '443:443'
