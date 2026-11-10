@@ -1,0 +1,252 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import sharp from 'sharp';
+import { z } from 'zod';
+
+import { type DrawingPart, type DrawingRequest, type GenerationProgress } from './protocol.js';
+import { planIllustration } from './imagePlanner.js';
+import { DrawingProviderError, type ProviderSettings } from './provider.js';
+
+export interface HordeSettings {
+  apiKey: string;
+  anonymous: boolean;
+  models: string[];
+  editModel: string;
+  waitMs: number;
+  pollMs: number;
+}
+export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettings {
+  const rawKey = env.HORDE_API_KEY?.trim() ?? '';
+  const key = rawKey === '0000000000' ? '' : rawKey;
+  const anonymous = !key && env.HORDE_ALLOW_ANONYMOUS === 'true';
+  return {
+    apiKey: key || (anonymous ? '0000000000' : ''),
+    anonymous,
+    models: (env.HORDE_MODELS ?? 'Deliberate,Dreamshaper')
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean),
+    editModel: env.HORDE_EDIT_MODEL ?? 'Deliberate Inpainting',
+    waitMs: 600_000,
+    pollMs: 5000,
+  };
+}
+
+const base = 'https://aihorde.net/api/v2';
+const negative =
+  'low quality, blurry, deformed anatomy, extra limbs, missing limbs, distorted face, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes';
+const resultSchema = z.object({
+  shared: z.boolean().optional(),
+  generations: z.array(
+    z.object({
+      img: z.string().max(12_000_000),
+      model: z.string(),
+      censored: z.boolean().optional(),
+      seed: z.string().optional(),
+    }),
+  ),
+});
+
+function editBounds(width: number, height: number, region: readonly number[]) {
+  const [x, y, w, h] = region;
+  const left = Math.max(0, Math.floor((x! * width) / 100));
+  const top = Math.max(0, Math.floor((y! * height) / 100));
+  return {
+    left,
+    top,
+    width: Math.min(width - left, Math.max(1, Math.ceil((w! * width) / 100))),
+    height: Math.min(height - top, Math.max(1, Math.ceil((h! * height) / 100))),
+  };
+}
+
+/** A binary mask for a bounded edit. White is regenerated, black is preserved. */
+export async function editMask(
+  width: number,
+  height: number,
+  region: readonly number[],
+): Promise<Buffer> {
+  const { left, top, width: rw, height: rh } = editBounds(width, height, region);
+  const patch = await sharp({
+    create: { width: rw, height: rh, channels: 3, background: '#ffffff' },
+  })
+    .png()
+    .toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: '#000000' } })
+    .composite([{ input: patch, left, top }])
+    .png()
+    .toBuffer();
+}
+
+/** Composite only the masked region over the original, so pixels outside it stay unchanged. */
+export async function preserveOutsideEdit(
+  source: Buffer,
+  generated: Buffer,
+  region: readonly number[],
+): Promise<Buffer> {
+  const { width, height } = await sharp(source).metadata();
+  if (!width || !height) throw new DrawingProviderError('drawing_invalid_art', 502);
+  const bounds = editBounds(width, height, region);
+  const patch = await sharp(generated).resize(width, height).extract(bounds).png().toBuffer();
+  return sharp(source)
+    .composite([{ input: patch, left: bounds.left, top: bounds.top }])
+    .png()
+    .toBuffer();
+}
+
+/** Free distributed image generation. Anonymous public sharing is explicit opt-in only. */
+export async function generateIllustration(
+  request: DrawingRequest,
+  provider: ProviderSettings,
+  settings: HordeSettings,
+  signal: AbortSignal,
+  onProgress: (progress: GenerationProgress) => void,
+  send = fetch,
+  pause: (ms: number, signal: AbortSignal) => Promise<unknown> = (ms, abort) =>
+    sleep(ms, undefined, { signal: abort }),
+): Promise<{ text: string; drawing: DrawingPart; changes: [] }> {
+  if (!settings.apiKey) throw new DrawingProviderError('drawing_image_key_missing', 503);
+  onProgress({ phase: 'planning' });
+  const plan = await planIllustration(request, provider, signal, send);
+  const source = plan.edit
+    ? request.canvas?.drawings.find((drawing) => drawing.id === plan.edit!.target)?.image
+    : undefined;
+  const sourceBytes = source ? Buffer.from(source.dataUrl.split(',')[1]!, 'base64') : undefined;
+  const headers = {
+    apikey: settings.apiKey,
+    'content-type': 'application/json',
+    'Client-Agent': 'SketchSiteBuilder:0.1:https://github.com/v1zd0n/sketch-site-builder',
+  };
+  const size = 512;
+  const payload = {
+    prompt: `${plan.prompt} ### ${negative}`,
+    models: source ? [settings.editModel] : settings.models,
+    params: {
+      width: size,
+      height: size,
+      steps: 25,
+      n: 1,
+      sampler_name: 'k_euler_a',
+      cfg_scale: 7,
+      ...(source ? { denoising_strength: 0.8 } : {}),
+    },
+    nsfw: false,
+    censor_nsfw: true,
+    trusted_workers: true,
+    slow_workers: true,
+    r2: false,
+    shared: false,
+    ...(sourceBytes && plan.edit
+      ? {
+          source_image: (
+            await sharp(sourceBytes).resize(size, size).webp({ lossless: true }).toBuffer()
+          ).toString('base64'),
+          source_mask: (
+            await sharp(await editMask(size, size, plan.edit.region))
+              .webp({ lossless: true })
+              .toBuffer()
+          ).toString('base64'),
+          source_processing: 'inpainting',
+        }
+      : {}),
+  };
+  const queued = await send(`${base}/generate/async`, {
+    method: 'POST',
+    headers,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+    body: JSON.stringify(payload),
+  });
+  if (!queued.ok)
+    throw new DrawingProviderError(
+      queued.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
+      queued.status === 429 ? 429 : 503,
+    );
+  const { id } = z.object({ id: z.string().min(1) }).parse(await queued.json());
+  const deadline = Date.now() + settings.waitMs;
+  let completed = false;
+  try {
+    while (Date.now() < deadline) {
+      signal.throwIfAborted();
+      const check = await send(`${base}/generate/check/${encodeURIComponent(id)}`, {
+        headers,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      });
+      if (!check.ok) throw new DrawingProviderError('drawing_image_unavailable', 503);
+      const state = z
+        .object({
+          done: z.boolean(),
+          faulted: z.boolean().optional(),
+          processing: z.number().optional(),
+          queue_position: z.number().optional(),
+          wait_time: z.number().optional(),
+          is_possible: z.boolean().optional(),
+        })
+        .parse(await check.json());
+      if (state.faulted || state.is_possible === false)
+        throw new DrawingProviderError('drawing_image_unavailable', 503);
+      onProgress({
+        phase: state.processing ? 'painting' : 'queued',
+        position: state.queue_position,
+        seconds: state.wait_time,
+      });
+      if (state.done) {
+        completed = true;
+        break;
+      }
+      await pause(settings.pollMs, signal);
+    }
+    if (!completed) throw new DrawingProviderError('drawing_image_timeout', 503);
+    const result = await send(`${base}/generate/status/${encodeURIComponent(id)}`, {
+      headers,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+    });
+    if (!result.ok) throw new DrawingProviderError('drawing_image_unavailable', 503);
+    const data = resultSchema.parse(await result.json());
+    if (data.shared && !settings.anonymous)
+      throw new DrawingProviderError('drawing_image_privacy', 503);
+    const image = data.generations[0];
+    if (!image || image.censored || !/^[A-Za-z0-9+/=]+$/.test(image.img))
+      throw new DrawingProviderError('drawing_image_unavailable', 503);
+    let bytes: Buffer = Buffer.from(image.img, 'base64');
+    const meta = await sharp(bytes, { limitInputPixels: 2048 * 2048 }).metadata();
+    if (
+      !meta.width ||
+      !meta.height ||
+      meta.width < 64 ||
+      meta.height < 64 ||
+      meta.width > 2048 ||
+      meta.height > 2048
+    )
+      throw new DrawingProviderError('drawing_invalid_art', 502);
+    bytes =
+      sourceBytes && plan.edit
+        ? await preserveOutsideEdit(sourceBytes, bytes, plan.edit.region)
+        : await sharp(bytes).png().toBuffer();
+    if (bytes.byteLength > 4_000_000) throw new DrawingProviderError('drawing_invalid_art', 502);
+    const dimensions = await sharp(bytes).metadata();
+    return {
+      text: plan.text,
+      changes: [],
+      drawing: {
+        id: `image-${crypto.randomUUID()}`,
+        name: plan.name,
+        style: { kind: 'illustration' },
+        size: 0.7,
+        strokes: [],
+        ...(plan.edit ? { replaces: plan.edit.target } : {}),
+        image: {
+          dataUrl: `data:image/png;base64,${bytes.toString('base64')}`,
+          width: dimensions.width!,
+          height: dimensions.height!,
+          model: image.model,
+          prompt: plan.prompt,
+        },
+      },
+    };
+  } finally {
+    if (!completed)
+      await send(`${base}/generate/status/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers,
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => undefined);
+  }
+}

@@ -63,6 +63,15 @@ canvas vision, cancellation, request limits and AI SDK drawing streams. See
 [`docs/assistant.md`](../../docs/assistant.md) for setup, limits and the opt-in live test.
 The existing page-operation assistant above keeps its original contract.
 
+### Painted image mode
+
+`rendering: "image"` uses Groq to describe a composition and AI Horde's free image queue to
+generate a bitmap. Registered keys request `shared: false`; anonymous generation is disabled
+unless explicitly opted into. The handler streams queue progress, bounds decoding and waiting,
+and cancels remote jobs on disconnect. Masked detail edits preserve original pixels outside
+the chosen rectangle. Images are validated data URLs, never executable markup. Tests use mocked
+providers and check pixel preservation, privacy settings, cancellation and failure behaviour.
+
 ## Out of scope of the page-operation assistant
 
 - The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.

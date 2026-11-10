@@ -502,6 +502,9 @@ importers:
       '@ssb/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@24.19.1)
       svg-path-properties:
         specifier: 2.1.0
         version: 2.1.0

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { pathStrokes, prepareArt } from './geometry.js';
 import { createDrawingHandler, createDrawingServer } from './http.js';
+import { hordeSettings } from './horde.js';
 import { drawingSettings, drawingStatus, generateArt } from './ollama.js';
 import { artPlanSchema, type DrawingRequest } from './protocol.js';
 
@@ -153,6 +154,34 @@ describe('Ollama provider', () => {
 });
 
 describe('drawing HTTP service', () => {
+  it('streams image planning failures as explicit errors without replacing a drawing', async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 429 }));
+    const server = createDrawingServer({
+      settings: { provider: 'groq', apiKey: 'test', model: 'test', timeoutMs: 1000 },
+      imageSettings: hordeSettings({ HORDE_API_KEY: 'test' }),
+      send,
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:${(server.address() as AddressInfo).port}/assistant/chat`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...request, rendering: 'image' }),
+        },
+      );
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      expect(body).toContain('data-generation-progress');
+      expect(body).toContain('"errorText":"drawing_quota"');
+      expect(body).not.toContain('data-drawing"');
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
   it('mounts inside Studio without an extra port or fixed origin, keeping other sites blocked', async () => {
     const server = createServer(
       createDrawingHandler({
@@ -169,6 +198,7 @@ describe('drawing HTTP service', () => {
       const status = await fetch(`${base}/status`, { headers: { origin: base } });
       expect(status.status).toBe(200);
       expect(await status.json()).toEqual({
+        image: 'key-missing',
         provider: 'gemini',
         model: 'test',
         state: 'key-missing',

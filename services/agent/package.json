@@ -15,6 +15,7 @@
     "@ssb/blocks": "workspace:*",
     "@ssb/schema": "workspace:*",
     "@ssb/paint": "workspace:*",
+    "sharp": "^0.35.5",
     "svg-path-properties": "2.1.0",
     "zod": "^4.6.5"
   },

@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 import { drawingRequestSchema } from './protocol.js';
+import { generateIllustration, hordeSettings, type HordeSettings } from './horde.js';
 import {
   DrawingProviderError,
   generateDrawing,
@@ -10,7 +11,9 @@ import {
 } from './provider.js';
 
 export interface DrawingServerOptions {
+  env?: NodeJS.ProcessEnv;
   settings?: ProviderSettings;
+  imageSettings?: HordeSettings;
   origins?: string[];
   send?: typeof fetch;
   /** Empty when mounted at a prefix by the Studio dev server. */
@@ -21,7 +24,9 @@ export interface DrawingServerOptions {
 
 /** The same bounded handler for standalone use and Studio's server-side middleware. */
 export function createDrawingHandler({
-  settings = providerSettings(),
+  env = process.env,
+  settings = providerSettings(env),
+  imageSettings = hordeSettings(env),
   origins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174'],
   send = fetch,
   prefix = '/assistant',
@@ -69,7 +74,7 @@ export function createDrawingHandler({
         200,
         lastFailure === 'drawing_free_unavailable'
           ? { ...status, state: 'free-unavailable' }
-          : status,
+          : { ...status, image: imageSettings.apiKey ? 'configured' : 'key-missing' },
       );
     }
     if (req.method !== 'POST' || path !== `${prefix}/chat`) return json(404, { code: 'not_found' });
@@ -78,13 +83,23 @@ export function createDrawingHandler({
       return json(415, { code: 'json_required' });
     active = true;
     const controller = new AbortController();
+    const write = (part: unknown) => res.write(`data: ${JSON.stringify(part)}\n\n`);
+    const begin = () => {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'x-vercel-ai-ui-message-stream': 'v1',
+        'x-accel-buffering': 'no',
+      });
+      res.flushHeaders();
+      write({ type: 'start', messageId: crypto.randomUUID() });
+    };
     res.on('close', () => controller.abort());
     try {
       const chunks: Buffer[] = [];
       let bytes = 0;
       for await (const chunk of req) {
         bytes += Buffer.byteLength(chunk as Buffer);
-        if (bytes > 1_000_000) {
+        if (bytes > 8_000_000) {
           json(413, { code: 'request_too_large' });
           return;
         }
@@ -95,17 +110,26 @@ export function createDrawingHandler({
         json(400, { code: 'invalid_drawing_request' });
         return;
       }
-      const result = await generateDrawing(parsed.data, settings, controller.signal, send);
+      const painted = parsed.data.rendering === 'image';
+      if (painted && !imageSettings.apiKey)
+        throw new DrawingProviderError('drawing_image_key_missing', 503);
+      if (painted) begin();
+      const result = painted
+        ? await generateIllustration(
+            parsed.data,
+            settings,
+            imageSettings,
+            controller.signal,
+            (progress) =>
+              write({ type: 'data-generation-progress', data: progress, transient: true }),
+            send,
+          )
+        : await generateDrawing(parsed.data, settings, controller.signal, send);
       lastFailure = null;
       if (controller.signal.aborted) return;
       // The AI SDK UI message protocol. Send only a fully checked turn, so a failed generation
       // cannot overwrite a drawing. The studio animates the strokes at a drawing hand's speed.
-      res.writeHead(200, {
-        'content-type': 'text/event-stream',
-        'x-vercel-ai-ui-message-stream': 'v1',
-      });
-      const write = (part: unknown) => res.write(`data: ${JSON.stringify(part)}\n\n`);
-      write({ type: 'start', messageId: crypto.randomUUID() });
+      if (!painted) begin();
       write({ type: 'text-start', id: 'answer' });
       write({ type: 'text-delta', id: 'answer', delta: result.text });
       write({ type: 'text-end', id: 'answer' });
@@ -113,6 +137,7 @@ export function createDrawingHandler({
         write({ type: 'data-drawing-change', data: change, transient: true });
       if (result.drawing) {
         const { strokes, ...start } = result.drawing;
+        delete start.image;
         write({ type: 'data-drawing-start', data: start, transient: true });
         strokes.forEach((stroke, index) =>
           write({
@@ -128,6 +153,11 @@ export function createDrawingHandler({
     } catch (error) {
       if (controller.signal.aborted) return;
       lastFailure = error instanceof DrawingProviderError ? error.code : null;
+      if (res.headersSent) {
+        write({ type: 'error', errorText: lastFailure ?? 'drawing_unavailable' });
+        res.end('data: [DONE]\n\n');
+        return;
+      }
       json(
         error instanceof SyntaxError
           ? 400

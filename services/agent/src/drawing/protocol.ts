@@ -2,6 +2,23 @@ import { drawingPlaces, drawingStyleKinds } from '@ssb/paint/drawing-vocabulary'
 import { z } from 'zod';
 
 const hex = z.string().regex(/^#[\da-fA-F]{6}$/);
+export const illustrationImageSchema = z.object({
+  dataUrl: z
+    .string()
+    .max(6_000_000)
+    .regex(/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/),
+  width: z.number().int().min(64).max(2048),
+  height: z.number().int().min(64).max(2048),
+  prompt: z.string().max(4000),
+  model: z.string().max(120),
+});
+export type IllustrationImage = z.infer<typeof illustrationImageSchema>;
+export const generationProgressSchema = z.object({
+  phase: z.enum(['planning', 'queued', 'painting']),
+  position: z.number().int().nonnegative().optional(),
+  seconds: z.number().nonnegative().optional(),
+});
+export type GenerationProgress = z.infer<typeof generationProgressSchema>;
 export const styleSchema = z.object({
   kind: z.enum(drawingStyleKinds),
   description: z.string().max(200).optional(),
@@ -26,8 +43,10 @@ const canvasDrawingSchema = z.object({
   rotation: z.number().finite().optional(),
   style: styleSchema.optional(),
   strokes: z.array(strokeSchema).max(120).optional(),
+  image: illustrationImageSchema.optional(),
 });
 export const drawingRequestSchema = z.object({
+  rendering: z.enum(['image', 'vector']).optional(),
   language: z.enum(['bg', 'en']).default('bg'),
   messages: z
     .array(
@@ -112,4 +131,5 @@ export interface DrawingPart {
   size?: number;
   replaces?: string;
   strokes: Stroke[];
+  image?: IllustrationImage;
 }
