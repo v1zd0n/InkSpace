@@ -22,7 +22,11 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { applyDrawingChange, drawFromLibrary } from '../../paint/drawings/drawingConductor';
+import {
+  applyDrawingChange,
+  drawFromLibrary,
+  finishDrawing,
+} from '../../paint/drawings/drawingConductor';
 import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawingWords';
 import { usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useAssistantStore } from '../assistant/assistantStore';
@@ -85,7 +89,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
       },
       stopListening: () => controls.setHandsFree(false),
       askAssistant: (text) => {
-        if (!navigator.onLine) return false;
+        if (!navigator.onLine && !useAssistantStore.getState().localReady) return false;
         useAssistantStore.getState().ask(text);
         useAssistantStore.getState().setOpen(true);
         return true;
@@ -96,7 +100,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
     const answer = (text: string, aloud: boolean) => {
       set({ reply: text });
       if (aloud) announce(text);
-      if (useVoiceStore.getState().speakBack) speak(text, { language });
+      if (useVoiceStore.getState().speakBack && !handsFree) speak(text, { language });
     };
 
     /**
@@ -107,6 +111,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
     const handleDrawing = async (alternatives: string[]): Promise<boolean> => {
       const drawings = usePaintBridge.getState().drawings;
       for (const words of alternatives) {
+        if (usePaintBridge.getState().drawingInProgress) break;
         const change = drawingChangeFromWords(words, drawings);
         if (!change) continue;
         set({ heard: words, interim: '', problem: null });
@@ -130,10 +135,33 @@ export function VoiceController({ projectId }: { projectId: string }) {
       const parsed = parseCommand(alternatives, { language, vocabulary });
       const heard = parsed?.heard ?? alternatives[0] ?? '';
       set({ heard, interim: '', problem: null });
+      // In paint mode, "add a red hat to the cat" must reach the artist instead of being
+      // misread as a website block command. Global undo/stop/save/describe still use the grammar.
+      const globalCommand =
+        parsed &&
+        [
+          'undo',
+          'redo',
+          'stopListening',
+          'save',
+          'describePage',
+          'describeDetailed',
+          'describeSelected',
+          'publish',
+          'confirm',
+          'cancel',
+          'help',
+        ].includes(parsed.command);
+      if (parsed?.command === 'undo' && usePaintBridge.getState().drawingInProgress)
+        finishDrawing();
+      if (usePaintBridge.getState().engine && !globalCommand && context.askAssistant(heard)) {
+        answer(t('editor.voice.askingToDraw'), true);
+        return;
+      }
       const reply = await runVoiceCommand(parsed, heard, session, context);
       set({ reply: reply.text });
       if (reply.announce) announce(reply.text);
-      if (useVoiceStore.getState().speakBack) speak(reply.text, { language });
+      if (useVoiceStore.getState().speakBack && !handsFree) speak(reply.text, { language });
     };
 
     const begin = (continuous: boolean) => {

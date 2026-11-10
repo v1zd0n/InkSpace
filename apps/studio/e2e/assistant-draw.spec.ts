@@ -15,6 +15,10 @@ test.describe('the assistant draws', () => {
     const launcher = page.getByRole('button', { name: 'Попитай асистента' });
     await launcher.click();
     const input = page.getByRole('textbox', { name: 'Вашата молба' });
+    // Microphone controls take their own row; the typed request keeps the chat's width.
+    const formBox = await page.locator('.assistant__form').boundingBox();
+    const inputBox = await input.boundingBox();
+    expect(inputBox!.width).toBeGreaterThan(formBox!.width * 0.7);
     await input.fill('Нарисувай ракета горе вдясно');
     await page.keyboard.press('Enter');
 

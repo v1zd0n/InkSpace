@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { createMockDb } from '../mocks/db';
@@ -13,6 +13,13 @@ export const mockDb = createMockDb();
 export const mockSupabase = createMockSupabase();
 
 export const server = setupServer(
+  http.get('*/__assistant/status', () =>
+    HttpResponse.json({
+      state: 'ollama-offline',
+      provider: 'ollama',
+      model: 'qwen3.5:4b',
+    }),
+  ),
   http.all(`*${standInPath}/*`, ({ request }) => mockSupabase.handle(request)),
   ...createHandlers(mockDb, { latency: 0 }),
 );

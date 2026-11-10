@@ -273,9 +273,7 @@ describe('drawing with the assistant', () => {
       screen.getByRole('textbox', { name: 'Вашата молба' }),
       'нарисувай дракон{Enter}',
     );
-    expect(
-      await within(log).findByText(/^Изкуственият интелект не е свързан, затова рисувам само/),
-    ).toBeInTheDocument();
+    expect(await within(log).findByText(/^Локалният AI не е свързан/)).toBeInTheDocument();
   });
 
   it('draws from the library when the drawing assistant is not running', async () => {
@@ -428,6 +426,20 @@ describe('the assistant', () => {
     await user.keyboard('{Enter}');
     expect(await within(log).findByText(/Мога да променя страницата/)).toBeInTheDocument();
     expect(within(log).queryByRole('region')).toBeNull();
+  });
+
+  it('explains a missing external drawing server instead of a generic failure or a substitute drawing', async () => {
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: async () => new Response('', { status: 502 }),
+      }),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Няма връзка със сървъра на охлюва');
+    expect(usePaintBridge.getState().engine).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
   });
 
   it('says when the assistant fails and tries again on request', async () => {

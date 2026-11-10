@@ -7,6 +7,7 @@ import { PaintEngine, type PaintOptions, type PaintTool } from '../PaintEngine';
 import {
   applyDrawingChange,
   drawAgain,
+  finishDrawing,
   receiveDrawingPart,
   resetDrawing,
   stopDrawing,
@@ -62,6 +63,17 @@ afterEach(() => {
 });
 
 describe('drawing what the assistant sends', () => {
+  it('finishes an animation on Stop and leaves it as one undoable drawing', async () => {
+    receiveDrawingPart({
+      type: 'data-drawing',
+      data: { ...start, strokes: [stroke('10,10 20,20')] },
+    });
+    finishDrawing();
+    await waitFor(() => expect(engine.drawings).toHaveLength(1));
+    expect(usePaintBridge.getState().drawingInProgress).toBe(false);
+    engine.undo();
+    expect(engine.drawings).toHaveLength(0);
+  });
   it('draws the strokes as they come and keeps the drawing, selected, when it is whole', async () => {
     receiveDrawingPart({ type: 'data-drawing-start', data: start });
     await waitFor(() => expect(liveText()).toBe('Асистентът рисува „Ракета“…'));

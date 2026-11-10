@@ -11,6 +11,21 @@ const proposal = (id: string) => ({
 });
 
 describe('the assistant store', () => {
+  it('keeps consecutive spoken requests in order while a drawing is being generated', () => {
+    const store = useAssistantStore.getState;
+    store().reset();
+    store().ask('нарисувай лисица');
+    store().ask('добави червен шал');
+    store().ask('премести я наляво');
+    expect(store().request).toBe('нарисувай лисица');
+    store().ask(null);
+    expect(store().request).toBe('добави червен шал');
+    store().ask(null);
+    expect(store().request).toBe('премести я наляво');
+    store().ask(null);
+    expect(store().request).toBeNull();
+    store().reset();
+  });
   it('shows a proposal until it is decided, and keeps the undo step of an accepted one', () => {
     const store = useAssistantStore.getState;
     store().show(proposal('a'));

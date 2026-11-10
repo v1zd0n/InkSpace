@@ -44,7 +44,7 @@ const texts = {
     imageAlt: 'Място за ваша снимка',
     drawing: 'Рисувам: {name}.',
     unknownDrawing:
-      'Изкуственият интелект не е свързан, затова рисувам само неща от библиотеката: ракета, къща, котка, слънце, цвете, кола, сърце и други. За да рисувам всичко, сложете ключ в .env и пуснете pnpm dev.',
+      'Локалният AI не е свързан. Сега мога да рисувам от готовата библиотека: ракета, къща, котка, слънце и други. Отворете състоянието на връзката над чата за включване на безплатния модел през Ollama.',
     changed: 'Готово.',
   },
   en: {
@@ -68,7 +68,7 @@ const texts = {
     imageAlt: 'A place for your photo',
     drawing: 'Drawing: {name}.',
     unknownDrawing:
-      'The AI is not connected, so I only draw things from the library: a rocket, a house, a cat, the sun, a flower, a car, a heart and more. To draw anything, put a key in .env and run pnpm dev.',
+      'Local AI is not connected. I can currently draw from the library: a rocket, a house, a cat, the sun and more. Open the connection status above the chat to enable the free model through Ollama.',
     changed: 'Done.',
   },
 } as const;
@@ -237,18 +237,24 @@ function errorResponse(status: number, code: string) {
 function defaultAgentUrl(): string | undefined {
   const url = import.meta.env.VITE_AGENT_URL as string | undefined;
   if (url || import.meta.env.MODE === 'test') return url || undefined;
-  return 'http://127.0.0.1:8100';
+  return '/__assistant';
 }
 
 /** Sends a drawing request to the drawing assistant of services/agent, past the mock. */
 async function toAgent(agentUrl: string, body: unknown): Promise<Response> {
   return fetch(
     bypass(
-      new Request(`${agentUrl}/assistant/chat`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      new Request(
+        new URL(
+          `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/chat`,
+          globalThis.location?.origin ?? 'http://localhost',
+        ),
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      ),
     ),
   );
 }
@@ -288,13 +294,31 @@ export function assistantHandlers(
         const change = drawingChangeFromWords(said, parsed.data.canvas?.drawings ?? []);
         // While the painting is open, everything but a change the mock makes on the page is for
         // the drawing assistant ("добави пламъци на ракетата").
-        const forPage = planReply(stored.page, said, language).operations.length > 0;
-        if (agentUrl && (change || asksToDraw(said) || (parsed.data.canvas && !forPage))) {
+        const forPage =
+          (!parsed.data.canvas ||
+            /сайт|страниц|заглав|шрифт|текст|форм[ауы]|раздел|website|web page|heading|font|text|form|section/i.test(
+              said,
+            )) &&
+          planReply(stored.page, said, language).operations.length > 0;
+        if (agentUrl && !change && (asksToDraw(said) || (parsed.data.canvas && !forPage))) {
           // The real drawing assistant, past the mock; when it is not running or has no key,
           // the mock answers.
           const { messages, canvas } = parsed.data;
           const answer = await send(agentUrl, { messages, language, canvas }).catch(() => null);
-          if (answer?.ok) return answer;
+          // A configured provider's quota/key/validation problem must reach the user, rather
+          // than silently substituting an unrelated library icon for their detailed request.
+          if (answer) {
+            const problem = !answer.ok
+              ? ((await answer
+                  .clone()
+                  .json()
+                  .catch(() => ({}))) as { code?: string })
+              : null;
+            if (!answer.ok && !problem?.code && [502, 503, 504].includes(answer.status)) {
+              return HttpResponse.json({ code: 'drawing_service_offline' }, { status: 503 });
+            }
+            if (problem?.code !== 'drawing_key_missing') return answer;
+          }
         }
         if (change || asksToDraw(said)) {
           const stream = createUIMessageStream<AssistantMessage>({

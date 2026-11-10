@@ -142,6 +142,7 @@ function step(current: Run, time: number): void {
 /** The drawing is drawn: it joins the painting, selected, with the select tool to move it. */
 function complete(current: Run): void {
   if (run === current) run = null;
+  usePaintBridge.getState().setDrawingInProgress(false);
   const engine = current.engine;
   if (!engine || !current.drawing) return;
   const strokes = arrived(current);
@@ -194,6 +195,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
     frame: 0,
   };
   run = current;
+  usePaintBridge.getState().setDrawingInProgress(true);
   announce(t('paint.drawings.drawing', { name: start.name }));
   const engine = await whenPaintReady();
   if (run !== current) return;
@@ -247,6 +249,14 @@ export function stopDrawing(): void {
   if (!run) return;
   run.done = true;
   schedule(run);
+}
+
+/** Finish the currently received strokes at once when the person presses Stop. */
+export function finishDrawing(): void {
+  if (!run) return;
+  run.done = true;
+  run.progress = arrived(run).length;
+  if (run.engine && run.drawing) complete(run);
 }
 
 let drawnAgain = 0;
@@ -397,4 +407,5 @@ export async function drawFromLibrary(text: string, language: string): Promise<b
 export function resetDrawing(): void {
   if (run?.frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(run.frame);
   run = null;
+  usePaintBridge.getState().setDrawingInProgress(false);
 }

@@ -15,6 +15,8 @@ interface AssistantState {
   steps: Readonly<Record<string, HistoryEntry>>;
   /** A request from elsewhere (a voice phrase that is no command) for the chat to send. */
   request: string | null;
+  queuedRequests: string[];
+  localReady: boolean;
   /** Whether the chat is open (in place of the sections beside the site). */
   open: boolean;
   /** The conversation, kept here so it stays when the chat moves to the other side. */
@@ -33,9 +35,21 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   decisions: {},
   steps: {},
   request: null,
+  queuedRequests: [],
+  localReady: false,
   open: false,
   chat: null,
-  ask: (request) => set({ request }),
+  ask: (request) =>
+    set((state) =>
+      request === null
+        ? {
+            request: state.queuedRequests[0] ?? null,
+            queuedRequests: state.queuedRequests.slice(1),
+          }
+        : state.request
+          ? { queuedRequests: [...state.queuedRequests, request] }
+          : { request },
+    ),
   keepChat: (chat) => set({ chat }),
   setOpen: (open) => set({ open }),
   show: (proposal) => set({ shown: proposal }),
@@ -46,5 +60,14 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       steps: step ? { ...state.steps, [proposalId]: step } : state.steps,
     })),
   reset: () =>
-    set({ shown: null, decisions: {}, steps: {}, request: null, open: false, chat: null }),
+    set({
+      shown: null,
+      decisions: {},
+      steps: {},
+      request: null,
+      queuedRequests: [],
+      localReady: false,
+      open: false,
+      chat: null,
+    }),
 }));

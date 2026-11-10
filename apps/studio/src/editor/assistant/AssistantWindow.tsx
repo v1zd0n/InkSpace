@@ -20,15 +20,18 @@ import avatar from '../../art/avatar.webp';
 import {
   drawAgain,
   drawFromLibrary,
+  finishDrawing,
   receiveDrawingPart,
   stopDrawing,
 } from '../../paint/drawings/drawingConductor';
 import { asksToDraw } from '../../paint/drawings/drawingWords';
-import { canvasContext, usePaintBridge } from '../../paint/drawings/paintBridge';
+import { canvasContext, canvasSnapshot, usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
 import { useAssistantStore } from './assistantStore';
+import { AssistantConnection } from './AssistantConnection';
+import { AssistantVoice } from './AssistantVoice';
 import { type DrawingPart, drawingDataSchemas } from './drawingParts';
 import {
   type AssistantMessage,
@@ -41,6 +44,7 @@ import {
 
 /** Requests for beginners, sent with one click. */
 export const suggestionKeys = ['biggerText', 'contactForm', 'image', 'about'] as const;
+const drawingSuggestionKeys = ['scene', 'detail', 'move'] as const;
 
 /** A proposal in words, with Accept and Discard; after Accept, Undo for just that step. */
 function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void }) {
@@ -231,6 +235,12 @@ function Message({
 export function AssistantChat({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const online = useOnline();
+  const localReady = useAssistantStore((state) => state.localReady);
+  const connected = online || localReady;
+  const painting = usePaintBridge((state) => !!state.engine);
+  const suggestions = painting
+    ? drawingSuggestionKeys.map((key) => t(`editor.assistant.drawSuggestions.${key}`))
+    : suggestionKeys.map((key) => t(`editor.assistant.suggestions.${key}`));
   const inputId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -249,14 +259,15 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         // Look fetch up on every call, so mocks installed after start-up still see the requests.
         fetch: (input, init) => globalThis.fetch(input, init),
         // The page in the editor right now, and the language to answer in.
-        body: () => {
+        body: async () => {
           const { page, pageVersion } = useEditorStore.getState();
           const canvas = canvasContext();
+          const image = canvas ? await canvasSnapshot() : undefined;
           return {
             pageId: page?.id,
             pageVersion,
             language: i18n.language,
-            ...(canvas ? { canvas } : {}),
+            ...(canvas ? { canvas: { ...canvas, ...(image ? { image } : {}) } } : {}),
           };
         },
       }),
@@ -269,19 +280,23 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   });
   const { messages, sendMessage, status, error, regenerate, stop, clearError } =
     useChat<AssistantMessage>({ chat });
-  const busy = status === 'submitted' || status === 'streaming';
+  const drawingInProgress = usePaintBridge((state) => state.drawingInProgress);
+  const networkBusy = status === 'submitted' || status === 'streaming';
+  const busy = networkBusy || drawingInProgress;
 
   // An answer that ends (or is stopped) before its drawing does keeps what was drawn of it.
   useEffect(() => {
-    if (!busy) stopDrawing();
-  }, [busy]);
+    if (!networkBusy) stopDrawing();
+  }, [networkBusy]);
 
   // The assistant could not answer a request to draw: the library draws it if it knows it.
   const failedRequest = error ? messages.findLast((message) => message.role === 'user') : null;
   const failedText = failedRequest ? messageContent(failedRequest).text : '';
+  const providerFailure = !!error?.message.includes('drawing_');
   useEffect(() => {
-    if (failedText && asksToDraw(failedText)) void drawFromLibrary(failedText, i18n.language);
-  }, [failedText, i18n]);
+    if (failedText && !providerFailure && asksToDraw(failedText))
+      void drawFromLibrary(failedText, i18n.language);
+  }, [failedText, providerFailure, i18n]);
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);
@@ -295,10 +310,10 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   // A request from elsewhere (a voice phrase that is no command) is sent like a typed one.
   const request = useAssistantStore((state) => state.request);
   useEffect(() => {
-    if (!request || busy || !online) return;
+    if (!request || busy || error || !connected) return;
     useAssistantStore.getState().ask(null);
     void sendMessage({ text: request });
-  }, [request, busy, online, sendMessage]);
+  }, [request, busy, error, connected, sendMessage]);
 
   // New words, or an answer that just finished: keep the latest message in view.
   useLayoutEffect(() => {
@@ -322,7 +337,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (online && !busy) send(draft);
+    if (connected && !busy) send(draft);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -338,6 +353,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
 
   return (
     <div className="assistant" data-focus-fallback>
+      <AssistantConnection />
       <div ref={scrollRef} className="assistant__conversation">
         {messages.length === 0 && (
           <div className="assistant__hello">
@@ -349,15 +365,15 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               aria-label={t('editor.assistant.suggestionsLabel')}
               className="assistant__suggestions"
             >
-              {suggestionKeys.map((key) => (
-                <li key={key}>
+              {suggestions.map((text) => (
+                <li key={text}>
                   <button
                     type="button"
                     className="chip"
-                    disabled={!online || busy}
-                    onClick={() => send(t(`editor.assistant.suggestions.${key}`))}
+                    disabled={!connected || busy}
+                    onClick={() => send(text)}
                   >
-                    {t(`editor.assistant.suggestions.${key}`)}
+                    {text}
                   </button>
                 </li>
               ))}
@@ -392,14 +408,30 @@ export function AssistantChat({ projectId }: { projectId: string }) {
       <p role="status" className="assistant__status">
         {busy ? t('editor.assistant.thinking') : ''}
       </p>
-      {!online && (
+      {!connected && (
         <p role="alert" className="assistant__problem">
           {t('editor.assistant.offline')}
         </p>
       )}
-      {online && error && (
+      {connected && error && (
         <div role="alert" className="assistant__problem">
-          <p>{t('editor.assistant.error')}</p>
+          <p>
+            {t(
+              error.message.includes('drawing_quota')
+                ? 'editor.assistant.quotaError'
+                : error.message.includes('drawing_service_offline')
+                  ? 'editor.assistant.serviceError'
+                  : /drawing_key_(invalid|missing)/.test(error.message)
+                    ? 'editor.assistant.keyError'
+                    : error.message.includes('drawing_model_missing')
+                      ? 'editor.assistant.modelError'
+                      : error.message.includes('drawing_invalid_art')
+                        ? 'editor.assistant.artError'
+                        : error.message.includes('drawing_free_unavailable')
+                          ? 'editor.assistant.freeError'
+                          : 'editor.assistant.error',
+            )}
+          </p>
           <button
             type="button"
             className="button button--small"
@@ -415,6 +447,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
       )}
 
       <form className="assistant__form" onSubmit={submit} noValidate>
+        <AssistantVoice />
         <label htmlFor={inputId} className="visually-hidden">
           {t('editor.assistant.inputLabel')}
         </label>
@@ -448,7 +481,11 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               className="assistant__round"
               aria-label={t('editor.assistant.stop')}
               title={t('editor.assistant.stop')}
-              onClick={() => void stop()}
+              onClick={() => {
+                useAssistantStore.setState({ request: null, queuedRequests: [] });
+                void stop();
+                finishDrawing();
+              }}
             >
               <Square className="icon" aria-hidden="true" />
             </button>
@@ -458,7 +495,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               className="assistant__round assistant__round--send"
               aria-label={t('editor.assistant.send')}
               title={t('editor.assistant.send')}
-              disabled={!online}
+              disabled={!connected}
             >
               <Send className="icon" aria-hidden="true" />
             </button>
