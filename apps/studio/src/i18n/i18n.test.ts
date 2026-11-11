@@ -38,6 +38,7 @@ describe('translations', () => {
   it('have no empty texts', () => {
     for (const [key, text] of [...entries(bg), ...entries(en)]) {
       expect(text.trim(), key).not.toBe('');
+      expect(text, key).not.toMatch(/\?{3,}/);
     }
   });
 

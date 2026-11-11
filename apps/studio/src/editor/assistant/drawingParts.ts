@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   drawingPlaceSchema,
   drawingStyleSchema,
+  illustrationImageSchema,
   maxDrawingStrokes,
   strokeSchema,
 } from '../../paint/drawings/drawingSchema';
@@ -34,8 +35,16 @@ export type StrokePart = z.infer<typeof strokePartSchema>;
 
 export const drawingPartSchema = drawingStartSchema.extend({
   strokes: z.array(strokeSchema).max(maxDrawingStrokes),
+  image: illustrationImageSchema.optional(),
 });
 export type DrawingPart = z.infer<typeof drawingPartSchema>;
+
+export const generationProgressSchema = z.object({
+  phase: z.enum(['planning', 'queued', 'painting', 'cutout', 'checking', 'correcting']),
+  position: z.number().int().nonnegative().optional(),
+  seconds: z.number().nonnegative().optional(),
+});
+export type GenerationProgress = z.infer<typeof generationProgressSchema>;
 
 export const drawingChanges = [
   'left',
@@ -68,6 +77,7 @@ export type DrawingChange = z.infer<typeof drawingChangeSchema>;
 
 /** The data parts of the assistant's answers that are about drawings, by their names. */
 export const drawingDataSchemas = {
+  'generation-progress': generationProgressSchema,
   'drawing-start': drawingStartSchema,
   stroke: strokePartSchema,
   drawing: drawingPartSchema,

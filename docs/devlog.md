@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-11
+
+- Snail image drawing is now included in `main`: Studio starts its server-side drawing service and reads the existing Groq and AI Horde keys from the root `.env`. Before, `main` still called the old standalone agent and fell back to the icon library because the image work was only on a feature branch.
+- Kept the production settings and demo publishing while merging. Agent, paint and assistant unit tests, the production build and browser checks for startup, image layers, export and undo pass. The live chat reached AI Horde's queue; the cloud run was stopped while the free service was busy.
+
 ## 2026-11-09
 
 - Loading screen (apps/studio): instead of a spinner, a pencil sketches a little site on a sheet taped to the desk, the colours wash in and it starts again; screen readers hear only "Зареждане…". With less motion the finished drawing lies still.

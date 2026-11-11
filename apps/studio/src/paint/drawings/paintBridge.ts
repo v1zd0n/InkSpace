@@ -2,6 +2,7 @@ import type { Drawing } from '@ssb/paint';
 import { create } from 'zustand';
 
 import type { PaintEngine, PaintTool } from '../PaintEngine';
+import type { GenerationProgress } from '../../editor/assistant/drawingParts';
 import { type StrokeData, strokeData } from './drawingSchema';
 
 /**
@@ -14,6 +15,9 @@ interface PaintBridge {
   engine: PaintEngine | null;
   /** The drawings on the painting now (the chat's cards follow them). */
   drawings: readonly Drawing[];
+  drawingInProgress: boolean;
+  generationProgress: GenerationProgress | null;
+  setGenerationProgress(progress: GenerationProgress | null): void;
   /** Picks a tool of the paint mode (null while the mode is closed). */
   chooseTool: ((tool: PaintTool) => void) | null;
   /** Opens the paint mode (the editor page sets it). */
@@ -22,19 +26,24 @@ interface PaintBridge {
   disconnect(engine: PaintEngine): void;
   setOpenPaint(openPaint: (() => void) | null): void;
   setDrawings(drawings: readonly Drawing[]): void;
+  setDrawingInProgress(drawing: boolean): void;
 }
 
 export const usePaintBridge = create<PaintBridge>()((set, get) => ({
   engine: null,
   drawings: [],
+  drawingInProgress: false,
+  generationProgress: null,
+  setGenerationProgress: (generationProgress) => set({ generationProgress }),
   chooseTool: null,
   openPaint: null,
   connect: (engine, chooseTool) => set({ engine, chooseTool, drawings: engine.drawings }),
   disconnect: (engine) => {
-    if (get().engine === engine) set({ engine: null, chooseTool: null });
+    if (get().engine === engine) set({ engine: null, chooseTool: null, drawingInProgress: false });
   },
   setOpenPaint: (openPaint) => set({ openPaint }),
   setDrawings: (drawings) => set({ drawings }),
+  setDrawingInProgress: (drawingInProgress) => set({ drawingInProgress }),
 }));
 
 /** The next frame (the page has laid itself out by then); at once where there are no frames. */
@@ -76,10 +85,35 @@ export interface CanvasContext {
     y: number;
     width: number;
     height: number;
+    rotation?: number;
+    style?: Drawing['style'];
     /** The strokes of the selected and the newest drawings, so the assistant can change them. */
     strokes?: StrokeData[];
+    image?: Drawing['image'];
   }[];
   selected: string | null;
+  image?: string;
+}
+
+/** A small view of the actual painting, including hand-painted pixels, for a vision model. */
+export async function canvasSnapshot(): Promise<string | undefined> {
+  const engine = usePaintBridge.getState().engine;
+  if (!engine || typeof createImageBitmap === 'undefined') return undefined;
+  try {
+    const blob = await engine.toBlob('image/webp');
+    if (!blob) return undefined;
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    const ratio = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+    canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const image = canvas.toDataURL('image/jpeg', 0.75);
+    return image.length <= 600_000 ? image : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** How many of the newest drawings go with their strokes (besides the selected one). */
@@ -91,17 +125,22 @@ export function canvasContext(): CanvasContext | null {
   return {
     width: engine.width,
     height: engine.height,
-    drawings: engine.drawings.map(({ id, name, box, strokes }, index, all) => ({
-      id,
-      name,
-      x: Math.round(box.x),
-      y: Math.round(box.y),
-      width: Math.round(box.width),
-      height: Math.round(box.height),
-      ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
-        ? { strokes: strokes.map(strokeData) }
-        : {}),
-    })),
+    drawings: engine.drawings.map(
+      ({ id, name, box, strokes, style, rotation, image }, index, all) => ({
+        id,
+        name,
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        rotation,
+        style,
+        ...(image && id === (engine.selectedDrawing?.id ?? all.at(-1)?.id) ? { image } : {}),
+        ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
+          ? { strokes: strokes.map(strokeData) }
+          : {}),
+      }),
+    ),
     selected: engine.selectedDrawing?.id ?? null,
   };
 }

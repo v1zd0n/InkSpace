@@ -6,3 +6,5 @@ allowBuilds:
   # esbuild (used by tsx) ships its binary as an optional dependency; its install script is not needed.
   esbuild: false
   lefthook: false
+  # CPU bindings are bundled; the optional install script downloads unused GPU providers.
+  onnxruntime-node: false

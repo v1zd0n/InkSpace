@@ -14,6 +14,18 @@ export const maxStrokePoints = 80;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
+export const illustrationImageSchema = z.object({
+  dataUrl: z
+    .string()
+    .max(6_000_000)
+    .regex(/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/),
+  width: z.number().int().min(64).max(2048),
+  height: z.number().int().min(64).max(2048),
+  prompt: z.string().max(4000),
+  model: z.string().max(120),
+  background: z.enum(['transparent', 'scene']).optional(),
+});
+
 export const drawingStyleSchema = z.object({
   kind: z.enum(drawingStyleKinds),
   description: z.string().max(200).optional(),
@@ -77,6 +89,7 @@ export const drawingSchema = z.object({
   style: drawingStyleSchema,
   box: boxSchema,
   rotation: z.number(),
+  image: illustrationImageSchema.optional(),
   strokes: z
     .array(
       z.object({

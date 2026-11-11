@@ -17,6 +17,7 @@ import { i18n } from '../i18n';
 import { channels } from '../rooms/roomChannel';
 import { useRoom } from '../rooms/roomSession';
 import { useSessionStore } from '../session/sessionStore';
+import { usePaintBridge } from '../paint/drawings/paintBridge';
 import { accessToken } from '../supabase/auth';
 import { authorizedFetch } from '../supabase/authorizedFetch';
 import { memoryChannels } from './memoryRooms';
@@ -57,6 +58,12 @@ afterEach(async () => {
   useEditorPrefs.getState().reset();
   delete document.documentElement.dataset.editorSize;
   useAssistantStore.getState().reset();
+  usePaintBridge.setState({
+    engine: null,
+    drawings: [],
+    drawingInProgress: false,
+    chooseTool: null,
+  });
   useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
   useReadAloud.setState({ speaking: false, noVoice: false });
   useSettingsTab.setState({ tab: 'block' });

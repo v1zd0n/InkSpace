@@ -238,7 +238,7 @@ describe('drawing with the assistant', () => {
     ]);
   });
 
-  it('draws from the library when the assistant cannot answer', async () => {
+  it('keeps the painting unchanged when the illustration service cannot answer', async () => {
     const uninstall = installFakeCanvas();
     document.documentElement.dataset.motion = 'reduced';
     server.use(
@@ -253,14 +253,7 @@ describe('drawing with the assistant', () => {
         'нарисувай ракета{Enter}',
       );
       expect(await screen.findByRole('alert')).toHaveTextContent('Асистентът не отговори');
-      expect(
-        await screen.findByRole('button', { name: /^Ракета – /, hidden: true }),
-      ).toBeInTheDocument();
-      await waitFor(() =>
-        expect(liveText()).toMatch(
-          /^Асистентът не е на линия, затова нарисувах „Ракета“ от библиотеката – /,
-        ),
-      );
+      expect(screen.queryByRole('button', { name: /^Ракета – /, hidden: true })).toBeNull();
     } finally {
       delete document.documentElement.dataset.motion;
       uninstall();
@@ -273,12 +266,10 @@ describe('drawing with the assistant', () => {
       screen.getByRole('textbox', { name: 'Вашата молба' }),
       'нарисувай дракон{Enter}',
     );
-    expect(
-      await within(log).findByText(/^Изкуственият интелект не е свързан, затова рисувам само/),
-    ).toBeInTheDocument();
+    expect(await within(log).findByText(/^Локалният AI не е свързан/)).toBeInTheDocument();
   });
 
-  it('draws from the library when the drawing assistant is not running', async () => {
+  it('shows an unavailable illustration service instead of substituting library shapes', async () => {
     const uninstall = installFakeCanvas();
     document.documentElement.dataset.motion = 'reduced';
     server.use(
@@ -288,13 +279,15 @@ describe('drawing with the assistant', () => {
       }),
     );
     try {
-      const { user, log } = await openAssistant();
+      const { user } = await openAssistant();
       await user.type(
         screen.getByRole('textbox', { name: 'Вашата молба' }),
         'нарисувай ракета{Enter}',
       );
-      expect(await within(log).findByRole('region', { name: 'Нарисувах: Ракета' })).toBeVisible();
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Няма връзка със сървъра на охлюва',
+      );
+      expect(screen.queryByRole('region', { name: 'Нарисувах: Ракета' })).toBeNull();
     } finally {
       delete document.documentElement.dataset.motion;
       uninstall();
@@ -428,6 +421,47 @@ describe('the assistant', () => {
     await user.keyboard('{Enter}');
     expect(await within(log).findByText(/Мога да променя страницата/)).toBeInTheDocument();
     expect(within(log).queryByRole('region')).toBeNull();
+  });
+
+  it('explains a missing external drawing server instead of a generic failure or a substitute drawing', async () => {
+    server.use(
+      ...assistantHandlers(mockDb, async () => undefined, {
+        agentUrl: 'http://agent.test',
+        send: async () => new Response('', { status: 502 }),
+      }),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Няма връзка със сървъра на охлюва');
+    expect(usePaintBridge.getState().engine).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeInTheDocument();
+  });
+
+  it('explains a broken connection during drawing instead of the generic assistant error', async () => {
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () => HttpResponse.error()),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Връзката с генератора беше прекъсната',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Асистентът не отговори');
+  });
+
+  it.each([
+    ['drawing_review_unavailable', 'проверката му временно не е достъпна'],
+    ['drawing_unavailable', 'Генераторът на изображения не завърши рисунката'],
+  ])('explains %s without the generic assistant failure', async (code, expected) => {
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), () =>
+        HttpResponse.json({ code }, { status: 503 }),
+      ),
+    );
+    const { user } = await openAssistant();
+    await user.type(screen.getByRole('textbox', { name: 'Вашата молба' }), 'нарисувай куче{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Асистентът не отговори');
   });
 
   it('says when the assistant fails and tries again on request', async () => {

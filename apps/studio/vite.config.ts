@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 import type { Site } from '@ssb/schema';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
-import { loadEnv, type Plugin } from 'vite';
+import { loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { WebSocketServer } from 'ws';
 import { defineConfig } from 'vitest/config';
+
+import { createDrawingHandler } from '../../services/agent/src/drawing/http';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
@@ -18,6 +20,25 @@ import { createMockSupabase } from './src/mocks/supabase/index';
 import { isRoomMember } from './src/mocks/supabase/rooms';
 import { standInPath } from './src/supabase/standIn';
 import { readToken } from './src/supabase/token';
+
+/** The snail starts with Studio; API keys stay in Vite's Node process, outside the client. */
+function drawingAssistant(env: Record<string, string>): Plugin {
+  const attach = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use(
+      '/__assistant',
+      createDrawingHandler({
+        env,
+        prefix: '',
+        sameOrigin: true,
+      }),
+    );
+  };
+  return {
+    name: 'ssb-drawing-assistant',
+    configureServer: attach,
+    configurePreviewServer: attach,
+  };
+}
 
 /**
  * During `vite dev` only: pictures for /media/* until B4 exists. Pictures uploaded through the
@@ -278,10 +299,22 @@ export default defineConfig(({ mode }) => {
   // One .env for the whole repository (only VITE_ variables reach the browser).
   const env = loadEnv(mode, '../..', '');
   const realApi = realApiTarget(env);
+  const drawingProxy = env.AGENT_URL
+    ? {
+        target: env.AGENT_URL,
+        rewrite: (path: string) => path.replace(/^\/__assistant/, '/assistant'),
+        timeout: 300_000,
+        proxyTimeout: 300_000,
+      }
+    : undefined;
+  const drawingRoutes: Record<string, NonNullable<typeof drawingProxy>> = drawingProxy
+    ? { '/__assistant': drawingProxy }
+    : {};
   return {
     envDir: '../..',
     plugins: [
       react(),
+      ...(!drawingProxy ? [drawingAssistant(env)] : []),
       // Serves the mock service worker script during `vite dev` only; production builds never get it.
       { ...msw({ mode: 'worker-only' }), apply: 'serve' },
       // With the real API, /media and /api are its own (see `server.proxy`).
@@ -291,12 +324,16 @@ export default defineConfig(({ mode }) => {
       ...(realApi ? [] : [mockMissing()]),
     ],
     server: {
+      proxy: {
+        ...drawingRoutes,
+        ...(realApi ? { '/api': realApi, '/media': realApi } : {}),
+      },
       // Transform the entry and the mock API before the first request, so a cold start is quick.
       warmup: {
         clientFiles: ['./src/main.tsx', './src/mocks/browser.ts', './src/editor/EditorPage.tsx'],
       },
-      ...(realApi && { proxy: { '/api': realApi, '/media': realApi } }),
     },
+    preview: { proxy: drawingRoutes },
     test: {
       // Like a browser, happy-dom prints failed requests ("GET … 401 (Unauthorized)"); many tests
       // check such failures on purpose, so those lines are expected.

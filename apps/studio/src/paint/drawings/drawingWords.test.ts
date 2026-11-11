@@ -53,6 +53,9 @@ describe('changes of drawings in words', () => {
     expect(drawingChangeFromWords('нарисувай ракета', drawings)).toBeNull();
     expect(drawingChangeFromWords('изтрий долната част', drawings)).toBeNull();
     expect(drawingChangeFromWords('премести ракетата наляво', [])).toBeNull();
+    expect(drawingChangeFromWords('нарисувай по-голяма ракета', drawings)).toBeNull();
+    expect(drawingChangeFromWords('направи очите на котката по-големи', drawings)).toBeNull();
+    expect(drawingChangeFromWords('оцвети котката в синьо и добави шапка', drawings)).toBeNull();
   });
 
   it('finds colours and drawings by their words', () => {

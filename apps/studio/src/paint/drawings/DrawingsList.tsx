@@ -239,28 +239,32 @@ export function DrawingsList({
               {t('paint.drawings.rotate')}
             </button>
           </div>
-          <fieldset className="paint-drawings__styles">
-            <legend>{t('paint.drawings.style')}</legend>
-            {styleChoices.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                className="chip"
-                aria-pressed={selected.style.kind === kind}
-                onClick={() => {
-                  engine.changeDrawing(selected.id, (drawing) => restyleDrawing(drawing, { kind }));
-                  announce(
-                    t('paint.drawings.restyled', {
-                      name: selected.name,
-                      style: t(`paint.drawings.styles.${kind}`),
-                    }),
-                  );
-                }}
-              >
-                {t(`paint.drawings.styles.${kind}`)}
-              </button>
-            ))}
-          </fieldset>
+          {!selected.image && (
+            <fieldset className="paint-drawings__styles">
+              <legend>{t('paint.drawings.style')}</legend>
+              {styleChoices.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className="chip"
+                  aria-pressed={selected.style.kind === kind}
+                  onClick={() => {
+                    engine.changeDrawing(selected.id, (drawing) =>
+                      restyleDrawing(drawing, { kind }),
+                    );
+                    announce(
+                      t('paint.drawings.restyled', {
+                        name: selected.name,
+                        style: t(`paint.drawings.styles.${kind}`),
+                      }),
+                    );
+                  }}
+                >
+                  {t(`paint.drawings.styles.${kind}`)}
+                </button>
+              ))}
+            </fieldset>
+          )}
           <div className="paint-drawings__row">
             <button
               type="button"

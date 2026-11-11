@@ -161,3 +161,6 @@ apps/studio/public/vision/
 
 # Sites published locally by the API (services/api, SITES_ROOT)
 .sites/
+
+# Local verification artifacts and optional runtime downloads.
+.local/

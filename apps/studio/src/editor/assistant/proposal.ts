@@ -13,7 +13,13 @@ import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
 import { blockLabels, blockTypeName } from '../blockLabels';
-import type { DrawingChange, DrawingPart, DrawingStart, StrokePart } from './drawingParts';
+import type {
+  DrawingChange,
+  DrawingPart,
+  DrawingStart,
+  GenerationProgress,
+  StrokePart,
+} from './drawingParts';
 import { layerLabel } from '../layers/layerRows';
 
 /**
@@ -37,6 +43,7 @@ export type AssistantMessage = UIMessage<
     stroke: StrokePart;
     drawing: DrawingPart;
     'drawing-change': DrawingChange;
+    'generation-progress': GenerationProgress;
   }
 >;
 

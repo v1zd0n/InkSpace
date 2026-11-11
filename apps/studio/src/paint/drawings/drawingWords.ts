@@ -47,6 +47,13 @@ export function drawingChangeFromWords(
 ): DrawingChange | null {
   if (names.length === 0) return null;
   const said = text.toLowerCase();
+  // Do not execute just the first clause of a creative request locally. The model needs the
+  // complete instruction, including added details and changes to a part of the drawing.
+  if (
+    asksToDraw(said) ||
+    /добави|добавете|шапк|очите|опашк|крил|add\b|eyes|tail|wings|hat\b|\sи\s|\sand\s/.test(said)
+  )
+    return null;
   const target = namedDrawing(said, names)?.id;
   const withTarget = (change: DrawingChange): DrawingChange =>
     target ? { ...change, target } : change;

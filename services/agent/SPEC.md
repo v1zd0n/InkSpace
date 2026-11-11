@@ -53,7 +53,46 @@ Each tool answers `{ ok: true, … }` or `{ ok: false, error }`; the model reads
 
 - With the fake model: a proposal from reading the outline and changing a heading, the page untouched; wrong operations (empty heading, unknown block, unknown type, a child where none is allowed) answered with errors and left out; insert-then-change works; move and remove; no proposal without changes; tools sent with JSON Schemas; unknown tools and bad input answered; the step limit; a failing model reported as unavailable.
 
-## Out of scope
+## Drawing service added to A18 and A20
+
+`src/drawing` and `src/server.ts` implement a separate real drawing assistant, started by
+`pnpm dev` on loopback port 8100. Studio also mounts the same handler automatically in its own
+dev/preview server, without requiring this standalone process. It supports Groq Free tier, Gemini and optional Ollama,
+validated vector generation, indexed detail edits that preserve old strokes, bounded retries,
+canvas vision, cancellation, request limits and AI SDK drawing streams. See
+[`docs/assistant.md`](../../docs/assistant.md) for setup, limits and the opt-in live test.
+The existing page-operation assistant above keeps its original contract.
+
+### Painted image mode
+
+`rendering: "image"` uses Groq to describe a composition and AI Horde's free image queue to
+generate a bitmap. Registered keys request `shared: false`; anonymous generation is disabled
+unless explicitly opted into. The handler streams queue progress, bounds decoding and waiting,
+and cancels remote jobs on disconnect. Masked detail edits preserve original pixels outside
+the chosen rectangle. Images are validated data URLs, never executable markup. Tests use mocked
+providers and check pixel preservation, privacy settings, cancellation and failure behaviour.
+
+New artwork defaults to only the requested subject on a transparent background. A scene is
+generated only when explicitly requested. The compatible standard model pool uses native 512px
+output; SDXL 1024px is an explicit configuration option. Local CPU U-2-NetP produces actual alpha,
+checked before accepting the PNG.
+An opaque substitute is an explicit error. Rectangle edits copy raw RGBA bytes so transparency
+can be added or erased without changing pixels outside the selected region.
+The 4.7 MB background model is downloaded once to the user's cache with the upstream checksum.
+ONNX Runtime uses two CPU threads; optional GPU downloads are disabled. Unit tests inject masks,
+so CI never downloads weights or contacts cloud services. The queue timeout is 15 minutes.
+Before insertion, a separate vision check rejects obvious colour, shape or unwanted-subject
+failures. One corrective attempt receives the review feedback; both attempts share a 15-minute
+deadline. A rejected candidate never reaches the drawing stream or overwrites the old layer.
+
+Queue/result GET requests tolerate up to three transient failures without submitting a second
+generation. Optional queue metrics are normalized before streaming. Groq JSON accepts a single
+object wrapped in an array/code fence and retries transient failures; an unreadable review has
+its own error code. SSE heartbeats keep long waits alive. Safe failure diagnostics expose only
+the code, stage, duration and error class. The opt-in live browser test uses the complete chat
+path and embedded service; deterministic tests inject dropped connections and malformed reviews.
+
+## Out of scope of the page-operation assistant
 
 - The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.
 - A real model provider and its key, retrieval (RAG, pgvector), site operations (colours, fonts).

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Separate from the usual dev port (5173), so a running `pnpm dev` does not get in the way.
-const port = 5174;
+const liveDrawing = process.env.DRAWING_CHAT_LIVE_TEST === '1';
+const port = liveDrawing ? 5175 : 5174;
 
 /** Browser tests: every route is checked with axe, and the main flows by keyboard only. */
 export default defineConfig({
@@ -21,11 +22,13 @@ export default defineConfig({
     // The dev server runs the mock API, so the tests need no backend.
     command: `pnpm exec vite --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    // Nothing listens at the agent's address, so the mock draws from its library and never
-    // reaches a real drawing assistant on this machine (tests that need one answer for it); and
-    // the stand-in Supabase of the dev server, never the real project.
-    env: { VITE_AGENT_URL: 'http://127.0.0.1:9', VITE_SUPABASE_MOCK: '1' },
+    reuseExistingServer: !process.env.CI && !liveDrawing,
+    // Normal tests never reach a real provider. The explicit live-chat test uses the embedded
+    // service on its own port; account/project data still belongs to the stand-in Supabase.
+    env: {
+      VITE_AGENT_URL: liveDrawing ? '' : 'http://127.0.0.1:9',
+      VITE_SUPABASE_MOCK: '1',
+    },
     timeout: 120_000,
   },
 });
