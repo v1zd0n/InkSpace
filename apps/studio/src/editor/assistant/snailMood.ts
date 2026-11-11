@@ -1,0 +1,79 @@
+import { create } from 'zustand';
+
+import type { SnailFeeling, SnailMoveName } from '../../art/snail/snailMoves';
+
+/** What the assistant is doing, as the snail shows it. */
+export type SnailPhase =
+  'idle' | 'thinking' | 'talking' | 'drawing' | 'generating' | 'error' | 'offline';
+
+/** What the snail shows: moves to play, or a feeling held still. */
+export type SnailShow =
+  | { play: readonly SnailMoveName[]; feeling?: undefined }
+  | { feeling: SnailFeeling; play?: undefined };
+
+interface SnailMoodState {
+  phase: SnailPhase;
+  /** How the snail answers what just happened (an accepted change, a stop), while idle. */
+  reaction: SnailShow;
+  /** Counts the reactions, so the same one plays again. */
+  count: number;
+  /** When the last reaction came (ms since the page opened), 0 before any. */
+  at: number;
+  setPhase(phase: SnailPhase): void;
+  react(reaction: SnailShow): void;
+}
+
+export const useSnailMood = create<SnailMoodState>()((set) => ({
+  phase: 'idle',
+  reaction: { play: ['idle'] },
+  count: 0,
+  at: 0,
+  setPhase: (phase) => set((state) => (state.phase === phase ? state : { phase })),
+  react: (reaction) =>
+    set((state) => ({ reaction, count: state.count + 1, at: globalThis.performance?.now() ?? 0 })),
+}));
+
+/** The phase of the assistant from the chat's state. */
+export function snailPhase(state: {
+  connected: boolean;
+  error: boolean;
+  status: string;
+  drawing: boolean;
+  generating: boolean;
+}): SnailPhase {
+  if (!state.connected) return 'offline';
+  if (state.error) return 'error';
+  if (state.generating) return 'generating';
+  if (state.drawing) return 'drawing';
+  if (state.status === 'submitted') return 'thinking';
+  if (state.status === 'streaming') return 'talking';
+  return 'idle';
+}
+
+/** What the snail shows in a phase: the work going on, else its last reaction. */
+export function snailShow(phase: SnailPhase, reaction: SnailShow): SnailShow {
+  switch (phase) {
+    case 'offline':
+      return { feeling: 'sleepy' };
+    case 'error':
+      return { feeling: 'sad' };
+    case 'generating':
+      return { play: ['dip'] };
+    case 'drawing':
+      return { play: ['paintSide'] };
+    case 'thinking':
+      return { play: ['think'] };
+    case 'talking':
+      return { play: ['talk'] };
+    default:
+      return reaction;
+  }
+}
+
+/** How the snail takes the end of some work: joy after a drawing, a calm breath after words. */
+export function afterWork(previous: SnailPhase, next: SnailPhase): SnailShow | null {
+  if (next !== 'idle') return null;
+  if (previous === 'drawing' || previous === 'generating') return { play: ['happy'] };
+  if (previous === 'talking' || previous === 'thinking') return { play: ['idle'] };
+  return null;
+}

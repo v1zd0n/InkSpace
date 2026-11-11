@@ -2636,26 +2636,38 @@ ol.assistant__log {
   outline-offset: 3px;
 }
 
+/* The assistant's snail: one frame of a 4 × 4 sheet (src/art/snail), the rest cut away. */
+.snail {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.snail__sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  max-width: none;
+  height: 400%;
+  user-select: none;
+  pointer-events: none;
+}
+
+.snail[data-flip] {
+  scale: -1 1;
+}
+
 .chat-launcher__avatar {
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
 
 /* The corner (the assistant's button) at the bottom of the buttons. */
 .dock__corner {
   margin-bottom: 3px;
-}
-
-@keyframes chat-snail-bob {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-
-  50% {
-    rotate: -6deg;
-  }
 }
 
 /* The chat in place of the sections: the whole height of the strip, as wide as it is. */
@@ -2707,8 +2719,6 @@ ol.assistant__log {
   flex: none;
   width: 3.25rem;
   height: 3.25rem;
-  padding: 0.15rem;
-  object-fit: contain;
   background: #fffdf8;
   border: 2px solid var(--at-graphite, #2a2522);
   border-radius: 50%;
@@ -2779,11 +2789,8 @@ ol.assistant__log {
 }
 
 .assistant__hello-avatar {
-  width: 5.5rem;
-  height: 5.5rem;
-  object-fit: contain;
-  transform-origin: 50% 90%;
-  animation: chat-snail-bob 3.2s ease-in-out infinite;
+  width: 6rem;
+  height: 6rem;
 }
 
 .assistant__hello-text {
@@ -2807,10 +2814,8 @@ ol.assistant__log {
 }
 
 .assistant-message__avatar {
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  object-fit: contain;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
 .assistant-message__bubble {
@@ -2945,14 +2950,12 @@ ol.assistant__log {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .assistant__hello-avatar,
   .assistant-typing__dots span,
   .chat-window {
     animation: none;
   }
 }
 
-:root[data-motion='reduced'] .assistant__hello-avatar,
 :root[data-motion='reduced'] .assistant-typing__dots span,
 :root[data-motion='reduced'] .chat-window {
   animation: none;

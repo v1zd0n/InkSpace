@@ -16,7 +16,7 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { apiUrl } from '../../api/client';
-import avatar from '../../art/avatar.webp';
+import { Snail } from '../../art/snail/Snail';
 import {
   drawAgain,
   finishDrawing,
@@ -39,6 +39,7 @@ import {
   previewProposal,
   proposalSchema,
 } from './proposal';
+import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
 
 /** Requests for beginners, sent with one click. */
 export const suggestionKeys = ['biggerText', 'contactForm', 'image', 'about'] as const;
@@ -77,11 +78,13 @@ function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void
     }
     editor.apply(proposal.operations, t('editor.assistant.stepLabel'));
     decide(proposal.id, 'accepted', useEditorStore.getState().history.past.at(-1));
+    useSnailMood.getState().react({ feeling: 'thumbsUp' });
     announce(t('editor.assistant.accepted', { count: proposal.operations.length }));
   };
 
   const discard = () => {
     decide(proposal.id, 'discarded');
+    useSnailMood.getState().react({ feeling: 'shrug' });
     announce(t('editor.assistant.discarded'));
     onDone();
   };
@@ -89,6 +92,7 @@ function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void
   const undoStep = () => {
     undo();
     decide(proposal.id, 'undone');
+    useSnailMood.getState().react({ feeling: 'oops' });
     onDone();
   };
 
@@ -211,6 +215,7 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
             className="button button--small button--ghost"
             onClick={() => {
               if (engine.removeDrawing(onPainting)) {
+                useSnailMood.getState().react({ feeling: 'surprised' });
                 announce(t('paint.drawings.removed', { name: drawing.name }));
               }
             }}
@@ -236,7 +241,12 @@ function Message({
   const mine = message.role === 'user';
   return (
     <li className={`assistant-message assistant-message--${mine ? 'user' : 'assistant'}`}>
-      {!mine && <img className="assistant-message__avatar" src={avatar} alt="" />}
+      {!mine && (
+        <Snail
+          className="assistant-message__avatar"
+          feeling={proposal ? 'pointRight' : drawing ? 'proud' : 'happy'}
+        />
+      )}
       <div className="assistant-message__bubble">
         {/* Who speaks, for screen readers: the eyes see it in the side and the colour. */}
         <p className="visually-hidden">
@@ -318,6 +328,25 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
 
+  // The snail shows what the assistant does, here, in the head of the chat and on its button.
+  const phase = snailPhase({
+    connected,
+    error: !!error,
+    status,
+    drawing: drawingInProgress,
+    generating: drawingInProgress && !!progress,
+  });
+  const lastPhase = useRef(phase);
+  useEffect(() => {
+    const mood = useSnailMood.getState();
+    const after = afterWork(lastPhase.current, phase);
+    lastPhase.current = phase;
+    mood.setPhase(phase);
+    // A reaction of a moment ago (hiding when stopped) is not covered by the end of the work.
+    const recent = mood.at > 0 && performance.now() - mood.at < 1500;
+    if (after && !recent) mood.react(after);
+  }, [phase]);
+
   // An answer that ends (or is stopped) before its drawing does keeps what was drawn of it.
   useEffect(() => {
     if (!networkBusy) {
@@ -385,7 +414,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
       <div ref={scrollRef} className="assistant__conversation">
         {messages.length === 0 && (
           <div className="assistant__hello">
-            <img className="assistant__hello-avatar" src={avatar} alt="" />
+            <Snail className="assistant__hello-avatar" play={['arrive', 'wave']} />
             <p className="assistant__hello-text">{t('editor.assistant.intro')}</p>
             <p className="assistant__empty">{t('editor.assistant.empty')}</p>
             {/* Ideas to start with; they go once the conversation has begun. */}
@@ -423,7 +452,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         {/* Asked, nothing written yet: the dots of someone typing (the status says it in words). */}
         {status === 'submitted' && (
           <div className="assistant-typing" aria-hidden="true">
-            <img className="assistant-message__avatar" src={avatar} alt="" />
+            <Snail className="assistant-message__avatar" play={['think']} />
             <span className="assistant-typing__dots">
               <span />
               <span />
@@ -539,6 +568,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               title={t('editor.assistant.stop')}
               onClick={() => {
                 useAssistantStore.setState({ request: null, queuedRequests: [] });
+                useSnailMood.getState().react({ play: ['hide'] });
                 void stop();
                 usePaintBridge.getState().setGenerationProgress(null);
                 finishDrawing();
@@ -563,6 +593,42 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   );
 }
 
+/** The snail in the head of the chat: the work going on, else how it took the last thing. */
+function MoodSnail({ className }: { className: string }) {
+  const phase = useSnailMood((state) => state.phase);
+  const reaction = useSnailMood((state) => state.reaction);
+  const count = useSnailMood((state) => state.count);
+  const show = snailShow(phase, reaction);
+  return show.feeling ? (
+    <Snail className={className} feeling={show.feeling} />
+  ) : (
+    <Snail className={className} play={show.play} cue={`${phase} ${count}`} />
+  );
+}
+
+/** Minutes with nothing happening before the snail on the button falls asleep. */
+const sleepAfter = 3 * 60_000;
+
+/**
+ * The snail on the assistant's button: it crawls in and waves, shows the work going on, falls
+ * asleep after a while with nothing happening and wakes with a start when someone comes near.
+ */
+function LauncherSnail({ asleep, woken }: { asleep: boolean; woken: number }) {
+  const phase = useSnailMood((state) => state.phase);
+  const reaction = useSnailMood((state) => state.reaction);
+  if (phase !== 'idle') {
+    const show = snailShow(phase, reaction);
+    return show.feeling ? (
+      <Snail className="chat-launcher__avatar" feeling={show.feeling} />
+    ) : (
+      <Snail className="chat-launcher__avatar" play={show.play} cue={phase} />
+    );
+  }
+  if (asleep) return <Snail className="chat-launcher__avatar" play={['sleep']} />;
+  if (woken) return <Snail className="chat-launcher__avatar" play={['startle']} cue={woken} />;
+  return <Snail className="chat-launcher__avatar" play={['crawlSide', 'wave']} />;
+}
+
 /** The ids that tie the button to the chat (there is one editor at a time). */
 const launcherId = 'assistant-launcher';
 const windowId = 'assistant-window';
@@ -576,6 +642,24 @@ export function AssistantLauncher() {
   const projectId = useEditorStore((state) => state.projectId);
   const open = useAssistantStore((state) => state.open);
   const setOpen = useAssistantStore((state) => state.setOpen);
+  const phase = useSnailMood((state) => state.phase);
+  const count = useSnailMood((state) => state.count);
+  const [woken, setWoken] = useState(0);
+  // Asleep until something happens (a reaction, the end of some work) or it is woken.
+  const moment = `${count} ${woken}`;
+  const [asleepAt, setAsleepAt] = useState<string | null>(null);
+  const asleep = asleepAt === moment;
+
+  useEffect(() => {
+    if (phase !== 'idle') return;
+    const timer = setTimeout(() => setAsleepAt(moment), sleepAfter);
+    return () => clearTimeout(timer);
+  }, [phase, moment]);
+
+  // Someone comes near (pointer or focus): a sleeping snail wakes with a start.
+  const wake = () => {
+    if (asleep) setWoken((times) => times + 1);
+  };
 
   if (!projectId) return null;
   return (
@@ -589,8 +673,10 @@ export function AssistantLauncher() {
       aria-expanded={open}
       aria-controls={windowId}
       onClick={() => setOpen(!open)}
+      onPointerEnter={wake}
+      onFocus={wake}
     >
-      <img className="chat-launcher__avatar" src={avatar} alt="" />
+      <LauncherSnail asleep={asleep} woken={woken} />
     </button>
   );
 }
@@ -616,9 +702,11 @@ export function AssistantWindow() {
     document.getElementById(launcherId)?.focus();
   };
 
-  // Opened: the message field takes focus.
+  // Opened: the message field takes focus, and the snail turns around to face you.
   useEffect(() => {
-    if (open) windowRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    if (!open) return;
+    windowRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    useSnailMood.getState().react({ play: ['turn'] });
   }, [open]);
 
   // Escape in the chat closes it, back to the button.
@@ -644,7 +732,7 @@ export function AssistantWindow() {
       hidden={!open}
     >
       <header className="chat-window__head">
-        <img className="chat-window__avatar" src={avatar} alt="" />
+        <MoodSnail className="chat-window__avatar" />
         <div className="chat-window__titles">
           <h2 id={titleId} className="chat-window__title">
             {t('editor.assistant.name')}
