@@ -100,6 +100,9 @@ class FakeContext2D {
   setLineDash(): void {}
   // The sketch's view moves and scales itself; these tests read the painting, not the sketch.
   setTransform(): void {}
+  translate(): void {}
+  rotate(): void {}
+  scale(): void {}
   stroke(): void {
     this.sync();
     for (const point of this.path) this.set(point.x, point.y, parseColour(this.strokeStyle));

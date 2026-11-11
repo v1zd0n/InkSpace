@@ -3,6 +3,7 @@ import {
   type Box,
   colorFamily,
   type Drawing,
+  drawingPen,
   type DrawingStroke,
   lineLength,
   moveDrawing,
@@ -14,7 +15,8 @@ import {
   strokeLine,
 } from '@ssb/paint';
 
-import avatar from '../../art/avatar.webp';
+import { lessMotion } from '../../art/snail/motion';
+import { frameSize, type SheetId, sheetUrl } from '../../art/snail/snailMoves';
 import {
   type DrawingChange,
   drawingChangeSchema,
@@ -31,12 +33,24 @@ import type { PaintEngine } from '../PaintEngine';
 import { drawingWhere } from './DrawingsList';
 import { strokeOf } from './drawingSchema';
 import { usePaintBridge, whenPaintReady } from './paintBridge';
+import {
+  crawlTo,
+  entryPoint,
+  newWalker,
+  paintAt,
+  standingDone,
+  wait,
+  type Walker,
+  walkerPose,
+} from './snailPen';
 
 /**
  * Draws what the assistant sends in front of people: each stroke as it arrives, the line growing
- * from its start at a hand's speed with the snail's brush at its tip, the next one after it. When
- * the last stroke is done, the drawing becomes a thing of the painting (one step to undo), selected
- * and ready to move. With less motion every stroke appears whole, without the pen.
+ * from its start at a hand's speed. The snail draws it: it crawls to where each line starts and
+ * paints it with the tip of its brush (snailPen.ts), and stands thinking (or dips its brush while
+ * a painted picture is made) while it waits. When the last stroke is done, the drawing becomes a
+ * thing of the painting (one step to undo), selected and ready to move, and the snail hops for
+ * joy and goes into its shell. With less motion every stroke appears whole, without the snail.
  */
 
 /** Painting pixels a millisecond, and the least time a stroke takes. */
@@ -57,21 +71,90 @@ interface Run {
   progress: number;
   last: number;
   frame: number;
+  /** How many strokes the snail has reached the start of. */
+  reached: number;
 }
 
 let run: Run | null = null;
-let pen: HTMLImageElement | null = null;
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, options);
-const lessMotion = () => document.documentElement.dataset.motion === 'reduced';
 
-function penImage(): HTMLImageElement | null {
+// ---------------------------------------------------------------- the snail
+
+/** The snail's size on the screen, in CSS pixels. */
+const snailSize = 96;
+/** The snail and where it is; it stays after a drawing until it has gone into its shell. */
+let walker: Walker | null = null;
+let farewell = 0;
+const sheets = new Map<SheetId, HTMLImageElement>();
+
+function sheetImage(sheet: SheetId): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
-  if (!pen) {
-    pen = new Image();
-    pen.src = avatar;
+  let image = sheets.get(sheet);
+  if (!image) {
+    image = new Image();
+    image.src = sheetUrl(sheet);
+    sheets.set(sheet, image);
   }
-  return pen;
+  return image;
+}
+
+/** The sheets the snail uses on the painting, loaded before it needs them. */
+function loadSheets(): void {
+  for (const sheet of ['01', '03', '04', '05', '06', '08', '09'] as const) sheetImage(sheet);
+}
+
+/** Puts the snail on the painting as it is now. */
+function showSnail(engine: PaintEngine, snail: Walker): void {
+  const pose = walkerPose(snail);
+  const image = sheetImage(pose.frame.sheet);
+  if (!image) return;
+  engine.setPen({
+    image,
+    source: {
+      x: (pose.frame.cell % 4) * frameSize,
+      y: Math.floor(pose.frame.cell / 4) * frameSize,
+      size: frameSize,
+    },
+    at: snail.at,
+    anchor: pose.anchor,
+    angle: pose.angle,
+    flip: pose.flip,
+    size: snailSize,
+  });
+}
+
+function stopFarewell(): void {
+  if (farewell && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(farewell);
+  farewell = 0;
+}
+
+/** The drawing is done: the snail hops for joy (if it drew something) and goes into its shell. */
+function sayGoodbye(engine: PaintEngine, drew: boolean): void {
+  stopFarewell();
+  const snail = walker;
+  if (!snail || lessMotion() || typeof requestAnimationFrame === 'undefined') {
+    walker = null;
+    engine.setPen(null);
+    return;
+  }
+  const moves = drew ? (['happy', 'goHome'] as const) : (['goHome'] as const);
+  let last = 0;
+  const tick = (time: number) => {
+    const elapsed = last ? Math.min(100, time - last) : 16;
+    last = time;
+    // It stands up at once, not after a moment.
+    wait(snail, moves, snail.mode === 'stand' ? elapsed : Math.max(elapsed, 250));
+    if (standingDone(snail)) {
+      walker = null;
+      farewell = 0;
+      engine.setPen(null);
+      return;
+    }
+    showSnail(engine, snail);
+    farewell = requestAnimationFrame(tick);
+  };
+  farewell = requestAnimationFrame(tick);
 }
 
 /** The strokes that have come so far, without a gap. */
@@ -122,18 +205,37 @@ function step(current: Run, time: number): void {
   const drawing = { ...current.drawing, strokes };
   if (lessMotion()) {
     current.progress = strokes.length;
+    current.engine.setPen(null);
   } else {
+    const snail = (walker ??= newWalker(entryPoint(drawing.box, current.engine), -Math.PI / 4));
     let left = elapsed;
+    let painted = false;
+    let crawling = false;
     while (left > 0 && current.progress < strokes.length) {
       const index = Math.floor(current.progress);
-      const length = lineLength(strokeLine(drawing, strokes[index]!));
+      const line = strokeLine(drawing, strokes[index]!);
+      // The snail first crawls to where the line starts.
+      if (current.reached <= index && line[0]) {
+        left = crawlTo(snail, line[0], left);
+        if (left <= 0) {
+          crawling = true;
+          break;
+        }
+        current.reached = index + 1;
+      }
+      const length = lineLength(line);
       const duration = Math.max(shortest, length / speed);
       const share = Math.min(index + 1 - current.progress, left / duration);
       current.progress += share;
       left -= share * duration;
+      painted = true;
     }
+    const tip = drawingPen(drawing, current.progress);
+    if (painted && tip) paintAt(snail, tip, elapsed);
+    else if (!crawling) wait(snail, current.loading ? ['dip'] : ['prepare', 'think'], elapsed);
+    showSnail(current.engine, snail);
   }
-  current.engine.sketchDrawing(drawing, current.progress, !lessMotion());
+  current.engine.sketchDrawing(drawing, current.progress, false);
   if (current.done && !current.loading && current.progress >= strokes.length) {
     complete(current);
     return;
@@ -153,9 +255,11 @@ function complete(current: Run): void {
   if (replaced) engine.previewDrawing(replaced);
   if (strokes.length === 0 && !current.drawing.image) {
     engine.sketchDrawing(null);
+    sayGoodbye(engine, false);
     announce(t('paint.drawings.stopped', { name: current.start.name }));
     return;
   }
+  sayGoodbye(engine, true);
   const drawing = { ...current.drawing, strokes };
   if (replaced) {
     engine.sketchDrawing(null);
@@ -196,14 +300,17 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
     progress: 0,
     last: 0,
     frame: 0,
+    reached: 0,
   };
   run = current;
+  // A snail still saying goodbye goes on from where it is.
+  stopFarewell();
   usePaintBridge.getState().setDrawingInProgress(true);
   announce(t('paint.drawings.drawing', { name: start.name }));
   const engine = await whenPaintReady();
   if (run !== current) return;
   current.engine = engine;
-  engine.setPenImage(penImage());
+  loadSheets();
   // Drawn again changed: in the place of the old one, which is hidden until it is done.
   const replaced = start.replaces
     ? (engine.drawings.find((drawing) => drawing.id === start.replaces) ?? null)
@@ -433,6 +540,8 @@ export async function drawFromLibrary(text: string, language: string): Promise<b
 export function resetDrawing(): void {
   if (run?.frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(run.frame);
   run = null;
+  stopFarewell();
+  walker = null;
   usePaintBridge.getState().setDrawingInProgress(false);
   usePaintBridge.getState().setGenerationProgress(null);
 }

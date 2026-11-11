@@ -137,6 +137,23 @@ export interface PaintListeners {
 }
 
 /** The layers of the others of a room: under this painting's layer, and over it. */
+/** The snail that draws in front of people: a frame of a sheet, placed and turned. */
+export interface PenSprite {
+  image: CanvasImageSource;
+  /** The square frame on the sheet, in the sheet's pixels. */
+  source: { x: number; y: number; size: number };
+  /** The point of the painting the anchor goes to. */
+  at: Point;
+  /** The point of the frame (in its pixels) placed at `at` and turned around. */
+  anchor: Point;
+  /** Turned clockwise, in radians. */
+  angle: number;
+  /** Mirrored (facing left). */
+  flip: boolean;
+  /** The frame's size on the screen, in CSS pixels. */
+  size: number;
+}
+
 export interface Companions {
   below: readonly CanvasImageSource[];
   above: readonly CanvasImageSource[];
@@ -208,7 +225,7 @@ export class PaintEngine {
   private selected: string | null = null;
   /** A drawing being drawn in front of people (by the assistant), up to `progress` strokes. */
   private sketching: { drawing: Drawing; progress: number; pen: boolean } | null = null;
-  private penImage: CanvasImageSource | null = null;
+  private pen: PenSprite | null = null;
   private drawingCache = new WeakMap<Drawing, PaintOp[]>();
   private imageCache = new WeakMap<
     NonNullable<Drawing['image']>,
@@ -474,22 +491,38 @@ export class PaintEngine {
     ctx.restore();
   }
 
-  /** The pen at the tip of the line being drawn: the assistant's snail, or a dot without it. */
+  /** The pen: the assistant's snail where it is, else a dot at the tip of the line being drawn. */
   private drawPen(ctx: CanvasRenderingContext2D): void {
+    if (this.pen) {
+      const { image, source, at, anchor, angle, flip, size } = this.pen;
+      // The same size on the screen at any zoom.
+      const factor = size / this.scale / source.size;
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.rotate(angle);
+      ctx.scale(flip ? -factor : factor, factor);
+      ctx.drawImage(
+        image,
+        source.x,
+        source.y,
+        source.size,
+        source.size,
+        -anchor.x,
+        -anchor.y,
+        source.size,
+        source.size,
+      );
+      ctx.restore();
+      return;
+    }
     if (!this.sketching?.pen) return;
     const point = drawingPen(this.sketching.drawing, this.sketching.progress);
     if (!point) return;
     ctx.save();
-    if (this.penImage) {
-      const size = 72 / this.scale;
-      // The brush in the snail's hand is at its lower left.
-      ctx.drawImage(this.penImage, point.x - size * 0.12, point.y - size * 0.82, size, size);
-    } else {
-      ctx.fillStyle = '#d9412f';
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, 6 / this.scale, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillStyle = '#d9412f';
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 6 / this.scale, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -573,9 +606,13 @@ export class PaintEngine {
     return this.drawingList.find((drawing) => drawing.id === this.selected) ?? null;
   }
 
-  /** The picture of the pen that draws in front of people (the assistant's snail). */
-  setPenImage(image: CanvasImageSource | null): void {
-    this.penImage = image;
+  /**
+   * The snail that draws in front of people (the assistant's), as it is now: a frame of its
+   * sheet, placed and turned on the painting; null when it is gone. Shown over everything.
+   */
+  setPen(pen: PenSprite | null): void {
+    this.pen = pen;
+    this.requestRender();
   }
 
   /**

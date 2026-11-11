@@ -145,3 +145,48 @@ describe('a painting followed by a room', () => {
     expect(engine.boxPicture({ x: 30, y: 20, width: 2, height: 2 }).width).toBe(2);
   });
 });
+
+describe('the pen that draws in front of people', () => {
+  it('puts the snail where it is, turned around its anchor, the same size at any zoom', () => {
+    const engine = new PaintEngine(60, 40, 'transparent', options, {
+      change: () => undefined,
+      pick: () => undefined,
+      askText: () => undefined,
+      floating: () => undefined,
+    });
+    const view = document.createElement('canvas');
+    view.width = 60;
+    view.height = 40;
+    engine.attach(view);
+    engine.setDisplayScale(2);
+    const ctx = view.getContext('2d')!;
+    const calls: string[] = [];
+    ctx.translate = (x: number, y: number) => void calls.push(`translate ${x} ${y}`);
+    ctx.rotate = (angle: number) => void calls.push(`rotate ${angle}`);
+    ctx.scale = (x: number, y: number) => void calls.push(`scale ${x} ${y}`);
+    const drawImage = ctx.drawImage.bind(ctx);
+    ctx.drawImage = ((source: CanvasImageSource, ...args: number[]) => {
+      calls.push(`draw ${args.join(' ')}`);
+      drawImage(source as HTMLCanvasElement, ...(args as [number, number]));
+    }) as typeof ctx.drawImage;
+    const sheet = document.createElement('canvas');
+    engine.setPen({
+      image: sheet,
+      source: { x: 256, y: 512, size: 256 },
+      at: { x: 10, y: 20 },
+      anchor: { x: 181, y: 14 },
+      angle: 1,
+      flip: true,
+      size: 96,
+    });
+    engine.render();
+    expect(calls).toContain('translate 10 20');
+    expect(calls).toContain('rotate 1');
+    expect(calls).toContain(`scale ${-96 / 2 / 256} ${96 / 2 / 256}`);
+    expect(calls).toContain('draw 256 512 256 256 -181 -14 256 256');
+    calls.length = 0;
+    engine.setPen(null);
+    engine.render();
+    expect(calls.some((call) => call.startsWith('draw 256'))).toBe(false);
+  });
+});
