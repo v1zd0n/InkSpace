@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-11
 
+- The snail comes alive (apps/studio): eleven generated sheets of 16 frames each (turnarounds, crawling from the side and from above, painting, dipping the brush, idle, talking, thinking, joy, waving, hiding in its shell, sixteen feelings, sleeping and waking) were cut out into `src/art/snail`. On the painting it crawls, seen from above and turned any way, to where each line starts, paints it with the tip of its brush, thinks while it waits and goes into its shell when done. In the chat it shows what the assistant does (thinking, talking, painting, dipping the brush), reacts to Accept, Discard, Undo and Stop, waves hello, and on the button falls asleep after three minutes and wakes with a start. With less motion it is a still picture and the drawing appears whole.
+- Hard: the brush tip had to be found in every frame, since the line must come out of it while the snail turns. It is measured on the cut frames and is the point the snail is placed and turned around. Nothing loops on its own: a loop plays only while its work lasts.
 - Snail image drawing is now included in `main`: Studio starts its server-side drawing service and reads the existing Groq and AI Horde keys from the root `.env`. Before, `main` still called the old standalone agent and fell back to the icon library because the image work was only on a feature branch.
 - Kept the production settings and demo publishing while merging. Agent, paint and assistant unit tests, the production build and browser checks for startup, image layers, export and undo pass. The live chat reached AI Horde's queue; the cloud run was stopped while the free service was busy.
 
