@@ -4,6 +4,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
+- Limit on accessibility reports (services/api): 5 reports per address an hour, then 429. The form is public and every report is emailed to the team, so without a limit a script could fill the team's inbox. The 429 answer and the counting are now shared with the login limits (`src/limits.ts`).
+
 - Five finished website starters (apps/studio): distinct blog, portfolio, business, organisation and event compositions using editable cards, features, section tones and split contact areas. The gallery follows the real block trees, including their column spans. Removing an optional section also removes buttons pointing to it.
 - Checked personalised answers and every section combination, plus the actual website rendering, accessibility, navigation and phone reflow. See `docs/site-templates.md`.
 
