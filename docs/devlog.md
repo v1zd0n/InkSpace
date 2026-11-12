@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
+- Download as ZIP (services/api): `GET /projects/{id}/export` gives the site as static files to host anywhere. Publishing and the ZIP now share one build step (`buildProjectFiles`). Choosing Netlify, Vercel or GitHub Pages for publishing waits for a talk with A: it needs the hosts' tokens kept encrypted and a choice in the Publish panel.
 - Deleting a person's data (services/api): `DELETE /auth/me` deletes the sites someone owns alone, with their pictures and published pages, and removes them from shared sites. Until now deleting an account in the studio only removed it from Supabase, and everything on our server stayed. The studio needs to call it first (A).
 - Limit on accessibility reports (services/api): 5 reports per address an hour, then 429. The form is public and every report is emailed to the team, so without a limit a script could fill the team's inbox. The 429 answer and the counting are now shared with the login limits (`src/limits.ts`).
 
