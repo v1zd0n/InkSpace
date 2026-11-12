@@ -84,6 +84,7 @@ export {
   pinchRatio,
   type PinchThresholds,
   pinchThresholdsFrom,
+  vSign,
   silence,
   smoothPoint,
   type SoundLevels,

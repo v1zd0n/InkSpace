@@ -14,6 +14,7 @@ import {
   pinchPoint,
   pinchRatio,
   pinchThresholdsFrom,
+  vSign,
   silence,
   smoothPoint,
   soundLevels,
@@ -283,6 +284,38 @@ describe('a hand turned any way', () => {
     points[4] = { x: 0.4, y: 0.4, z: 0 };
     points[8] = { x: 0.4, y: 0.4, z: 0.1 };
     expect(pinchRatio(points)).toBeCloseTo(0.5);
+  });
+});
+
+describe('two fingers in a V', () => {
+  /** Index and middle finger up, `spread` apart at the tips, the thumb `thumb` from the index. */
+  const fingers = (spread: number, thumb: number): HandPoint[] => {
+    const points: HandPoint[] = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.65 }));
+    Object.assign(points, {
+      0: { x: 0.5, y: 0.8 },
+      5: { x: 0.45, y: 0.62 },
+      6: { x: 0.46, y: 0.5 },
+      8: { x: 0.48 - spread / 2, y: 0.35 },
+      9: { x: 0.5, y: 0.6 },
+      10: { x: 0.52, y: 0.5 },
+      12: { x: 0.48 + spread / 2, y: 0.35 },
+      14: { x: 0.56, y: 0.55 },
+      16: { x: 0.55, y: 0.62 },
+      17: { x: 0.58, y: 0.63 },
+      18: { x: 0.6, y: 0.6 },
+      20: { x: 0.58, y: 0.66 },
+    });
+    points[4] = { x: 0.48 - spread / 2 + thumb, y: 0.35 };
+    return points;
+  };
+
+  it('is a clear V with the thumb away, not a pinch with the middle finger up', () => {
+    expect(vSign(fingers(0.12, 0.2))).toBe(true);
+    // The two fingers side by side: no V.
+    expect(vSign(fingers(0.02, 0.2))).toBe(false);
+    // The thumb at the index finger (a pinch): no V.
+    expect(vSign(fingers(0.12, 0.01))).toBe(false);
+    expect(vSign([])).toBe(false);
   });
 });
 

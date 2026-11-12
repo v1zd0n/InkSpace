@@ -81,6 +81,35 @@ function pinchHand(x: number, y: number, pinched: boolean): Point[] {
   return points;
 }
 
+/** Two fingers held up in a clear V, the thumb folded away (palm size 0.2). */
+function vHand(): Point[] {
+  const points: Point[] = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.65 }));
+  Object.assign(points, {
+    0: { x: 0.5, y: 0.8 },
+    4: { x: 0.6, y: 0.6 },
+    5: { x: 0.45, y: 0.62 },
+    6: { x: 0.42, y: 0.5 },
+    8: { x: 0.38, y: 0.35 },
+    9: { x: 0.5, y: 0.6 },
+    10: { x: 0.53, y: 0.5 },
+    12: { x: 0.58, y: 0.35 },
+    14: { x: 0.56, y: 0.55 },
+    16: { x: 0.55, y: 0.62 },
+    17: { x: 0.58, y: 0.63 },
+    18: { x: 0.6, y: 0.6 },
+    20: { x: 0.58, y: 0.66 },
+  });
+  return points;
+}
+
+/** A pinch with the middle finger loosely up, as a relaxed hand holds it. */
+function pinchWithMiddleUp(x: number, y: number): Point[] {
+  const points = pinchHand(x, y, true);
+  points[10] = { x: 0.52, y: 0.5 };
+  points[12] = { x: 0.53, y: 0.3 };
+  return points;
+}
+
 const reading = (patch: Partial<LiveReading> = {}): LiveReading => ({
   hand: null,
   gesture: 'none',
@@ -186,24 +215,24 @@ describe('the live tools, frame by frame', () => {
     const { canvas, log } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(1));
     const pinching = { ...settings, handMode: 'pinch' as const };
-    const peace = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'peace' });
+    const peace = reading({ hand: vHand(), gesture: 'peace' });
     expect(driver.frame(canvas, peace, pinching, false, 0).wheel).toBe('opening');
     expect(log.overlay.wheel?.progress).toBe(0);
-    driver.frame(canvas, peace, pinching, false, 300);
+    driver.frame(canvas, peace, pinching, false, 400);
     expect(log.overlay.wheel?.progress).toBeCloseTo(0.5);
-    expect(driver.frame(canvas, peace, pinching, false, 650).wheel).toBe('open');
+    expect(driver.frame(canvas, peace, pinching, false, 850).wheel).toBe('open');
     expect(log.overlay.wheel?.choices).toHaveLength(10);
 
     // Pointing up, at the first colour, and pinching chooses it.
     const up = (pinched: boolean, time: number) =>
       driver.frame(
         canvas,
-        reading({ hand: pinchHand(0.5, 0.2, pinched), gesture: 'point' }),
+        reading({ hand: pinchHand(0.39, 0.2, pinched), gesture: 'point' }),
         pinching,
         false,
         time,
       );
-    for (let time = 700; time < 1000; time += 16) up(false, time);
+    for (let time = 860; time < 1000; time += 16) up(false, time);
     expect(log.overlay.wheel?.hovered).toBe(0);
     const chosen = up(true, 1000);
     expect(chosen.chosen).toEqual({ kind: 'colour', colour: '#2a2522' });
@@ -221,13 +250,95 @@ describe('the live tools, frame by frame', () => {
   it('closes the wheel with an open hand, and two fingers do not paint when pointing', () => {
     const { canvas, log } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(1));
-    const peace = reading({ hand: hand(0.5, 0.4, false), gesture: 'peace' });
+    const peace = reading({ hand: vHand(), gesture: 'peace' });
     driver.frame(canvas, peace, settings, false, 0);
-    driver.frame(canvas, peace, settings, false, 700);
+    driver.frame(canvas, peace, settings, false, 900);
     expect(log.strokes).toHaveLength(0);
     const open = reading({ hand: hand(0.5, 0.4, true), gesture: 'open' });
     expect(driver.frame(canvas, open, settings, false, 716).wheel).toBe('closed');
     expect(log.overlay.wheel).toBeUndefined();
+  });
+
+  it('paints with a pinch with the middle finger loosely up, and never opens the wheel', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    // MediaPipe reads this hand as "peace": it is still a pinch that paints.
+    for (let time = 0; time <= 1200; time += 16) {
+      const report = driver.frame(
+        canvas,
+        reading({ hand: pinchWithMiddleUp(0.5 - time / 10000, 0.4), gesture: 'peace' }),
+        pinching,
+        false,
+        time,
+      );
+      expect(report.wheel, `${time}`).toBe('closed');
+    }
+    expect(log.strokes.length).toBeGreaterThan(20);
+    expect(log.overlay.wheel).toBeUndefined();
+  });
+
+  it('paints with the finger when the middle finger is loosely up too', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const loose = (x: number) => {
+      const points = hand(x, 0.4, false);
+      points[12] = { x: 0.52, y: 0.3 };
+      return reading({ hand: points, gesture: 'peace' });
+    };
+    for (let time = 0; time <= 1200; time += 16) {
+      expect(driver.frame(canvas, loose(0.5 - time / 10000), settings, false, time).wheel).toBe(
+        'closed',
+      );
+    }
+    expect(log.strokes.length).toBeGreaterThan(20);
+  });
+
+  it('does not open the wheel while a line is being painted, and lets a pinch cancel it', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    driver.frame(
+      canvas,
+      reading({ hand: pinchHand(0.5, 0.4, true), gesture: 'point' }),
+      pinching,
+      false,
+      0,
+    );
+    driver.frame(
+      canvas,
+      reading({ hand: pinchHand(0.48, 0.4, true), gesture: 'point' }),
+      pinching,
+      false,
+      16,
+    );
+    // Two fingers up while the pen is still down: no wheel.
+    expect(
+      driver.frame(canvas, reading({ hand: vHand(), gesture: 'peace' }), pinching, false, 32).wheel,
+    ).toBe('closed');
+    // Opening, then a pinch: painting wins at once.
+    driver.frame(canvas, reading({ hand: vHand(), gesture: 'peace' }), pinching, false, 200);
+    expect(
+      driver.frame(canvas, reading({ hand: vHand(), gesture: 'peace' }), pinching, false, 300)
+        .wheel,
+    ).toBe('opening');
+    const before = log.strokes.length;
+    driver.frame(
+      canvas,
+      reading({ hand: pinchHand(0.5, 0.4, true), gesture: 'point' }),
+      pinching,
+      false,
+      316,
+    );
+    const report = driver.frame(
+      canvas,
+      reading({ hand: pinchHand(0.45, 0.4, true), gesture: 'point' }),
+      pinching,
+      false,
+      332,
+    );
+    expect(report.wheel).toBe('closed');
+    expect(log.strokes.length).toBeGreaterThan(before);
   });
 
   it('takes a drawing with the pinch, carries it and lets it go as one step', () => {

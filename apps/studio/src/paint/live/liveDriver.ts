@@ -23,6 +23,7 @@ import {
   voiceBurst,
   voiceStroke,
   voiceTint,
+  vSign,
 } from '@ssb/paint';
 
 import type { LiveOverlay, PaintOptions } from '../PaintEngine';
@@ -308,12 +309,25 @@ export class LiveDriver {
     report: LiveReport,
   ): boolean {
     if (this.holding) return false;
+    const edges = settings.pinch ?? defaultPinch;
+    if (this.wheel.phase === 'closed') {
+      // The wheel never begins while the hand paints or is near a pinch: only a clear V of two
+      // fingers, with the thumb away, opens it.
+      const apart = pinch === null || pinch > edges.open;
+      if (this.handDrawing || this.handDown || !apart) return false;
+    } else if (this.wheel.phase === 'opening' && this.handDown) {
+      // The pen came down while it was opening: painting wins.
+      this.wheel = closedWheel;
+      return false;
+    }
+    const sign = reading.hand ? vSign(reading.hand) : false;
     const choices = wheelChoices(settings.wheelColours ?? deskColours);
     const radius = wheelRadius(canvas);
     const step = stepWheel(this.wheel, {
-      gesture: reading.gesture,
+      // Only the clear V counts as two fingers here; a loose "peace" is any other hand.
+      gesture: sign ? 'peace' : reading.gesture === 'peace' ? 'other' : reading.gesture,
       point: hand,
-      pinched: pinch !== null && pinch < (settings.pinch ?? defaultPinch).close,
+      pinched: pinch !== null && pinch < edges.close,
       time,
       count: choices.length,
       radius,
@@ -324,8 +338,8 @@ export class LiveDriver {
       this.waitForLift = true;
     }
     if (this.wheel.phase === 'closed' || !this.wheel.centre) return step.chosen !== undefined;
-    // The wheel takes the hand: a line being painted ends here.
-    this.endHand(canvas);
+    // Open, the wheel takes the hand (no line is being painted: it only begins with the pen up).
+    if (this.wheel.phase === 'open') this.endHand(canvas);
     canvas.setOverlay({
       wheel: {
         centre: this.wheel.centre,
@@ -418,10 +432,12 @@ export class LiveDriver {
     if (settings.handMode === 'pinch') {
       return pinchDown(this.handDown, pinch, settings.pinch ?? defaultPinch);
     }
-    // Two fingers up open the wheel of colours: they do not paint.
-    if (reading.gesture === 'peace') return false;
-    // Any hand but an open one paints; the change has to be seen in two frames in a row.
-    const wants = reading.gesture !== 'open' && reading.gesture !== 'none';
+    // A clear V of two fingers opens the wheel of colours: it does not paint. Any other hand but
+    // an open one paints; the change has to be seen in two frames in a row.
+    const wants =
+      reading.gesture !== 'open' &&
+      reading.gesture !== 'none' &&
+      !(reading.hand && vSign(reading.hand));
     if (wants === this.handDown) {
       this.votes = 0;
       return this.handDown;

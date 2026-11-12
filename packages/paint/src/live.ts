@@ -244,6 +244,21 @@ export function pinchThresholdsFrom(apart: number, pinched: number): PinchThresh
   return { close: pinched + span * 0.33, open: pinched + span * 0.5 };
 }
 
+/**
+ * Two fingers held up in a clear V – the sign that opens the wheel of colours: the index and the
+ * middle finger stretched and apart, the ring and the little finger bent, and the thumb away from
+ * the index finger. A pinch with the middle finger loosely up is not one, so painting with a
+ * pinch never opens the wheel.
+ */
+export function vSign(landmarks: readonly HandPoint[]): boolean {
+  if (gestureOf(landmarks) !== 'peace') return false;
+  const size = palmSize(landmarks);
+  if (size === null) return false;
+  const spread = between(landmarks[8]!, landmarks[12]!) / size;
+  const thumb = between(landmarks[4]!, landmarks[8]!) / size;
+  return spread > 0.3 && thumb > 0.6;
+}
+
 /** What would help the camera see the hand better. */
 export type HandHint = 'far' | 'near' | 'edge';
 

@@ -2,7 +2,7 @@ import type { Gesture, Point } from '@ssb/paint';
 
 /**
  * A wheel of colours (and a thicker and a thinner brush) that the hand opens without touching
- * anything: holding up two fingers ("peace") for a moment fills a ring, then the choices stand
+ * anything: holding up two fingers in a clear V for a moment fills a ring, then the choices stand
  * around the hand; pointing at one and pinching chooses it, an open hand closes the wheel. Pure
  * logic: the driver feeds it each frame, the engine draws it.
  */
@@ -20,7 +20,7 @@ export interface WheelState {
 }
 
 /** How long two fingers are held up before the wheel opens, in milliseconds. */
-export const holdToOpen = 600;
+export const holdToOpen = 800;
 
 export const closedWheel: WheelState = { phase: 'closed', since: 0, centre: null, hovered: null };
 
