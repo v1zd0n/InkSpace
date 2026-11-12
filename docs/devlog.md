@@ -22,6 +22,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
+- Deleting a person's data (services/api): `DELETE /auth/me` deletes the sites someone owns alone, with their pictures and published pages, and removes them from shared sites. Until now deleting an account in the studio only removed it from Supabase, and everything on our server stayed. The studio needs to call it first (A).
 - Limit on accessibility reports (services/api): 5 reports per address an hour, then 429. The form is public and every report is emailed to the team, so without a limit a script could fill the team's inbox. The 429 answer and the counting are now shared with the login limits (`src/limits.ts`).
 
 - Five finished website starters (apps/studio): distinct blog, portfolio, business, organisation and event compositions using editable cards, features, section tones and split contact areas. The gallery follows the real block trees, including their column spans. Removing an optional section also removes buttons pointing to it.
