@@ -1,10 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { requireUser } from '../auth/routes.js';
+import { sessionCookieName } from '../auth/sessions.js';
 import type { Database } from '../db/client.js';
-import { media, projects } from '../db/schema.js';
+import { media, projectMembers, projects, users } from '../db/schema.js';
 import type { FileStorage } from '../media/storage.js';
 import type { Publisher } from '../publishing/publish.js';
 import { errors, projectParamsSchema } from '../schemas.js';
@@ -70,6 +71,33 @@ export async function deleteProject(
   }
 }
 
+/**
+ * Deletes a person's data before their account goes (the studio calls it, then deletes the
+ * Supabase account): every site they own alone is deleted like `deleteProject`, with its
+ * pictures and published site; sites with another owner stay for the others. Then the person
+ * goes, and with them their memberships, sessions and API keys; what they wrote in shared
+ * sites stays, without their name.
+ */
+export async function deleteAccount(deps: DeleteProjectDeps, userId: string): Promise<number> {
+  const owned = await deps.db
+    .select({ projectId: projectMembers.projectId })
+    .from(projectMembers)
+    .where(and(eq(projectMembers.userId, userId), eq(projectMembers.role, 'owner')));
+  let deleted = 0;
+  for (const { projectId } of owned) {
+    const [owners] = await deps.db
+      .select({ total: count() })
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.role, 'owner')));
+    if ((owners?.total ?? 0) <= 1) {
+      await deleteProject(deps, userId, projectId);
+      deleted++;
+    }
+  }
+  await deps.db.delete(users).where(eq(users.id, userId));
+  return deleted;
+}
+
 export const deleteProjectRoutes: FastifyPluginAsyncZod<DeleteProjectDeps> = async (app, deps) => {
   app.delete(
     '/projects/:projectId',
@@ -94,6 +122,32 @@ export const deleteProjectRoutes: FastifyPluginAsyncZod<DeleteProjectDeps> = asy
     async (request, reply) => {
       const user = await requireUser(deps.db, request);
       await deleteProject(deps, user.id, request.params.projectId);
+      return reply.code(204).send();
+    },
+  );
+
+  app.delete(
+    '/auth/me',
+    {
+      schema: {
+        tags: ['auth'],
+        operationId: 'deleteMyData',
+        summary: "Delete the signed-in person's data, before their account is deleted",
+        description:
+          'Sites the person owns alone are deleted with their pictures and published sites; ' +
+          'sites with another owner stay for the others. Then the person, their memberships, ' +
+          'sessions and API keys go. The studio calls it just before it deletes the Supabase ' +
+          'account. It cannot be undone.',
+        response: {
+          204: z.undefined().describe('Deleted; the session cookie is cleared too.'),
+          401: errors.unauthorized,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(deps.db, request);
+      await deleteAccount(deps, user.id);
+      reply.clearCookie(sessionCookieName, { path: '/' });
       return reply.code(204).send();
     },
   );
