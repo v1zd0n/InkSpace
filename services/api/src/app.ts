@@ -99,6 +99,8 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Counts logins and registrations per address; none: no limit (tests). */
   authAttempts?: RateLimiter | null;
+  /** Counts accessibility reports per address; none: no limit (tests). */
+  feedbackAttempts?: RateLimiter | null;
   logger?: boolean;
 }
 
@@ -137,6 +139,7 @@ export async function buildApp({
   ownDomainsMaxAgeMs = 30_000,
   trustProxy = false,
   authAttempts = null,
+  feedbackAttempts = null,
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy }).withTypeProvider<ZodTypeProvider>();
@@ -341,6 +344,7 @@ export async function buildApp({
         mailer: mail,
         feedbackEmail,
         warn: (line) => app.log.warn(line),
+        attempts: feedbackAttempts,
       });
       await api.register(postRoutes, {
         db,
