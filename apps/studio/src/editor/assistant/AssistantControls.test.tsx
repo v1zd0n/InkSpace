@@ -8,6 +8,18 @@ import { AssistantVoice } from './AssistantVoice';
 import { drawingAgentUrl, readDrawingConnection } from './drawingAgent';
 
 describe('the snail connection', () => {
+  it('uses the embedded service when an optional external address is blank', () => {
+    try {
+      for (const value of ['', '   ']) {
+        vi.stubEnv('VITE_AGENT_URL', value);
+        expect(drawingAgentUrl()).toBe('/__assistant');
+      }
+      vi.stubEnv('VITE_AGENT_URL', 'http://127.0.0.1:8100/');
+      expect(drawingAgentUrl()).toBe('http://127.0.0.1:8100');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it('explains local setup when the model is missing and rechecks on request', async () => {
     const load = vi
       .fn()

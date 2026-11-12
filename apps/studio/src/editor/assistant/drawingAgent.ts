@@ -5,7 +5,8 @@ export const recommendedDrawingModel = 'qwen3.5:4b';
 /** Same origin by default: Vite/reverse proxy keeps local inference off the public internet. */
 export function drawingAgentUrl(): string {
   return (
-    (import.meta.env.VITE_AGENT_URL as string | undefined)?.replace(/\/$/, '') ?? '/__assistant'
+    (import.meta.env.VITE_AGENT_URL as string | undefined)?.trim().replace(/\/$/, '') ||
+    '/__assistant'
   );
 }
 
