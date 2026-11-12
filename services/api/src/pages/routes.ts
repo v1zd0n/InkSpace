@@ -1,12 +1,15 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 
 import { requireUser } from '../auth/routes.js';
 import type { Database } from '../db/client.js';
 import {
+  createPageRequestSchema,
   errors,
   pageDocumentSchema,
   pageParamsSchema,
   pageVersionListSchema,
+  projectParamsSchema,
   restoreVersionRequestSchema,
   saveOperationsRequestSchema,
   saveOperationsResultSchema,
@@ -21,11 +24,76 @@ import {
   savePageOperations,
   savePageSeo,
 } from './pages.js';
+import { createSitePage, deleteSitePage } from './sitePages.js';
 
 /** A batch of up to 500 operations that insert whole blocks can be larger than 1 MiB. */
 const operationsBodyLimit = 5 * 1024 * 1024;
 
 export const pageRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, { db }) => {
+  app.post(
+    '/projects/:projectId/pages',
+    {
+      schema: {
+        tags: ['pages'],
+        operationId: 'createPage',
+        summary: 'Add a page to the site, joined to the others by the menu',
+        description:
+          'The address comes from the title ("За нас" → `za-nas`, with `-2`… when taken). The ' +
+          "page takes the home page's menu and footer and a first section with its title; then " +
+          'the menu of every page lists every page (a saved version of each page that changes). ' +
+          'A site has at most 30 pages. Needs the role editor or owner.',
+        params: projectParamsSchema,
+        body: createPageRequestSchema,
+        response: {
+          201: pageDocumentSchema,
+          400: errors.validationFailed.describe(
+            'No title, or the site has 30 pages already (`too_many_pages`).',
+          ),
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      const created = await createSitePage(
+        db,
+        user.id,
+        request.params.projectId,
+        request.body.title,
+      );
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.delete(
+    '/projects/:projectId/pages/:pageId',
+    {
+      schema: {
+        tags: ['pages'],
+        operationId: 'deletePage',
+        summary: 'Delete a page with its versions; its link leaves every menu',
+        description:
+          'The home page cannot be deleted (`home_page`). Needs the role editor or owner.',
+        params: pageParamsSchema,
+        response: {
+          204: z.null().describe('Deleted.'),
+          400: errors.validationFailed.describe('The page is the home page (`home_page`).'),
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      const { projectId, pageId } = request.params;
+      await deleteSitePage(db, user.id, projectId, pageId);
+      return reply.code(204).send(null);
+    },
+  );
+
   app.get(
     '/projects/:projectId/pages/:pageId',
     {

@@ -444,6 +444,22 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/pages:
+    dependencies:
+      '@ssb/blocks':
+        specifier: workspace:*
+        version: link:../blocks
+      '@ssb/content':
+        specifier: workspace:*
+        version: link:../content
+      '@ssb/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@26.6.4)(happy-dom@21.0.3)(jsdom@30.1.2)(vite@8.3.4(@types/node@26.6.4)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/paint:
     devDependencies:
       vitest:
@@ -560,6 +576,9 @@ importers:
       '@ssb/deploy':
         specifier: workspace:*
         version: link:../deploy
+      '@ssb/pages':
+        specifier: workspace:*
+        version: link:../../packages/pages
       '@ssb/runtime':
         specifier: workspace:*
         version: link:../runtime

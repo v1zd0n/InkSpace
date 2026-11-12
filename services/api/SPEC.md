@@ -15,59 +15,61 @@ The Fastify REST API behind the studio. It manages users, sessions, projects, pa
 
 ## Outputs
 
-| Endpoint                                                   | What it does                                       | Role needed     |
-| ---------------------------------------------------------- | -------------------------------------------------- | --------------- |
-| `GET /api/health`                                          | API and database up (200) or database down (503)   | –               |
-| `POST /api/auth/register`, `POST /api/auth/login`          | Create an account / log in; set the session cookie | –               |
-| `POST /api/auth/logout`, `GET /api/auth/me`                | End the session / the current user                 | logged in       |
-| `GET /api/projects`, `POST /api/projects`                  | The user's projects / a new one (creator = owner)  | logged in       |
-| `GET /api/projects/{projectId}`                            | One project, with the user's role                  | viewer          |
-| `GET /api/projects/{projectId}/site`                       | Settings, design tokens, page list                 | viewer          |
-| `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations          | editor          |
-| `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                             | viewer          |
-| `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                         | editor          |
-| `PUT /api/projects/{projectId}/pages/{pageId}/seo`         | Change the page's search and sharing texts         | editor          |
-| `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                  | viewer          |
-| `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version       | editor          |
-| `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made   | editor          |
-| `GET /media/{name}`                                        | A stored picture or version (public)               | –               |
-| `POST /api/projects/{projectId}/sketch/photo`              | Read a photo of a paper sketch into strokes        | editor          |
-| `POST /api/projects/{projectId}/sketch/improve`            | Improve a page drafted from a drawing (AI, A23)    | editor          |
-| `POST /api/projects/{projectId}/assistant/describe`        | A page description in more natural words (A24)     | viewer          |
-| `POST /api/projects/{projectId}/assistant/alt-text`        | A first description of a blog picture              | editor          |
-| `POST /api/projects/{projectId}/assistant/clean-text`      | Dictated text with punctuation and capitals        | editor          |
-| `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                   | editor          |
-| `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one   | viewer          |
-| `GET /api/projects/{projectId}/analytics?days=30`          | Visits per day (Bulgarian time) and per page       | viewer          |
-| `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again            | editor          |
-| `GET /` on `<name>.<SITES_DOMAIN>` (development)           | The published site's files                         | –               |
-| `GET`, `PUT /api/projects/{projectId}/forms/settings`      | Where the forms' messages go (`recipient`)         | viewer / editor |
-| `GET /api/projects/{projectId}/forms`                      | The forms on the site's pages, messages per form   | viewer          |
-| `GET /api/projects/{projectId}/domain`                     | The site's address and its own domain, if any      | viewer          |
-| `PUT /api/projects/{projectId}/domain`                     | Start using an own domain: the DNS records to add  | owner           |
-| `DELETE /api/projects/{projectId}/domain`                  | Stop using the own domain                          | owner           |
-| `POST /api/projects/{projectId}/domain/check`              | Look the DNS records up; active when they are in   | editor          |
-| `GET /api/projects/{projectId}/modules`                    | The runtime's feature modules, and which are on    | viewer          |
-| `PATCH /api/projects/{projectId}/modules/{moduleId}`       | Turn a feature module on or off                    | owner           |
-| `GET /api/projects/{projectId}/api-keys`                   | The site's API keys (only their last characters)   | editor          |
-| `POST /api/projects/{projectId}/api-keys`                  | A new API key, shown whole only in this answer     | owner           |
-| `DELETE /api/projects/{projectId}/api-keys/{keyId}`        | Delete an API key                                  | owner           |
-| `GET /api/projects/{projectId}/webhooks`                   | The site's webhooks (secrets for the owner only)   | editor          |
-| `POST /api/projects/{projectId}/webhooks`                  | Add a webhook (public https address, events)       | owner           |
-| `DELETE /api/projects/{projectId}/webhooks/{webhookId}`    | Delete a webhook                                   | owner           |
-| `GET …/forms/{formId}/submissions`                         | One form's messages, newest first (at most 500)    | editor          |
-| `GET /api/projects/{projectId}/posts`                      | The blog's posts, the most recently changed first  | viewer          |
-| `POST /api/projects/{projectId}/posts`                     | Start a post, as a draft                           | editor          |
-| `GET`, `PUT`, `DELETE …/posts/{postId}`                    | One post with its text / save it / delete it       | viewer / editor |
-| `POST …/posts/{postId}/publish`, `…/unpublish`             | Publish now or schedule (`at`) / back to a draft   | editor          |
-| `GET /api/projects/{projectId}/team`                       | The team (owner first) and open invitations        | viewer          |
-| `POST /api/projects/{projectId}/team/invitations`          | Invite by e-mail; the e-mail has a secret link     | owner           |
-| `DELETE …/team/invitations/{invitationId}`                 | Cancel an invitation                               | owner           |
-| `PATCH …/team/members/{memberId}`                          | Make someone editor or viewer                      | owner           |
-| `DELETE …/team/members/{memberId}`                         | Remove someone (owner), or leave (oneself)         | owner / any     |
-| `GET /api/invitations/{token}`                             | What an invitation link offers                     | logged in       |
-| `POST /api/invitations/{token}/accept`                     | Join the team of the link; the link stops working  | logged in       |
-| `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas    | –               |
+| Endpoint                                                   | What it does                                          | Role needed     |
+| ---------------------------------------------------------- | ----------------------------------------------------- | --------------- |
+| `GET /api/health`                                          | API and database up (200) or database down (503)      | –               |
+| `POST /api/auth/register`, `POST /api/auth/login`          | Create an account / log in; set the session cookie    | –               |
+| `POST /api/auth/logout`, `GET /api/auth/me`                | End the session / the current user                    | logged in       |
+| `GET /api/projects`, `POST /api/projects`                  | The user's projects / a new one (creator = owner)     | logged in       |
+| `GET /api/projects/{projectId}`                            | One project, with the user's role                     | viewer          |
+| `GET /api/projects/{projectId}/site`                       | Settings, design tokens, page list                    | viewer          |
+| `POST /api/projects/{projectId}/site/operations`           | Change design tokens with site operations             | editor          |
+| `POST /api/projects/{projectId}/pages`                     | Add a page; every page's menu lists it (`@ssb/pages`) | editor          |
+| `GET /api/projects/{projectId}/pages/{pageId}`             | A page and its version                                | viewer          |
+| `DELETE /api/projects/{projectId}/pages/{pageId}`          | Delete a page (not the home page) and its menu links  | editor          |
+| `POST /api/projects/{projectId}/pages/{pageId}/operations` | Save a batch of operations                            | editor          |
+| `PUT /api/projects/{projectId}/pages/{pageId}/seo`         | Change the page's search and sharing texts            | editor          |
+| `GET /api/projects/{projectId}/pages/{pageId}/versions`    | Every saved version, newest first                     | viewer          |
+| `POST …/pages/{pageId}/versions/{version}/restore`         | Bring an older version back as a new version          | editor          |
+| `POST /api/projects/{projectId}/media`                     | Upload a picture; smaller WebP versions are made      | editor          |
+| `GET /media/{name}`                                        | A stored picture or version (public)                  | –               |
+| `POST /api/projects/{projectId}/sketch/photo`              | Read a photo of a paper sketch into strokes           | editor          |
+| `POST /api/projects/{projectId}/sketch/improve`            | Improve a page drafted from a drawing (AI, A23)       | editor          |
+| `POST /api/projects/{projectId}/assistant/describe`        | A page description in more natural words (A24)        | viewer          |
+| `POST /api/projects/{projectId}/assistant/alt-text`        | A first description of a blog picture                 | editor          |
+| `POST /api/projects/{projectId}/assistant/clean-text`      | Dictated text with punctuation and capitals           | editor          |
+| `POST /api/projects/{projectId}/publish`                   | Build the site and put it online                      | editor          |
+| `GET /api/projects/{projectId}/publications`               | Every publication, newest first, the current one      | viewer          |
+| `GET /api/projects/{projectId}/analytics?days=30`          | Visits per day (Bulgarian time) and per page          | viewer          |
+| `POST …/publications/{publicationId}/restore`              | Put an earlier publication online again               | editor          |
+| `GET /` on `<name>.<SITES_DOMAIN>` (development)           | The published site's files                            | –               |
+| `GET`, `PUT /api/projects/{projectId}/forms/settings`      | Where the forms' messages go (`recipient`)            | viewer / editor |
+| `GET /api/projects/{projectId}/forms`                      | The forms on the site's pages, messages per form      | viewer          |
+| `GET /api/projects/{projectId}/domain`                     | The site's address and its own domain, if any         | viewer          |
+| `PUT /api/projects/{projectId}/domain`                     | Start using an own domain: the DNS records to add     | owner           |
+| `DELETE /api/projects/{projectId}/domain`                  | Stop using the own domain                             | owner           |
+| `POST /api/projects/{projectId}/domain/check`              | Look the DNS records up; active when they are in      | editor          |
+| `GET /api/projects/{projectId}/modules`                    | The runtime's feature modules, and which are on       | viewer          |
+| `PATCH /api/projects/{projectId}/modules/{moduleId}`       | Turn a feature module on or off                       | owner           |
+| `GET /api/projects/{projectId}/api-keys`                   | The site's API keys (only their last characters)      | editor          |
+| `POST /api/projects/{projectId}/api-keys`                  | A new API key, shown whole only in this answer        | owner           |
+| `DELETE /api/projects/{projectId}/api-keys/{keyId}`        | Delete an API key                                     | owner           |
+| `GET /api/projects/{projectId}/webhooks`                   | The site's webhooks (secrets for the owner only)      | editor          |
+| `POST /api/projects/{projectId}/webhooks`                  | Add a webhook (public https address, events)          | owner           |
+| `DELETE /api/projects/{projectId}/webhooks/{webhookId}`    | Delete a webhook                                      | owner           |
+| `GET …/forms/{formId}/submissions`                         | One form's messages, newest first (at most 500)       | editor          |
+| `GET /api/projects/{projectId}/posts`                      | The blog's posts, the most recently changed first     | viewer          |
+| `POST /api/projects/{projectId}/posts`                     | Start a post, as a draft                              | editor          |
+| `GET`, `PUT`, `DELETE …/posts/{postId}`                    | One post with its text / save it / delete it          | viewer / editor |
+| `POST …/posts/{postId}/publish`, `…/unpublish`             | Publish now or schedule (`at`) / back to a draft      | editor          |
+| `GET /api/projects/{projectId}/team`                       | The team (owner first) and open invitations           | viewer          |
+| `POST /api/projects/{projectId}/team/invitations`          | Invite by e-mail; the e-mail has a secret link        | owner           |
+| `DELETE …/team/invitations/{invitationId}`                 | Cancel an invitation                                  | owner           |
+| `PATCH …/team/members/{memberId}`                          | Make someone editor or viewer                         | owner           |
+| `DELETE …/team/members/{memberId}`                         | Remove someone (owner), or leave (oneself)            | owner / any     |
+| `GET /api/invitations/{token}`                             | What an invitation link offers                        | logged in       |
+| `POST /api/invitations/{token}/accept`                     | Join the team of the link; the link stops working     | logged in       |
+| `GET /api/docs`, `GET /api/openapi.json`                   | OpenAPI document generated from the Zod schemas       | –               |
 
 Errors are `{ code, message, fields? }` (`validation_failed`, `unauthorized`, `forbidden`, `not_found`, `email_taken`, `invalid_credentials`, `invalid_operations`, `version_conflict` with `currentVersion`, `already_current`, `too_large`, `unsupported_type`, `not_an_image`, `invalid_site` with `issues`, `publish_failed`, `publishing_unavailable`, `site_name_taken`, `already_member`, `owner_role`, `email_failed`).
 

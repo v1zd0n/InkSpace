@@ -265,6 +265,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VersionConflict'
+  /projects/{projectId}/pages:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [pages]
+      operationId: createPage
+      summary: Add a page to the site, joined to the others by the menu
+      description: |
+        The address comes from the title ("За нас" → `za-nas`, with `-2`… when taken; never an
+        address the site uses itself, like `blog`). The page takes the home page's menu and footer
+        and a first section with its title. Then the menu (`navigation` block) of every page lists
+        every page in order, as `Title | /slug/` links before the menu's other links; a page
+        without a menu gets one at its top. Each page that changes is saved as a new version.
+        A site has at most 30 pages. Needs the role editor or owner. The rules are in `@ssb/pages`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePageRequest'
+      responses:
+        '201':
+          description: The new page (version 0); the site's page list has it at its end.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDocument'
+        '400':
+          description: No title (`validation_failed`), or 30 pages already (`too_many_pages`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/pages/{pageId}:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -282,6 +321,28 @@ paths:
                 $ref: '#/components/schemas/PageDocument'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [pages]
+      operationId: deletePage
+      summary: Delete a page with its versions; its link leaves every menu
+      description: |
+        The other pages' menus no longer list it (a new version of each page that changes). The
+        home page cannot be deleted. Needs the role editor or owner.
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          description: The page is the home page (`home_page`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /projects/{projectId}/pages/{pageId}/operations:
@@ -1724,6 +1785,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PageSummary'
+    CreatePageRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The title of the page; its address and its menu link come from it.
     PageDocument:
       type: object
       required: [page, version]

@@ -4,6 +4,16 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.18.0-draft (pages of a site) - by A
+
+- New: `POST /projects/{projectId}/pages` (`createPage`, body `CreatePageRequest` with a
+  `title`) answers `201` with the new `PageDocument`; `DELETE /projects/{projectId}/pages/{pageId}`
+  (`deletePage`) answers `204`, or `400` `home_page` for the home page. Editors and owners.
+- Pages are joined by the menu: on both, the `navigation` block of every page is changed to
+  list every page (`Title | /slug/`), a new version of each page that changes; a new page takes
+  the home page's menu and footer. The rules are pure, in the new package `@ssb/pages`, which
+  `services/api` and the studio's mock both use. Built in `services/api` and the mock.
+
 ## 0.17.0-draft (deleting a project) - by B
 
 - New: `DELETE /projects/{projectId}` (`deleteProject`), owner only: `204`; editors and

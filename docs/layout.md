@@ -13,6 +13,7 @@ packages/
   a11y/              # A: accessibility helpers (announce(), describePage())
   voice/             # A: voice command grammar and speech helpers
   collab/            # A: drawing together: room messages (checked), live pace, step order, shared sketch
+  pages/             # A: the pages of a site and the menu that joins them (used by api and the studio)
   content/           # B: blog/content model shared by api and build
 services/
   api/               # B: Fastify REST API - users, projects, pages, versions, assets (PostgreSQL + Drizzle)

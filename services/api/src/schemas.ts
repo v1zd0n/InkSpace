@@ -172,6 +172,16 @@ export const seoUpdateRequestSchema = z
   })
   .meta({ id: 'SeoUpdate' });
 
+export const createPageRequestSchema = z
+  .object({
+    title: z
+      .string()
+      .min(1, 'required')
+      .max(120, 'too_long')
+      .describe('The title of the page; its address and its menu link come from it.'),
+  })
+  .meta({ id: 'CreatePageRequest' });
+
 export const projectParamsSchema = z.object({ projectId: z.string().min(1) });
 export const pageParamsSchema = projectParamsSchema.extend({ pageId: z.string().min(1) });
 export const versionParamsSchema = pageParamsSchema.extend({
