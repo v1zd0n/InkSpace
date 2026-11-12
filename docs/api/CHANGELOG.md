@@ -4,6 +4,12 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.25.0-draft (limit on accessibility reports) - by B
+
+- `POST /feedback` may answer `429` (`TooManyAttempts`) after 5 reports from one address in an
+  hour, so nobody can flood the team's inbox. The studio's form can show it like any other
+  error; the mock does not need it.
+
 ## 0.24.0-draft (the check of the published site) - by A
 
 - New: `POST /projects/{projectId}/site-check` (`runSiteCheck`) answers `200` `SiteCheck`: the
