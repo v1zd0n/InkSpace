@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
+- Pages of a site (packages/pages, services/api, apps/studio): a site can have more pages, added with "Нова страница" beside the editor's title and deleted from the same list. They are joined by the site's menu: the API keeps the menu of every page listing every page (a new page takes the home page's menu and footer; a page without a menu gets one), and the visitor preview follows the menu's links from page to page. The rules are one pure package, so the API and the studio's mock cannot disagree. The sketch sheet now goes on below the page: it grows as people draw further down, and "Още място отдолу" adds more.
+- Hard: adding a page changes the open page on the server (its menu), so the editor saves its own changes first and loads the page again, else its next save would conflict.
+
 - Painting with the hand made easier (apps/studio, packages/paint): the line no longer breaks when the camera misses the hand for a moment, gestures and the pinch hold with the hand turned, the ring shows the brush's colour and size, the pinch can be set for one's own hand, first steps and hints guide a beginner, and two fingers held up open a wheel of colours around the hand. Short voice commands ("червено", "по-дебело", "маркер", "пауза") now change the brush at once and offline; before, every phrase in the paint mode went to the assistant.
 - Hard: pinching moves the point between the two fingers, so the wheel chose the colour next to the one pointed at; it now takes the one pointed at before the pinch, and the pinch that chose does not paint until the fingers part.
 
