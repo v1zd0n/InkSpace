@@ -10,6 +10,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-13
 
+- Demo mode publishing (apps/studio, vite.config.ts): a published demo site now shows the pictures uploaded in the studio, such as paintings over the site; before, its `/media/…` addresses were missing at 127.0.0.1:4000. The demo site server also comes back after the dev server restarts (a changed config), instead of losing port 4000 to the old one. Found while recording the "making a site" demo video.
+
 - Help and a finished published site (apps/studio, services/build, services/api): a help at `/help` with twelve short articles, a search and the snail, linked from the menu and from the panels it explains ("Помощ: …"); "Какво ново" once per version above the projects. Every published site now has its own icon (the first letter of its name on its primary colour, or a chosen picture), a `site.webmanifest`, and a 404 page between its own menu and footer. "Търсачки и споделяне" draws a picture for sharing from the site's name and colours and shows how a shared link looks.
 - The site is yours: "Свали сайта (.zip)" builds the site as it would go online and downloads it; "Запази като шаблон…" keeps a frozen copy (pictures copied) that "Нов сайт" offers under "Моите шаблони".
 - Hard: Windows does not tell `whatsNew.ts` from `WhatsNew.tsx`, so the card is `WhatsNewCard.tsx`. Prettier moves a Markdown line that starts with `/templates`, so the changelog line was reworded. A template is a project with a flag, made by the same copy as "Дублирай" (now `copyProject`), so its pictures are its own and survive the site.

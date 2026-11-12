@@ -1,5 +1,5 @@
 import { readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -70,8 +70,24 @@ function drawingAssistant(env: Record<string, string>): Plugin {
  * mock API (paintings, photos of posts) are kept here in memory, so the sandboxed preview can
  * show them by a short address; every other name gets a stand-in landscape (the sample pages).
  */
+/** Pictures uploaded through the mock API, by file name (shared with the demo sites). */
+const mockUploads = new Map<string, { type: string; bytes: Buffer }>();
+
+/** A picture under /media in demo mode: an upload, else a stand-in landscape. */
+function sendMockMedia(url: string, response: ServerResponse): void {
+  const name = mediaFileName(url);
+  if (!name) {
+    response.statusCode = 404;
+    response.end();
+    return;
+  }
+  const upload = mockUploads.get(name);
+  response.setHeader('content-type', upload?.type ?? 'image/svg+xml');
+  response.end(upload?.bytes ?? placeholderImage(name));
+}
+
 function mockMedia(): Plugin {
-  const uploads = new Map<string, { type: string; bytes: Buffer }>();
+  const uploads = mockUploads;
   const extensions: Record<string, string> = {
     'image/png': 'png',
     'image/jpeg': 'jpg',
@@ -100,20 +116,7 @@ function mockMedia(): Plugin {
         });
       });
       server.middlewares.use('/media', (request, response) => {
-        const name = mediaFileName(request.url ?? '');
-        if (!name) {
-          response.statusCode = 404;
-          response.end();
-          return;
-        }
-        const upload = uploads.get(name);
-        if (upload) {
-          response.setHeader('content-type', upload.type);
-          response.end(upload.bytes);
-          return;
-        }
-        response.setHeader('content-type', 'image/svg+xml');
-        response.end(placeholderImage(name));
+        sendMockMedia(request.url ?? '', response);
       });
     },
   };
@@ -252,6 +255,9 @@ function demoPublish(): Plugin {
       const sites = createServer((request, response) => {
         void (async () => {
           let path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname);
+          // The sites' pictures (/media/…) are the mock API's uploads, as in the studio.
+          if (path.startsWith('/media/'))
+            return sendMockMedia(path.slice('/media'.length), response);
           if (path.endsWith('/')) path += 'index.html';
           const file = resolve(demoSitesRoot, `.${path}`);
           if (!file.startsWith(demoSitesRoot)) {
@@ -277,9 +283,21 @@ function demoPublish(): Plugin {
           }
         })();
       });
-      sites.on('error', (error) => server.config.logger.warn(`demo sites: ${String(error)}`));
+      // After a restart (vite.config.ts changed) the old server may still hold the port briefly.
+      let tries = 0;
+      sites.on('error', (error: NodeJS.ErrnoException) => {
+        if (error.code === 'EADDRINUSE' && tries < 20) {
+          tries += 1;
+          setTimeout(() => sites.listen(demoSitesPort, '127.0.0.1'), 250);
+          return;
+        }
+        server.config.logger.warn(`demo sites: ${String(error)}`);
+      });
       sites.listen(demoSitesPort, '127.0.0.1');
-      server.httpServer?.on('close', () => sites.close());
+      server.httpServer?.on('close', () => {
+        sites.close();
+        sites.closeAllConnections();
+      });
 
       server.middlewares.use('/__demo-publish', (request, response) => {
         let body = '';
