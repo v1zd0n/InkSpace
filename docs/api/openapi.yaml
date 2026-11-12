@@ -132,6 +132,20 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [auth]
+      operationId: deleteMyData
+      summary: Delete the signed-in person's data, before their account is deleted
+      description: |
+        Sites the person owns alone are deleted with their pictures and published sites; sites
+        with another owner stay for the others. Then the person, their memberships, sessions and
+        API keys go. The studio calls it just before it deletes the Supabase account
+        (`delete_my_account`). It cannot be undone.
+      responses:
+        '204':
+          description: Deleted; the session cookie is cleared too.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /projects:
     get:
       tags: [projects]

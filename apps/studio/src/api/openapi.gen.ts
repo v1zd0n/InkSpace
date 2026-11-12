@@ -66,7 +66,14 @@ export interface paths {
     get: operations['getCurrentUser'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete the signed-in person's data, before their account is deleted
+     * @description Sites the person owns alone are deleted with their pictures and published sites; sites
+     *     with another owner stay for the others. Then the person, their memberships, sessions and
+     *     API keys go. The studio calls it just before it deletes the Supabase account
+     *     (`delete_my_account`). It cannot be undone.
+     */
+    delete: operations['deleteMyData'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2007,6 +2014,25 @@ export interface operations {
         content: {
           'application/json': components['schemas']['User'];
         };
+      };
+      401: components['responses']['Unauthorized'];
+    };
+  };
+  deleteMyData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted; the session cookie is cleared too. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       401: components['responses']['Unauthorized'];
     };

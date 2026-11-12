@@ -4,6 +4,16 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.26.0-draft (deleting a person's data) - by B
+
+- New: `DELETE /auth/me` (`deleteMyData`): `204`, `401` without a session. Sites the person
+  owns alone are deleted (like `DELETE /projects/{projectId}`); shared sites stay for the other
+  owners. Built in `services/api`. Still needed in the studio (A): call it in
+  `supabase/profile.ts` `deleteAccount` before `delete_my_account`, so no sites, pictures or
+  published pages stay behind on our server, and a mock handler.
+
+## 0.18.0-draft (limit on accessibility reports) - by B
+
 ## 0.25.0-draft (limit on accessibility reports) - by B
 
 - `POST /feedback` may answer `429` (`TooManyAttempts`) after 5 reports from one address in an
