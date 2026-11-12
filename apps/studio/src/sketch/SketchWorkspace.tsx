@@ -66,6 +66,7 @@ import { drawnExtent, type PlacedBox, shapeAnchor, sketchPlacement } from './ske
 import { sketchStorage } from './sketchStorage';
 import { describeSketch, shapeName, shapePlacement } from './sketchTexts';
 import { SketchToolbar } from './SketchToolbar';
+import { moreRoom, sheetHeight } from './sheetRoom';
 import { DrawnIcon } from '../art/DrawnIcon';
 import { LiveSketchers } from '../rooms/LiveSketchers';
 import { useRoom } from '../rooms/roomSession';
@@ -123,8 +124,6 @@ export function focusAfterRemove(order: readonly string[], removed: string): str
   return order[index + 1] ?? order[index - 1] ?? null;
 }
 
-/** Room under the end of the page, to draw what comes after it. */
-const roomBelow = 480;
 /** Space between the block above and a ready-made shape put under it. */
 const shapeGap = 24;
 
@@ -140,6 +139,8 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const [history, setHistory] = useState<SketchHistory | null>(null);
   const [live, setLive] = useState(() => readStorage(safeLocalStorage(), liveKey) === 'on');
+  // Room asked for under the drawing ("Още място отдолу"), on top of what grows by itself.
+  const [extraRoom, setExtraRoom] = useState(0);
   // The drawing turning into its block: where the lines were, and the block it became.
   const [morph, setMorph] = useState<{ from: Box; label: string; targetId: string } | null>(null);
   const endMorph = useCallback(() => setMorph(null), []);
@@ -221,15 +222,16 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         : [],
     [page],
   );
-  // The sheet lies over the whole page, with room to draw under it.
+  // The sheet lies over the whole page and goes on below it: it grows by itself as people draw
+  // further down, and by more when asked.
   const sheet = useMemo(
-    () =>
-      shown && {
-        ...shown,
-        height: Math.max(shown.height, Math.ceil((layout?.height ?? 0) + roomBelow)),
-      },
-    [shown, layout],
+    () => shown && { ...shown, height: sheetHeight(shown, layout?.height ?? 0, extraRoom) },
+    [shown, layout, extraRoom],
   );
+  const addRoom = () => {
+    setExtraRoom((room) => room + moreRoom);
+    announce(t('sketch.moreRoom.done', { height: (sheet?.height ?? 0) + moreRoom }));
+  };
 
   const summary = useMemo(() => (shown ? sketchSummary(shown) : null), [shown]);
   const recognizer = useMemo(() => recognizerWithSamples(), []);
@@ -534,6 +536,9 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         showGroups={showGroups}
         onShowGroups={setShowGroups}
       />
+      <button type="button" className="button button--small sketch-more-room" onClick={addRoom}>
+        {t('sketch.moreRoom.button')}
+      </button>
       <div ref={paletteRef}>
         <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
       </div>
