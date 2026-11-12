@@ -1,8 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import type { RateLimiter } from '@ssb/runtime';
+
 import { currentUser } from '../auth/routes.js';
 import type { Database } from '../db/client.js';
+import { countAttempt, tooManyAttemptsSchema } from '../limits.js';
 import type { Mailer } from '../mail.js';
 import { emailField, errors, timestamp } from '../schemas.js';
 import { feedbackEmail, normalizeReport, saveFeedback } from './feedback.js';
@@ -37,11 +40,13 @@ export interface FeedbackOptions {
   feedbackEmail: string | null;
   /** Reports that were kept but could not be emailed. */
   warn: (line: string) => void;
+  /** Counts reports per address (the server's: 5 an hour), so nobody floods the team's inbox. */
+  attempts?: RateLimiter | null;
 }
 
 export const feedbackRoutes: FastifyPluginAsyncZod<FeedbackOptions> = async (
   app,
-  { db, mailer, feedbackEmail: teamAddress, warn },
+  { db, mailer, feedbackEmail: teamAddress, warn, attempts = null },
 ) => {
   app.post(
     '/feedback',
@@ -56,10 +61,15 @@ export const feedbackRoutes: FastifyPluginAsyncZod<FeedbackOptions> = async (
           'The email is only for an answer and is optional.',
         security: [],
         body: feedbackRequestSchema,
-        response: { 201: feedbackReceiptSchema, 400: errors.validationFailed },
+        response: {
+          201: feedbackReceiptSchema,
+          400: errors.validationFailed,
+          429: tooManyAttemptsSchema,
+        },
       },
     },
     async (request, reply) => {
+      countAttempt(attempts, request, reply);
       const report = normalizeReport(request.body);
       const user = await currentUser(db, request);
       const receipt = await saveFeedback(db, report, user?.id ?? null);

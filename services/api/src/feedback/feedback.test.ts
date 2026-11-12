@@ -1,3 +1,4 @@
+import { createRateLimiter } from '@ssb/runtime';
 import { describe, expect, it } from 'vitest';
 
 import { feedback } from '../db/schema.js';
@@ -149,5 +150,31 @@ describe('POST /feedback without the team address', () => {
     expect(response.statusCode).toBe(201);
     expect(await context.db.select().from(feedback)).toHaveLength(1);
     expect(mailer.sent).toEqual([]);
+  });
+});
+
+describe('POST /feedback from one address again and again', () => {
+  const context = useTestApp({
+    feedbackAttempts: createRateLimiter({ limit: 2, windowMs: 60_000 }),
+    trustProxy: true,
+  });
+
+  const send = (address: string) =>
+    context.app.inject({
+      method: 'POST',
+      url: '/api/feedback',
+      headers: { 'x-forwarded-for': address },
+      payload: report,
+    });
+
+  it('refuses an address after its reports are used up, and only that address', async () => {
+    expect((await send('203.0.113.7')).statusCode).toBe(201);
+    expect((await send('203.0.113.7')).statusCode).toBe(201);
+    const refused = await send('203.0.113.7');
+    expect(refused.statusCode).toBe(429);
+    expect(refused.json()).toMatchObject({ code: 'too_many_attempts', retryAfterSeconds: 60 });
+    expect(refused.headers['retry-after']).toBe('60');
+    expect(await context.db.select().from(feedback)).toHaveLength(2);
+    expect((await send('198.51.100.20')).statusCode).toBe(201);
   });
 });
