@@ -4,8 +4,6 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
-- Editor workspace (apps/studio): quieter canvas and paper panels, readable controls and consistent spacing; the top bar separates project navigation, workspace choices and editing actions. Explicit Compact, Site and Drawing layouts keep their arrangement in this browser; existing custom widths and positions stay intact.
-- Focus (Shift+F, Escape to leave) hides panels without unmounting the painting engine or changing the page history. Layout persistence, keyboard controls, desktop/mobile views and accessibility are covered by tests; shared visual rules are in `docs/editor-design.md`.
 - Painting with the hand made easier (apps/studio, packages/paint): the line no longer breaks when the camera misses the hand for a moment, gestures and the pinch hold with the hand turned, the ring shows the brush's colour and size, the pinch can be set for one's own hand, first steps and hints guide a beginner, and two fingers held up open a wheel of colours around the hand. Short voice commands ("червено", "по-дебело", "маркер", "пауза") now change the brush at once and offline; before, every phrase in the paint mode went to the assistant.
 - Hard: pinching moves the point between the two fingers, so the wheel chose the colour next to the one pointed at; it now takes the one pointed at before the pinch, and the pinch that chose does not paint until the fingers part.
 

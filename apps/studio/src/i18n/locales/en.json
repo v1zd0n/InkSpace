@@ -1371,25 +1371,6 @@
       "restored": "The page is back at: {{what}}. Undo brings back the current one.",
       "justNow": "just now"
     },
-    "workspace": {
-      "label": "Workspace",
-      "layout": "Layout",
-      "hint": "Choose a layout. You can still move and resize the panels.",
-      "focus": "Focus",
-      "exitFocus": "Show panels",
-      "shortcut": "Focus: Shift+F. Escape shows the panels.",
-      "focusOn": "Focus mode. Panels are hidden. Escape shows them.",
-      "focusOff": "Panels are shown.",
-      "applied": "Applied the “{{name}}” layout.",
-      "presets": {
-        "compact": {
-          "name": "Compact",
-          "hint": "One panel on the right, more room for the canvas"
-        },
-        "site": { "name": "For a site", "hint": "Blocks on the left, settings on the right" },
-        "draw": { "name": "For drawing", "hint": "Tools on the left, settings folded away" }
-      }
-    },
     "dock": {
       "sections": {
         "blocks": "Blocks",
@@ -1418,7 +1399,7 @@
         "right": "Width of the right strip"
       },
       "widthNow": "{{percent}} % of the screen",
-      "widthHelp": "Drag to change the width. The arrow keys move it, Enter folds the strip, a double click brings it back to 30 %.",
+      "widthHelp": "Drag to change the width. The arrow keys move it, Enter folds the strip, a double click brings it back to half.",
       "collapse": "Fold the strip",
       "collapsed": "The strip is folded. The site has the whole screen.",
       "expand": "Unfold the strip",

@@ -16,7 +16,6 @@ import { TogetherLauncher } from '../rooms/TogetherLauncher';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { Dock } from './dock/Dock';
-import { useDock } from './dock/dockStore';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
@@ -69,19 +68,12 @@ export function EditorPage() {
   const { start: startRoom } = useEditorRoom(project.id);
   // The assistant's chat and "Заедно" take the same place: opening one closes the other.
   useEffect(() => {
-    if (assistantOpen) {
-      useRoom.getState().setPanelOpen(false);
-      useDock.getState().setFocused(false);
-    }
+    if (assistantOpen) useRoom.getState().setPanelOpen(false);
   }, [assistantOpen]);
-  useEffect(() => {
-    if (togetherOpen) useDock.getState().setFocused(false);
-  }, [togetherOpen]);
   // Leaving the project forgets the assistant's conversation, proposals and drawing.
   useEffect(
     () => () => {
       useAssistantStore.getState().reset();
-      useDock.getState().setFocused(false);
       resetDrawing();
     },
     [project.id],
@@ -99,7 +91,7 @@ export function EditorPage() {
   return (
     <div className="editor" data-mode={mode}>
       <VoiceController projectId={project.id} />
-      <EditorTopBar projectId={project.id} title={title} mode={mode} onMode={setMode} />
+      <EditorTopBar projectId={project.id} title={title} mode={mode} />
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
       <MoveProvider>

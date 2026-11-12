@@ -15,14 +15,12 @@ import { HistoryControls } from './HistoryControls';
 import { PublishButton } from './publish/PublishButton';
 import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
-import { WorkspaceControls } from './WorkspaceControls';
 
 interface EditorTopBarProps {
   projectId: string;
   /** The page's main heading: the project, or what is done to it in this mode. */
   title: string;
   mode: EditorMode;
-  onMode?: (mode: EditorMode) => void;
 }
 
 /**
@@ -30,7 +28,7 @@ interface EditorTopBarProps {
  * working on the site is chosen in the sections beside it). The page's history and preview device belong to the blocks;
  * the sketch and the painting have their own in their tool panels.
  */
-export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarProps) {
+export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
   const { t } = useTranslation();
 
   return (
@@ -50,7 +48,6 @@ export function EditorTopBar({ projectId, title, mode, onMode }: EditorTopBarPro
         </div>
       </div>
       <ProjectNav projectId={projectId} />
-      <WorkspaceControls mode={mode} onMode={onMode} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
         <DisplaySettingsButton compact />

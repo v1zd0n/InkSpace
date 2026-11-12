@@ -4,7 +4,7 @@ import { expectNoAxeViolations, logIn } from './helpers';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
-test('the sections leave room for the site, are resized by mouse and keyboard, and fold', async ({
+test('the sections take half the screen, are resized by mouse and keyboard, and fold', async ({
   page,
 }) => {
   await logIn(page);
@@ -12,9 +12,8 @@ test('the sections leave room for the site, are resized by mouse and keyboard, a
   await expect(page.getByRole('heading', { level: 1, name: 'Моят блог' })).toBeVisible();
   const column = page.locator('.dock--right');
   const width = page.getByRole('slider', { name: 'Ширина на дясната лента' });
-  await expect(width).toHaveAttribute('aria-valuetext', '30 % от екрана');
-  expect((await column.boundingBox())!.width).toBeGreaterThan(420);
-  expect((await column.boundingBox())!.width).toBeLessThan(440);
+  await expect(width).toHaveAttribute('aria-valuetext', '50 % от екрана');
+  expect((await column.boundingBox())!.width).toBeGreaterThan(700);
 
   // Dragged with the mouse towards the edge of the screen: narrower.
   const grip = (await page.locator('.dock-splitter__grip').boundingBox())!;
