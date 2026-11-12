@@ -100,8 +100,55 @@ export async function removeBackground(
     .toColourspace('b-w')
     .raw()
     .toBuffer();
+  const count = source.info.width * source.info.height;
+  const { width, height } = source.info;
+  // Generated isolated subjects have a light, plain surround. Colour connectivity protects
+  // limbs missed by saliency inference; only background reachable from an edge is erased.
+  const light = (index: number) => {
+    const at = index * 4;
+    return Math.min(source.data[at]!, source.data[at + 1]!, source.data[at + 2]!) >= 232;
+  };
+  let border = 0,
+    white = 0;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (x !== 0 && y !== 0 && x !== width - 1 && y !== height - 1) continue;
+      border++;
+      if (light(y * width + x)) white++;
+    }
+  const plain = white / border >= 0.85;
+  const outside = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  let head = 0,
+    tail = 0;
+  const visit = (index: number) => {
+    if (outside[index]) return;
+    const removable = plain ? light(index) && alpha[index]! < 220 : alpha[index]! < 96;
+    if (!removable && source.data[index * 4 + 3]! > 0) return;
+    outside[index] = 1;
+    queue[tail++] = index;
+  };
+  for (let x = 0; x < width; x++) {
+    visit(x);
+    visit((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+  while (head < tail) {
+    const at = queue[head++]!;
+    const x = at % width,
+      y = Math.floor(at / width);
+    if (x > 0) visit(at - 1);
+    if (x + 1 < width) visit(at + 1);
+    if (y > 0) visit(at - width);
+    if (y + 1 < height) visit(at + width);
+  }
   for (let index = 0; index < alpha.length; index += 1) {
-    const value = alpha[index]! < 8 ? 0 : alpha[index]! > 247 ? 255 : alpha[index]!;
+    // Enclosed pale areas, eyes, fur and low-confidence interior pixels stay opaque.
+    // Preserve the source alpha (including intentionally translucent material).
+    const value = outside[index] ? 0 : plain ? 255 : Math.max(220, alpha[index]!);
     source.data[index * 4 + 3] = Math.round((source.data[index * 4 + 3]! * value) / 255);
     if (source.data[index * 4 + 3] === 0) source.data.fill(0, index * 4, index * 4 + 3);
   }
