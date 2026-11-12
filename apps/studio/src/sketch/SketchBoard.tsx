@@ -93,6 +93,8 @@ interface SketchBoardProps {
   onGesture?: ((stroke: Stroke) => void) | undefined;
   /** Takes keyboard users from the board to the ready-made shapes. */
   onKeyboardWay?: (() => void) | undefined;
+  /** What comes after the sheet, at its end ("+" for more room below). */
+  after?: ReactNode;
   /**
    * What is drawn right now, for the others of a room: the pen's stroke so far and where the
    * pointer is (null, null and `done`: the stroke ended or the pointer left the sheet).
@@ -124,6 +126,7 @@ export function SketchBoard({
   overlay,
   onGesture,
   onKeyboardWay,
+  after,
   onLive,
 }: SketchBoardProps) {
   const { t } = useTranslation();
@@ -404,6 +407,7 @@ export function SketchBoard({
             );
           })}
         </div>
+        {after}
       </div>
       {/*
        * The drawing itself, over the visible part of the board (so it stays small at any zoom);

@@ -1,6 +1,6 @@
 import { announce } from '@ssb/a11y';
 import { newBlock, registry } from '@ssb/blocks';
-import { canvasPresets, type Point, summarize } from '@ssb/paint';
+import { canvasPresets, maxSide, type Point, summarize } from '@ssb/paint';
 import { type Block, findBlock, type Operation } from '@ssb/schema';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -102,6 +102,14 @@ async function pictureOf(file: Blob): Promise<ImageBitmap | null> {
   } catch {
     return null;
   }
+}
+
+/** How much "+" under a picture adds to its height, in its pixels. */
+export const extendStep = 400;
+
+/** The height of a picture after "+": taller by a step, not past the largest side. */
+export function extendedHeight(height: number): number {
+  return Math.min(maxSide, height + extendStep);
 }
 
 /**
@@ -677,6 +685,19 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           fit={onSite ? 'width' : 'whole'}
           busy={onSite && !site.ready}
           placeOf={onSite ? placeOf : undefined}
+          // A picture of its own grows downwards with "+" at its end; over the site the painting
+          // is as tall as the site.
+          onExtend={
+            !onSite && meta && engine
+              ? () => {
+                  const next = extendedHeight(height);
+                  engine.resize(width, next);
+                  setMeta({ ...meta, width, height: next });
+                  announce(t('paint.extend.done', { height: next }));
+                }
+              : undefined
+          }
+          extendLimit={height >= maxSide}
           overlay={
             together && onSite
               ? (scale) => (

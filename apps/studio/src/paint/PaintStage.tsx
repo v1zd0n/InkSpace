@@ -1,5 +1,5 @@
 import { boxBetween, fitScale, moveCursor, type Point, regionOf } from '@ssb/paint';
-import { Check, Copy, Scissors, Trash2, X } from 'lucide-react';
+import { Check, Copy, Plus, Scissors, Trash2, X } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -51,6 +51,10 @@ interface PaintStageProps {
   placeOf?: (point: Point) => string | null;
   /** The painting is not ready to be painted on yet. */
   busy?: boolean;
+  /** Makes the painting taller ("+" at its end); none where it cannot grow (over the site). */
+  onExtend?: (() => void) | undefined;
+  /** The painting is as tall as it may be. */
+  extendLimit?: boolean;
 }
 
 /** How much the painting is shown at: whole in the view, or as wide as the view. */
@@ -87,6 +91,8 @@ export function PaintStage({
   overlay,
   placeOf,
   busy = false,
+  onExtend,
+  extendLimit = false,
 }: PaintStageProps) {
   const { t } = useTranslation();
   const areaRef = useRef<HTMLDivElement>(null);
@@ -338,6 +344,19 @@ export function PaintStage({
           <span className="visually-hidden">{t('paint.cursor')}</span>
         </button>
       </div>
+      {onExtend && (
+        <div className="extend-below" style={{ width: `${width * scale}px` }}>
+          <button
+            type="button"
+            className="extend-below__button"
+            disabled={extendLimit || busy}
+            onClick={onExtend}
+          >
+            <Plus className="icon" aria-hidden="true" />
+            <span>{t(extendLimit ? 'paint.extend.limit' : 'paint.extend.button')}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

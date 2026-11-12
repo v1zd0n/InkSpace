@@ -1043,3 +1043,59 @@
   margin: 0;
   padding-left: 1.2rem;
 }
+
+/* "+" at the end of the sketch sheet and of a picture: more room below. */
+.extend-below {
+  display: flex;
+  justify-content: center;
+  justify-self: center;
+  padding: var(--space-3) 0 var(--space-6);
+}
+
+.extend-below--board {
+  width: 100%;
+}
+
+/* The painting and its "+" stay together in the middle (safe: never cut off when taller). */
+.paint-stage:has(> .extend-below) {
+  align-content: safe center;
+}
+
+.extend-below__button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4) 0 var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.extend-below__button .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+  color: #ffffff;
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+.extend-below__button:hover:not(:disabled) {
+  border-style: solid;
+}
+
+.extend-below__button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.extend-below__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

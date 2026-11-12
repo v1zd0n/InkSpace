@@ -20,7 +20,7 @@ import {
   startHistory,
   undo,
 } from '@ssb/sketch';
-import { Wand2 } from 'lucide-react';
+import { Plus, Wand2 } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -536,9 +536,6 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         showGroups={showGroups}
         onShowGroups={setShowGroups}
       />
-      <button type="button" className="button button--small sketch-more-room" onClick={addRoom}>
-        {t('sketch.moreRoom.button')}
-      </button>
       <div ref={paletteRef}>
         <ShapePalette onAdd={addShape} keysHelpId={keysHelpId} />
       </div>
@@ -577,6 +574,15 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
           {t('sketch.canvasHeading')}
         </h2>
         <SketchBoard
+          after={
+            // At the end of the sheet: more room below, for what comes after the page.
+            <div className="extend-below extend-below--board">
+              <button type="button" className="extend-below__button" onClick={addRoom}>
+                <Plus className="icon" aria-hidden="true" />
+                <span>{t('sketch.moreRoom.button')}</span>
+              </button>
+            </div>
+          }
           sketch={sheet}
           summary={summary}
           tool={tool}
