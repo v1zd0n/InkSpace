@@ -1569,6 +1569,8 @@ paths:
                 $ref: '#/components/schemas/FeedbackReceipt'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
 security:
   - bearerAuth: []
   - sessionCookie: []
@@ -1611,8 +1613,9 @@ components:
   responses:
     TooManyAttempts:
       description: >-
-        Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in
-        15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait.
+        Too many requests of this kind from this address (`code` = `too_many_attempts`: 20 logins
+        or registrations in 15 minutes, 5 accessibility reports an hour); the `Retry-After` header
+        and `retryAfterSeconds` say how long to wait.
       headers:
         Retry-After:
           schema:

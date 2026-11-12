@@ -1550,7 +1550,7 @@ export interface components {
     };
   };
   responses: {
-    /** @description Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in 15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait. */
+    /** @description Too many requests of this kind from this address (`code` = `too_many_attempts`: 20 logins or registrations in 15 minutes, 5 accessibility reports an hour); the `Retry-After` header and `retryAfterSeconds` say how long to wait. */
     TooManyAttempts: {
       headers: {
         'Retry-After'?: number;
@@ -3405,6 +3405,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationFailed'];
+      429: components['responses']['TooManyAttempts'];
     };
   };
 }
