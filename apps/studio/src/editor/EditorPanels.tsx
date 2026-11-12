@@ -87,7 +87,8 @@ export function PreviewArea() {
   }, [page, site, timeOpen, timeStep, history]);
 
   return (
-    <main id={mainContentId} tabIndex={-1} aria-labelledby={headingId} className="editor-preview">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The scrollable preview needs a keyboard stop (WCAG 2.1.1).
+    <main id={mainContentId} tabIndex={0} aria-labelledby={headingId} className="editor-preview">
       <h2 id={headingId} className="visually-hidden">
         {t('editor.preview')}
       </h2>

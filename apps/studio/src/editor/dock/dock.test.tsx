@@ -61,7 +61,7 @@ describe('the sections beside the site', () => {
     ).toEqual({
       sides: { blocks: 'right', sketch: 'right', paint: 'left', settings: 'right' },
       open: { left: 'paint', right: 'settings' },
-      widths: { left: 50, right: 50 },
+      widths: { left: 30, right: 30 },
       collapsed: { left: false, right: false },
     });
     expect(readLayout('not json').sides.paint).toBe('right');
@@ -72,7 +72,7 @@ describe('the sections beside the site', () => {
     });
   });
 
-  it('starts the columns at half the screen, and leaves the site its share when both are there', () => {
+  it('leaves the site its share when both columns are there', () => {
     expect(shownWidths({ left: 50, right: 50 }, { left: false, right: true })).toEqual({
       left: 0,
       right: 50,
@@ -154,8 +154,8 @@ describe('the sections beside the site', () => {
     const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const width = screen.getByRole('slider', { name: 'Ширина на дясната лента' });
-    expect(width).toHaveValue('50');
-    expect(width).toHaveAttribute('aria-valuetext', '50 % от екрана');
+    expect(width).toHaveValue('30');
+    expect(width).toHaveAttribute('aria-valuetext', '30 % от екрана');
 
     // A native slider (the arrow keys, Home and End are the browser's own).
     fireEvent.change(width, { target: { value: '30' } });

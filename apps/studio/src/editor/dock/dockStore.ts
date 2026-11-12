@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { readStorage, safeLocalStorage, writeStorage } from '../../utils/storage';
+import type { EditorMode } from '../editorMode';
 
 /**
  * The parts beside the site, in the order of their buttons: the three ways of working on it –
@@ -16,8 +17,10 @@ export const minWidth = 15;
 export const maxWidth = 80;
 /** The site in the middle keeps at least this much of the width. */
 export const minSite = 20;
-/** A column starts at half the screen. */
-export const startWidth = 50;
+/** A new column leaves most of the screen for the actual work. */
+export const startWidth = 30;
+export const workspacePresets = ['compact', 'site', 'draw'] as const;
+export type WorkspacePreset = (typeof workspacePresets)[number];
 
 export interface DockLayout {
   /** Which side of the site each section is on. */
@@ -41,10 +44,21 @@ const startLayout: DockLayout = {
   collapsed: { left: false, right: false },
 };
 
+/** Explicit layouts are applied only on request; saved custom arrangements stay intact. */
+export function presetLayout(preset: WorkspacePreset, mode: EditorMode): DockLayout {
+  if (preset === 'compact') return { ...startLayout, open: { left: mode, right: mode } };
+  return {
+    sides: { paint: 'left', sketch: 'left', blocks: 'left', settings: 'right' },
+    open: { left: preset === 'site' ? 'blocks' : 'paint', right: 'settings' },
+    widths: { left: preset === 'site' ? 22 : 28, right: 24 },
+    collapsed: { left: false, right: preset === 'draw' },
+  };
+}
+
 const isSection = (value: unknown): value is DockSection =>
   dockSections.includes(value as DockSection);
 
-/** The layout kept in this browser, or everything on the right at half the screen. */
+/** The layout kept in this browser, or a compact column on the right. */
 export function readLayout(text: string | null): DockLayout {
   if (!text) return startLayout;
   try {
@@ -100,6 +114,9 @@ export function cornerSide(sides: Record<DockSection, DockSide>): DockSide {
 }
 
 interface DockState extends DockLayout {
+  focused: boolean;
+  setFocused(focused: boolean): void;
+  applyPreset(preset: WorkspacePreset, mode: EditorMode): void;
   /**
    * The way of working the sections last followed (not kept): a new one opens its section once,
    * and the section people opened stays while it does not change.
@@ -136,12 +153,18 @@ export const useDock = create<DockState>()((set, get) => {
   return {
     ...readLayout(readStorage(safeLocalStorage(), storageKey)),
     followed: null,
+    focused: false,
+    setFocused: (focused) => set({ focused }),
+    applyPreset: (preset, mode) => {
+      change(presetLayout(preset, mode));
+      set({ focused: false, followed: null });
+    },
     follow: (section) => {
       if (get().followed === section) return;
       set({ followed: section });
       get().show(section);
     },
-    reset: () => set({ ...startLayout, followed: null }),
+    reset: () => set({ ...startLayout, followed: null, focused: false }),
     move: (section) => {
       const { sides, open } = get();
       const to: DockSide = sides[section] === 'left' ? 'right' : 'left';
@@ -161,6 +184,7 @@ export const useDock = create<DockState>()((set, get) => {
       });
     },
     show: (section) => {
+      set({ focused: false });
       const { sides, open } = get();
       if (open[sides[section]] === section) return;
       change({ open: { ...open, [sides[section]]: section } });

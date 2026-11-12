@@ -62,11 +62,11 @@ export function useDockSlot(section: 'sketch' | 'paint'): HTMLElement | null {
 const isTool = (section: DockSection): section is EditorMode => section !== 'settings';
 
 /** How wide a column folded to its buttons is. */
-const buttonsWidth = '6.5rem';
+const buttonsWidth = '88px';
 
 /**
  * The edge between the site and a column of sections, which sets how wide the column is. The
- * pointer drags its grip (mouse, finger, pen; a double click brings it back to half the screen);
+ * pointer drags its grip (mouse, finger, pen; a double click restores the starting width);
  * keyboards and screen readers use the slider in it, a native range whose arrow keys, Home and
  * End move the edge, and whose Enter folds the column.
  */
@@ -248,6 +248,7 @@ export function Dock({
   const follow = useDock((state) => state.follow);
   const widths = useDock((state) => state.widths);
   const collapsed = useDock((state) => state.collapsed);
+  const focused = useDock((state) => state.focused);
   const setCollapsed = useDock((state) => state.setCollapsed);
   const workspace = useRef<HTMLDivElement>(null);
   const base = useId();
@@ -296,6 +297,7 @@ export function Dock({
     return (
       <section
         className={`dock dock--${side}`}
+        hidden={focused}
         data-collapsed={isFolded}
         aria-label={t(`editor.dock.column.${side}`)}
       >
@@ -399,15 +401,18 @@ export function Dock({
         className="editor__workspace editor__workspace--dock"
         data-left={left !== null}
         data-right={right !== null}
+        data-focus={focused || undefined}
         style={
           {
-            '--dock-columns': [
-              left ? (folded('left') ? buttonsWidth : `${shown.left}%`) : null,
-              'minmax(0, 1fr)',
-              right ? (folded('right') ? buttonsWidth : `${shown.right}%`) : null,
-            ]
-              .filter(Boolean)
-              .join(' '),
+            '--dock-columns': focused
+              ? 'minmax(0, 1fr)'
+              : [
+                  left ? (folded('left') ? buttonsWidth : `${shown.left}%`) : null,
+                  'minmax(0, 1fr)',
+                  right ? (folded('right') ? buttonsWidth : `${shown.right}%`) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' '),
           } as CSSProperties
         }
       >
