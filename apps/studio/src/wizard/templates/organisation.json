@@ -17,55 +17,167 @@
       "id": "hero",
       "type": "section",
       "props": {
-        "label": "Начало"
+        "label": "Начало",
+        "tone": "soft",
+        "height": "tall"
       },
       "style": {
         "base": {
-          "textAlign": "center"
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
         }
       },
       "children": [
         {
-          "id": "hero-title",
-          "type": "heading",
-          "props": {
-            "text": "{{name}}",
-            "level": 1
+          "id": "hero-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "hero-text",
-          "type": "text",
-          "props": {
-            "text": "{{about}}"
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "photo",
-          "type": "image",
-          "props": {
-            "src": "",
-            "alt": "",
-            "decorative": false
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "hero-button",
-          "type": "button",
-          "props": {
-            "label": "Включете се",
-            "href": "#vklyuchete-se",
-            "newTab": false,
-            "variant": "primary"
-          },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "hero-intro",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "hero-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ХОРА, ОБЕДИНЕНИ ОТ СМИСЪЛ."
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hero-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "{{name}}",
+                    "level": 1
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "hero-text",
+                  "type": "text",
+                  "props": {
+                    "text": "{{about}}"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "lg"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hero-button",
+                  "type": "button",
+                  "props": {
+                    "label": "Открийте нашата мисия",
+                    "href": "#misia",
+                    "variant": "primary",
+                    "newTab": false
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "hero-join",
+                  "type": "button",
+                  "props": {
+                    "label": "Включете се",
+                    "href": "#vklyuchete-se",
+                    "variant": "secondary",
+                    "newTab": false
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "hero-aside",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "hero-community",
+                  "type": "card",
+                  "props": {
+                    "variant": "raised"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "hero-community-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "users",
+                        "title": "Заедно можем повече.",
+                        "text": "Събираме идеи, време и усилия около кауза, в която вярваме.",
+                        "level": 2,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "photo",
+                      "type": "image",
+                      "props": {
+                        "src": "",
+                        "alt": "",
+                        "decorative": false
+                      },
+                      "style": {
+                        "base": {
+                          "borderRadius": "token:radius-md"
+                        }
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -74,28 +186,123 @@
       "type": "section",
       "props": {
         "label": "Мисия",
-        "anchor": "misia"
+        "anchor": "misia",
+        "tone": "plain",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
         {
-          "id": "mission-title",
-          "type": "heading",
-          "props": {
-            "text": "Нашата мисия",
-            "level": 2
+          "id": "mission-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "mission-text",
-          "type": "text",
-          "props": {
-            "text": "{{about}}"
-          },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "mission-heading",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "mission-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ЗАЩО СЪЩЕСТВУВАМЕ"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "mission-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Промяната започва близо до нас.",
+                    "level": 2
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "mission-rule",
+                  "type": "divider",
+                  "props": {
+                    "look": "short"
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "mission-story",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "mission-text",
+                  "type": "text",
+                  "props": {
+                    "text": "{{about}}"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "lg"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "mission-note",
+                  "type": "text",
+                  "props": {
+                    "text": "Вярваме в отговорното действие и в силата на общността. Работим открито, учим се един от друг и търсим устойчиви решения."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -104,15 +311,40 @@
       "type": "section",
       "props": {
         "label": "Дейности",
-        "anchor": "deynosti"
+        "anchor": "deynosti",
+        "tone": "soft",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
+        {
+          "id": "activities-eyebrow",
+          "type": "text",
+          "props": {
+            "text": "ОТ ИДЕЯ КЪМ ДЕЙСТВИЕ"
+          },
+          "style": {
+            "base": {
+              "fontSize": "sm",
+              "fontWeight": "bold"
+            }
+          },
+          "children": []
+        },
         {
           "id": "activities-title",
           "type": "heading",
           "props": {
-            "text": "С какво се занимаваме",
+            "text": "Така даваме живот на мисията си",
             "level": 2
           },
           "style": {},
@@ -125,99 +357,126 @@
           "style": {
             "base": {
               "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
             }
           },
           "children": [
             {
-              "id": "activities-row-1",
+              "id": "activity-1-column",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
                   "span": 4
+                },
+                "tablet": {
+                  "span": 6
                 }
               },
               "children": [
                 {
-                  "id": "activity-1-title",
-                  "type": "heading",
+                  "id": "activity-1",
+                  "type": "card",
                   "props": {
-                    "text": "Първа дейност",
-                    "level": 3
+                    "variant": "raised"
                   },
                   "style": {},
-                  "children": []
-                },
-                {
-                  "id": "activity-1-text",
-                  "type": "text",
-                  "props": {
-                    "text": "Опишете една от дейностите си."
-                  },
-                  "style": {},
-                  "children": []
+                  "children": [
+                    {
+                      "id": "activity-1-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "heart",
+                        "title": "Подкрепа на общността",
+                        "text": "Създаваме пространство, в което хората могат да получат подкрепа и да споделят опит.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
                 }
               ]
             },
             {
-              "id": "activities-row-2",
+              "id": "activity-2-column",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
                   "span": 4
+                },
+                "tablet": {
+                  "span": 6
                 }
               },
               "children": [
                 {
-                  "id": "activity-2-title",
-                  "type": "heading",
+                  "id": "activity-2",
+                  "type": "card",
                   "props": {
-                    "text": "Втора дейност",
-                    "level": 3
+                    "variant": "raised"
                   },
                   "style": {},
-                  "children": []
-                },
-                {
-                  "id": "activity-2-text",
-                  "type": "text",
-                  "props": {
-                    "text": "Кого подкрепяте и как."
-                  },
-                  "style": {},
-                  "children": []
+                  "children": [
+                    {
+                      "id": "activity-2-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "graduation",
+                        "title": "Знания и умения",
+                        "text": "Организираме срещи и занимания, които помагат на идеите да се превърнат в практика.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
                 }
               ]
             },
             {
-              "id": "activities-row-3",
+              "id": "activity-3-column",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
                   "span": 4
+                },
+                "tablet": {
+                  "span": 6
                 }
               },
               "children": [
                 {
-                  "id": "activity-3-title",
-                  "type": "heading",
+                  "id": "activity-3",
+                  "type": "card",
                   "props": {
-                    "text": "Трета дейност",
-                    "level": 3
+                    "variant": "raised"
                   },
                   "style": {},
-                  "children": []
-                },
-                {
-                  "id": "activity-3-text",
-                  "type": "text",
-                  "props": {
-                    "text": "Какво постигнахте досега."
-                  },
-                  "style": {},
-                  "children": []
+                  "children": [
+                    {
+                      "id": "activity-3-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "leaf",
+                        "title": "Смислени инициативи",
+                        "text": "Работим с партньори и доброволци по конкретни задачи с дългосрочна полза.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
                 }
               ]
             }
@@ -230,40 +489,171 @@
       "type": "section",
       "props": {
         "label": "Включете се",
-        "anchor": "vklyuchete-se"
+        "anchor": "vklyuchete-se",
+        "tone": "plain",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
+        {
+          "id": "join-eyebrow",
+          "type": "text",
+          "props": {
+            "text": "ВАШЕТО МЯСТО Е ТУК"
+          },
+          "style": {
+            "base": {
+              "fontSize": "sm",
+              "fontWeight": "bold"
+            }
+          },
+          "children": []
+        },
         {
           "id": "join-title",
           "type": "heading",
           "props": {
-            "text": "Включете се",
+            "text": "Има повече от един начин да помогнете.",
             "level": 2
           },
           "style": {},
           "children": []
         },
         {
-          "id": "join-text",
+          "id": "join-intro",
           "type": "text",
           "props": {
-            "text": "Станете доброволец, член или дарител. Пишете ни как искате да помогнете."
+            "text": "Всяко умение, идея и отделен час могат да бъдат начало на нещо добро."
           },
           "style": {},
           "children": []
         },
         {
-          "id": "join-button",
-          "type": "button",
-          "props": {
-            "label": "Пишете ни как да помогнете",
-            "href": "#kontakti",
-            "newTab": false,
-            "variant": "primary"
+          "id": "join-row",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "join-volunteer-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 6
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "join-volunteer",
+                  "type": "card",
+                  "props": {
+                    "variant": "outlined"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "join-volunteer-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "users",
+                        "title": "Станете доброволец",
+                        "text": "Споделете с какво бихте искали да се включите и кога имате възможност.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "join-volunteer-button",
+                      "type": "button",
+                      "props": {
+                        "label": "Искам да помогна",
+                        "href": "#kontakti",
+                        "variant": "primary",
+                        "newTab": false
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "join-partner-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 6
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "join-partner",
+                  "type": "card",
+                  "props": {
+                    "variant": "outlined"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "join-partner-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "handshake",
+                        "title": "Бъдете партньор",
+                        "text": "Обединете усилия с нас чрез знания, ресурси или обща инициатива.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "join-partner-button",
+                      "type": "button",
+                      "props": {
+                        "label": "Предложете партньорство",
+                        "href": "#kontakti",
+                        "variant": "secondary",
+                        "newTab": false
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -272,37 +662,115 @@
       "type": "section",
       "props": {
         "label": "Контакти",
-        "anchor": "kontakti"
+        "anchor": "kontakti",
+        "tone": "soft",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
         {
-          "id": "contact-title",
-          "type": "heading",
-          "props": {
-            "text": "Свържете се с нас",
-            "level": 2
+          "id": "contact-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "contact-text",
-          "type": "text",
-          "props": {
-            "text": "Ще се радваме да чуем от вас."
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "contact-form",
-          "type": "contact-form",
-          "props": {
-            "submitLabel": "Изпрати"
-          },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "contact-intro",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "contact-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ДА ПОГОВОРИМ"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "contact-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Нека направим следващата крачка заедно.",
+                    "level": 2
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "contact-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Пишете ни за доброволчество, партньорство или въпрос, свързан с нашата работа."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "contact-fields",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7,
+                  "padding": "token:space-6",
+                  "backgroundColor": "token:background"
+                },
+                "tablet": {
+                  "span": 12
+                },
+                "mobile": {
+                  "padding": "token:space-4"
+                }
+              },
+              "children": [
+                {
+                  "id": "contact-form",
+                  "type": "contact-form",
+                  "props": {
+                    "submitLabel": "Свържете се с екипа"
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
         }
       ]
     },

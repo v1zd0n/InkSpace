@@ -44,11 +44,47 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
         </span>
       );
     case 'section':
-      return <span className="sheet__section">{children}</span>;
+      return (
+        <span className="sheet__section" data-tone={String(block.props.tone ?? 'plain')}>
+          {children}
+        </span>
+      );
     case 'columns':
       return <span className="sheet__columns">{children}</span>;
     case 'column':
-      return <span className="sheet__column">{children}</span>;
+      return (
+        <span
+          className="sheet__column"
+          style={{ '--sheet-span': block.style.base?.span ?? 6 } as CSSProperties}
+        >
+          {children}
+        </span>
+      );
+    case 'card':
+      return <span className="sheet__card">{children}</span>;
+    case 'feature':
+      return (
+        <span className="sheet__feature">
+          <span className="sheet__feature-icon" />
+          <span className="sheet__heading" />
+          <span className="sheet__text">
+            <span />
+            <span />
+          </span>
+        </span>
+      );
+    case 'quote':
+      return (
+        <span className="sheet__quote">
+          <span className="sheet__heading" />
+          <span className="sheet__text">
+            <span />
+            <span />
+          </span>
+        </span>
+      );
+    case 'divider':
+      return <span className="sheet__divider" />;
     case 'heading':
       return <span className={block.props.level === 1 ? 'sheet__title' : 'sheet__heading'} />;
     case 'text':

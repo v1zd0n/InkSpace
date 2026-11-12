@@ -12,11 +12,11 @@ import {
 import { z } from 'zod';
 
 import { presetIds, type PresetId, presets } from '../editor/theme/themes';
-import blog from './templates/blog.json';
-import business from './templates/business.json';
-import event from './templates/event.json';
-import organisation from './templates/organisation.json';
-import portfolio from './templates/portfolio.json';
+import blog from './templates/blog.json' with { type: 'json' };
+import business from './templates/business.json' with { type: 'json' };
+import event from './templates/event.json' with { type: 'json' };
+import organisation from './templates/organisation.json' with { type: 'json' };
+import portfolio from './templates/portfolio.json' with { type: 'json' };
 
 /** What the site is for: the first question of the wizard. */
 export const purposes = [
@@ -119,6 +119,13 @@ function withoutBlock(blocks: Block[], id: string): Block[] {
     .map((block) => ({ ...block, children: withoutBlock(block.children, id) }));
 }
 
+/** Optional sections must not leave calls to action pointing to missing anchors. */
+function withoutLinks(blocks: Block[], targets: ReadonlySet<string>): Block[] {
+  return blocks
+    .filter((block) => block.type !== 'button' || !targets.has(String(block.props.href)))
+    .map((block) => ({ ...block, children: withoutLinks(block.children, targets) }));
+}
+
 /**
  * The page's blocks for the answers, the same every time for the same answers: the template's
  * blocks without the sections left out (and their menu links), the name, the text about the
@@ -142,6 +149,7 @@ export function buildBlocks(
   );
 
   let blocks = structuredClone(template.blocks).filter((block) => !left.has(block.id));
+  blocks = withoutLinks(blocks, goneAnchors);
   if (!answers.photo?.src.trim()) blocks = withoutBlock(blocks, 'photo');
 
   const about = answers.about.trim() || fallbackAbout;

@@ -121,6 +121,35 @@ describe('buildBlocks', () => {
     expect(findBlock(pageOf(buildBlocks(answersFor('blog'), fallback)), 'photo')).toBeUndefined();
   });
 
+  it('keeps every internal menu link and call to action connected for every section choice', () => {
+    for (const id of templateIds) {
+      const optional = templates[id].sections;
+      for (let mask = 0; mask < 2 ** optional.length; mask++) {
+        for (const contact of [false, true]) {
+          const sections = optional.filter((_, index) => mask & (1 << index));
+          const blocks = buildBlocks(answersFor(id, { sections, contact }), fallback);
+          const anchors = new Set(['#main']);
+          const links: string[] = [];
+          for (const block of blocks)
+            walk(block, (child) => {
+              if (child.props.anchor) anchors.add(`#${String(child.props.anchor)}`);
+              if (child.type === 'navigation')
+                links.push(...parseMenuLinks(String(child.props.links)).map((link) => link.href));
+              if (child.type === 'button') links.push(String(child.props.href));
+            });
+          for (const link of links) {
+            if (link.startsWith('#'))
+              expect(
+                anchors.has(link),
+                `${id}: ${link} with ${sections.join(',')}, contact=${contact}`,
+              ).toBe(true);
+          }
+          expect(validate(pageOf(blocks), registry).ok, id).toBe(true);
+        }
+      }
+    }
+  });
+
   it('uses a neutral sentence when nothing was written about the site', () => {
     expect(texts(buildBlocks(answersFor('event', { about: '  ' }), fallback))).toContain(fallback);
   });

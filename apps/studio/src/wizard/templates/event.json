@@ -1,6 +1,6 @@
 {
   "id": "event",
-  "palette": "highContrast",
+  "palette": "bold",
   "sections": ["programme", "place"],
   "blocks": [
     {
@@ -8,7 +8,7 @@
       "type": "navigation",
       "props": {
         "brand": "{{name}}",
-        "links": "Начало | #main\nПрограма | #programa\nМясто | #myasto\nЗаписване | #kontakti"
+        "links": "Начало | #main\nПрограма | #programa\nМясто | #myasto\nКонтакти | #kontakti"
       },
       "style": {},
       "children": []
@@ -17,14 +17,35 @@
       "id": "hero",
       "type": "section",
       "props": {
-        "label": "Начало"
+        "label": "Начало",
+        "tone": "dark",
+        "height": "tall"
       },
       "style": {
         "base": {
-          "textAlign": "center"
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
         }
       },
       "children": [
+        {
+          "id": "hero-eyebrow",
+          "type": "text",
+          "props": {
+            "text": "ЕДНА СРЕЩА. МНОГО НОВИ ИДЕИ."
+          },
+          "style": {
+            "base": {
+              "fontSize": "sm",
+              "fontWeight": "bold"
+            }
+          },
+          "children": []
+        },
         {
           "id": "hero-title",
           "type": "heading",
@@ -41,6 +62,34 @@
           "props": {
             "text": "{{about}}"
           },
+          "style": {
+            "base": {
+              "fontSize": "lg"
+            }
+          },
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Разгледайте програмата",
+            "href": "#programa",
+            "variant": "primary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-contact",
+          "type": "button",
+          "props": {
+            "label": "Попитайте организаторите",
+            "href": "#kontakti",
+            "variant": "secondary",
+            "newTab": false
+          },
           "style": {},
           "children": []
         },
@@ -52,19 +101,11 @@
             "alt": "",
             "decorative": false
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "hero-button",
-          "type": "button",
-          "props": {
-            "label": "Запишете се",
-            "href": "#kontakti",
-            "newTab": false,
-            "variant": "primary"
+          "style": {
+            "base": {
+              "borderRadius": "token:radius-md"
+            }
           },
-          "style": {},
           "children": []
         }
       ]
@@ -74,28 +115,227 @@
       "type": "section",
       "props": {
         "label": "Програма",
-        "anchor": "programa"
+        "anchor": "programa",
+        "tone": "plain",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
+        {
+          "id": "programme-eyebrow",
+          "type": "text",
+          "props": {
+            "text": "КАКВО ВИ ОЧАКВА"
+          },
+          "style": {
+            "base": {
+              "fontSize": "sm",
+              "fontWeight": "bold"
+            }
+          },
+          "children": []
+        },
         {
           "id": "programme-title",
           "type": "heading",
           "props": {
-            "text": "Програма",
+            "text": "От първото здравей до новите идеи",
             "level": 2
           },
           "style": {},
           "children": []
         },
         {
-          "id": "programme-text",
+          "id": "programme-intro",
           "type": "text",
           "props": {
-            "text": "10:00 – Откриване\n11:00 – Първа част\n13:00 – Обяд\n14:00 – Втора част\n17:00 – Закриване"
+            "text": "Време за вдъхновение, разговори и активно участие."
           },
           "style": {},
           "children": []
+        },
+        {
+          "id": "programme-row",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
+          },
+          "children": [
+            {
+              "id": "programme-1-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                },
+                "tablet": {
+                  "span": 6
+                }
+              },
+              "children": [
+                {
+                  "id": "programme-1",
+                  "type": "card",
+                  "props": {
+                    "variant": "outlined"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "programme-1-number",
+                      "type": "text",
+                      "props": {
+                        "text": "01 / НАЧАЛО"
+                      },
+                      "style": {
+                        "base": {
+                          "fontSize": "sm",
+                          "fontWeight": "bold"
+                        }
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "programme-1-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "coffee",
+                        "title": "Добре дошли",
+                        "text": "Срещаме се, запознаваме се с темата и даваме начало на деня.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "programme-2-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                },
+                "tablet": {
+                  "span": 6
+                }
+              },
+              "children": [
+                {
+                  "id": "programme-2",
+                  "type": "card",
+                  "props": {
+                    "variant": "tinted"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "programme-2-number",
+                      "type": "text",
+                      "props": {
+                        "text": "02 / ВДЪХНОВЕНИЕ"
+                      },
+                      "style": {
+                        "base": {
+                          "fontSize": "sm",
+                          "fontWeight": "bold"
+                        }
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "programme-2-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "lightbulb",
+                        "title": "Идеи и разговори",
+                        "text": "Споделяме опит, задаваме въпроси и поглеждаме темата от различни страни.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "programme-3-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                },
+                "tablet": {
+                  "span": 6
+                }
+              },
+              "children": [
+                {
+                  "id": "programme-3",
+                  "type": "card",
+                  "props": {
+                    "variant": "outlined"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "programme-3-number",
+                      "type": "text",
+                      "props": {
+                        "text": "03 / УЧАСТИЕ"
+                      },
+                      "style": {
+                        "base": {
+                          "fontSize": "sm",
+                          "fontWeight": "bold"
+                        }
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "programme-3-feature",
+                      "type": "feature",
+                      "props": {
+                        "icon": "users",
+                        "title": "Създаваме заедно",
+                        "text": "Включваме се в обща дейност и продължаваме разговора с нови познанства.",
+                        "level": 3,
+                        "layout": "stacked"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -104,28 +344,149 @@
       "type": "section",
       "props": {
         "label": "Място",
-        "anchor": "myasto"
+        "anchor": "myasto",
+        "tone": "soft",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
         {
-          "id": "place-title",
-          "type": "heading",
-          "props": {
-            "text": "Къде и кога",
-            "level": 2
+          "id": "place-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "place-text",
-          "type": "text",
-          "props": {
-            "text": "Дата: ден, месец и година\nМясто: зала, адрес и как се стига дотам"
-          },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "place-intro",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 6
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "place-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "КЪДЕ СЕ СРЕЩАМЕ"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "place-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Добрите срещи имат свое място.",
+                    "level": 2
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "place-intro-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Тук ще споделим точния адрес, датата и началния час на събитието. Свържете се с нас, ако искате да получите подробности."
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "place-contact",
+                  "type": "button",
+                  "props": {
+                    "label": "Поискайте информация",
+                    "href": "#kontakti",
+                    "variant": "primary",
+                    "newTab": false
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "place-details",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 6
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "place-card",
+                  "type": "card",
+                  "props": {
+                    "variant": "raised"
+                  },
+                  "style": {},
+                  "children": [
+                    {
+                      "id": "place-address",
+                      "type": "feature",
+                      "props": {
+                        "icon": "map-pin",
+                        "title": "Локация и достъп",
+                        "text": "Подробности за мястото, транспорта и възможностите за достъп ще бъдат обявени тук.",
+                        "level": 3,
+                        "layout": "beside"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "place-time",
+                      "type": "feature",
+                      "props": {
+                        "icon": "calendar",
+                        "title": "Дата и начален час",
+                        "text": "Ще публикуваме потвърдената дата и часовете на отделните части от програмата.",
+                        "level": 3,
+                        "layout": "beside"
+                      },
+                      "style": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -134,37 +495,115 @@
       "type": "section",
       "props": {
         "label": "Контакти",
-        "anchor": "kontakti"
+        "anchor": "kontakti",
+        "tone": "plain",
+        "height": "auto"
       },
-      "style": {},
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
       "children": [
         {
-          "id": "contact-title",
-          "type": "heading",
-          "props": {
-            "text": "Запишете се",
-            "level": 2
+          "id": "contact-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
           },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "contact-text",
-          "type": "text",
-          "props": {
-            "text": "Попълнете формата и ще ви изпратим потвърждение."
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "contact-form",
-          "type": "contact-form",
-          "props": {
-            "submitLabel": "Запиши ме"
-          },
-          "style": {},
-          "children": []
+          "children": [
+            {
+              "id": "contact-intro",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "contact-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ДА ПОГОВОРИМ"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "contact-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Ще се радваме да се срещнем.",
+                    "level": 2
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "contact-text",
+                  "type": "text",
+                  "props": {
+                    "text": "Имате въпрос за програмата, участието или достъпността на мястото? Пишете на организаторите."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "contact-fields",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7,
+                  "padding": "token:space-6",
+                  "backgroundColor": "token:background"
+                },
+                "tablet": {
+                  "span": 12
+                },
+                "mobile": {
+                  "padding": "token:space-4"
+                }
+              },
+              "children": [
+                {
+                  "id": "contact-form",
+                  "type": "contact-form",
+                  "props": {
+                    "submitLabel": "Пишете на организаторите"
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
         }
       ]
     },

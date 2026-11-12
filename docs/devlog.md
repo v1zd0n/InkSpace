@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-12
 
+- Five finished website starters (apps/studio): distinct blog, portfolio, business, organisation and event compositions using editable cards, features, section tones and split contact areas. The gallery follows the real block trees, including their column spans. Removing an optional section also removes buttons pointing to it.
+- Checked personalised answers and every section combination, plus the actual website rendering, accessibility, navigation and phone reflow. See `docs/site-templates.md`.
+
 - Pages of a site (packages/pages, services/api, apps/studio): a site can have more pages, added with "Нова страница" beside the editor's title and deleted from the same list. They are joined by the site's menu: the API keeps the menu of every page listing every page (a new page takes the home page's menu and footer; a page without a menu gets one), and the visitor preview follows the menu's links from page to page. The rules are one pure package, so the API and the studio's mock cannot disagree. The sketch sheet now goes on below the page: it grows as people draw further down, and "Още място отдолу" adds more.
 - Hard: adding a page changes the open page on the server (its menu), so the editor saves its own changes first and loads the page again, else its next save would conflict.
 

@@ -622,14 +622,25 @@ describe('the questions on index cards', () => {
 });
 
 describe('the templates on the line', () => {
+  it('shows the cards, features and two-column openings of the actual templates', async () => {
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1 });
+    expect(document.querySelectorAll('.line .sheet__card').length).toBeGreaterThan(10);
+    expect(document.querySelectorAll('.line .sheet__feature').length).toBeGreaterThan(10);
+    const opening = document.querySelector('.line .sheet__section .sheet__columns');
+    expect(opening?.children).toHaveLength(2);
+    expect((opening?.firstElementChild as HTMLElement).style.getPropertyValue('--sheet-span')).toBe(
+      '7',
+    );
+  });
   it('names the parts of each template from its own sections, in its own palette', () => {
     expect(templateSections(templates.blog)).toEqual(['Начало', 'Статии', 'За мен', 'Контакти']);
     expect(templateSections(templates.event)).toEqual(['Начало', 'Програма', 'Място', 'Контакти']);
     expect(sheetStyle(templates.event)).toMatchObject({
-      '--sheet-bg': '#000000',
-      '--sheet-primary': '#ffff00',
+      '--sheet-bg': '#fffaf3',
+      '--sheet-primary': '#c2352b',
     });
-    expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '6px' });
+    expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '8px' });
   });
 });
 

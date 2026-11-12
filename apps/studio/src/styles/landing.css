@@ -1869,10 +1869,12 @@
 }
 
 .polaroid__caption {
+  position: relative;
   display: grid;
   gap: 0.15rem;
   padding-top: 0.6rem;
   text-align: center;
+  background: #ffffff;
 }
 
 .polaroid__no {
@@ -1980,6 +1982,7 @@
 
 .sheet__button {
   width: 32cqi;
+  max-width: 100%;
   height: 7cqi;
   background: var(--sheet-primary);
   border-radius: var(--sheet-radius);
@@ -1987,16 +1990,52 @@
 
 .sheet .sheet__columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 3cqi;
 }
 
 .sheet .sheet__column {
   display: flex;
   flex-direction: column;
+  grid-column: span var(--sheet-span, 6);
+  min-width: 0;
   gap: 2.5cqi;
+}
+
+.sheet .sheet__card,
+.sheet .sheet__feature,
+.sheet .sheet__quote {
+  display: grid;
+  gap: 2.5cqi;
+  min-width: 0;
+}
+
+.sheet .sheet__card {
   padding: 3cqi;
-  border: 1px solid color-mix(in srgb, var(--sheet-text) 16%, transparent);
+  background: var(--sheet-bg);
+  border: 1px solid color-mix(in srgb, var(--sheet-text) 18%, transparent);
+  border-radius: var(--sheet-radius);
+}
+
+.sheet__feature-icon {
+  width: 5cqi;
+  height: 5cqi;
+  background: var(--sheet-primary);
+  border-radius: 1cqi;
+}
+.sheet__divider {
+  width: 12cqi;
+  height: 1cqi;
+  background: var(--sheet-primary);
+}
+.sheet__section[data-tone='soft'] {
+  background: color-mix(in srgb, var(--sheet-primary) 9%, var(--sheet-bg));
+}
+.sheet__section[data-tone='dark'] {
+  background: var(--sheet-text);
+}
+.sheet__section[data-tone='dark'] :is(.sheet__title, .sheet__text span) {
+  background: var(--sheet-bg);
 }
 
 .sheet__column .sheet__heading {
