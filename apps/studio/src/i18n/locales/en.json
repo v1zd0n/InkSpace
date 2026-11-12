@@ -770,6 +770,9 @@
     "assistant": {
       "drawing": {
         "title": "Drew: {{name}}",
+        "candidateTitle": "Preview: {{name}}",
+        "reviewHint": "The check is uncertain about this result. Review the drawing and add it if you like it. The canvas is unchanged.",
+        "acceptCandidate": "Add to canvas",
         "style": "{{style}}, strokes: {{count}}.",
         "again": "Draw it again",
         "remove": "Remove the drawing",
@@ -778,6 +781,7 @@
         "download": "Download PNG"
       },
       "tab": "Assistant",
+      "cardSequence": "number {{number}}",
       "name": "Assistant",
       "you": "You",
       "connection": {
@@ -789,7 +793,7 @@
         "quota": "{{provider}} quota has been reached",
         "free-unavailable": "The free API tier is unavailable for this project",
         "model-unavailable": "The selected model is unavailable",
-        "cloudExplanation": "The snail sends your description and a small canvas preview to cloud AI to draw a scene or edit a detail. The free plan has limits. To avoid charges, use a Free tier account without paid billing.",
+        "cloudExplanation": "The snail sends the conversation and relevant parts of the current page to the cloud AI. Drawing uses your description and a canvas preview. The free plan has limits.",
         "cloudSetup": "Create a {{provider}} key and save it as {{keyName}} in the server's .env. Then start pnpm dev. The key is never sent to the browser.",
         "createKey": "Create a {{provider}} key",
         "model-missing": "Drawing model is missing",
@@ -806,6 +810,7 @@
       },
       "voice": {
         "talk": "Talk to the snail",
+        "sent": "Your request was sent to the snail.",
         "stop": "Stop microphone",
         "handsFree": "Hands free",
         "hint": "Say what to draw or change. Alt+M also starts the microphone.",
@@ -889,6 +894,20 @@
       "networkError": "The connection to the generator was interrupted. Your painting is preserved. Try again shortly.",
       "reviewError": "The image was generated, but its check is temporarily unavailable. It was not added to the canvas. Try again shortly.",
       "busyError": "The previous drawing is still running. Wait for it to finish and try again.",
+      "speech": {
+        "title": "Snail voice",
+        "enabled": "Spoken snail replies",
+        "voice": "Reply voice",
+        "automatic": "Automatic for the editor language",
+        "unavailable": "The saved voice is currently unavailable",
+        "hint": "Voices come from your browser and device. Choose a Bulgarian voice for Bulgarian text. Your choice is saved here.",
+        "noVoices": "The browser has not provided any voices. You may need to install a Bulgarian voice in your device settings.",
+        "noLanguageVoice": "No voice is available for this language. Choose one in Settings → Editor → Snail voice. The reply remains available as text.",
+        "sample": "Hello! I am the snail. I can draw and help you edit your website.",
+        "preview": "Try this voice",
+        "stop": "Stop spoken reply",
+        "read": "Listen to the reply"
+      },
       "generation": {
         "planning": "Planning the composition…",
         "cutout": "Removing the background and refining transparent edges…",
@@ -3270,7 +3289,70 @@
         "middle": "some",
         "large": "a lot"
       },
-      "percent": "{{value}} %"
+      "percent": "{{value}} %",
+      "calibrate": {
+        "button": "Set the pinch",
+        "again": "Set the pinch again",
+        "resetButton": "Usual pinch",
+        "apart": "Hold your thumb and index finger apart in front of the camera…",
+        "pinched": "Now pinch your thumb and index finger and hold…",
+        "done": "Done: the pinch is set for your hand.",
+        "failed": "I could not tell apart open and pinched fingers. Try again with your hand clearly in front of the camera.",
+        "reset": "The pinch is the usual one.",
+        "needsCamera": "Turn the camera on to set the pinch.",
+        "custom": "The pinch is set for your hand."
+      },
+      "wheel": {
+        "open": "The colours are around your hand: point at one and pinch. An open hand closes them.",
+        "closed": "The colours closed.",
+        "noHand": "Show a hand to the camera to open the colours.",
+        "help": "Hold up two fingers (a peace sign) for a moment: colours and a thicker and thinner brush come around your hand. Point and pinch to choose; an open hand closes them."
+      },
+      "hint": {
+        "far": "Bring your hand closer to the camera.",
+        "near": "Move your hand further from the camera.",
+        "edge": "Your hand is leaving the picture: bring it back to the middle."
+      },
+      "tutorial": {
+        "title": "First steps with the hand",
+        "hand": "Show a hand to the camera",
+        "pinch": "Pinch your thumb and index finger to paint",
+        "lift": "Open your fingers to stop",
+        "ticked": "done",
+        "todo": "to do",
+        "nextPinch": "I see your hand. Now pinch your thumb and index finger to paint.",
+        "nextLift": "You are painting. Open your fingers to stop.",
+        "done": "Done, you know the basics. Hold up two fingers to choose a colour.",
+        "show": "Show the first steps",
+        "hide": "Hide the first steps"
+      },
+      "commands": {
+        "title": "Voice commands while painting",
+        "intro": "Say them briefly while you paint: they work at once, also offline.",
+        "listen": "Listen for commands",
+        "stopListening": "Stop listening",
+        "colour": "Colour: \"red\", \"blue\", \"lighter\", \"darker\", \"previous colour\"",
+        "size": "Size: \"thicker\", \"thinner\", \"size 20\"",
+        "brush": "Brush: \"pencil\", \"marker\", \"spray\", \"neon\", \"calligraphy\"",
+        "tool": "Tool: \"eraser\", \"bucket\", \"line\", \"shape\", \"hand\"",
+        "hand": "The hand: \"pause\", \"resume\", \"pinch\", \"finger\", \"colours\"",
+        "other": "More: \"more transparent\", \"more solid\", \"symmetry\", \"no symmetry\", \"what colour\""
+      },
+      "said": {
+        "colour": "Colour: {{colour}}.",
+        "size": "Size: {{size}} pixels.",
+        "opacity": "Opacity: {{value}} %.",
+        "brush": "Brush: {{brush}}.",
+        "tool": "Tool: {{tool}}.",
+        "symmetryOn": "Mirror painting is on.",
+        "symmetryOff": "Mirror painting is off.",
+        "paused": "The hand is paused: it does not paint.",
+        "resumed": "The hand paints again.",
+        "pinch": "The hand paints with a pinch.",
+        "point": "The hand paints with a finger.",
+        "noPrevious": "There is no previous colour.",
+        "describe": "Colour: {{colour}}, brush: {{brush}}, size {{size}} pixels."
+      }
     }
   },
   "mockApi": {

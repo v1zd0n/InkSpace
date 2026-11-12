@@ -8,6 +8,100 @@ import { expectNoAxeViolations, logIn } from './helpers';
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
 
+test('a disputed image stays in preview until accepted and adding it can be undone', async ({
+  page,
+}) => {
+  await logIn(page);
+  const { dataUrl, edited } = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillRect(16, 16, 32, 32);
+    const dataUrl = canvas.toDataURL();
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(16, 16, 32, 32);
+    return { dataUrl, edited: canvas.toDataURL() };
+  });
+  const candidate: DrawingPart = {
+    id: 'candidate-cat',
+    name: 'Котка',
+    style: { kind: 'illustration' },
+    strokes: [],
+    review: { issues: ['uncertain fur colour'], needsApproval: true },
+    image: {
+      dataUrl,
+      width: 64,
+      height: 64,
+      prompt: 'a cat',
+      model: 'fixture',
+      background: 'transparent',
+    },
+  };
+  let calls = 0;
+  await page.context().route('http://127.0.0.1:9/assistant/**', async (route) => {
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors });
+    if (route.request().url().endsWith('/status'))
+      return route.fulfill({
+        json: { provider: 'groq', state: 'ready', model: 'test', image: 'configured' },
+        headers: cors,
+      });
+    const drawing = calls++
+      ? {
+          ...candidate,
+          id: 'candidate-edit',
+          replaces: candidate.id,
+          image: { ...candidate.image!, dataUrl: edited },
+        }
+      : candidate;
+    await route.fulfill({
+      headers: {
+        ...cors,
+        'content-type': 'text/event-stream',
+        'x-vercel-ai-ui-message-stream': 'v1',
+      },
+      body:
+        [
+          { type: 'start' },
+          { type: 'data-drawing-candidate', id: drawing.id, data: drawing },
+          { type: 'finish' },
+        ]
+          .map((part) => `data: ${JSON.stringify(part)}\n\n`)
+          .join('') + 'data: [DONE]\n\n',
+    });
+  });
+  await page.goto('/p/demo-blog/edit?mode=blocks');
+  await page.getByRole('button', { name: 'Попитай асистента' }).click();
+  await page.getByRole('textbox', { name: 'Вашата молба' }).fill('Нарисувай котка');
+  await page.getByRole('button', { name: 'Изпрати', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Преглед: Котка' })).toBeVisible();
+  const count = () =>
+    page.evaluate(async () => {
+      const path = '/src/paint/drawings/paintBridge.ts';
+      const { usePaintBridge } = (await import(
+        path
+      )) as typeof import('../src/paint/drawings/paintBridge');
+      return usePaintBridge.getState().drawings.length;
+    });
+  expect(await count()).toBe(0);
+  await page.getByRole('button', { name: 'Добави към платното', exact: true }).click();
+  await expect.poll(count).toBe(1);
+  const input = page.getByRole('textbox', { name: 'Вашата молба' });
+  await input.fill('Добави червено петно на котката');
+  await page.getByRole('button', { name: 'Изпрати', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Преглед: Котка' })).toBeVisible();
+  expect((await painting(page)).drawing.image?.dataUrl).toBe(dataUrl);
+  await expect(
+    page.locator('.assistant-drawing').last().getByRole('button', { name: 'Изтрий рисунката' }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Добави към платното', exact: true }).click();
+  await expect.poll(async () => (await painting(page)).drawing.image?.dataUrl).toBe(edited);
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await painting(page)).drawing.image?.dataUrl).toBe(dataUrl);
+  await page.keyboard.press('Control+z');
+  await expect.poll(count).toBe(0);
+});
+
 async function painting(page: Page) {
   return page.evaluate(async () => {
     const path = '/src/paint/drawings/paintBridge.ts';

@@ -15,6 +15,9 @@ The AI assistant's base (B14). The assistant never changes a page: the model cal
 
 ## Outputs
 
+- The embedded `/assistant/chat` handler accepts a validated current page, version and selected block. `converse` uses Groq JSON behind `AiModel` and the existing checked tool loop to distinguish ordinary chat, page proposals and image requests. Paint being open never overrides a named website request. Only an explicit drawing task enters AI Horde; page/chat work needs no Horde key.
+- Page tools also expose `update_style` (schema-limited colour, background, typography and alignment); `read_block` returns allowed styles and props schema. Every operation still passes `propose` and whole-page validation. A proposal carries the snapshot version for the studio's Accept/Undo flow.
+
 - `AssistantResult { text, proposal: { pageId, operations } | null, stoppedEarly }`. `proposal` is null when nothing changes.
 - `AssistantUnavailableError` when the model fails (the API answers `503 assistant_unavailable`).
 - `pageOutline(page)`: one line per block, `[id] type h1: text`, indented by depth.
@@ -81,9 +84,13 @@ can be added or erased without changing pixels outside the selected region.
 The 4.7 MB background model is downloaded once to the user's cache with the upstream checksum.
 ONNX Runtime uses two CPU threads; optional GPU downloads are disabled. Unit tests inject masks,
 so CI never downloads weights or contacts cloud services. The queue timeout is 15 minutes.
-Before insertion, a separate vision check rejects obvious colour, shape or unwanted-subject
-failures. One corrective attempt receives the review feedback; both attempts share a 15-minute
-deadline. A rejected candidate never reaches the drawing stream or overwrites the old layer.
+Before insertion, a conservative visual check flags clear major failures of explicit user requirements.
+Minor or low-confidence differences do not reject an image. One correction shares the 15-minute
+deadline. A remaining disputed image (or one whose reviewer is down) is returned as a
+`data-drawing-candidate` preview requiring explicit acceptance, never as an automatic drawing.
+Light plain backgrounds use edge-connected colour removal with saliency hints; enclosed pale
+details and coloured body parts missed by the model stay opaque. Non-plain surrounds use a
+conservative connected saliency mask, preserving source alpha and RGB of retained pixels.
 
 Queue/result GET requests tolerate up to three transient failures without submitting a second
 generation. Optional queue metrics are normalized before streaming. Groq JSON accepts a single
@@ -95,4 +102,4 @@ path and embedded service; deterministic tests inject dropped connections and ma
 ## Out of scope of the page-operation assistant
 
 - The API endpoint `POST /projects/{projectId}/assistant/chat` and its AI SDK stream (`data-proposal` part): the API wraps `runAssistant` when a real model is connected.
-- A real model provider and its key, retrieval (RAG, pgvector), site operations (colours, fonts).
+- Retrieval (RAG, pgvector), and site-wide operations (design tokens and settings; page styles are supported).

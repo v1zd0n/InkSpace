@@ -47,6 +47,13 @@ export function drawingChangeFromWords(
 ): DrawingChange | null {
   if (names.length === 0) return null;
   const said = text.toLowerCase();
+  // Website requests must not move/recolour the selected animal just because paint is open.
+  if (
+    /хедър|хедер|header|навигац|меню|footer|футър|колонтитул|заглави|шрифт|сайта|страниц|секци|раздел|бутон|формат|формата|heading|website|web page|section|button|font|navigation/.test(
+      said,
+    )
+  )
+    return null;
   // Do not execute just the first clause of a creative request locally. The model needs the
   // complete instruction, including added details and changes to a part of the drawing.
   if (

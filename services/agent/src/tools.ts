@@ -7,6 +7,7 @@ import {
   type Operation,
   operationSchema,
   type Page,
+  stylePatchSchema,
 } from '@ssb/schema';
 import { z } from 'zod';
 
@@ -76,7 +77,13 @@ export function createTools(registry: BlockRegistry): AgentTool[] {
         const found = findBlock(workspace.page, id);
         if (!found) return { ok: false, error: `No block with id ${id}` };
         const { children, ...block } = found.block;
-        return { ok: true, block: { ...block, children: children.map((child) => child.id) } };
+        const definition = registry.get(block.type);
+        return {
+          ok: true,
+          block: { ...block, children: children.map((child) => child.id) },
+          allowedStyles: definition?.styles,
+          propsSchema: definition ? z.toJSONSchema(definition.props) : undefined,
+        };
       },
     }),
     tool({
@@ -92,8 +99,21 @@ export function createTools(registry: BlockRegistry): AgentTool[] {
             type: definition.type,
             purpose: definition.docs.purpose,
             allowedChildren: definition.allowedChildren,
+            allowedStyles: definition.styles,
           })),
       }),
+    }),
+    tool({
+      name: 'update_style',
+      description:
+        'Change colour, background, typography, spacing or alignment at a breakpoint. Only properties listed by read_block allowedStyles. Hex colours use #rrggbb. textAlign moves text horizontally; move_block reorders blocks or moves them between columns.',
+      input: z.object({
+        id: blockId,
+        breakpoint: z.enum(['base', 'tablet', 'mobile']).default('base'),
+        patch: stylePatchSchema,
+      }),
+      run: ({ id, breakpoint, patch }, workspace) =>
+        propose(workspace, { type: 'updateStyle', id, breakpoint, patch }, registry),
     }),
     tool({
       name: 'update_props',

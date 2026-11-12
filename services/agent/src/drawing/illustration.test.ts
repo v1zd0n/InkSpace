@@ -50,21 +50,40 @@ describe('checked illustration generation', () => {
     expect(progress).toHaveBeenCalledWith({ phase: 'correcting' });
   });
 
-  it('stops after two rejected candidates, without accepting a bad image', async () => {
+  it('keeps a disputed image as a preview requiring explicit acceptance', async () => {
     const generate = vi.fn<typeof generateIllustration>().mockResolvedValue(candidate);
     const review = vi.fn().mockResolvedValue({ ok: false, issues: ['unnatural green fur'] });
-    await expect(
-      generateCheckedIllustration(
-        request,
-        settings,
-        hordeSettings({}),
-        new AbortController().signal,
-        vi.fn(),
-        fetch,
-        { generate, review },
-      ),
-    ).rejects.toThrow('drawing_quality_rejected');
+    const result = await generateCheckedIllustration(
+      request,
+      settings,
+      hordeSettings({}),
+      new AbortController().signal,
+      vi.fn(),
+      fetch,
+      { generate, review },
+    );
+    expect(result.drawing.review).toEqual({ issues: ['unnatural green fur'], needsApproval: true });
     expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not discard finished pixels when only the reviewer is unavailable', async () => {
+    const { DrawingProviderError } = await import('./provider.js');
+    const result = await generateCheckedIllustration(
+      request,
+      settings,
+      hordeSettings({}),
+      new AbortController().signal,
+      vi.fn(),
+      fetch,
+      {
+        generate: vi.fn<typeof generateIllustration>().mockResolvedValue(candidate),
+        review: vi
+          .fn()
+          .mockRejectedValue(new DrawingProviderError('drawing_review_unavailable', 503)),
+      },
+    );
+    expect(result.drawing.image).toEqual(candidate.drawing.image);
+    expect(result.drawing.review?.needsApproval).toBe(true);
   });
 
   it('bounds both attempts by a shared deadline', async () => {

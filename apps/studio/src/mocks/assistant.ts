@@ -169,6 +169,7 @@ const requestSchema = z.object({
   rendering: z.enum(['image', 'vector']).optional(),
   messages: z.array(z.object({ role: z.string(), parts: z.array(z.unknown()) })).min(1),
   pageId: z.string().min(1),
+  selectedBlockId: z.string().max(100).nullable().optional(),
   language: z.enum(['bg', 'en']).catch('bg'),
   // The painting while it is open: the drawings on it, which changes in words can name.
   canvas: z
@@ -306,13 +307,27 @@ export function assistantHandlers(
               said,
             )) &&
           planReply(stored.page, said, language).operations.length > 0;
-        if (agentUrl && !change && (asksToDraw(said) || (parsed.data.canvas && !forPage))) {
+        if (
+          agentUrl &&
+          !change &&
+          (parsed.data.rendering === 'image' ||
+            asksToDraw(said) ||
+            (parsed.data.canvas && !forPage))
+        ) {
           // The real drawing assistant, past the mock; when it is not running or has no key,
           // the mock answers.
           const { messages, canvas, rendering } = parsed.data;
           const answer = await send(
             agentUrl,
-            { messages, language, canvas, rendering },
+            {
+              messages,
+              language,
+              canvas,
+              rendering,
+              page: stored.page,
+              pageVersion: stored.version,
+              selectedBlockId: parsed.data.selectedBlockId,
+            },
             request.signal,
           ).catch(() => null);
           // A configured provider's quota/key/validation problem must reach the user, rather

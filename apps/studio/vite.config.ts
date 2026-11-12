@@ -6,11 +6,12 @@ import { fileURLToPath } from 'node:url';
 import type { Site } from '@ssb/schema';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
+import { register } from 'tsx/esm/api';
 import { loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { WebSocketServer } from 'ws';
 import { defineConfig } from 'vitest/config';
 
-import { createDrawingHandler } from '../../services/agent/src/drawing/http';
+import type { createDrawingHandler as DrawingHandlerFactory } from '../../services/agent/src/drawing/http';
 
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
@@ -23,7 +24,31 @@ import { readToken } from './src/supabase/token';
 
 /** The snail starts with Studio; API keys stay in Vite's Node process, outside the client. */
 function drawingAssistant(env: Record<string, string>): Plugin {
-  const attach = (server: ViteDevServer | PreviewServer) => {
+  const attach = async (server: ViteDevServer | PreviewServer) => {
+    // Workspace packages export TypeScript with .js ESM specifiers. Load the server through
+    // its own scoped TS loader, rather than relying on Node's partial native TS resolution.
+    const files = new Set<string>();
+    const loader = register({
+      namespace: `ssb-snail-${crypto.randomUUID()}`,
+      onImport: (url) => {
+        if (url.startsWith('file:') && !url.includes('node_modules')) files.add(fileURLToPath(url));
+      },
+    });
+    const { createDrawingHandler } = (await loader.import(
+      '../../services/agent/src/drawing/http.ts',
+      import.meta.url,
+    )) as { createDrawingHandler: typeof DrawingHandlerFactory };
+    server.httpServer?.once('close', () => {
+      void loader.unregister();
+    });
+    if ('watcher' in server) {
+      server.watcher.add([...files]);
+      const changed = (file: string) => {
+        if (files.has(file)) void server.restart();
+      };
+      server.watcher.on('change', changed);
+      server.httpServer?.once('close', () => server.watcher.off('change', changed));
+    }
     server.middlewares.use(
       '/__assistant',
       createDrawingHandler({
@@ -314,7 +339,7 @@ export default defineConfig(({ mode }) => {
     envDir: '../..',
     plugins: [
       react(),
-      ...(!drawingProxy ? [drawingAssistant(env)] : []),
+      ...(!drawingProxy && mode !== 'test' ? [drawingAssistant(env)] : []),
       // Serves the mock service worker script during `vite dev` only; production builds never get it.
       { ...msw({ mode: 'worker-only' }), apply: 'serve' },
       // With the real API, /media and /api are its own (see `server.proxy`).

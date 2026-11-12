@@ -107,7 +107,7 @@ export function createListener({
 
 /** The parts of speechSynthesis the studio uses. */
 export interface SynthesisLike {
-  getVoices(): ArrayLike<{ lang: string; name: string; default?: boolean }>;
+  getVoices(): ArrayLike<{ lang: string; name: string; voiceURI?: string; default?: boolean }>;
   speak(utterance: SpeechSynthesisUtterance): void;
   cancel(): void;
 }
@@ -166,6 +166,7 @@ export function speechChunks(text: string, maxLength = 200): string[] {
 
 export interface SpeakOptions {
   language: VoiceLanguage;
+  voiceURI?: string;
   synthesis?: SynthesisLike;
   createUtterance?: (text: string) => SpeechSynthesisUtterance;
   /** Called once when the whole text has been said, or saying it stopped or failed. */
@@ -184,24 +185,35 @@ export function speak(
   text: string,
   {
     language,
+    voiceURI,
     synthesis = systemSynthesis(),
     createUtterance = (value) => new SpeechSynthesisUtterance(value),
     onEnd,
   }: SpeakOptions,
 ): boolean {
   if (!synthesis) return false;
-  const voice = pickVoice(synthesis.getVoices(), language);
+  const voices = synthesis.getVoices();
+  const voice =
+    (voiceURI && Array.from(voices).find((item) => item.voiceURI === voiceURI)) ||
+    pickVoice(voices, language);
   if (!voice) return false;
   synthesis.cancel();
   const chunks = speechChunks(text);
+  let ended = false;
+  const done = () => {
+    if (!ended) {
+      ended = true;
+      onEnd?.();
+    }
+  };
   chunks.forEach((chunk, index) => {
     const utterance = createUtterance(chunk);
     utterance.lang = speechTags[language];
     utterance.voice = voice as SpeechSynthesisVoice;
     if (onEnd && index === chunks.length - 1) {
       // A stopped utterance ends with an error ("interrupted" or "canceled"), not with "end".
-      utterance.onend = () => onEnd();
-      utterance.onerror = () => onEnd();
+      utterance.onend = done;
+      utterance.onerror = done;
     }
     synthesis.speak(utterance);
   });

@@ -24,6 +24,9 @@ interface VoiceState {
   handsFree: boolean;
   /** Say the answers aloud too (kept in this browser). */
   speakBack: boolean;
+  voiceURI: string;
+  speaking: boolean;
+  speechProblem: boolean;
   /** Words so far while a phrase is being said. */
   interim: string;
   heard: string | null;
@@ -31,6 +34,7 @@ interface VoiceState {
   problem: VoiceProblem | null;
   controls: VoiceControls | null;
   setSpeakBack(on: boolean): void;
+  setVoiceURI(uri: string): void;
 }
 
 const storageKey = 'ssb.voice.speakBack';
@@ -41,11 +45,18 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
   listening: false,
   handsFree: false,
   speakBack: readStorage(safeLocalStorage(), storageKey) !== 'false',
+  voiceURI: readStorage(safeLocalStorage(), 'ssb.voice.voiceURI') ?? '',
+  speaking: false,
+  speechProblem: false,
   interim: '',
   heard: null,
   reply: null,
   problem: null,
   controls: null,
+  setVoiceURI: (voiceURI) => {
+    writeStorage(safeLocalStorage(), 'ssb.voice.voiceURI', voiceURI);
+    set({ voiceURI });
+  },
   setSpeakBack: (speakBack) => {
     writeStorage(safeLocalStorage(), storageKey, String(speakBack));
     set({ speakBack });

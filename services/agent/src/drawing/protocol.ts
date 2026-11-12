@@ -1,4 +1,5 @@
 import { drawingPlaces, drawingStyleKinds } from '@ssb/paint/drawing-vocabulary';
+import { pageSchema } from '@ssb/schema';
 import { z } from 'zod';
 
 const hex = z.string().regex(/^#[\da-fA-F]{6}$/);
@@ -47,6 +48,9 @@ const canvasDrawingSchema = z.object({
   image: illustrationImageSchema.optional(),
 });
 export const drawingRequestSchema = z.object({
+  page: pageSchema.optional(),
+  pageVersion: z.number().int().nonnegative().optional(),
+  selectedBlockId: z.string().max(100).nullable().optional(),
   rendering: z.enum(['image', 'vector']).optional(),
   language: z.enum(['bg', 'en']).default('bg'),
   messages: z
@@ -133,4 +137,5 @@ export interface DrawingPart {
   replaces?: string;
   strokes: Stroke[];
   image?: IllustrationImage;
+  review?: { issues: string[]; needsApproval: true };
 }

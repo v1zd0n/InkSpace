@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { paths } from '../paths';
+import { AssistantSpeechSettings } from './assistant/AssistantSpeechSettings';
 import { dockSections, type DockSide, useDock } from './dock/dockStore';
 import type { EditorMode } from './editorMode';
 import { editorSizes, sizePercent, useEditorPrefs } from './editorPrefs';
@@ -117,6 +118,7 @@ export function EditorPrefsPanel({ projectId }: { projectId?: string | undefined
         </label>
       </div>
 
+      <AssistantSpeechSettings />
       {projectId && (
         <div className="editor-prefs__more">
           <Link to={paths.manage(projectId)} className="button">

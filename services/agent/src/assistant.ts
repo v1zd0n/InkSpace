@@ -24,6 +24,7 @@ export interface AssistantResult {
   proposal: Proposal | null;
   /** The model still called tools after `maxSteps` requests. */
   stoppedEarly: boolean;
+  task?: 'page' | 'chat' | 'drawing';
 }
 
 export const systemPrompt = [
@@ -71,8 +72,13 @@ export async function runAssistant({
     }
     text = turn.text ?? '';
     conversation.push({ role: 'assistant', content: turn.text, toolCalls: turn.toolCalls });
-    if (turn.toolCalls.length === 0) return finish(text, page, workspace, registry, false);
+    if (turn.toolCalls.length === 0) {
+      const result = finish(text, page, workspace, registry, false);
+      return turn.task ? { ...result, task: turn.task } : result;
+    }
 
+    let valid = true;
+    const before = workspace.operations.length;
     for (const call of turn.toolCalls) {
       const tool = tools.find((candidate) => candidate.name === call.name);
       let result: ToolResult;
@@ -85,7 +91,15 @@ export async function runAssistant({
           : { ok: false, error: `Bad input: ${input.error.issues[0]?.message}` };
       }
       conversation.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify(result) });
+      if (!result.ok) valid = false;
     }
+    // A complete, successful mutation batch already contains its explanation. Avoid another
+    // model request just to restate it; reads, dependencies and repairs still use the loop.
+    if (turn.done && valid && workspace.operations.length > before)
+      return {
+        ...finish(text, page, workspace, registry, false),
+        ...(turn.task ? { task: turn.task } : {}),
+      };
   }
   return finish(text, page, workspace, registry, true);
 }

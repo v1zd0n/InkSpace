@@ -36,6 +36,9 @@ export type StrokePart = z.infer<typeof strokePartSchema>;
 export const drawingPartSchema = drawingStartSchema.extend({
   strokes: z.array(strokeSchema).max(maxDrawingStrokes),
   image: illustrationImageSchema.optional(),
+  review: z
+    .object({ issues: z.array(z.string().max(300)).max(8), needsApproval: z.literal(true) })
+    .optional(),
 });
 export type DrawingPart = z.infer<typeof drawingPartSchema>;
 
@@ -81,5 +84,6 @@ export const drawingDataSchemas = {
   'drawing-start': drawingStartSchema,
   stroke: strokePartSchema,
   drawing: drawingPartSchema,
+  'drawing-candidate': drawingPartSchema,
   'drawing-change': drawingChangeSchema,
 };

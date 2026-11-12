@@ -30,6 +30,7 @@ import {
 import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawingWords';
 import { usePaintBridge } from '../../paint/drawings/paintBridge';
 import { useAssistantStore } from '../assistant/assistantStore';
+import { stopAssistantSpeech } from '../assistant/assistantSpeech';
 import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
@@ -77,6 +78,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
     let listener: Listener | null = null;
     let handsFree = false;
     let altPressedAt = 0;
+    let generation = 0;
     const set = useVoiceStore.setState;
 
     const context: VoiceContext = {
@@ -100,7 +102,8 @@ export function VoiceController({ projectId }: { projectId: string }) {
     const answer = (text: string, aloud: boolean) => {
       set({ reply: text });
       if (aloud) announce(text);
-      if (useVoiceStore.getState().speakBack && !handsFree) speak(text, { language });
+      if (useVoiceStore.getState().speakBack && !handsFree)
+        speak(text, { language, voiceURI: useVoiceStore.getState().voiceURI });
     };
 
     /**
@@ -140,6 +143,27 @@ export function VoiceController({ projectId }: { projectId: string }) {
     };
 
     const handlePhrase = async (alternatives: string[]) => {
+      if (useVoiceStore.getState().speaking) return;
+      // Speech from the open snail chat is the exact same prompt as typed text. Do not let
+      // fuzzy command matching silently turn a named header into the selected painting.
+      if (useAssistantStore.getState().open) {
+        const heard = alternatives[0]?.trim() ?? '';
+        if (!heard) return;
+        set({ heard, interim: '', problem: null });
+        const command = parseCommand(alternatives, { language, vocabulary });
+        if (
+          command &&
+          ['undo', 'redo', 'save', 'publish', 'confirm', 'cancel', 'stopListening'].includes(
+            command.command,
+          )
+        ) {
+          const reply = await runVoiceCommand(command, heard, session, context);
+          answer(reply.text, reply.announce);
+        } else if (context.askAssistant(heard)) {
+          set({ reply: t('editor.assistant.voice.sent') });
+        }
+        return;
+      }
       if (await handleDrawing(alternatives)) return;
       const parsed = parseCommand(alternatives, { language, vocabulary });
       const heard = parsed?.heard ?? alternatives[0] ?? '';
@@ -170,17 +194,25 @@ export function VoiceController({ projectId }: { projectId: string }) {
       const reply = await runVoiceCommand(parsed, heard, session, context);
       set({ reply: reply.text });
       if (reply.announce) announce(reply.text);
-      if (useVoiceStore.getState().speakBack && !handsFree) speak(reply.text, { language });
+      if (useVoiceStore.getState().speakBack && !handsFree)
+        speak(reply.text, { language, voiceURI: useVoiceStore.getState().voiceURI });
     };
 
     const begin = (continuous: boolean) => {
+      if (useVoiceStore.getState().speaking) return;
+      const current = ++generation;
       listener?.abort();
       listener = createListener({
         language,
         continuous,
-        onInterim: (interim) => set({ interim }),
-        onPhrase: (alternatives) => void handlePhrase(alternatives),
+        onInterim: (interim) => {
+          if (current === generation) set({ interim });
+        },
+        onPhrase: (alternatives) => {
+          if (current === generation) void handlePhrase(alternatives);
+        },
         onError: (code) => {
+          if (current !== generation) return;
           const problem = problemOf(code);
           // Without a microphone, listening again would only fail again.
           if (problem === 'not-allowed') handsFree = false;
@@ -188,8 +220,9 @@ export function VoiceController({ projectId }: { projectId: string }) {
           announce(t(`editor.voice.errors.${problem}`));
         },
         onEnd: () => {
+          if (current !== generation) return;
           // Browsers end a long listening session by themselves; hands-free starts it again.
-          if (handsFree) begin(true);
+          if (handsFree && !useVoiceStore.getState().speaking) begin(true);
           else set({ listening: false, interim: '' });
         },
       });
@@ -200,7 +233,10 @@ export function VoiceController({ projectId }: { projectId: string }) {
     };
 
     const controls = {
-      listen: () => begin(false),
+      listen: () => {
+        stopAssistantSpeech();
+        begin(false);
+      },
       stop: () => {
         handsFree = false;
         listener?.stop();
@@ -209,8 +245,10 @@ export function VoiceController({ projectId }: { projectId: string }) {
       setHandsFree: (on: boolean) => {
         handsFree = on;
         set({ handsFree: on });
-        if (on) begin(true);
-        else {
+        if (on) {
+          stopAssistantSpeech();
+          begin(true);
+        } else {
           listener?.stop();
           set({ listening: false });
         }
@@ -234,11 +272,22 @@ export function VoiceController({ projectId }: { projectId: string }) {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     set({ controls, supported: speechRecognitionSupported() });
+    const unsubscribeSpeech = useVoiceStore.subscribe((state, previous) => {
+      if (state.speaking === previous.speaking) return;
+      if (state.speaking) {
+        generation++;
+        listener?.abort();
+        set({ listening: false, interim: '' });
+      } else if (handsFree) begin(true);
+    });
     return () => {
+      unsubscribeSpeech();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       handsFree = false;
+      generation++;
       listener?.abort();
+      stopAssistantSpeech();
       set({ controls: null, listening: false, handsFree: false, interim: '' });
     };
   }, [t, i18n.language, publish]);

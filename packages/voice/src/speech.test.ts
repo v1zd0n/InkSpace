@@ -88,6 +88,15 @@ describe('createListener', () => {
 });
 
 describe('speak', () => {
+  it('uses the saved voice URI and falls back when that voice disappears', () => {
+    const preferred = { lang: 'bg-BG', name: 'Втори глас', voiceURI: 'second' };
+    const synthesis = { getVoices: () => [...voices, preferred], speak: vi.fn(), cancel: vi.fn() };
+    const createUtterance = (text: string) => ({ text }) as SpeechSynthesisUtterance;
+    speak('Здравей', { language: 'bg', voiceURI: 'second', synthesis, createUtterance });
+    expect(synthesis.speak.mock.calls[0]![0].voice).toBe(preferred);
+    speak('Здравей', { language: 'bg', voiceURI: 'gone', synthesis, createUtterance });
+    expect(synthesis.speak.mock.calls[1]![0].voice?.name).toBe('Български');
+  });
   const voices = [
     { lang: 'en-US', name: 'English' },
     { lang: 'bg_BG', name: 'Български' },

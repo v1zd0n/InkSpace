@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { clearInterval, setInterval } from 'node:timers';
 
+import { converse } from '../conversation.js';
+
 import { drawingRequestSchema } from './protocol.js';
 import { hordeSettings, type HordeSettings } from './horde.js';
 import { generateCheckedIllustration } from './illustration.js';
@@ -130,46 +132,68 @@ export function createDrawingHandler({
         json(400, { code: 'invalid_drawing_request' });
         return;
       }
-      const painted = parsed.data.rendering === 'image';
+      if (parsed.data.page) begin();
+      const conversation = await converse(parsed.data, settings, controller.signal, send);
+      const painted =
+        parsed.data.rendering === 'image' && (!conversation || conversation.task === 'drawing');
       if (painted && !imageSettings.apiKey)
         throw new DrawingProviderError('drawing_image_key_missing', 503);
-      if (painted) begin();
-      const result = painted
-        ? await generateCheckedIllustration(
-            parsed.data,
-            settings,
-            imageSettings,
-            controller.signal,
-            (progress) => {
-              phase = progress.phase;
-              write({ type: 'data-generation-progress', data: progress, transient: true });
-            },
-            send,
-          )
-        : await generateDrawing(parsed.data, settings, controller.signal, send);
+      if (painted && !res.headersSent) begin();
+      const result =
+        conversation && conversation.task !== 'drawing'
+          ? { text: conversation.text, changes: [], drawing: undefined }
+          : painted
+            ? await generateCheckedIllustration(
+                parsed.data,
+                settings,
+                imageSettings,
+                controller.signal,
+                (progress) => {
+                  phase = progress.phase;
+                  write({ type: 'data-generation-progress', data: progress, transient: true });
+                },
+                send,
+              )
+            : await generateDrawing(parsed.data, settings, controller.signal, send);
       lastFailure = null;
       lastDiagnostic = null;
       if (controller.signal.aborted) return;
       // The AI SDK UI message protocol. Send only a fully checked turn, so a failed generation
       // cannot overwrite a drawing. The studio animates the strokes at a drawing hand's speed.
-      if (!painted) begin();
+      if (!res.headersSent) begin();
       write({ type: 'text-start', id: 'answer' });
       write({ type: 'text-delta', id: 'answer', delta: result.text });
       write({ type: 'text-end', id: 'answer' });
+      if (conversation?.proposal) {
+        const id = crypto.randomUUID();
+        write({
+          type: 'data-proposal',
+          id,
+          data: {
+            ...conversation.proposal,
+            id,
+            baseVersion: parsed.data.pageVersion ?? 0,
+          },
+        });
+      }
       for (const change of result.changes)
         write({ type: 'data-drawing-change', data: change, transient: true });
       if (result.drawing) {
-        const { strokes, ...start } = result.drawing;
-        delete start.image;
-        write({ type: 'data-drawing-start', data: start, transient: true });
-        strokes.forEach((stroke, index) =>
-          write({
-            type: 'data-stroke',
-            data: { drawingId: start.id, index, stroke },
-            transient: true,
-          }),
-        );
-        write({ type: 'data-drawing', id: start.id, data: result.drawing });
+        if (result.drawing.review?.needsApproval) {
+          write({ type: 'data-drawing-candidate', id: result.drawing.id, data: result.drawing });
+        } else {
+          const { strokes, ...start } = result.drawing;
+          delete start.image;
+          write({ type: 'data-drawing-start', data: start, transient: true });
+          strokes.forEach((stroke, index) =>
+            write({
+              type: 'data-stroke',
+              data: { drawingId: start.id, index, stroke },
+              transient: true,
+            }),
+          );
+          write({ type: 'data-drawing', id: start.id, data: result.drawing });
+        }
       }
       write({ type: 'finish', finishReason: 'stop' });
       res.end('data: [DONE]\n\n');

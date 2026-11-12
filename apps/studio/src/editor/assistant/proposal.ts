@@ -42,6 +42,7 @@ export type AssistantMessage = UIMessage<
     'drawing-start': DrawingStart;
     stroke: StrokePart;
     drawing: DrawingPart;
+    'drawing-candidate': DrawingPart;
     'drawing-change': DrawingChange;
     'generation-progress': GenerationProgress;
   }
@@ -59,7 +60,8 @@ export function messageContent(message: AssistantMessage): {
   for (const part of message.parts) {
     if (part.type === 'text') text += part.text;
     else if (part.type === 'data-proposal') proposal = part.data;
-    else if (part.type === 'data-drawing') drawing = part.data;
+    else if (part.type === 'data-drawing' || part.type === 'data-drawing-candidate')
+      drawing = part.data;
   }
   return { text: text.trim(), proposal, drawing };
 }

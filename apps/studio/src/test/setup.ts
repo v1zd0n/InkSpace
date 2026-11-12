@@ -67,7 +67,16 @@ afterEach(async () => {
   useDescribeStore.setState({ open: false, level: 'summary', natural: false, readOnOpen: false });
   useReadAloud.setState({ speaking: false, noVoice: false });
   useSettingsTab.setState({ tab: 'block' });
-  useVoiceStore.setState({ heard: null, reply: null, interim: '', problem: null, speakBack: true });
+  useVoiceStore.setState({
+    heard: null,
+    reply: null,
+    interim: '',
+    problem: null,
+    speakBack: true,
+    voiceURI: '',
+    speaking: false,
+    speechProblem: false,
+  });
   useSaveStatus.setState({ status: 'saved', conflicts: [] });
   await i18n.changeLanguage('bg');
 });

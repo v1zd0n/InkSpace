@@ -15,6 +15,7 @@ import { loginAsDemo, renderApp } from '../../test/renderApp';
 import { useEditorStore } from '../editorStore';
 import { blockVocabulary } from './VoiceControl';
 import { useVoiceStore } from './voiceStore';
+import { useAssistantStore } from '../assistant/assistantStore';
 
 const latest = () => FakeRecognition.latest();
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
@@ -29,6 +30,39 @@ async function openEditor() {
 }
 
 describe('voice control in the editor', () => {
+  it('sends the exact spoken words as a snail chat prompt instead of a fuzzy block command', async () => {
+    const { user } = await openEditor();
+    await user.click(screen.getByRole('button', { name: 'Попитай асистента' }));
+    await user.click(screen.getByRole('button', { name: 'Говори на охлюва' }));
+    act(() => latest().hear('Смени цвета на хедъра на синьо'));
+    await waitFor(() =>
+      expect(
+        useAssistantStore
+          .getState()
+          .chat?.messages.some(
+            (message) =>
+              message.role === 'user' &&
+              message.parts.some(
+                (part) => part.type === 'text' && part.text === 'Смени цвета на хедъра на синьо',
+              ),
+          ),
+      ).toBe(true),
+    );
+    expect(useVoiceStore.getState().heard).toBe('Смени цвета на хедъра на синьо');
+  });
+
+  it('pauses hands-free recognition during a spoken reply and ignores microphone echoes', async () => {
+    await openEditor();
+    act(() => useVoiceStore.getState().controls?.setHandsFree(true));
+    const first = latest();
+    act(() => useVoiceStore.setState({ speaking: true }));
+    expect(first.abort).toHaveBeenCalled();
+    act(() => first.hear('добави заглавие'));
+    expect(useVoiceStore.getState().heard).toBeNull();
+    act(() => useVoiceStore.setState({ speaking: false }));
+    expect(latest()).not.toBe(first);
+    expect(latest().continuous).toBe(true);
+  });
   beforeEach(() => {
     installFakeRecognition();
     // Spoken answers need a system voice; the tests check the screen reader announcements.

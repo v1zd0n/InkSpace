@@ -19,6 +19,7 @@ import { apiUrl } from '../../api/client';
 import { Snail } from '../../art/snail/Snail';
 import {
   drawAgain,
+  endDrawing,
   finishDrawing,
   receiveDrawingPart,
   stopDrawing,
@@ -27,9 +28,11 @@ import { canvasContext, canvasSnapshot, usePaintBridge } from '../../paint/drawi
 import { useOnline } from '../../utils/useOnline';
 import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
+import { autosaver } from '../save/autosave';
 import { useAssistantStore } from './assistantStore';
 import { AssistantConnection } from './AssistantConnection';
 import { AssistantVoice } from './AssistantVoice';
+import { readAssistantReply, useAssistantSpeech } from './assistantSpeech';
 import { type DrawingPart, drawingDataSchemas } from './drawingParts';
 import {
   type AssistantMessage,
@@ -46,7 +49,15 @@ export const suggestionKeys = ['biggerText', 'contactForm', 'image', 'about'] as
 const drawingSuggestionKeys = ['scene', 'detail', 'move'] as const;
 
 /** A proposal in words, with Accept and Discard; after Accept, Undo for just that step. */
-function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void }) {
+function ProposalCard({
+  proposal,
+  onDone,
+  sequence = 1,
+}: {
+  proposal: Proposal;
+  onDone(): void;
+  sequence?: number;
+}) {
   const { t, i18n } = useTranslation();
   const { undo } = useHistoryActions();
   const decision = useAssistantStore((state) => state.decisions[proposal.id]);
@@ -101,6 +112,12 @@ function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void
     <section aria-labelledby={titleId} className="assistant-proposal" data-shown={shown}>
       <h3 id={titleId} className="assistant-proposal__title">
         {t('editor.assistant.proposalTitle', { count: proposal.operations.length })}
+        {sequence > 1 && (
+          <span className="visually-hidden">
+            {' '}
+            {t('editor.assistant.cardSequence', { number: sequence })}
+          </span>
+        )}
       </h3>
       {lines && (
         <ul className="assistant-proposal__list">
@@ -157,17 +174,34 @@ function ProposalCard({ proposal, onDone }: { proposal: Proposal; onDone(): void
 }
 
 /** What the assistant drew, with drawing it again and taking it away. */
-function DrawingCard({ drawing }: { drawing: DrawingPart }) {
+function DrawingCard({ drawing, sequence = 1 }: { drawing: DrawingPart; sequence?: number }) {
   const { t } = useTranslation();
   const titleId = useId();
   const engine = usePaintBridge((state) => state.engine);
   // A drawing drawn again in the place of another keeps the other's id on the painting.
   const onPainting = drawing.replaces ?? drawing.id;
   const there = usePaintBridge((state) => state.drawings.some((item) => item.id === onPainting));
+  const applied = usePaintBridge((state) =>
+    state.drawings.some(
+      (item) =>
+        item.id === onPainting && (!drawing.image || item.image?.dataUrl === drawing.image.dataUrl),
+    ),
+  );
+  const approved = useAssistantStore((state) => state.decisions[drawing.id] === 'accepted');
+  const candidate = drawing.review?.needsApproval && !(approved && applied);
   return (
     <section className="assistant-drawing" aria-labelledby={titleId}>
       <h3 id={titleId} className="assistant-drawing__title">
-        {t('editor.assistant.drawing.title', { name: drawing.name })}
+        {t(
+          candidate ? 'editor.assistant.drawing.candidateTitle' : 'editor.assistant.drawing.title',
+          { name: drawing.name },
+        )}
+        {sequence > 1 && (
+          <span className="visually-hidden">
+            {' '}
+            {t('editor.assistant.cardSequence', { number: sequence })}
+          </span>
+        )}
       </h3>
       {drawing.image && (
         <img
@@ -191,6 +225,9 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
       {drawing.image?.background === 'transparent' && (
         <p className="assistant-drawing__text">{t('editor.assistant.drawing.transparent')}</p>
       )}
+      {candidate && (
+        <p className="assistant-drawing__text">{t('editor.assistant.drawing.reviewHint')}</p>
+      )}
       <div className="assistant-proposal__actions">
         {drawing.image && (
           <a
@@ -204,12 +241,22 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
         <button
           type="button"
           className="button button--small"
-          onClick={() => void drawAgain(drawing)}
+          onClick={() =>
+            void (candidate ? endDrawing(drawing) : drawAgain(drawing))
+              .then(() => {
+                if (drawing.review) useAssistantStore.getState().decide(drawing.id, 'accepted');
+              })
+              .catch(() => announce(t('editor.assistant.artError')))
+          }
         >
           <RotateCcw className="icon" aria-hidden="true" />
-          {t('editor.assistant.drawing.again')}
+          {t(
+            candidate
+              ? 'editor.assistant.drawing.acceptCandidate'
+              : 'editor.assistant.drawing.again',
+          )}
         </button>
-        {engine && there && (
+        {engine && there && !candidate && (
           <button
             type="button"
             className="button button--small button--ghost"
@@ -231,12 +278,14 @@ function DrawingCard({ drawing }: { drawing: DrawingPart }) {
 function Message({
   message,
   onDone,
+  sequence = 1,
 }: {
   message: AssistantMessage;
   /** Puts focus back in the message field after a proposal is settled. */
   onDone?: () => void;
+  sequence?: number;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { text, proposal, drawing } = messageContent(message);
   const mine = message.role === 'user';
   return (
@@ -257,8 +306,19 @@ function Message({
             {paragraph}
           </p>
         ))}
-        {proposal && onDone && <ProposalCard proposal={proposal} onDone={onDone} />}
-        {drawing && onDone && <DrawingCard drawing={drawing} />}
+        {proposal && onDone && (
+          <ProposalCard proposal={proposal} onDone={onDone} sequence={sequence} />
+        )}
+        {drawing && onDone && <DrawingCard drawing={drawing} sequence={sequence} />}
+        {!mine && text && onDone && (
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            onClick={() => readAssistantReply(text, i18n.language)}
+          >
+            {t('editor.assistant.speech.read')}
+          </button>
+        )}
       </div>
     </li>
   );
@@ -302,13 +362,15 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         }),
         // The page in the editor right now, and the language to answer in.
         body: async () => {
-          const { page, pageVersion } = useEditorStore.getState();
+          await autosaver.flush();
+          const { page, pageVersion, selectedBlockId } = useEditorStore.getState();
           const canvas = canvasContext();
           const image = canvas ? await canvasSnapshot() : undefined;
           return {
             rendering: 'image',
             pageId: page?.id,
             pageVersion,
+            selectedBlockId,
             language: i18n.language,
             ...(canvas ? { canvas: { ...canvas, ...(image ? { image } : {}) } } : {}),
           };
@@ -357,6 +419,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
 
   // A finished answer with a proposal shows it in the preview (until it is decided).
   const last = messages.at(-1);
+  useAssistantSpeech(last, status === 'ready', i18n.language);
   const lastProposal = last && status === 'ready' ? messageContent(last).proposal : null;
   useEffect(() => {
     if (!lastProposal) return;
@@ -406,6 +469,16 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   // whole answer once instead of every word.
   const streaming = status === 'streaming' && last?.role === 'assistant' ? last : null;
   const finished = streaming ? messages.slice(0, -1) : messages;
+  const cards = finished
+    .filter((message) =>
+      message.parts.some(
+        (part) =>
+          part.type === 'data-proposal' ||
+          part.type === 'data-drawing' ||
+          part.type === 'data-drawing-candidate',
+      ),
+    )
+    .map((message) => message.id);
   const focusInput = () => inputRef.current?.focus();
 
   return (
@@ -440,7 +513,12 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         <div role="log" aria-label={t('editor.assistant.log')} className="assistant__log">
           <ol>
             {finished.map((message) => (
-              <Message key={message.id} message={message} onDone={focusInput} />
+              <Message
+                key={message.id}
+                message={message}
+                onDone={focusInput}
+                sequence={cards.indexOf(message.id) + 1}
+              />
             ))}
           </ol>
         </div>

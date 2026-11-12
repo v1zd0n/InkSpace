@@ -9,7 +9,7 @@ export type Decision = 'accepted' | 'discarded' | 'undone';
 interface AssistantState {
   /** The proposal shown in the preview, waiting for Accept or Discard. */
   shown: Proposal | null;
-  /** What people did with each proposal, by its id. */
+  /** What people did with each proposal or artwork preview, by its id. */
   decisions: Readonly<Record<string, Decision>>;
   /** The undo step that accepting each proposal made, so "Отмени" can take back just that. */
   steps: Readonly<Record<string, HistoryEntry>>;

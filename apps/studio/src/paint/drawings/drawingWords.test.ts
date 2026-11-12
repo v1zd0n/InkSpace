@@ -8,6 +8,14 @@ const drawings = [
 ];
 
 describe('changes of drawings in words', () => {
+  it('does not apply a named website change to the selected painting', () => {
+    for (const text of [
+      'премести хедъра наляво',
+      'оцвети бутона в синьо',
+      'make the heading bigger',
+    ])
+      expect(drawingChangeFromWords(text, drawings)).toBeNull();
+  });
   it('reads moves, with a bigger step for "much"', () => {
     expect(drawingChangeFromWords('премести ракетата наляво', drawings)).toEqual({
       change: 'left',

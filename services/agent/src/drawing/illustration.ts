@@ -3,7 +3,7 @@ import { reviewIllustration } from './imagePlanner.js';
 import { DrawingProviderError, type ProviderSettings } from './provider.js';
 import type { DrawingRequest, GenerationProgress } from './protocol.js';
 
-/** A rejected candidate stays off the canvas; one corrective attempt shares the same deadline. */
+/** Major concerns get one correction, then a preview for the person to accept explicitly. */
 export async function generateCheckedIllustration(
   request: DrawingRequest,
   settings: ProviderSettings,
@@ -31,9 +31,28 @@ export async function generateCheckedIllustration(
       );
       if (!result.drawing.image) throw new DrawingProviderError('drawing_invalid_art', 502);
       progress({ phase: 'checking' });
-      const assessment = await review(result.drawing.image, request, settings, deadline, send);
+      let assessment;
+      try {
+        assessment = await review(result.drawing.image, request, settings, deadline, send);
+      } catch (error) {
+        if (deadline.aborted || signal.aborted) throw error;
+        if (!(error instanceof DrawingProviderError)) throw error;
+        // The finished image is still available when the optional reviewer is down.
+        return {
+          ...result,
+          drawing: { ...result.drawing, review: { issues: [], needsApproval: true as const } },
+        };
+      }
       if (assessment.ok) return result;
       feedback = assessment.issues;
+      if (attempt === 1)
+        return {
+          ...result,
+          drawing: {
+            ...result.drawing,
+            review: { issues: feedback, needsApproval: true as const },
+          },
+        };
     }
     throw new DrawingProviderError('drawing_quality_rejected', 502);
   } catch (error) {

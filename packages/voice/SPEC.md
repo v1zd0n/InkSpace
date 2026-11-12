@@ -14,7 +14,7 @@ wrappers around the browser's speech input (Web Speech API) and speech output (s
   `CommandGrammar<Id>`); the result's `command` is then one of that set.
 - `createListener({ language, continuous, onInterim, onPhrase, onError, onEnd, win? })` – starts
   speech input in `bg-BG` or `en-US`.
-- `speak(text, { language, synthesis?, createUtterance?, onEnd? })` – says a text aloud;
+- `speak(text, { language, voiceURI?, synthesis?, createUtterance?, onEnd? })` – says a text aloud;
   `stopSpeaking(synthesis?)` stops it.
 
 ## Outputs
@@ -57,6 +57,7 @@ Nothing at run time. The studio adds the block names from `@ssb/blocks` to the v
 - Short words must match exactly ("да" never matches "не").
 - Speech output returns `false` when the system has no voice for the language; the studio then
   relies on the screen reader announcement alone.
+- A saved `voiceURI` selects that installed voice; if it disappears, the normal language choice is used. Completion is delivered at most once even if a browser reports both end and error.
 - A long text is said in parts (`speechChunks`, up to 200 characters: whole sentences, else
   clauses, else words), because Chrome stops one utterance after about 15 seconds. `onEnd` is
   called once, after the last part, also when speaking is stopped or fails.

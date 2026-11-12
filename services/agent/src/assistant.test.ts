@@ -137,6 +137,7 @@ describe('runAssistant', () => {
       'read_outline',
       'remove_block',
       'update_props',
+      'update_style',
     ]);
     expect(tools.find((tool) => tool.name === 'update_props')!.inputSchema).toMatchObject({
       type: 'object',

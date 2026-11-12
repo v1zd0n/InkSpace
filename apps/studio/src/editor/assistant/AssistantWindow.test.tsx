@@ -294,7 +294,7 @@ describe('drawing with the assistant', () => {
     }
   });
 
-  it('sends what is said about the painting to the drawing assistant, and page changes not', async () => {
+  it('forwards chat and named page requests with paint open to the same real assistant', async () => {
     const uninstall = installFakeCanvas();
     document.documentElement.dataset.motion = 'reduced';
     const sent: string[] = [];
@@ -327,10 +327,9 @@ describe('drawing with the assistant', () => {
     try {
       const { user, log } = await openAssistant();
       const input = screen.getByRole('textbox', { name: 'Вашата молба' });
-      // Without the painting open, words that are not about drawing stay with the page.
       await user.type(input, 'добави пламъци{Enter}');
-      expect(await within(log).findByText(/^Мога да променя страницата/)).toBeInTheDocument();
-      expect(sent).toEqual([]);
+      expect(await within(log).findByText('Добавям пламъци.')).toBeInTheDocument();
+      expect(sent).toEqual(['добави пламъци']);
 
       // With it open, they are for the drawing assistant; a change of the page still is not.
       const engine = new PaintEngine(1000, 600, 'transparent', paintOptions, {
@@ -341,10 +340,12 @@ describe('drawing with the assistant', () => {
       });
       act(() => usePaintBridge.getState().connect(engine, () => undefined));
       await user.type(input, 'добави пламъци{Enter}');
-      expect(await within(log).findByText('Добавям пламъци.')).toBeInTheDocument();
+      await waitFor(() => expect(sent).toHaveLength(2));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Изпрати' })).toBeEnabled());
       await user.type(input, 'направи текста по-голям{Enter}');
-      expect(await within(log).findByText(/^Добре\./)).toBeInTheDocument();
-      expect(sent).toEqual(['добави пламъци']);
+      await waitFor(() =>
+        expect(sent).toEqual(['добави пламъци', 'добави пламъци', 'направи текста по-голям']),
+      );
       act(() => usePaintBridge.getState().disconnect(engine));
     } finally {
       delete document.documentElement.dataset.motion;
