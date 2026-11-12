@@ -367,6 +367,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Download the site as a ZIP of static files, to host anywhere
+     * @description Editors and owners. The site as it is now (not the publication that is online), with its
+     *     pictures, blog and SEO files. Contact forms and visitor stats need our server, so in the
+     *     ZIP forms have no destination and pages no visit counter. The file is named after the
+     *     site (`pekarna-roza.zip`) in `Content-Disposition`.
+     */
+    get: operations['exportSite'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/publications': {
     parameters: {
       query?: never;
@@ -2289,6 +2314,40 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  exportSite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ZIP file. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/zip': string;
+        };
+      };
+      /** @description The site cannot be built (`code` = `invalid_site`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
     };
   };

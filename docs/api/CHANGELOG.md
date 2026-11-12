@@ -4,6 +4,13 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.20.0-draft (download the site as a ZIP) - by B
+
+- New: `GET /projects/{projectId}/export` (`exportSite`): the site as a ZIP of static files
+  (`application/zip`), for editors and owners. Built in `services/api`. Still needed in the
+  studio (A): a "Изтегли като ZIP" button in the Publish panel, saying that contact forms and
+  visitor stats only work on our addresses, and a mock handler.
+
 ## 0.19.0-draft (deleting a person's data) - by B
 
 - New: `DELETE /auth/me` (`deleteMyData`): `204`, `401` without a session. Sites the person

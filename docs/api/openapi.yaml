@@ -582,6 +582,38 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/export:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [publishing]
+      operationId: exportSite
+      summary: Download the site as a ZIP of static files, to host anywhere
+      description: |
+        Editors and owners. The site as it is now (not the publication that is online), with its
+        pictures, blog and SEO files. Contact forms and visitor stats need our server, so in the
+        ZIP forms have no destination and pages no visit counter. The file is named after the
+        site (`pekarna-roza.zip`) in `Content-Disposition`.
+      responses:
+        '200':
+          description: The ZIP file.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The site cannot be built (`code` = `invalid_site`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/publications:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
