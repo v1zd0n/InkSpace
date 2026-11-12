@@ -1,9 +1,12 @@
 import {
   burstOps,
   curvePoints,
+  defaultPinch,
   type Drawing,
   fingerPoint,
   type Gesture,
+  type HandHint,
+  handHint,
   type Mood,
   moodColors,
   moveDrawing,
@@ -13,6 +16,7 @@ import {
   pinchDown,
   pinchPoint,
   pinchRatio,
+  type PinchThresholds,
   type Point,
   rgba,
   Swarm,
@@ -22,6 +26,15 @@ import {
 } from '@ssb/paint';
 
 import type { LiveOverlay, PaintOptions } from '../PaintEngine';
+import {
+  closedWheel,
+  openingProgress,
+  stepWheel,
+  type WheelChoice,
+  wheelChoices,
+  wheelRadius,
+  type WheelState,
+} from './colourWheel';
 import type { LiveReading } from './liveSource';
 
 /** The parts of the painting engine the live tools use (a fake one in tests). */
@@ -61,7 +74,28 @@ export interface LiveSettings {
   /** How much of the camera's picture reaches the painting: 0 the whole, 0.3 only the middle. */
   reach: number;
   voiceMode: VoiceMode;
+  /** The edges of the pinch measured for this person's hand (null: the usual ones). */
+  pinch?: PinchThresholds | null;
+  /** The colours of the hand's wheel (the site's, then the desk's). */
+  wheelColours?: readonly string[];
 }
+
+/** The colours of the desk, on the wheel when the site gives none. */
+export const deskColours = [
+  '#2a2522',
+  '#ffffff',
+  '#ff5a5a',
+  '#ff8b5a',
+  '#ffd45a',
+  '#1e5a46',
+  '#2f5bc4',
+  '#8a6a4a',
+] as const;
+
+/** Milliseconds the camera may lose the hand without the line breaking. */
+export const handGrace = 200;
+/** Milliseconds the ring looks ahead of a fast hand. */
+const lookAhead = 20;
 
 /** The One Euro filter's rest cutoff for a smoothing of 0–1: lower is steadier. */
 export const cutoffFor = (smoothing: number) => 4 - Math.min(1, Math.max(0, smoothing)) * 3.4;
@@ -77,6 +111,12 @@ export interface LiveReport {
   pinch: number | null;
   /** The name of the drawing the hand holds (null: none). */
   holding: string | null;
+  /** What would help the camera see the hand (null: it sees it well). */
+  hint: HandHint | null;
+  /** The hand's wheel of colours. */
+  wheel: WheelState['phase'];
+  /** What the hand chose on the wheel this frame. */
+  chosen?: WheelChoice;
 }
 
 /** The particles of the brush. */
@@ -106,6 +146,12 @@ export class LiveDriver {
   private voiceLast: Point | null = null;
   private voiceDrew = false;
   private armed = true;
+  /** When the camera last saw the hand, and where it pointed on the painting. */
+  private lastSeen = -Infinity;
+  private lastPoint: Point | null = null;
+  private wheel: WheelState = closedWheel;
+  /** After a choice on the wheel the pinch goes on: the pen waits until the fingers part. */
+  private waitForLift = false;
 
   constructor(private random: () => number = Math.random) {}
 
@@ -119,7 +165,19 @@ export class LiveDriver {
     this.endSwarm(canvas);
     this.endHand(canvas);
     this.endVoice(canvas);
+    this.wheel = closedWheel;
+    this.waitForLift = false;
     canvas.setOverlay({});
+  }
+
+  /**
+   * Opens the wheel of colours around the hand at once (asked by voice); false when the camera
+   * sees no hand to open it around.
+   */
+  openWheel(time: number = performance.now()): boolean {
+    if (!this.lastPoint || time - this.lastSeen > 1000) return false;
+    this.wheel = { phase: 'open', since: time, centre: this.lastPoint, hovered: null };
+    return true;
   }
 
   frame(
@@ -139,13 +197,29 @@ export class LiveDriver {
         : fingerPoint(reading.hand, size, settings.reach)
       : null;
     this.filter.tune(cutoffFor(settings.smoothing));
+    if (!raw && tool === 'hand' && this.handDrawing && time - this.lastSeen <= handGrace) {
+      // The camera lost the hand for a moment: the pen stays down and the line goes on from
+      // where it was when the hand is seen again.
+      return {
+        handVisible: true,
+        gesture: reading.gesture,
+        mood: reading.mood,
+        painting: true,
+        pinch: null,
+        holding: null,
+        hint: null,
+        wheel: this.wheel.phase,
+      };
+    }
     const handPoint = raw ? this.filter.filter(raw, time) : null;
+    if (handPoint) this.lastPoint = handPoint;
     if (!raw) {
       this.filter.reset();
       this.handDown = false;
       this.votes = 0;
     } else {
-      this.handDown = this.penFor(reading, pinch, settings.handMode);
+      this.lastSeen = time;
+      this.handDown = this.penFor(reading, pinch, settings);
     }
     const report: LiveReport = {
       handVisible: raw !== null,
@@ -154,15 +228,23 @@ export class LiveDriver {
       painting: false,
       pinch,
       holding: null,
+      hint: reading.hand ? handHint(reading.hand) : null,
+      wheel: this.wheel.phase,
     };
     const colour = LiveDriver.colour(canvas.options, reading.mood, followMood);
 
     if (tool !== 'particles') this.endSwarm(canvas);
     if (tool !== 'hand') this.endHand(canvas);
     if (tool !== 'voice') this.endVoice(canvas);
+    if (tool !== 'hand') this.wheel = closedWheel;
 
     if (tool === 'particles') report.painting = this.particles(canvas, reading, handPoint, colour);
     else if (tool === 'hand') {
+      if (this.turnWheel(canvas, reading, handPoint, pinch, settings, time, report)) {
+        report.wheel = this.wheel.phase;
+        return report;
+      }
+      report.wheel = this.wheel.phase;
       report.painting = this.hand(canvas, reading, handPoint, settings);
       report.holding = this.holding?.drawing.name ?? null;
     } else if (tool === 'voice')
@@ -212,6 +294,51 @@ export class LiveDriver {
     if (forget) this.swarm = null;
   }
 
+  /**
+   * The hand's wheel of colours, before the pen: while it opens or is open the hand chooses
+   * instead of painting. True while it takes the hand.
+   */
+  private turnWheel(
+    canvas: LiveCanvas,
+    reading: LiveReading,
+    hand: Point | null,
+    pinch: number | null,
+    settings: LiveSettings,
+    time: number,
+    report: LiveReport,
+  ): boolean {
+    if (this.holding) return false;
+    const choices = wheelChoices(settings.wheelColours ?? deskColours);
+    const radius = wheelRadius(canvas);
+    const step = stepWheel(this.wheel, {
+      gesture: reading.gesture,
+      point: hand,
+      pinched: pinch !== null && pinch < (settings.pinch ?? defaultPinch).close,
+      time,
+      count: choices.length,
+      radius,
+    });
+    this.wheel = step.state;
+    if (step.chosen !== undefined) {
+      report.chosen = choices[step.chosen];
+      this.waitForLift = true;
+    }
+    if (this.wheel.phase === 'closed' || !this.wheel.centre) return step.chosen !== undefined;
+    // The wheel takes the hand: a line being painted ends here.
+    this.endHand(canvas);
+    canvas.setOverlay({
+      wheel: {
+        centre: this.wheel.centre,
+        radius,
+        choices,
+        hovered: this.wheel.hovered,
+        progress: openingProgress(this.wheel, time),
+      },
+      ...(hand ? { ring: { point: hand, active: false, size: 8 } } : {}),
+    });
+    return true;
+  }
+
   private hand(
     canvas: LiveCanvas,
     reading: LiveReading,
@@ -223,7 +350,8 @@ export class LiveDriver {
       canvas.setOverlay({});
       return false;
     }
-    const down = this.handDown && !settings.handPaused;
+    if (!this.handDown) this.waitForLift = false;
+    const down = this.handDown && !settings.handPaused && !this.waitForLift;
     // The pen comes down on a drawing: the hand takes it, and it follows until the hand opens.
     if (down && !this.handDrawing && !this.holding) {
       const drawing = canvas.drawingAt?.(hand) ?? null;
@@ -270,8 +398,14 @@ export class LiveDriver {
     // fingers are, so the pinch can be seen closing.
     const open =
       settings.handMode === 'pinch' && !down ? Math.min(40, (this.pinchSeen ?? 0) * 40) : 0;
+    // The ring is a little ahead of a fast hand, in the brush's colour and size.
     canvas.setOverlay({
-      ring: { point: hand, active: down, size: canvas.options.paint.size / 2 + open },
+      ring: {
+        point: this.filter.predict(lookAhead) ?? hand,
+        active: down,
+        size: canvas.options.paint.size / 2 + open,
+        color: canvas.options.paint.color,
+      },
     });
     return down;
   }
@@ -279,9 +413,13 @@ export class LiveDriver {
   private pinchSeen: number | null = null;
 
   /** Whether the pen is down for this frame's hand. */
-  private penFor(reading: LiveReading, pinch: number | null, mode: HandMode): boolean {
+  private penFor(reading: LiveReading, pinch: number | null, settings: LiveSettings): boolean {
     this.pinchSeen = pinch;
-    if (mode === 'pinch') return pinchDown(this.handDown, pinch);
+    if (settings.handMode === 'pinch') {
+      return pinchDown(this.handDown, pinch, settings.pinch ?? defaultPinch);
+    }
+    // Two fingers up open the wheel of colours: they do not paint.
+    if (reading.gesture === 'peace') return false;
     // Any hand but an open one paints; the change has to be seen in two frames in a row.
     const wants = reading.gesture !== 'open' && reading.gesture !== 'none';
     if (wants === this.handDown) {

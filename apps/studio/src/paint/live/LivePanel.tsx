@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Mic, MicOff } from 'lucide-react';
+import { Camera, CameraOff, Check, Circle, Mic, MicOff } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,120 @@ import type { PaintTool } from '../PaintEngine';
 import { handModes, voiceModes } from './liveDriver';
 import type { DeviceState, LiveTools } from './useLiveTools';
 import { DrawnIcon } from '../../art/DrawnIcon';
+import { useVoiceStore } from '../../editor/voice/voiceStore';
+
+/** The first steps with the hand, each ticked off in words and with a mark once it is seen. */
+function HandSteps({ live }: { live: LiveTools }) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const steps = (['hand', 'pinch', 'lift'] as const).map((step) => ({
+    step,
+    done: live.tutorial[step],
+  }));
+  return (
+    <section className="paint-live__steps" aria-labelledby={titleId}>
+      <h4 id={titleId} className="paint-live__label">
+        {t('paint.live.tutorial.title')}
+      </h4>
+      <ol className="paint-live__step-list">
+        {steps.map(({ step, done }) => (
+          <li key={step} className="paint-live__step" data-done={done || undefined}>
+            {done ? (
+              <Check className="icon" aria-hidden="true" />
+            ) : (
+              <Circle className="icon" aria-hidden="true" />
+            )}
+            <span>{t(`paint.live.tutorial.${step}`)}</span>
+            <span className="paint-live__step-state">
+              {t(done ? 'paint.live.tutorial.ticked' : 'paint.live.tutorial.todo')}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Setting the pinch for this hand: the button, the step being measured, and going back. */
+function PinchSetting({ live }: { live: LiveTools }) {
+  const { t } = useTranslation();
+  const noteId = useId();
+  const measuring =
+    live.calibration?.step === 'apart' || live.calibration?.step === 'pinched'
+      ? live.calibration.step
+      : null;
+  return (
+    <div className="paint-live__calibrate">
+      {measuring ? (
+        <p className="paint-live__state">{t(`paint.live.calibrate.${measuring}`)}</p>
+      ) : (
+        <>
+          {live.calibration?.step === 'failed' && (
+            <p className="paint-live__state">{t('paint.live.calibrate.failed')}</p>
+          )}
+          {live.settings.pinch && (
+            <p className="paint-live__state">{t('paint.live.calibrate.custom')}</p>
+          )}
+          <button
+            type="button"
+            className="button button--small"
+            disabled={live.camera !== 'on'}
+            aria-describedby={live.camera !== 'on' ? noteId : undefined}
+            onClick={live.calibrate}
+          >
+            {t(live.settings.pinch ? 'paint.live.calibrate.again' : 'paint.live.calibrate.button')}
+          </button>
+          {live.camera !== 'on' && (
+            <p id={noteId} className="paint-live__note">
+              {t('paint.live.calibrate.needsCamera')}
+            </p>
+          )}
+          {live.settings.pinch && (
+            <button
+              type="button"
+              className="button button--small button--ghost"
+              onClick={live.resetPinch}
+            >
+              {t('paint.live.calibrate.resetButton')}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The groups of voice commands shown in the panel, each a line of examples. */
+const commandGroups = ['colour', 'size', 'brush', 'tool', 'hand', 'other'] as const;
+
+/** The short voice commands while painting, and listening for them without a hand. */
+function PaintCommandsHelp() {
+  const { t } = useTranslation();
+  const supported = useVoiceStore((state) => state.supported);
+  const handsFree = useVoiceStore((state) => state.handsFree);
+  const controls = useVoiceStore((state) => state.controls);
+  return (
+    <details className="paint-live__commands">
+      <summary>{t('paint.live.commands.title')}</summary>
+      <p className="paint-live__note">{t('paint.live.commands.intro')}</p>
+      <ul className="paint-live__command-list">
+        {commandGroups.map((group) => (
+          <li key={group}>{t(`paint.live.commands.${group}`)}</li>
+        ))}
+      </ul>
+      {supported && controls && (
+        <button
+          type="button"
+          className="button button--small"
+          aria-pressed={handsFree}
+          onClick={() => controls.setHandsFree(!handsFree)}
+        >
+          {t(handsFree ? 'paint.live.commands.stopListening' : 'paint.live.commands.listen')}
+        </button>
+      )}
+    </details>
+  );
+}
 
 /** How a device is, in words: its state, or why it could not start. */
 function deviceState(t: TFunction, device: 'camera' | 'microphone', state: DeviceState): string {
@@ -182,8 +296,23 @@ export function LivePanel({
           >
             {t(settings.handPaused ? 'paint.live.resume' : 'paint.live.pause')}
           </button>
+          {cameraOn && report.hint && (
+            <p className="paint-live__hint">{t(`paint.live.hint.${report.hint}`)}</p>
+          )}
+          {cameraOn && live.showTutorial && <HandSteps live={live} />}
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            aria-pressed={live.showTutorial}
+            onClick={live.toggleTutorial}
+          >
+            {t(live.showTutorial ? 'paint.live.tutorial.hide' : 'paint.live.tutorial.show')}
+          </button>
+          {settings.handMode === 'pinch' && <PinchSetting live={live} />}
+          <p className="paint-live__note">{t('paint.live.wheel.help')}</p>
         </>
       )}
+      <PaintCommandsHelp />
 
       {tool === 'voice' && (
         <fieldset className="paint-choices">

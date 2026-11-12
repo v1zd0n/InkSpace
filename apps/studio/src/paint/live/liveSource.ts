@@ -1,9 +1,9 @@
 import {
   type Gesture,
   gestureOf,
+  type HandPoint,
   type Mood,
   moodFromFace,
-  type Point,
   silence,
   type SoundLevels,
   soundLevels,
@@ -12,8 +12,8 @@ import {
 
 /** What the camera and the microphone see and hear right now. */
 export interface LiveReading {
-  /** The 21 points of the first hand (0–1 of the camera picture), or null without a hand. */
-  hand: Point[] | null;
+  /** The 21 points of the first hand (0–1 of the camera picture, with depth), or null without one. */
+  hand: HandPoint[] | null;
   gesture: Gesture;
   mood: Mood;
   sound: SoundLevels;
@@ -47,41 +47,54 @@ const problemOf = (error: unknown): LiveProblem => {
   return 'unavailable';
 };
 
-interface Landmarkers {
-  hand: {
-    detectForVideo(
-      video: HTMLVideoElement,
-      time: number,
-    ): { landmarks: { x: number; y: number }[][] };
-    close(): void;
-  };
-  face: {
-    detectForVideo(
-      video: HTMLVideoElement,
-      time: number,
-    ): { faceBlendshapes?: { categories: { categoryName: string; score: number }[] }[] };
-    close(): void;
-  };
+interface HandLandmarker {
+  detectForVideo(
+    video: HTMLVideoElement,
+    time: number,
+  ): { landmarks: { x: number; y: number; z?: number }[][] };
+  close(): void;
 }
 
-/** Loads MediaPipe (a big module) only when the camera is turned on for the first time. */
-async function loadLandmarkers(): Promise<Landmarkers> {
-  const vision = await import('@mediapipe/tasks-vision');
-  const files = await vision.FilesetResolver.forVisionTasks('/vision/wasm');
-  const [hand, face] = await Promise.all([
-    vision.HandLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: '/vision/hand_landmarker.task', delegate: 'GPU' },
-      runningMode: 'VIDEO',
-      numHands: 1,
-    }),
-    vision.FaceLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: '/vision/face_landmarker.task', delegate: 'GPU' },
-      runningMode: 'VIDEO',
-      numFaces: 1,
-      outputFaceBlendshapes: true,
-    }),
-  ]);
-  return { hand, face };
+interface FaceLandmarker {
+  detectForVideo(
+    video: HTMLVideoElement,
+    time: number,
+  ): { faceBlendshapes?: { categories: { categoryName: string; score: number }[] }[] };
+  close(): void;
+}
+
+/** MediaPipe (a big module) and its files, loaded when the camera is turned on the first time. */
+async function vision() {
+  const module = await import('@mediapipe/tasks-vision');
+  const files = await module.FilesetResolver.forVisionTasks('/vision/wasm');
+  return { module, files };
+}
+
+/**
+ * The hand's model. It only reports a hand it is sure of (no hands in the curtains), and keeps
+ * following one it has found with a little less certainty, so a fast hand is not lost.
+ */
+async function loadHand(): Promise<HandLandmarker> {
+  const { module, files } = await vision();
+  return module.HandLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: '/vision/hand_landmarker.task', delegate: 'GPU' },
+    runningMode: 'VIDEO',
+    numHands: 1,
+    minHandDetectionConfidence: 0.6,
+    minHandPresenceConfidence: 0.6,
+    minTrackingConfidence: 0.5,
+  });
+}
+
+/** The face's model, loaded only when a tool first wants the mood (the hand starts sooner). */
+async function loadFace(): Promise<FaceLandmarker> {
+  const { module, files } = await vision();
+  return module.FaceLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: '/vision/face_landmarker.task', delegate: 'GPU' },
+    runningMode: 'VIDEO',
+    numFaces: 1,
+    outputFaceBlendshapes: true,
+  });
 }
 
 /** The camera and microphone of the browser. */
@@ -92,7 +105,9 @@ export function createBrowserLiveSource(): LiveSource {
   let audio: AudioContext | null = null;
   let analyser: AnalyserNode | null = null;
   let bins: Uint8Array<ArrayBuffer> | null = null;
-  let landmarkers: Landmarkers | null = null;
+  let hands: HandLandmarker | null = null;
+  let faces: FaceLandmarker | null = null;
+  let facesLoading = false;
   let lastFrame = -1;
   let faceFrame = 0;
   const recentMoods: Mood[] = [];
@@ -109,7 +124,7 @@ export function createBrowserLiveSource(): LiveSource {
         return problemOf(error);
       }
       try {
-        landmarkers ??= await loadLandmarkers();
+        hands ??= await loadHand();
       } catch {
         cameraStream.getTracks().forEach((track) => track.stop());
         cameraStream = null;
@@ -157,17 +172,27 @@ export function createBrowserLiveSource(): LiveSource {
         analyser.getByteFrequencyData(bins);
         reading = { ...reading, sound: soundLevels(bins) };
       }
-      if (video && landmarkers && video.readyState >= 2 && video.currentTime !== lastFrame) {
+      if (face && video && !faces && !facesLoading) {
+        facesLoading = true;
+        loadFace()
+          .then((loaded) => {
+            faces = loaded;
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            facesLoading = false;
+          });
+      }
+      if (video && hands && video.readyState >= 2 && video.currentTime !== lastFrame) {
         lastFrame = video.currentTime;
         try {
-          const hands = landmarkers.hand.detectForVideo(video, now).landmarks;
-          const hand = hands[0] ?? null;
+          const found = hands.detectForVideo(video, now).landmarks;
+          const hand = found[0] ?? null;
           reading = { ...reading, hand, gesture: hand ? gestureOf(hand) : 'none' };
           // The face changes slowly: every third frame is enough.
           faceFrame += 1;
-          if (face && faceFrame % 3 === 0) {
-            const scores =
-              landmarkers.face.detectForVideo(video, now).faceBlendshapes?.[0]?.categories ?? [];
+          if (face && faces && faceFrame % 3 === 0) {
+            const scores = faces.detectForVideo(video, now).faceBlendshapes?.[0]?.categories ?? [];
             if (scores.length) {
               recentMoods.push(
                 moodFromFace(
@@ -187,9 +212,10 @@ export function createBrowserLiveSource(): LiveSource {
     dispose() {
       this.stopCamera();
       this.stopMicrophone();
-      landmarkers?.hand.close();
-      landmarkers?.face.close();
-      landmarkers = null;
+      hands?.close();
+      faces?.close();
+      hands = null;
+      faces = null;
     },
   };
 }

@@ -10,10 +10,11 @@ import {
   seededRandom,
   silence,
 } from '@ssb/paint';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
+import { usePaintBridge } from '../drawings/paintBridge';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import type { LiveOverlay, PaintOptions } from '../PaintEngine';
 import { paintingStorage } from '../paintingStorage';
@@ -150,6 +151,83 @@ describe('the live tools, frame by frame', () => {
     // The pen up, the ring is wider while the fingers are apart.
     expect(log.overlay.ring?.active).toBe(false);
     expect(log.overlay.ring!.size).toBeGreaterThan(10);
+  });
+
+  it('keeps the line when the camera loses the hand for a moment, and ends it after longer', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    const at = (x: number) => reading({ hand: pinchHand(x, 0.4, true), gesture: 'point' });
+    driver.frame(canvas, at(0.5), pinching, false, 0);
+    driver.frame(canvas, at(0.48), pinching, false, 16);
+    const lost = driver.frame(canvas, reading(), pinching, false, 120);
+    expect(lost.painting).toBe(true);
+    expect(lost.handVisible).toBe(true);
+    expect(log.commits).toHaveLength(0);
+    const before = log.strokes.length;
+    driver.frame(canvas, at(0.44), pinching, false, 150);
+    expect(log.strokes.length).toBeGreaterThan(before);
+    expect(log.commits).toHaveLength(0);
+    // Gone for longer: the line ends as one step.
+    driver.frame(canvas, reading(), pinching, false, 400);
+    expect(log.commits).toHaveLength(1);
+  });
+
+  it('shows the ring in the colour of the brush, so the hand sees what it will paint', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    canvas.options = { ...canvas.options, paint: { ...canvas.options.paint, color: '#2f5bc4' } };
+    const driver = new LiveDriver(seededRandom(1));
+    const open = reading({ hand: hand(0.5, 0.4, true), gesture: 'open' });
+    driver.frame(canvas, open, settings, false, 0);
+    expect(log.overlay.ring?.color).toBe('#2f5bc4');
+  });
+
+  it('opens the wheel of colours with two fingers held up, and chooses with a pinch', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const pinching = { ...settings, handMode: 'pinch' as const };
+    const peace = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'peace' });
+    expect(driver.frame(canvas, peace, pinching, false, 0).wheel).toBe('opening');
+    expect(log.overlay.wheel?.progress).toBe(0);
+    driver.frame(canvas, peace, pinching, false, 300);
+    expect(log.overlay.wheel?.progress).toBeCloseTo(0.5);
+    expect(driver.frame(canvas, peace, pinching, false, 650).wheel).toBe('open');
+    expect(log.overlay.wheel?.choices).toHaveLength(10);
+
+    // Pointing up, at the first colour, and pinching chooses it.
+    const up = (pinched: boolean, time: number) =>
+      driver.frame(
+        canvas,
+        reading({ hand: pinchHand(0.5, 0.2, pinched), gesture: 'point' }),
+        pinching,
+        false,
+        time,
+      );
+    for (let time = 700; time < 1000; time += 16) up(false, time);
+    expect(log.overlay.wheel?.hovered).toBe(0);
+    const chosen = up(true, 1000);
+    expect(chosen.chosen).toEqual({ kind: 'colour', colour: '#2a2522' });
+    expect(chosen.wheel).toBe('closed');
+    // The pinch that chose does not paint: the fingers part first.
+    up(true, 1016);
+    up(true, 1032);
+    expect(log.strokes).toHaveLength(0);
+    up(false, 1048);
+    up(true, 1064);
+    up(true, 1080);
+    expect(log.strokes.length).toBeGreaterThan(0);
+  });
+
+  it('closes the wheel with an open hand, and two fingers do not paint when pointing', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const peace = reading({ hand: hand(0.5, 0.4, false), gesture: 'peace' });
+    driver.frame(canvas, peace, settings, false, 0);
+    driver.frame(canvas, peace, settings, false, 700);
+    expect(log.strokes).toHaveLength(0);
+    const open = reading({ hand: hand(0.5, 0.4, true), gesture: 'open' });
+    expect(driver.frame(canvas, open, settings, false, 716).wheel).toBe('closed');
+    expect(log.overlay.wheel).toBeUndefined();
   });
 
   it('takes a drawing with the pinch, carries it and lets it go as one step', () => {
@@ -301,6 +379,53 @@ describe('the camera and voice panel', () => {
     await user.click(within(panel).getByRole('button', { name: 'Изключи камерата' }));
     await waitFor(() => expect(liveText()).toBe('Камерата е изключена.'));
   });
+
+  it('ticks off the first steps, sets the pinch for the hand, and takes paint commands', async () => {
+    let current = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'point' });
+    undo = setLiveSourceFactory(() => fakeSource(() => current));
+    loginAsDemo();
+    const { user } = renderApp('/p/demo-blog/edit?mode=paint');
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    await user.click(screen.getByRole('radio', { name: 'Ръка' }));
+    const panel = screen.getByRole('region', { name: 'Камера и глас' });
+    expect(within(panel).getByRole('button', { name: 'Настрой щипването' })).toBeDisabled();
+    expect(within(panel).getByText('Гласови команди при рисуване')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
+
+    // The first steps: each ticked off in words once it is seen.
+    const steps = await within(panel).findByRole('region', { name: 'Първи стъпки с ръката' });
+    const step = (name: RegExp) => within(steps).getByText(name).closest('li')!;
+    await waitFor(() => expect(step(/Покажете ръка/)).toHaveTextContent('готово'));
+    expect(step(/Щипнете/)).toHaveTextContent('предстои');
+    current = reading({ hand: pinchHand(0.5, 0.4, true), gesture: 'point' });
+    await waitFor(() => expect(step(/Щипнете/)).toHaveTextContent('готово'));
+    current = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'point' });
+    await waitFor(() => expect(step(/Разтворете/)).toHaveTextContent('готово'));
+    await waitFor(() => expect(liveText()).toMatch(/знаете основното/));
+
+    // The pinch for this hand: apart, then pinched, a moment each.
+    current = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'point' });
+    await user.click(within(panel).getByRole('button', { name: 'Настрой щипването' }));
+    await waitFor(() => expect(liveText()).toMatch(/Разтворете палеца/));
+    await waitFor(() => expect(liveText()).toMatch(/Сега щипнете/), { timeout: 4000 });
+    current = reading({ hand: pinchHand(0.5, 0.4, true), gesture: 'point' });
+    await waitFor(() => expect(liveText()).toMatch(/настроено за вашата ръка/), { timeout: 4000 });
+    expect(within(panel).getByRole('button', { name: 'Настрой щипването отново' })).toBeEnabled();
+    await user.click(within(panel).getByRole('button', { name: 'Обичайното щипване' }));
+    await waitFor(() => expect(liveText()).toBe('Щипването е обичайното.'));
+
+    // A paint command (as the voice runs it) changes the brush and says so.
+    const run = usePaintBridge.getState().runPaintCommand!;
+    let said = '';
+    act(() => {
+      said = run({ kind: 'colour', colour: '#1d4ed8' });
+    });
+    expect(said).toBe('Цвят: синьо.');
+    act(() => {
+      said = run({ kind: 'describe' });
+    });
+    expect(said).toMatch(/^Цвят: синьо, четка:/);
+  }, 15000);
 
   it('says when the camera is not allowed', async () => {
     undo = setLiveSourceFactory(() => fakeSource(() => reading(), 'denied'));

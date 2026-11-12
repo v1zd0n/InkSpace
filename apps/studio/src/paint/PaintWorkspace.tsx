@@ -15,6 +15,7 @@ import { insertPlace } from '../editor/library/insertPlace';
 import { historyShortcut } from '../editor/useHistory';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { LivePanel } from './live/LivePanel';
+import type { WheelChoice } from './live/colourWheel';
 import { useLiveTools } from './live/useLiveTools';
 import { liveTools, PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
 import { fontFamilies, type FontChoice } from './paintFonts';
@@ -37,6 +38,8 @@ import { drawableSections, sectionTitle } from './site/siteDrawing';
 import { SiteSide } from './site/SiteSide';
 import { useSiteSurface } from './site/useSiteSurface';
 import { TextDialog } from './TextDialog';
+import { deskColours } from './live/liveDriver';
+import { usePaintCommands } from './voice/usePaintCommands';
 import { LiveSketchers } from '../rooms/LiveSketchers';
 import { usePaintRoom } from '../rooms/paintSync';
 
@@ -197,7 +200,16 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   }, [drawings]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
-  const live = useLiveTools(engine, options.tool, videoRef, handRef);
+  // The hand's wheel of colours: the site's first, then the desk's; a choice is a paint command.
+  const choose = useRef<(choice: WheelChoice) => void>(() => undefined);
+  const live = useLiveTools(engine, options.tool, videoRef, handRef, {
+    colours: [...siteColors, ...deskColours],
+    onChoice: (choice) => choose.current(choice),
+  });
+  const commands = usePaintCommands(options, setOptions, live);
+  useEffect(() => {
+    choose.current = commands.choose;
+  }, [commands.choose]);
   const liveInUse =
     liveTools.has(options.tool) || live.camera !== 'off' || live.microphone !== 'off';
 

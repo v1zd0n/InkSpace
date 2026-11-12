@@ -42,6 +42,7 @@ import {
 } from '@ssb/paint';
 
 import { changedBox, pixelBox, unionBox } from './changedBox';
+import { slotPoint, type WheelChoice } from './live/colourWheel';
 
 /** The tools that work with a mouse, a finger, a pen or the keyboard. */
 export const paintTools = [
@@ -65,10 +66,22 @@ export const liveTools: ReadonlySet<PaintTool> = new Set(['particles', 'hand', '
 
 /** What the live tools show over the painting and never paint: where they are aiming. */
 export interface LiveOverlay {
-  /** A ring where the hand or the voice is: filled while it paints. */
-  ring?: { point: Point; active: boolean; size: number };
+  /**
+   * A ring where the hand or the voice is: filled while it paints, in the brush's colour when
+   * `color` is given (so the hand sees what it will paint).
+   */
+  ring?: { point: Point; active: boolean; size: number; color?: string };
   /** The particles of the swarm. */
   particles?: readonly Point[];
+  /** The hand's wheel of colours: filling its ring while it opens, then its choices around. */
+  wheel?: {
+    centre: Point;
+    radius: number;
+    choices: readonly WheelChoice[];
+    hovered: number | null;
+    /** 0–1 while it opens; 1 when it is open. */
+    progress: number;
+  };
 }
 
 export interface PaintOptions {
@@ -405,17 +418,36 @@ export class PaintEngine {
       ctx.restore();
     }
     if (this.overlay.ring) {
-      const { point, active, size } = this.overlay.ring;
+      const { point, active, size, color } = this.overlay.ring;
+      const radius = Math.max(10 / this.scale, size);
       ctx.save();
       ctx.lineWidth = line * 2;
-      ctx.strokeStyle = active ? '#d9412f' : '#2a2522';
-      ctx.fillStyle = active ? 'rgba(217, 65, 47, 0.18)' : 'rgba(255, 255, 255, 0.35)';
+      if (color) {
+        // The brush's colour inside, a dark and a light edge, so it shows on any picture.
+        ctx.globalAlpha = active ? 0.85 : 0.35;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius + line * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = active ? '#d9412f' : '#2a2522';
+      } else {
+        ctx.strokeStyle = active ? '#d9412f' : '#2a2522';
+        ctx.fillStyle = active ? 'rgba(217, 65, 47, 0.18)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.beginPath();
-      ctx.arc(point.x, point.y, Math.max(10 / this.scale, size), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+    if (this.overlay.wheel) this.drawWheel(ctx, this.overlay.wheel, line);
     this.drawSelectedDrawing(ctx, line);
     this.drawPen(ctx);
     if (this.cursor) this.drawCursor(ctx, this.cursor, line);
@@ -488,6 +520,68 @@ export class PaintEngine {
       ctx.fillRect(handle.x - half, handle.y - half, half * 2, half * 2);
       ctx.strokeRect(handle.x - half, handle.y - half, half * 2, half * 2);
     }
+    ctx.restore();
+  }
+
+  /** The hand's wheel of colours: its ring filling while it opens, then its choices around. */
+  private drawWheel(
+    ctx: CanvasRenderingContext2D,
+    wheel: NonNullable<LiveOverlay['wheel']>,
+    line: number,
+  ): void {
+    const { centre, radius, choices, hovered, progress } = wheel;
+    ctx.save();
+    ctx.lineCap = 'round';
+    if (progress < 1) {
+      ctx.lineWidth = line * 5;
+      ctx.strokeStyle = 'rgba(42, 37, 34, 0.25)';
+      ctx.beginPath();
+      ctx.arc(centre.x, centre.y, radius * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#d9412f';
+      ctx.beginPath();
+      ctx.arc(
+        centre.x,
+        centre.y,
+        radius * 0.35,
+        -Math.PI / 2,
+        -Math.PI / 2 + progress * Math.PI * 2,
+      );
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = 'rgba(255, 253, 248, 0.82)';
+    ctx.strokeStyle = '#2a2522';
+    ctx.lineWidth = line * 2;
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, radius * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    choices.forEach((choice, slot) => {
+      const at = slotPoint(centre, slot, choices.length, radius);
+      const size = radius * (slot === hovered ? 0.36 : 0.26);
+      ctx.lineWidth = line * (slot === hovered ? 4 : 2);
+      ctx.fillStyle = choice.kind === 'colour' ? choice.colour : '#ffffff';
+      ctx.strokeStyle = '#2a2522';
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (choice.kind === 'size') {
+        // A plus for a thicker brush, a minus for a thinner one.
+        const arm = size * 0.5;
+        ctx.lineWidth = line * 3;
+        ctx.beginPath();
+        ctx.moveTo(at.x - arm, at.y);
+        ctx.lineTo(at.x + arm, at.y);
+        if (choice.step > 0) {
+          ctx.moveTo(at.x, at.y - arm);
+          ctx.lineTo(at.x, at.y + arm);
+        }
+        ctx.stroke();
+      }
+    });
     ctx.restore();
   }
 

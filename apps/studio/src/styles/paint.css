@@ -659,6 +659,87 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.paint-live__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+}
+
+/* Where the hand should be: said aloud, and shown so it is seen while painting. */
+.paint-live__hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: #ffffff;
+  border-left: 4px solid #d9412f;
+  border-radius: 0.5rem;
+}
+
+/* The first steps with the hand: a mark and a word for each, not only a colour. */
+.paint-live__steps {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.paint-live__steps h4 {
+  margin: 0;
+}
+
+.paint-live__step-list {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.paint-live__step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.paint-live__step[data-done] {
+  font-weight: 700;
+}
+
+.paint-live__step-state {
+  font-size: var(--text-xs);
+  color: var(--at-muted);
+}
+
+.paint-live__calibrate {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.paint-live__commands summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.paint-live__commands summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.paint-live__commands[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.paint-live__command-list {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: 1.2rem;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 /* The drawings over the painting (what the assistant drew): a list, and what changes them. */
 .paint-drawings {
   display: grid;

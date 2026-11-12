@@ -4,8 +4,18 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { liveTools, type PaintEngine, type PaintTool } from '../PaintEngine';
+import type { WheelChoice } from './colourWheel';
 import { LiveDriver, type LiveReport, type LiveSettings } from './liveDriver';
 import { createBrowserLiveSource, type LiveProblem, type LiveSource } from './liveSource';
+import {
+  type Calibration,
+  loadPinch,
+  saveTutorialDone,
+  savePinch,
+  startCalibration,
+  stepCalibration,
+  tutorialDone,
+} from './pinchCalibration';
 
 let makeSource: () => LiveSource = createBrowserLiveSource;
 
@@ -27,6 +37,8 @@ const quietReport: LiveReport = {
   painting: false,
   pinch: null,
   holding: null,
+  hint: null,
+  wheel: 'closed',
 };
 
 /** The bones of a hand between its 21 points, for the picture of the hand over the camera's. */
@@ -100,6 +112,25 @@ export function drawHand(
   }
 }
 
+/** The first steps with the hand, each ticked off once it is seen. */
+export interface HandTutorial {
+  hand: boolean;
+  pinch: boolean;
+  lift: boolean;
+}
+
+const freshTutorial: HandTutorial = { hand: false, pinch: false, lift: false };
+
+/** Milliseconds between two spoken hints about where the hand should be. */
+const hintPause = 3000;
+
+export interface LiveExtras {
+  /** The colours of the hand's wheel (the site's first). */
+  colours?: readonly string[];
+  /** The hand chose on its wheel of colours. */
+  onChoice?: (choice: WheelChoice) => void;
+}
+
 /**
  * The camera, the microphone and the frame loop of the live tools. The loop runs only while a
  * live tool is chosen or the camera is on; both devices stop when the paint mode is left.
@@ -110,6 +141,7 @@ export function useLiveTools(
   videoRef: RefObject<HTMLVideoElement | null>,
   /** Where the hand the camera sees is drawn, over its picture. */
   handRef?: RefObject<HTMLCanvasElement | null>,
+  extras: LiveExtras = {},
 ) {
   const { t } = useTranslation();
   const [camera, setCamera] = useState<DeviceState>('off');
@@ -121,6 +153,19 @@ export function useLiveTools(
     handMode: 'pinch',
     reach: 0.15,
     voiceMode: 'paint',
+    pinch: loadPinch(),
+  });
+  const [calibration, setCalibration] = useState<Calibration | null>(null);
+  const calibrationRef = useRef<Calibration | null>(null);
+  const [tutorial, setTutorial] = useState<HandTutorial>(freshTutorial);
+  const [showTutorial, setShowTutorial] = useState(() => !tutorialDone());
+  const tutorialOnRef = useRef(showTutorial);
+  useEffect(() => {
+    tutorialOnRef.current = showTutorial;
+  }, [showTutorial]);
+  const extrasRef = useRef(extras);
+  useEffect(() => {
+    extrasRef.current = extras;
   });
   const [followMood, setFollowMood] = useState(true);
   const sourceRef = useRef<LiveSource | null>(null);
@@ -192,8 +237,15 @@ export function useLiveTools(
         mood: 'neutral' as Mood,
         sound: { bass: 0, mid: 0, treble: 0, total: 0 },
       };
+      // While the pinch is being set, the hand does not paint.
+      const calibrating = calibrationRef.current;
+      const settings = {
+        ...settingsRef.current,
+        wheelColours: extrasRef.current.colours,
+        handPaused: settingsRef.current.handPaused || calibrating !== null,
+      };
       const next: LiveReport = liveTools.has(tool)
-        ? driver.frame(engine, reading, settingsRef.current, followRef.current, now)
+        ? driver.frame(engine, reading, settings, followRef.current, now)
         : {
             handVisible: reading.hand !== null,
             gesture: reading.gesture,
@@ -201,7 +253,42 @@ export function useLiveTools(
             painting: false,
             pinch: reading.hand ? pinchRatio(reading.hand) : null,
             holding: null,
+            hint: null,
+            wheel: 'closed',
           };
+      if (next.chosen) {
+        choseAt.current = now;
+        extrasRef.current.onChoice?.(next.chosen);
+      }
+      if (calibrating) {
+        const stepped = stepCalibration(
+          calibrating,
+          reading.hand ? pinchRatio(reading.hand) : null,
+          now,
+        );
+        calibrationRef.current =
+          stepped.step === 'done' || stepped.step === 'failed' ? null : stepped;
+        if (stepped.step !== calibrating.step) setCalibration(stepped);
+        if (stepped.step === 'done' && stepped.result) {
+          // Kept for this browser's hand.
+          const result = stepped.result;
+          savePinch(result);
+          setSettings((current) => ({ ...current, pinch: result }));
+        }
+      }
+      // The first steps with the hand, ticked off as they are seen.
+      if (tutorialOnRef.current && tool === 'hand' && next.handVisible) {
+        setTutorial((current) => {
+          const ticked = {
+            hand: true,
+            pinch: current.pinch || next.painting,
+            lift: current.lift || (current.pinch && !next.painting),
+          };
+          return ticked.pinch === current.pinch && ticked.lift === current.lift && current.hand
+            ? current
+            : ticked;
+        });
+      }
       const hand = handRef?.current;
       if (hand) drawHand(hand, reading.hand, next.painting);
       const before = reportRef.current;
@@ -213,6 +300,8 @@ export function useLiveTools(
         next.mood !== before.mood ||
         next.painting !== before.painting ||
         next.holding !== before.holding ||
+        next.hint !== before.hint ||
+        next.wheel !== before.wheel ||
         tenths(next.pinch) !== tenths(before.pinch)
       ) {
         reportRef.current = next;
@@ -226,6 +315,86 @@ export function useLiveTools(
       driver.finish(engine);
     };
   }, [engine, running, handRef]);
+
+  const choseAt = useRef(-Infinity);
+
+  /** Sets the pinch for this hand: fingers apart, then pinched, a moment each. */
+  const calibrate = useCallback(() => {
+    if (camera !== 'on') return;
+    const started = startCalibration(performance.now());
+    calibrationRef.current = started;
+    setCalibration(started);
+  }, [camera]);
+
+  /** Forgets the pinch set for this hand: the usual one again. */
+  const resetPinch = useCallback(() => {
+    savePinch(null);
+    setSettings((current) => ({ ...current, pinch: null }));
+    setCalibration(null);
+    announce(t('paint.live.calibrate.reset'));
+  }, [t]);
+
+  // Each step of setting the pinch is said.
+  useEffect(() => {
+    if (calibration) announce(t(`paint.live.calibrate.${calibration.step}`));
+  }, [calibration, t]);
+
+  /** Opens the wheel of colours around the hand (by voice); false without a hand in view. */
+  const openWheel = useCallback(() => {
+    const opened = driverRef.current.openWheel(performance.now());
+    if (!opened) announce(t('paint.live.wheel.noHand'));
+    return opened;
+  }, [t]);
+
+  // The wheel opens and closes: said (a choice says itself, where it is made).
+  const wheelBefore = useRef(report.wheel);
+  useEffect(() => {
+    const before = wheelBefore.current;
+    wheelBefore.current = report.wheel;
+    if (report.wheel === 'open' && before !== 'open') announce(t('paint.live.wheel.open'));
+    else if (
+      report.wheel === 'closed' &&
+      before === 'open' &&
+      performance.now() - choseAt.current > 500
+    ) {
+      announce(t('paint.live.wheel.closed'));
+    }
+  }, [report.wheel, t]);
+
+  // Where the hand should be, said politely and not too often.
+  const hintSaid = useRef({ hint: null as string | null, at: -Infinity });
+  useEffect(() => {
+    if (camera !== 'on' || tool !== 'hand' || !report.hint) return;
+    const said = hintSaid.current;
+    const now = performance.now();
+    if (report.hint === said.hint && now - said.at < hintPause * 3) return;
+    if (now - said.at < hintPause) return;
+    hintSaid.current = { hint: report.hint, at: now };
+    announce(t(`paint.live.hint.${report.hint}`));
+  }, [report.hint, camera, tool, t]);
+
+  // The first steps with the hand: each one said once it is ticked off.
+  const tutorialSaid = useRef<HandTutorial>(freshTutorial);
+  useEffect(() => {
+    const said = tutorialSaid.current;
+    tutorialSaid.current = tutorial;
+    if (tutorial.lift && !said.lift) {
+      saveTutorialDone(true);
+      announce(t('paint.live.tutorial.done'));
+    } else if (tutorial.pinch && !said.pinch) announce(t('paint.live.tutorial.nextLift'));
+    else if (tutorial.hand && !said.hand) announce(t('paint.live.tutorial.nextPinch'));
+  }, [tutorial, t]);
+
+  /** Shows the first steps again (from the start), or hides them. */
+  const toggleTutorial = useCallback(() => {
+    setShowTutorial((shown) => {
+      if (!shown) {
+        setTutorial(freshTutorial);
+        tutorialSaid.current = freshTutorial;
+      }
+      return !shown;
+    });
+  }, []);
 
   // The hand takes a drawing and lets it go: said once each.
   const held = useRef<string | null>(null);
@@ -264,6 +433,13 @@ export function useLiveTools(
     setSettings,
     followMood,
     setFollowMood,
+    calibration,
+    calibrate,
+    resetPinch,
+    tutorial,
+    showTutorial,
+    toggleTutorial,
+    openWheel,
   };
 }
 

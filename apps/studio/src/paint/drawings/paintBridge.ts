@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import type { PaintEngine, PaintTool } from '../PaintEngine';
 import type { GenerationProgress } from '../../editor/assistant/drawingParts';
+import type { PaintCommand } from '../voice/paintCommands';
 import { type StrokeData, strokeData } from './drawingSchema';
 
 /**
@@ -22,6 +23,12 @@ interface PaintBridge {
   chooseTool: ((tool: PaintTool) => void) | null;
   /** Opens the paint mode (the editor page sets it). */
   openPaint: (() => void) | null;
+  /**
+   * Runs a short paint command (said, or chosen on the hand's wheel) and gives the words that say
+   * what changed; null while the paint mode is closed.
+   */
+  runPaintCommand: ((command: PaintCommand) => string) | null;
+  setPaintCommands(run: ((command: PaintCommand) => string) | null): void;
   connect(engine: PaintEngine, chooseTool: (tool: PaintTool) => void): void;
   disconnect(engine: PaintEngine): void;
   setOpenPaint(openPaint: (() => void) | null): void;
@@ -37,6 +44,8 @@ export const usePaintBridge = create<PaintBridge>()((set, get) => ({
   setGenerationProgress: (generationProgress) => set({ generationProgress }),
   chooseTool: null,
   openPaint: null,
+  runPaintCommand: null,
+  setPaintCommands: (runPaintCommand) => set({ runPaintCommand }),
   connect: (engine, chooseTool) => set({ engine, chooseTool, drawings: engine.drawings }),
   disconnect: (engine) => {
     if (get().engine === engine) set({ engine: null, chooseTool: null, drawingInProgress: false });

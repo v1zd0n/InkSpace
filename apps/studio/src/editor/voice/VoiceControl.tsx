@@ -29,6 +29,7 @@ import {
 } from '../../paint/drawings/drawingConductor';
 import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawingWords';
 import { usePaintBridge } from '../../paint/drawings/paintBridge';
+import { runPaintVoice } from '../../paint/voice/paintVoice';
 import { useAssistantStore } from '../assistant/assistantStore';
 import { stopAssistantSpeech } from '../assistant/assistantSpeech';
 import { usePublish } from '../publish/usePublish';
@@ -164,6 +165,9 @@ export function VoiceController({ projectId }: { projectId: string }) {
         }
         return;
       }
+      // In the paint mode a short command ("червено", "по-дебело", "пауза") changes the
+      // brush at once, offline, instead of going to the assistant.
+      if (runPaintVoice(alternatives)) return;
       if (await handleDrawing(alternatives)) return;
       const parsed = parseCommand(alternatives, { language, vocabulary });
       const heard = parsed?.heard ?? alternatives[0] ?? '';

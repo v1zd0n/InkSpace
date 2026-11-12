@@ -5,8 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { historyShortcut } from '../editor/useHistory';
+import type { WheelChoice } from '../paint/live/colourWheel';
+import { deskColours } from '../paint/live/liveDriver';
 import { LivePanel } from '../paint/live/LivePanel';
 import { useLiveTools } from '../paint/live/useLiveTools';
+import { usePaintCommands } from '../paint/voice/usePaintCommands';
 import { liveTools, PaintEngine, type PaintOptions, type PaintState } from '../paint/PaintEngine';
 import { fontFamilies, type FontChoice } from '../paint/paintFonts';
 import { type FloatingAction, PaintStage } from '../paint/PaintStage';
@@ -98,7 +101,24 @@ export function GuestPaint() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const handRef = useRef<HTMLCanvasElement>(null);
-  const live = useLiveTools(engine, options.tool, videoRef, handRef);
+  const siteColors = useMemo(() => {
+    const colors = copy?.site.tokens.colors as Record<string, unknown> | undefined;
+    return colors
+      ? Object.values(colors).filter(
+          (value): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
+        )
+      : [];
+  }, [copy]);
+  // The hand's wheel of colours: the site's first, then the desk's; a choice is a paint command.
+  const choose = useRef<(choice: WheelChoice) => void>(() => undefined);
+  const live = useLiveTools(engine, options.tool, videoRef, handRef, {
+    colours: [...siteColors, ...deskColours],
+    onChoice: (choice) => choose.current(choice),
+  });
+  const commands = usePaintCommands(options, setOptions, live);
+  useEffect(() => {
+    choose.current = commands.choose;
+  }, [commands.choose]);
   const liveInUse =
     liveTools.has(options.tool) || live.camera !== 'off' || live.microphone !== 'off';
 
@@ -152,14 +172,6 @@ export function GuestPaint() {
     if (done) announce(t(`paint.piece.${action}Done`));
   };
 
-  const siteColors = useMemo(() => {
-    const colors = copy?.site.tokens.colors as Record<string, unknown> | undefined;
-    return colors
-      ? Object.values(colors).filter(
-          (value): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
-        )
-      : [];
-  }, [copy]);
   const blockIds = useMemo(() => copy?.page.root.children.map((block) => block.id) ?? [], [copy]);
   const summary = useMemo(() => summarize(state?.actions ?? []), [state]);
 
