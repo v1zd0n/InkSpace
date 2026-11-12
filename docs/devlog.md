@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-12
+
+- Painting with the hand made easier (apps/studio, packages/paint): the line no longer breaks when the camera misses the hand for a moment, gestures and the pinch hold with the hand turned, the ring shows the brush's colour and size, the pinch can be set for one's own hand, first steps and hints guide a beginner, and two fingers held up open a wheel of colours around the hand. Short voice commands ("червено", "по-дебело", "маркер", "пауза") now change the brush at once and offline; before, every phrase in the paint mode went to the assistant.
+- Hard: pinching moves the point between the two fingers, so the wheel chose the colour next to the one pointed at; it now takes the one pointed at before the pinch, and the pinch that chose does not paint until the fingers part.
+
 ## 2026-11-11
 
 - The snail comes alive (apps/studio): eleven generated sheets of 16 frames each (turnarounds, crawling from the side and from above, painting, dipping the brush, idle, talking, thinking, joy, waving, hiding in its shell, sixteen feelings, sleeping and waking) were cut out into `src/art/snail`. On the painting it crawls, seen from above and turned any way, to where each line starts, paints it with the tip of its brush, thinks while it waits and goes into its shell when done. In the chat it shows what the assistant does (thinking, talking, painting, dipping the brush), reacts to Accept, Discard, Undo and Stop, waves hello, and on the button falls asleep after three minutes and wakes with a start. With less motion it is a still picture and the drawing appears whole.
