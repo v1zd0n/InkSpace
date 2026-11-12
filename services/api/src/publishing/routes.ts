@@ -6,6 +6,7 @@ import { HttpError } from '../errors.js';
 import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
 import {
+  exportProject,
   listPublications,
   type PublishDeps,
   publishProject,
@@ -58,6 +59,44 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
     if (!publisher) throw unavailable();
     return { db, storage, publisher, runtimeUrl };
   };
+
+  app.get(
+    '/projects/:projectId/export',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'exportSite',
+        summary: 'Download the site as a ZIP of static files, to host anywhere',
+        description:
+          'Editors and owners. The site as it is now (not the publication that is online), ' +
+          'with its pictures, blog and SEO files. Contact forms and visitor stats need our ' +
+          'server, so in the ZIP forms have no destination and pages no visit counter.',
+        params: projectParamsSchema,
+        response: {
+          200: z.any().describe('The ZIP file (`application/zip`).'),
+          400: errorSchema.describe('The site cannot be built (`invalid_site`).'),
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      const { fileName, bytes } = await exportProject(
+        { db, storage },
+        user.id,
+        request.params.projectId,
+      );
+      return reply
+        .type('application/zip')
+        .header(
+          'content-disposition',
+          `attachment; filename="site.zip"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        )
+        .send(Buffer.from(bytes));
+    },
+  );
 
   app.post(
     '/projects/:projectId/publish',

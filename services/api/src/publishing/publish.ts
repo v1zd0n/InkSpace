@@ -8,6 +8,7 @@ import {
   subdomainAdapter,
   type SubdomainOptions,
   subdomainUrl,
+  zipAdapter,
 } from '@ssb/deploy';
 import type { Site } from '@ssb/schema';
 import { createSiteKey, VISITS_MODULE_ID, visitBeaconScript } from '@ssb/runtime';
@@ -144,15 +145,17 @@ export async function claimSiteName(db: Database, projectId: string, projectName
 }
 
 /**
- * Builds a site and puts it online. Only the project's own uploaded pictures go in: a page that
- * names another project's picture gets it left out with a warning, never copied.
+ * Builds a project's site into files. Only the project's own uploaded pictures go in: a page that
+ * names another project's picture gets it left out with a warning, never copied. With
+ * `runtimeUrl`, contact forms send to the runtime and pages count their visits; without it the
+ * site is plain static files (a ZIP to host anywhere).
  */
-async function buildAndDeploy(
-  { db, storage, publisher, runtimeUrl }: PublishDeps,
+export async function buildProjectFiles(
+  { db, storage, runtimeUrl }: Pick<PublishDeps, 'db' | 'storage' | 'runtimeUrl'>,
   projectId: string,
-  siteName: string,
   saved: Site,
-): Promise<string> {
+  siteUrl: string | undefined,
+): Promise<Map<string, string | Uint8Array>> {
   const siteKey = runtimeUrl ? await siteKeyOf(db, projectId) : null;
   const site = runtimeUrl && siteKey ? withFormActions(saved, runtimeUrl, siteKey) : saved;
   const own = await db
@@ -165,16 +168,10 @@ async function buildAndDeploy(
       ...row.variants.map((variant) => variant.url.replace(/^\/media\//, '')),
     ]),
   );
-  // With an own domain that is active, the pages' addresses (canonical, sitemap) use it.
-  const [ownDomain] = await db
-    .select({ name: customDomains.name })
-    .from(customDomains)
-    .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
   const counting = (await enabledModules(db, projectId)).has(VISITS_MODULE_ID);
-  let files: Map<string, string | Uint8Array>;
   try {
     const built = await buildSite(site, {
-      siteUrl: ownDomain ? `https://www.${ownDomain.name}/` : publisher.urlOf(siteName),
+      siteUrl,
       // The blog is not part of a publication: the posts that are online now always go in.
       posts: await onlinePosts(db, projectId),
       // Every page counts its visits at the runtime (B13): no cookies, only the page's path.
@@ -186,17 +183,57 @@ async function buildAndDeploy(
       readMedia: async (name) =>
         allowed.has(name) ? ((await storage.get(name))?.bytes ?? null) : null,
     });
-    files = built.files;
+    return built.files;
   } catch (error) {
     if (error instanceof BuildError) throw invalidSite(error.issues);
     throw error;
   }
+}
+
+/** Builds a site and puts it online at its subdomain (or its own domain's addresses). */
+async function buildAndDeploy(
+  deps: PublishDeps,
+  projectId: string,
+  siteName: string,
+  saved: Site,
+): Promise<string> {
+  // With an own domain that is active, the pages' addresses (canonical, sitemap) use it.
+  const [ownDomain] = await deps.db
+    .select({ name: customDomains.name })
+    .from(customDomains)
+    .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
+  const siteUrl = ownDomain ? `https://www.${ownDomain.name}/` : deps.publisher.urlOf(siteName);
+  const files = await buildProjectFiles(deps, projectId, saved, siteUrl);
   try {
-    return await publisher.deploy(siteName, files);
+    return await deps.publisher.deploy(siteName, files);
   } catch (error) {
     if (error instanceof DeployError) throw publishFailed();
     throw error;
   }
+}
+
+/**
+ * The project's site as it is now, as a ZIP of static files to host anywhere (editors and
+ * owners). Without our runtime: contact forms and visitor stats only work on our addresses, so
+ * forms come without a destination and pages without the visit counter.
+ */
+export async function exportProject(
+  deps: Pick<PublishDeps, 'db' | 'storage'>,
+  userId: string,
+  projectId: string,
+): Promise<{ fileName: string; bytes: Uint8Array }> {
+  const { db } = deps;
+  await requireRole(db, userId, projectId, 'editor');
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!project) throw notFound('Project');
+  const site = await loadSite(db, projectId);
+  const files = await buildProjectFiles({ ...deps, runtimeUrl: null }, projectId, site, undefined);
+  const zipped = await zipAdapter().deploy({
+    site: project.siteName ?? siteNameOf(project.name),
+    files,
+  });
+  if (!zipped.download) throw new Error('The ZIP adapter made no file');
+  return zipped.download;
 }
 
 /** Publishes the project as it is now: builds it, puts it online and keeps the publication. */
