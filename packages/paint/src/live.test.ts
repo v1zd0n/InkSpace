@@ -5,11 +5,15 @@ import {
   curvePoints,
   fingerPoint,
   gestureOf,
+  handHint,
+  type HandPoint,
   moodFromFace,
   OneEuroFilter,
+  palmSize,
   pinchDown,
   pinchPoint,
   pinchRatio,
+  pinchThresholdsFrom,
   silence,
   smoothPoint,
   soundLevels,
@@ -226,5 +230,109 @@ describe('drawing with a pinch', () => {
     const top = Math.max(...points.map((point) => point.y));
     expect(top).toBeGreaterThan(20);
     expect(top).toBeLessThan(50);
+  });
+});
+
+describe('a hand turned any way', () => {
+  /** A hand with the given fingers stretched, turned by `angle` around the wrist. */
+  function turned(up: [boolean, boolean, boolean, boolean], angle: number): HandPoint[] {
+    const wrist = { x: 0.5, y: 0.6 };
+    const turn = (x: number, y: number) => ({
+      x: wrist.x + x * Math.cos(angle) - y * Math.sin(angle),
+      y: wrist.y + x * Math.sin(angle) + y * Math.cos(angle),
+    });
+    const points: HandPoint[] = Array.from({ length: 21 }, () => turn(0, -0.05));
+    points[0] = wrist;
+    points[5] = turn(-0.06, -0.15);
+    points[9] = turn(0, -0.16);
+    points[17] = turn(0.08, -0.13);
+    const fingers: [number, number, number][] = [
+      [8, 6, -0.04],
+      [12, 10, 0],
+      [16, 14, 0.04],
+      [20, 18, 0.08],
+    ];
+    fingers.forEach(([tip, joint, x], index) => {
+      points[joint] = turn(x, -0.22);
+      points[tip] = up[index] ? turn(x, -0.32) : turn(x, -0.14);
+    });
+    return points;
+  }
+
+  it('reads the same gesture upright, sideways and upside down', () => {
+    for (const angle of [0, Math.PI / 2, -Math.PI / 2, Math.PI, 0.4]) {
+      expect(gestureOf(turned([true, true, true, true], angle)), `${angle}`).toBe('open');
+      expect(gestureOf(turned([false, false, false, false], angle)), `${angle}`).toBe('fist');
+      expect(gestureOf(turned([true, true, false, false], angle)), `${angle}`).toBe('peace');
+      expect(gestureOf(turned([true, false, false, false], angle)), `${angle}`).toBe('point');
+    }
+  });
+
+  it('measures the hand by its palm, also tilted so that its length looks short', () => {
+    const upright = turned([true, true, true, true], 0);
+    expect(palmSize(upright)).toBeCloseTo(0.175, 2);
+    // Tilted towards the camera: the length shrinks, the width does not.
+    const tilted = upright.map((point) => ({ x: point.x, y: 0.6 + (point.y - 0.6) * 0.3 }));
+    expect(palmSize(tilted)).toBeGreaterThan(0.15);
+    expect(palmSize([])).toBeNull();
+  });
+
+  it('measures the pinch in depth too, when the camera gives it', () => {
+    const points: HandPoint[] = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+    points[0] = { x: 0.5, y: 0.7 };
+    points[4] = { x: 0.4, y: 0.4, z: 0 };
+    points[8] = { x: 0.4, y: 0.4, z: 0.1 };
+    expect(pinchRatio(points)).toBeCloseTo(0.5);
+  });
+});
+
+describe('a pinch for one hand', () => {
+  it('sets its edges between the fingers apart and pinched', () => {
+    const edges = pinchThresholdsFrom(1, 0.1)!;
+    expect(edges.close).toBeCloseTo(0.397);
+    expect(edges.open).toBeCloseTo(0.55);
+    expect(pinchDown(false, 0.38, edges)).toBe(true);
+    expect(pinchDown(true, 0.5, edges)).toBe(true);
+    expect(pinchDown(true, 0.6, edges)).toBe(false);
+  });
+
+  it('gives none when apart and pinched were not told apart', () => {
+    expect(pinchThresholdsFrom(0.3, 0.25)).toBeNull();
+    expect(pinchThresholdsFrom(0, 0)).toBeNull();
+  });
+});
+
+describe('where the hand should be', () => {
+  /** A hand of palm size `size` with its middle at (x, y). */
+  const at = (x: number, y: number, size: number): HandPoint[] => {
+    const points: HandPoint[] = Array.from({ length: 21 }, () => ({ x, y }));
+    points[0] = { x, y: y + size / 2 };
+    points[9] = { x, y: y - size / 2 };
+    return points;
+  };
+
+  it('asks to come nearer, to go back, or to stay inside the picture', () => {
+    expect(handHint(at(0.5, 0.5, 0.15))).toBeNull();
+    expect(handHint(at(0.5, 0.5, 0.04))).toBe('far');
+    expect(handHint(at(0.5, 0.5, 0.5))).toBe('near');
+    expect(handHint(at(0.99, 0.5, 0.15))).toBe('edge');
+    expect(handHint([])).toBeNull();
+  });
+});
+
+describe('following a fast hand', () => {
+  it('looks a little ahead while the hand moves fast, and not at all while it rests', () => {
+    const filter = new OneEuroFilter(4, 0.5);
+    expect(filter.predict(20)).toBeNull();
+    for (let time = 0; time <= 200; time += 16) filter.filter({ x: time * 2, y: 100 }, time);
+    const now = filter.filter({ x: 432, y: 100 }, 216);
+    const ahead = filter.predict(20)!;
+    expect(ahead.x).toBeGreaterThan(now.x);
+    expect(ahead.x - now.x).toBeLessThanOrEqual(24);
+    expect(ahead.y).toBeCloseTo(100);
+    const still = new OneEuroFilter();
+    still.filter({ x: 10, y: 10 }, 0);
+    still.filter({ x: 10, y: 10 }, 16);
+    expect(still.predict(20)).toEqual({ x: 10, y: 10 });
   });
 });

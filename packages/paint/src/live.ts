@@ -80,13 +80,24 @@ export function steadyMood(recent: readonly Mood[]): Mood {
 export const gestures = ['none', 'open', 'fist', 'peace', 'point', 'other'] as const;
 export type Gesture = (typeof gestures)[number];
 
+/** A point of a hand from the camera: 0–1 of the picture, `z` its depth when it is known. */
+export interface HandPoint extends Point {
+  z?: number;
+}
+
+const between = (a: HandPoint, b: HandPoint) =>
+  Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
+
 /**
  * The gesture of a hand from its 21 landmarks (0 the wrist, 8 the tip of the index finger…): a
- * finger is up when its tip is above its middle joint.
+ * finger is stretched when its tip is further from the wrist than its middle joint. That holds
+ * however the hand is turned (up, sideways, tilted), unlike "the tip is above the joint".
  */
-export function gestureOf(landmarks: readonly Point[]): Gesture {
+export function gestureOf(landmarks: readonly HandPoint[]): Gesture {
   if (landmarks.length < 21) return 'none';
-  const up = (tip: number, joint: number) => landmarks[tip]!.y < landmarks[joint]!.y;
+  const wrist = landmarks[0]!;
+  const up = (tip: number, joint: number) =>
+    between(wrist, landmarks[tip]!) > between(wrist, landmarks[joint]!) * 1.05;
   const index = up(8, 6);
   const middle = up(12, 10);
   const ring = up(16, 14);
@@ -175,15 +186,28 @@ export function voiceBurst(level: number, armed: boolean): { burst: boolean; arm
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
- * How far apart the tips of the thumb (4) and the index finger (8) are, measured in the size of
- * the hand (wrist 0 to the knuckle of the middle finger 9), so it is the same near the camera and
- * far from it. Null without a hand.
+ * The size of a hand: the length of the palm (wrist 0 to the knuckle of the middle finger 9), or
+ * its width (knuckles 5 to 17) when the hand is tilted so that the length looks short; in depth
+ * too when the camera gives it. Null without a hand.
  */
-export function pinchRatio(landmarks: readonly Point[]): number | null {
+export function palmSize(landmarks: readonly HandPoint[]): number | null {
   if (landmarks.length < 21) return null;
-  const size = distance(landmarks[0]!, landmarks[9]!);
-  if (size <= 0) return null;
-  return distance(landmarks[4]!, landmarks[8]!) / size;
+  const size = Math.max(
+    between(landmarks[0]!, landmarks[9]!),
+    between(landmarks[5]!, landmarks[17]!) * 1.25,
+  );
+  return size > 0 ? size : null;
+}
+
+/**
+ * How far apart the tips of the thumb (4) and the index finger (8) are, measured in the size of
+ * the hand, so it is the same near the camera and far from it, and with the hand turned. Null
+ * without a hand.
+ */
+export function pinchRatio(landmarks: readonly HandPoint[]): number | null {
+  const size = palmSize(landmarks);
+  if (size === null) return null;
+  return between(landmarks[4]!, landmarks[8]!) / size;
 }
 
 /** Fingers closer than this (in hand sizes) put the pen down… */
@@ -191,10 +215,52 @@ export const pinchClose = 0.32;
 /** …and only further apart than this lift it again, so the line does not break at the edge. */
 export const pinchOpen = 0.5;
 
+/** The two edges of a pinch: closer than `close` puts the pen down, further than `open` lifts it. */
+export interface PinchThresholds {
+  close: number;
+  open: number;
+}
+
+export const defaultPinch: PinchThresholds = { close: pinchClose, open: pinchOpen };
+
 /** Whether the pen is down for a pinch, given whether it was. */
-export function pinchDown(wasDown: boolean, ratio: number | null): boolean {
+export function pinchDown(
+  wasDown: boolean,
+  ratio: number | null,
+  thresholds: PinchThresholds = defaultPinch,
+): boolean {
   if (ratio === null) return false;
-  return wasDown ? ratio < pinchOpen : ratio < pinchClose;
+  return wasDown ? ratio < thresholds.open : ratio < thresholds.close;
+}
+
+/**
+ * The edges of the pinch for one person's hand, from the pinch measured with the fingers apart
+ * and pinched (calibration): the pen goes down a third of the way from pinched to apart and lifts
+ * at half of it. Null when the two are too close together to tell apart.
+ */
+export function pinchThresholdsFrom(apart: number, pinched: number): PinchThresholds | null {
+  if (!(apart > 0) || !(pinched >= 0) || apart - pinched < 0.15) return null;
+  const span = apart - pinched;
+  return { close: pinched + span * 0.33, open: pinched + span * 0.5 };
+}
+
+/** What would help the camera see the hand better. */
+export type HandHint = 'far' | 'near' | 'edge';
+
+/**
+ * Whether the hand is too far from the camera (small), too near (big), or at the edge of the
+ * picture (where it is lost); null when it is well placed.
+ */
+export function handHint(landmarks: readonly HandPoint[]): HandHint | null {
+  const size = palmSize(landmarks);
+  if (size === null) return null;
+  if (size < 0.07) return 'far';
+  if (size > 0.4) return 'near';
+  const out = (value: number) => value < 0.03 || value > 0.97;
+  if ([0, 4, 8, 12, 20].some((index) => out(landmarks[index]!.x) || out(landmarks[index]!.y))) {
+    return 'edge';
+  }
+  return null;
 }
 
 /**
@@ -265,6 +331,22 @@ export class OneEuroFilter {
     };
     this.last = { point: next, speed, time };
     return next;
+  }
+
+  /**
+   * Where the point will be `ms` milliseconds on at its speed, so a fast hand is followed with less
+   * delay: only while it moves fast (a slow hand stays steady), and never more than `most` pixels.
+   */
+  predict(ms: number, { fast = 250, most = 24 } = {}): Point | null {
+    const last = this.last;
+    if (!last) return null;
+    const speed = Math.hypot(last.speed.x, last.speed.y);
+    if (speed < fast || ms <= 0) return last.point;
+    const reach = Math.min(most, (speed * ms) / 1000);
+    return {
+      x: last.point.x + (last.speed.x / speed) * reach,
+      y: last.point.y + (last.speed.y / speed) * reach,
+    };
   }
 }
 
