@@ -12,6 +12,7 @@ import { DescribeButton } from './describe/DescribeDialog';
 import { DeviceSwitch } from './DeviceSwitch';
 import type { EditorMode } from './editorMode';
 import { HistoryControls } from './HistoryControls';
+import { PagesMenu } from './pages/PagesMenu';
 import { PublishButton } from './publish/PublishButton';
 import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
@@ -46,6 +47,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
           </span>
           <PageHeading className="editor-topbar__title">{title}</PageHeading>
         </div>
+        <PagesMenu projectId={projectId} />
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">

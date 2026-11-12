@@ -380,6 +380,32 @@
   },
   "editor": {
     "documentTitle": "{{name}} – editor",
+    "pages": {
+      "button": "Page:",
+      "count_one": "{{count}} page",
+      "count_other": "{{count}} pages",
+      "title": "The pages of the site",
+      "add": "New page",
+      "newTitle": "New page",
+      "name": "Name of the page",
+      "nameHint": "For example \"About us\", \"Gallery\" or \"Contact\".",
+      "address": "Its address will be {{address}}",
+      "create": "Add the page",
+      "menuNote": "Every page gets the home page's menu and footer, and the menu of every page leads to it.",
+      "added": "The page \"{{title}}\" is added and is in the menu of every page.",
+      "delete": "Delete the page \"{{title}}\"",
+      "deleteTitle": "Delete the page \"{{title}}\"?",
+      "deleteText": "The page and its versions go, and its link leaves the menu of every page.",
+      "deleteConfirm": "Delete the page",
+      "deleted": "The page \"{{title}}\" is deleted and is no longer in the menu.",
+      "opened": "The page \"{{title}}\" is open.",
+      "errors": {
+        "validation_failed": "Write a name for the page.",
+        "too_many_pages": "A site has at most 30 pages.",
+        "home_page": "The home page cannot be deleted.",
+        "other": "That did not work. Try again."
+      }
+    },
     "historyLabel": "Change history",
     "undo": "Undo",
     "redo": "Redo",
@@ -1769,6 +1795,10 @@
     "panels": {
       "tools": "Tools",
       "page": "To the page"
+    },
+    "moreRoom": {
+      "button": "More room below",
+      "done": "The sheet goes further down: it is {{height}} units tall now."
     }
   },
   "templates": {

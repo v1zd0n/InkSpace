@@ -12,6 +12,7 @@ import {
   type SiteSettings,
   validate,
 } from '@ssb/schema';
+import { maxTitleLength, menuOperations, newPage, type PageEntry, pageSlug } from '@ssb/pages';
 import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
@@ -188,6 +189,13 @@ export interface SiteData {
   pages: PageSummary[];
 }
 
+/** A page added to a site (its version 0), or why not. */
+export type CreatePageResult =
+  | { ok: true; page: Page; version: number }
+  | { ok: false; reason: 'not_found' | 'validation_failed' | 'too_many_pages' };
+
+export type DeletePageResult = { ok: true } | { ok: false; reason: 'not_found' | 'home_page' };
+
 export type SaveResult =
   | { ok: true; version: number }
   | { ok: false; reason: 'not_found' }
@@ -213,6 +221,10 @@ export interface MockDb extends ManageDb, BlogDb {
   createProject(userId: string, name: string): Project;
   getSite(userId: string, projectId: string): SiteData | undefined;
   getPage(userId: string, projectId: string, pageId: string): StoredPage | undefined;
+  /** Adds a page like the real API: every page's menu then lists it (`@ssb/pages`). */
+  createPage(userId: string, projectId: string, title: string): CreatePageResult;
+  /** Deletes a page (not the home page); its link leaves every menu. */
+  deletePage(userId: string, projectId: string, pageId: string): DeletePageResult;
   saveOperations(
     userId: string,
     projectId: string,
@@ -238,6 +250,21 @@ export interface MockDb extends ManageDb, BlogDb {
   /** Keeps a report about an accessibility problem; anyone may send one. */
   addFeedback(report: Omit<StoredFeedback, 'id' | 'receivedAt'>): StoredFeedback;
   listFeedback(): StoredFeedback[];
+}
+
+/** The most pages a site may have (as in the real API). */
+const maxPages = 30;
+
+const entryOf = (page: Page): PageEntry => ({ id: page.id, slug: page.slug, title: page.title });
+
+/** Every page's menu lists these pages: a new version of each page that changes. */
+function syncMenus(project: StoredProject, entries: readonly PageEntry[]): void {
+  for (const stored of project.pages) {
+    const operations = menuOperations(stored.page, entries, project.settings.name);
+    if (operations.length === 0) continue;
+    stored.page = applyOps(stored.page, operations).page;
+    stored.version += 1;
+  }
 }
 
 /** Creates the mock database. With storage (localStorage in the browser) it survives reloads. */
@@ -386,6 +413,44 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
 
     getPage(userId, projectId, pageId) {
       return ownProject(userId, projectId)?.pages.find((stored) => stored.page.id === pageId);
+    },
+
+    createPage(userId, projectId, rawTitle) {
+      const project = ownProject(userId, projectId);
+      if (!project) return { ok: false, reason: 'not_found' };
+      const title = rawTitle.trim();
+      if (!title || title.length > maxTitleLength)
+        return { ok: false, reason: 'validation_failed' };
+      if (project.pages.length >= maxPages) return { ok: false, reason: 'too_many_pages' };
+      const home = project.pages.find((stored) => stored.page.id === project.homePageId)?.page;
+      const slug = pageSlug(
+        title,
+        project.pages.map((stored) => stored.page.slug),
+      );
+      const created = newPage({ id: crypto.randomUUID(), title, slug, home: home ?? null });
+      const entries = [...project.pages.map((stored) => entryOf(stored.page)), entryOf(created)];
+      const page = applyOps(created, menuOperations(created, entries, project.settings.name)).page;
+      syncMenus(project, entries);
+      project.pages.push({ page, version: 0 });
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true, page: copy(page), version: 0 };
+    },
+
+    deletePage(userId, projectId, pageId) {
+      const project = ownProject(userId, projectId);
+      if (!project?.pages.some((stored) => stored.page.id === pageId)) {
+        return { ok: false, reason: 'not_found' };
+      }
+      if (pageId === project.homePageId) return { ok: false, reason: 'home_page' };
+      project.pages = project.pages.filter((stored) => stored.page.id !== pageId);
+      syncMenus(
+        project,
+        project.pages.map((stored) => entryOf(stored.page)),
+      );
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true };
     },
 
     saveOperations(userId, projectId, pageId, baseVersion, operations) {

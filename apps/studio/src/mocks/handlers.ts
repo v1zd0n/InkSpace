@@ -180,6 +180,37 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       return site ? HttpResponse.json(site) : errorResponse(404, 'not_found');
     }),
 
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/pages'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const body = await readObject(request);
+        const title = typeof body.title === 'string' ? body.title : '';
+        const result = db.createPage(user.id, params.projectId, title);
+        if (result.ok) {
+          return HttpResponse.json({ page: result.page, version: result.version }, { status: 201 });
+        }
+        if (result.reason === 'not_found') return errorResponse(404, 'not_found');
+        return errorResponse(400, result.reason);
+      },
+    ),
+
+    http.delete<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const result = db.deletePage(user.id, params.projectId, params.pageId);
+        if (result.ok) return new HttpResponse(null, { status: 204 });
+        return result.reason === 'not_found'
+          ? errorResponse(404, 'not_found')
+          : errorResponse(400, 'home_page');
+      },
+    ),
+
     http.get<{ projectId: string; pageId: string }>(
       apiUrl('/projects/:projectId/pages/:pageId'),
       async ({ params }) => {

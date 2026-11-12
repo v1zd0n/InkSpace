@@ -118,3 +118,27 @@ export async function saveSiteOperations(
     throw error;
   }
 }
+
+/** Adds a page to the site (its menu then lists it on every page); the new page and its version. */
+export async function createPage(projectId: string, title: string): Promise<LoadedPage> {
+  const data = unwrap(
+    await api.POST('/projects/{projectId}/pages', {
+      params: { path: { projectId } },
+      body: { title },
+    }),
+  );
+  return { page: pageSchema.parse(data.page), version: data.version };
+}
+
+/** Deletes a page (not the home page); its link leaves every page's menu. */
+export async function deletePage(projectId: string, pageId: string): Promise<void> {
+  const { error, response } = await api.DELETE('/projects/{projectId}/pages/{pageId}', {
+    params: { path: { projectId, pageId } },
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      (error as { code?: string } | undefined)?.code ?? 'unexpected_response',
+    );
+  }
+}

@@ -31,6 +31,7 @@
     "@ssb/a11y": "workspace:*",
     "@ssb/blocks": "workspace:*",
     "@ssb/collab": "workspace:*",
+    "@ssb/pages": "workspace:*",
     "@ssb/paint": "workspace:*",
     "@ssb/schema": "workspace:*",
     "@ssb/sketch": "workspace:*",

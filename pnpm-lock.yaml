@@ -259,6 +259,9 @@ importers:
       '@ssb/collab':
         specifier: workspace:*
         version: link:../../packages/collab
+      '@ssb/pages':
+        specifier: workspace:*
+        version: link:../../packages/pages
       '@ssb/paint':
         specifier: workspace:*
         version: link:../../packages/paint

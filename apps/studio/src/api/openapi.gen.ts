@@ -157,6 +157,33 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/pages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a page to the site, joined to the others by the menu
+     * @description The address comes from the title ("За нас" → `za-nas`, with `-2`… when taken; never an
+     *     address the site uses itself, like `blog`). The page takes the home page's menu and footer
+     *     and a first section with its title. Then the menu (`navigation` block) of every page lists
+     *     every page in order, as `Title | /slug/` links before the menu's other links; a page
+     *     without a menu gets one at its top. Each page that changes is saved as a new version.
+     *     A site has at most 30 pages. Needs the role editor or owner. The rules are in `@ssb/pages`.
+     */
+    post: operations['createPage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/pages/{pageId}': {
     parameters: {
       query?: never;
@@ -171,7 +198,12 @@ export interface paths {
     get: operations['getPage'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete a page with its versions; its link leaves every menu
+     * @description The other pages' menus no longer list it (a new version of each page that changes). The
+     *     home page cannot be deleted. Needs the role editor or owner.
+     */
+    delete: operations['deletePage'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1038,6 +1070,10 @@ export interface components {
       };
       pages: components['schemas']['PageSummary'][];
     };
+    CreatePageRequest: {
+      /** @description The title of the page; its address and its menu link come from it. */
+      title: string;
+    };
     PageDocument: {
       /** @description A `Page` from @ssb/schema. */
       page: {
@@ -1881,6 +1917,44 @@ export interface operations {
       };
     };
   };
+  createPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePageRequest'];
+      };
+    };
+    responses: {
+      /** @description The new page (version 0); the site's page list has it at its end. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageDocument'];
+        };
+      };
+      /** @description No title (`validation_failed`), or 30 pages already (`too_many_pages`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
   getPage: {
     parameters: {
       query?: never;
@@ -1903,6 +1977,39 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deletePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The page is the home page (`home_page`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
     };
   };
