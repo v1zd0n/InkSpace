@@ -101,8 +101,19 @@ test('the whole way from the wizard to reading form messages, by keyboard only',
   await tabTo(page, page.getByRole('button', { name: 'Публикувай' }), { back: true });
   await page.keyboard.press('Enter');
   const published = page.getByRole('dialog', { name: 'Сайтът е публикуван' });
+  // First the check: what it finds is listed, and publishing anyway is one step back from
+  // "Ще оправя първо", where focus starts.
+  const readiness = page.getByRole('dialog', { name: 'Готов ли е сайтът?' });
+  await expect(readiness.or(published)).toBeVisible();
+  if (await readiness.isVisible()) {
+    await expect(readiness.getByRole('button', { name: 'Ще оправя първо' })).toBeFocused();
+    await expectNoAxeViolations(page);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+  }
   await expect(published).toBeVisible();
-  await expect(published.getByRole('link', { name: /\.example/ })).toBeFocused();
+  // The address: a made-up one, or the demo site's when `pnpm dev` builds it (127.0.0.1:4000).
+  await expect(published.getByRole('link', { name: /^https?:\/\// })).toBeFocused();
   await expectNoAxeViolations(page);
   await page.keyboard.press('Escape');
   await expect(published).toBeHidden();

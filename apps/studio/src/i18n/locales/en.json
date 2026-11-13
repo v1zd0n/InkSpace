@@ -1596,6 +1596,24 @@
           "text": "When you are ready, \"Publish\" puts the site online. Press ? for every keyboard shortcut."
         }
       }
+    },
+    "readiness": {
+      "title": "Is the site ready?",
+      "summary_one": "I found {{count}} thing to fix ({{must}} important). Fix it or publish anyway.",
+      "summary_other": "I found {{count}} things to fix ({{must}} important). Fix them or publish anyway.",
+      "checking": "Checking the site…",
+      "allGood": "The check passed: the site is ready.",
+      "must": "Important",
+      "should": "Suggestion",
+      "go": "Go to \"{{page}}\"",
+      "inTheme": "In \"Settings\" → \"Theme\"",
+      "opened": "The page \"{{page}}\" is open with the block to fix.",
+      "publishAnyway": "Publish anyway",
+      "fixFirst": "I'll fix it first",
+      "emptyPage": "The page has nothing but its menu and footer.",
+      "brokenLink": "The menu leads to {{href}}, and there is no such page.",
+      "noDescription": "The page has no description for search engines (in \"Management\" → \"SEO\").",
+      "contrast": "The colours \"{{pair}}\" are hard to read (the contrast is under 4.5:1)."
     }
   },
   "sketch": {

@@ -1,12 +1,19 @@
+import { announce } from '@ssb/a11y';
+import { registry } from '@ssb/blocks';
 import { CircleAlert, CircleCheck, ExternalLink, Rocket } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+
+import { getPage } from '../../api/pages';
 
 import { ShareSite } from '../../components/ShareSite';
 import { useFocusWrap } from '../../components/useFocusWrap';
 import { useEditorStore } from '../editorStore';
 import { paths } from '../../paths';
+import { pageAddress } from '../pages/PagesMenu';
+import { type ReadinessProblem, siteReadiness } from './readiness';
+import { ReadinessDialog } from './ReadinessDialog';
 import { type PublishOutcome, usePublish } from './usePublish';
 import { DrawnIcon } from '../../art/DrawnIcon';
 
@@ -118,23 +125,84 @@ function PublishDialog({
  * focus is not lost; the result comes in a dialog.
  */
 export function PublishButton({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { search } = useLocation();
   const { busy, outcome, publish, dismiss } = usePublish(projectId);
+  const [checking, setChecking] = useState(false);
+  const [problems, setProblems] = useState<ReadinessProblem[] | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  /** First the check ("Готов ли е сайтът?"); with nothing found, it publishes at once. */
+  const start = async () => {
+    if (busy || checking) return;
+    setChecking(true);
+    announce(t('editor.readiness.checking'));
+    try {
+      const { site, page } = useEditorStore.getState();
+      const pages = await Promise.all(
+        (site?.pages ?? []).map(async (entry) =>
+          // The open page as it is now, with changes not saved yet.
+          entry.id === page?.id && page ? page : (await getPage(projectId, entry.id)).page,
+        ),
+      );
+      const found = site
+        ? siteReadiness(site.tokens, pages, registry, i18n.language === 'en' ? 'en' : 'bg')
+        : [];
+      if (found.length === 0) {
+        announce(t('editor.readiness.allGood'));
+        void publish();
+      } else {
+        setProblems(found);
+      }
+    } catch {
+      // The check could not load the pages: publishing still goes, as before.
+      void publish();
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  /** "Към…": the page in the blocks, with the block selected. */
+  const go = async (problem: ReadinessProblem) => {
+    setProblems(null);
+    if (!problem.pageId) return;
+    const params = new URLSearchParams(search);
+    params.set('mode', 'blocks');
+    await navigate(pageAddress(projectId, problem.pageId, `?${params.toString()}`));
+    if (problem.blockId) useEditorStore.getState().selectBlock(problem.blockId);
+    announce(t('editor.readiness.opened', { page: problem.pageTitle ?? '' }));
+  };
 
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         className="button button--primary"
         data-tour="publish"
-        aria-disabled={busy || undefined}
-        onClick={() => {
-          if (!busy) void publish();
-        }}
+        aria-disabled={busy || checking || undefined}
+        onClick={() => void start()}
       >
         <DrawnIcon name="editor-publish" icon={Rocket} />
-        {busy ? t('editor.publishing.working') : t('editor.publish')}
+        {busy
+          ? t('editor.publishing.working')
+          : checking
+            ? t('editor.readiness.checking')
+            : t('editor.publish')}
       </button>
+      <ReadinessDialog
+        problems={problems}
+        onGo={(problem) => void go(problem)}
+        onPublish={() => {
+          setProblems(null);
+          void publish();
+        }}
+        onCancel={() => {
+          setProblems(null);
+          buttonRef.current?.focus();
+        }}
+      />
       <PublishDialog
         projectId={projectId}
         outcome={outcome}

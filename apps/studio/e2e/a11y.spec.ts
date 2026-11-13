@@ -85,7 +85,14 @@ test.describe('axe scan of other states', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Публикувай' }).click();
-    await expect(page.getByRole('dialog', { name: 'Сайтът е публикуван' })).toBeVisible();
+    const published = page.getByRole('dialog', { name: 'Сайтът е публикуван' });
+    const readiness = page.getByRole('dialog', { name: 'Готов ли е сайтът?' });
+    await expect(readiness.or(published)).toBeVisible();
+    if (await readiness.isVisible()) {
+      await expectNoAxeViolations(page);
+      await readiness.getByRole('button', { name: 'Публикувай въпреки това' }).click();
+    }
+    await expect(published).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
