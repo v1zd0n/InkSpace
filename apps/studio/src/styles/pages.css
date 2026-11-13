@@ -1227,3 +1227,51 @@
   font-size: var(--text-lg);
   font-weight: 700;
 }
+
+/* "Какво ново" at the top of the projects (help/WhatsNew.tsx), once per version. */
+.whats-new {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--at-card, var(--color-surface));
+  border: 2px solid var(--at-graphite, var(--color-border));
+  border-radius: var(--radius);
+  box-shadow: 0 3px 0 var(--at-graphite, var(--color-border));
+}
+
+.whats-new__snail {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.whats-new__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.whats-new__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+.whats-new__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.help__news {
+  margin-top: var(--space-10);
+}
+
+@media (width <= 30rem) {
+  .whats-new__snail {
+    display: none;
+  }
+}

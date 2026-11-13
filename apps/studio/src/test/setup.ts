@@ -13,6 +13,7 @@ import { useEditorStore } from '../editor/editorStore';
 import { useInbox } from '../friends/inbox';
 import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
+import { markWhatsNewSeen } from '../help/whatsNew';
 import { i18n } from '../i18n';
 import { channels } from '../rooms/roomChannel';
 import { useRoom } from '../rooms/roomSession';
@@ -41,6 +42,8 @@ beforeAll(() => {
 // Rooms talk over a hub in memory (a test may put its own there).
 beforeEach(() => {
   channels.open = memoryChannels();
+  // "Какво ново" is read: it would stand above every page of projects (its own test shows it).
+  markWhatsNewSeen();
 });
 
 afterEach(async () => {

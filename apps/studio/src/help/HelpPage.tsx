@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useSettledAnnouncer } from '../editor/useSettledAnnouncer';
 import { NotFoundPage } from '../layout/StatusPages';
 import { paths } from '../paths';
+import { WhatsNewList } from './WhatsNewCard';
 import { type HelpArticle, helpArticle, helpArticles, searchArticles } from './articles';
 import { articleSections, articleText } from './helpTexts';
 
@@ -64,6 +65,11 @@ export function HelpPage() {
       ) : (
         <p className="help__none">{t('help.search.none', { query: query.trim() })}</p>
       )}
+
+      <section className="help__news" aria-labelledby="help-whats-new">
+        <h2 id="help-whats-new">{t('help.whatsNew.title')}</h2>
+        <WhatsNewList />
+      </section>
     </article>
   );
 }

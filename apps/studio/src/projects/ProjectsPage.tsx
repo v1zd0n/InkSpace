@@ -6,6 +6,7 @@ import { Link, useLoaderData } from 'react-router';
 import type { Project } from '../api/client';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { WhatsNewCard } from '../help/WhatsNewCard';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 import { formatDate } from '../utils/formatDate';
@@ -111,6 +112,7 @@ export function ProjectsPage() {
           {t('projects.newSite')}
         </Link>
       </div>
+      <WhatsNewCard />
       {projects.length === 0 ? (
         <div className="empty-projects enter">
           <p className="empty-state">{t('projects.empty')}</p>

@@ -4089,6 +4089,20 @@
         }
       }
     },
-    "more": "More topics"
+    "more": "More topics",
+    "whatsNew": {
+      "title": "What is new",
+      "close": "Got it",
+      "more": "To the help",
+      "items": {
+        "help": "A help with short articles and a search, in the menu of every page.",
+        "darkTheme": "A dark theme: “Accessibility” → “Theme”.",
+        "install": "The studio can be installed as an app and opens without a connection too.",
+        "readiness": "Before publishing the studio checks that the site is ready and leads to every problem.",
+        "share": "A QR code, copying and sharing of the published site’s address.",
+        "pages": "Pages can be renamed, moved and copied, and the menu follows.",
+        "tour": "A short welcome to the editor, and every keyboard shortcut with ?."
+      }
+    }
   }
 }
