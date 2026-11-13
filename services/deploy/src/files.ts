@@ -24,6 +24,7 @@ const types: Record<string, string> = {
   webp: 'image/webp',
   svg: 'image/svg+xml',
   ico: 'image/x-icon',
+  webmanifest: 'application/manifest+json',
 };
 
 export function contentType(path: string): string {

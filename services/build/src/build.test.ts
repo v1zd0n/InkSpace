@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { BuildError, buildSite, pagePath, writeSite } from './build.js';
 import { seoHead } from './seo.js';
+import { iconHead } from './siteIcon.js';
 
 const settings = { name: 'Пекарна „Слънце“', language: 'bg' };
 
@@ -74,7 +75,8 @@ describe('buildSite', () => {
       tokens: defaultTokens,
       settings,
       mode: 'publish',
-      head: seoHead(home, site()),
+      head: `${seoHead(home, site())}
+${iconHead(site())}`,
     });
     expect(text(built.files.get('index.html'))).toBe(expected);
     expect(text(built.files.get('za-nas/index.html'))).toContain('<title>За нас · Пекарна');

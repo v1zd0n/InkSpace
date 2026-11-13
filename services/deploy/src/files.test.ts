@@ -15,6 +15,8 @@ describe('files', () => {
     expect(contentType('fonts/lora-cyrillic-400.woff2')).toBe('font/woff2');
     expect(contentType('media/a.webp')).toBe('image/webp');
     expect(contentType('sitemap.xml')).toBe('application/xml');
+    expect(contentType('site.webmanifest')).toBe('application/manifest+json');
+    expect(contentType('favicon.svg')).toBe('image/svg+xml');
     expect(contentType('something.bin')).toBe('application/octet-stream');
   });
 

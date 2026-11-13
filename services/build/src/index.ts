@@ -9,3 +9,4 @@ export {
 } from './build.js';
 export { blogSlug, postPageSlug } from './blog.js';
 export { notFoundPage, pageTitle, pageUrl, robotsTxt, seoHead, sitemapXml } from './seo.js';
+export { iconHead, siteIconSvg, siteInitial, siteManifest } from './siteIcon.js';

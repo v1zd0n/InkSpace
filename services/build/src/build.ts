@@ -16,6 +16,7 @@ import {
   postPageSlug,
 } from './blog.js';
 import { notFoundPage, robotsTxt, seoHead, sitemapXml } from './seo.js';
+import { iconHead, siteIconSvg, siteManifest } from './siteIcon.js';
 
 /** A built site: file paths inside the output folder (with "/"), and their contents. */
 export interface BuiltSite {
@@ -44,6 +45,11 @@ export interface BuildOptions {
   bodyEnd?: string;
   /** Reads a font file by its Fontsource path; by default from node_modules. */
   readFont?: (path: string) => Promise<Uint8Array>;
+  /**
+   * The site's own icon, an uploaded picture's file name under /media. Without it the site gets
+   * one made from the first letter of its name on its primary colour (favicon.svg).
+   */
+  icon?: string;
 }
 
 /** The site cannot be built because it is not valid. `issues` say where and why. */
@@ -106,6 +112,7 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
   const render = (page: Page, path: string, blog?: BlogPage) => {
     const head = [
       seoHead(page, site, siteUrl),
+      iconHead(site, options.icon),
       fontCss && `<style>\n${fontCss}\n</style>`,
       blog && `<style>\n${blogCss}\n</style>`,
     ];
@@ -139,7 +146,15 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
     }
   }
   // Static hosts (Cloudflare Pages, Netlify, GitHub Pages) show 404.html for unknown addresses.
-  render(notFoundPage(site.settings.language), '404.html');
+  render(
+    notFoundPage(
+      site.settings.language,
+      site.pages.find((page) => page.slug === ''),
+    ),
+    '404.html',
+  );
+  if (!options.icon) files.set('favicon.svg', siteIconSvg(site));
+  files.set('site.webmanifest', siteManifest(site, options.icon));
 
   files.set('robots.txt', robotsTxt(siteUrl));
   if (siteUrl) files.set('sitemap.xml', sitemapXml(site, siteUrl, blogSlugs));

@@ -1,5 +1,5 @@
 import { escapeHtml, newBlock, safeUrl } from '@ssb/blocks';
-import { createPage, type Page, type Site } from '@ssb/schema';
+import { type Block, createPage, type Page, type Site } from '@ssb/schema';
 
 /** The full address of a page: the site address plus its folder ("/" for the home page). */
 export function pageUrl(siteUrl: string, slug: string): string {
@@ -108,15 +108,30 @@ const notFoundTexts: Record<string, { title: string; text: string; home: string 
   },
 };
 
-/** The page hosts show for an unknown address (404.html), in the language of the site. */
-export function notFoundPage(language: string): Page {
+/**
+ * The page hosts show for an unknown address (404.html), in the language of the site. With the
+ * home page it has the site's own menu and footer around it, so a visitor who lost the way is
+ * still on the site and can go on from there.
+ */
+export function notFoundPage(language: string, home?: Page): Page {
   const texts = notFoundTexts[language.split('-')[0] ?? ''] ?? notFoundTexts.en!;
+  let next = 0;
+  // Copies with their own ids, the same in every build.
+  const copy = (block: Block): Block => {
+    next += 1;
+    return { ...block, id: `not-found-${next}`, children: block.children.map(copy) };
+  };
+  const around = (type: string) =>
+    (home?.root.children ?? []).filter((block) => block.type === type).map(copy);
+  const top = around('navigation');
+  const bottom = around('footer');
   return createPage({
     id: 'not-found',
     slug: '404',
     title: texts.title,
     seo: { noindex: true },
     children: [
+      ...top,
       newBlock('section', {
         id: 'not-found',
         children: [
@@ -128,6 +143,7 @@ export function notFoundPage(language: string): Page {
           }),
         ],
       }),
+      ...bottom,
     ],
   });
 }
