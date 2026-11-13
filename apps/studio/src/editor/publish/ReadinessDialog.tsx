@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useFocusWrap } from '../../components/useFocusWrap';
+import { HelpLink } from '../../help/HelpLink';
 import type { ReadinessProblem } from './readiness';
 
 /**
@@ -76,6 +77,9 @@ export function ReadinessDialog({
         {t('editor.readiness.title')}
       </h2>
       <p id={summaryId}>{t('editor.readiness.summary', { count: problems?.length ?? 0, must })}</p>
+      <p className="readiness-dialog__help">
+        <HelpLink article="publish" />
+      </p>
       <ul className="readiness-dialog__list">
         {problems?.map((problem, index) => (
           <li key={index} className="readiness-dialog__item" data-level={problem.level}>

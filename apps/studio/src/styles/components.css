@@ -715,3 +715,25 @@ textarea.field__input {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* "Помощ: <тема>" beside a panel (help/HelpLink.tsx): small, but a full target. */
+.help-link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 1.75rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.help-link .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.manage-panel__help,
+.properties__help,
+.readiness-dialog__help {
+  margin: var(--space-1) 0 var(--space-3);
+}

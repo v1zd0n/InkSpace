@@ -4,6 +4,8 @@ import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import type { HelpArticleId } from '../help/articles';
+import { HelpLink } from '../help/HelpLink';
 import { useProjectData } from '../projects/loaders';
 import type { ApiData } from './useApiData';
 
@@ -11,10 +13,13 @@ import type { ApiData } from './useApiData';
 export function Panel({
   title,
   intro,
+  help,
   children,
 }: {
   title: string;
   intro?: string;
+  /** The article of the help about this panel, linked under the intro. */
+  help?: HelpArticleId;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -29,6 +34,11 @@ export function Panel({
         {title}
       </h2>
       {intro && <p className="manage-panel__intro">{intro}</p>}
+      {help && (
+        <p className="manage-panel__help">
+          <HelpLink article={help} />
+        </p>
+      )}
       {children}
     </section>
   );

@@ -176,7 +176,7 @@ export function FormsPanel() {
   const forms = useApiData(`forms:${project.id}`, () => listForms(project.id));
 
   return (
-    <Panel title={t('manage.forms.title')} intro={t('manage.forms.intro')}>
+    <Panel title={t('manage.forms.title')} intro={t('manage.forms.intro')} help="forms">
       <Loaded data={forms}>
         {(value) => (
           <>

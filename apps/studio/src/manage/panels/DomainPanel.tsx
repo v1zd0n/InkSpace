@@ -113,7 +113,7 @@ export function DomainPanel() {
   };
 
   return (
-    <Panel title={t('manage.domain.title')} intro={t('manage.domain.intro')}>
+    <Panel title={t('manage.domain.title')} intro={t('manage.domain.intro')} help="domain">
       <Loaded data={domain}>
         {(state) => {
           const step = domainStep(state);

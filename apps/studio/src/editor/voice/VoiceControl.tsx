@@ -27,6 +27,7 @@ import {
   drawFromLibrary,
   finishDrawing,
 } from '../../paint/drawings/drawingConductor';
+import { HelpLink } from '../../help/HelpLink';
 import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawingWords';
 import { usePaintBridge } from '../../paint/drawings/paintBridge';
 import { runPaintVoice } from '../../paint/voice/paintVoice';
@@ -392,6 +393,9 @@ export function VoicePanel() {
   return (
     <div className="voice-panel">
       <p className="voice-panel__intro">{t('editor.voice.intro')}</p>
+      <p className="properties__help">
+        <HelpLink article="voice" />
+      </p>
       {!voice.supported && <p className="manage-note">{t('editor.voice.unsupported')}</p>}
       {voice.problem && (
         <p role="alert" className="manage-error">

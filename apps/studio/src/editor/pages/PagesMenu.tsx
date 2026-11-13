@@ -18,6 +18,7 @@ import { ApiError, type PageSummary } from '../../api/client';
 import { changePage, createPage, deletePage } from '../../api/pages';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useFocusWrap } from '../../components/useFocusWrap';
+import { HelpLink } from '../../help/HelpLink';
 import { paths } from '../../paths';
 import { loadIntoEditor } from '../editorLoader';
 import { useEditorStore } from '../editorStore';
@@ -443,6 +444,9 @@ export function PagesMenu({ projectId }: { projectId: string }) {
           {t('editor.pages.add')}
         </button>
         <p className="pages-menu__note">{t('editor.pages.menuNote')}</p>
+        <p className="pages-menu__note">
+          <HelpLink article="pages" />
+        </p>
       </div>
       {job && (
         <PageDialog

@@ -38,7 +38,7 @@ export function PublishingPanel() {
   };
 
   return (
-    <Panel title={t('manage.publishing.title')} intro={t('manage.publishing.intro')}>
+    <Panel title={t('manage.publishing.title')} intro={t('manage.publishing.intro')} help="publish">
       <PanelPart title={t('manage.publishing.target')}>
         <p className="manage-note">
           <Globe className="icon" aria-hidden="true" />

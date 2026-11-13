@@ -12,6 +12,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ColourPicker, formatRatio } from '../../components/colour/ColourPicker';
+import { HelpLink } from '../../help/HelpLink';
 import { useEditorStore } from '../editorStore';
 import { useSettledAnnouncer } from '../useSettledAnnouncer';
 import {
@@ -181,6 +182,9 @@ export function ThemePanel() {
 
   return (
     <div className="theme">
+      <p className="properties__help">
+        <HelpLink article="theme" />
+      </p>
       <div role="group" aria-labelledby={ids.presets} className="properties__group">
         <h3 id={ids.presets} className="properties__title">
           {t('editor.theme.presets')}

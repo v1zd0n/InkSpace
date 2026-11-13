@@ -188,7 +188,7 @@ export function SeoPanel() {
   });
 
   return (
-    <Panel title={t('manage.seo.title')} intro={t('manage.seo.intro')}>
+    <Panel title={t('manage.seo.title')} intro={t('manage.seo.intro')} help="publish">
       <Loaded data={page}>
         {(loaded) => (
           <SeoForm

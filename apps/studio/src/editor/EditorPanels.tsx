@@ -5,6 +5,7 @@ import { type CSSProperties, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
+import { HelpLink } from '../help/HelpLink';
 import { SelectionTools } from '../workspace/SelectionTools';
 import { Tabs } from '../components/Tabs';
 import { useShownProposal } from './assistant/useShownProposal';
@@ -196,6 +197,9 @@ export function SettingsContent({
                 {t('editor.selectedBlock', { name: blockName(selected, i18n.language) })}
               </p>
               {onMode && <DrawHere onMode={onMode} />}
+              <p className="properties__help">
+                <HelpLink article="blocks" />
+              </p>
               <ReviewBox key={`review-${selected.id}`} block={selected} />
               {/* A fresh panel per block, so nothing typed for one block shows on another. */}
               <PropertiesPanel key={selected.id} block={selected} />
