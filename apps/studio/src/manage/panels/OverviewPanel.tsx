@@ -10,6 +10,7 @@ import { paths } from '../../paths';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
+import { ShareSite } from '../../components/ShareSite';
 
 /** Overview: is the site online, where, since when, and the most common next steps. */
 export function OverviewPanel() {
@@ -58,6 +59,7 @@ export function OverviewPanel() {
           ) : (
             <p>{t('manage.overview.offlineText')}</p>
           )}
+          {online && state.url && <ShareSite url={state.url} name={project.name} />}
         </div>
       </div>
 

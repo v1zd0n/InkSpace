@@ -3838,5 +3838,14 @@
         "unexpected": "Something went wrong. Try again."
       }
     }
+  },
+  "share": {
+    "qr": "QR code to {{url}}",
+    "hint": "Point the phone's camera at the code to open the site.",
+    "copy": "Copy the link",
+    "copied": "The link is copied.",
+    "copyFailed": "I could not copy. Select the address and press Ctrl+C.",
+    "share": "Share",
+    "text": "Have a look at the site \"{{name}}\""
   }
 }

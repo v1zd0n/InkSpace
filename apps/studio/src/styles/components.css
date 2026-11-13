@@ -640,3 +640,37 @@ textarea.field__input {
 .sketch-symbol .sketch-symbol__thick {
   stroke-width: 5;
 }
+
+/* The address to take along: a QR code, copying and sharing. */
+.share-site {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.share-site__qr {
+  flex: none;
+  width: 8.5rem;
+  height: 8.5rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.share-site__side {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--space-2);
+}
+
+.share-site__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.share-site__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

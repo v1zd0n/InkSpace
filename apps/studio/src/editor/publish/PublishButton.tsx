@@ -3,7 +3,9 @@ import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { ShareSite } from '../../components/ShareSite';
 import { useFocusWrap } from '../../components/useFocusWrap';
+import { useEditorStore } from '../editorStore';
 import { paths } from '../../paths';
 import { type PublishOutcome, usePublish } from './usePublish';
 import { DrawnIcon } from '../../art/DrawnIcon';
@@ -52,6 +54,7 @@ function PublishDialog({
   }, [open]);
 
   const done = outcome?.kind === 'published';
+  const siteName = useEditorStore((state) => state.site?.settings.name ?? '');
   return (
     <dialog
       ref={dialogRef}
@@ -89,6 +92,7 @@ function PublishDialog({
               </a>
             </p>
           )}
+          {outcome.kind === 'published' && <ShareSite url={outcome.result.url} name={siteName} />}
           <div className="dialog__actions">
             {done ? (
               <Link to={paths.manage(projectId)} className="button">
