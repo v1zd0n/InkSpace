@@ -19,6 +19,7 @@ import { useProjectData } from '../../projects/loaders';
 import { CopyButton, Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
 import { DeleteSite } from './DeleteSite';
+import { DownloadSite } from './DownloadSite';
 
 const events: WebhookEvent[] = ['published', 'form-submitted'];
 const services = ['searchConsole', 'mailingList'] as const;
@@ -241,6 +242,8 @@ export function AdvancedPanel() {
           ))}
         </ul>
       </PanelPart>
+
+      <DownloadSite projectId={project.id} />
 
       <DeleteSite projectId={project.id} name={project.name} />
 

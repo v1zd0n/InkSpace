@@ -390,6 +390,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Download the site as a ZIP
+     * @description The site as it is now, built exactly as it would go online (pages, fonts, pictures, icon, sitemap), in one ZIP to host anywhere. Nothing goes online and no publication is kept. Needs the role editor or owner; works where publishing is not set up.
+     */
+    get: operations['exportSite'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/publications': {
     parameters: {
       query?: never;
@@ -2393,6 +2415,40 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  exportSite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ZIP, as an attachment named after the site. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/zip': string;
+        };
+      };
+      /** @description The site cannot be built (`invalid_site`, with `issues`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
     };
   };

@@ -1,3 +1,5 @@
+import { registry, renderDocument } from '@ssb/blocks';
+import { pageSlug } from '@ssb/pages';
 import { operationSchema, siteOperationSchema } from '@ssb/schema';
 import { delay as wait, http, HttpResponse } from 'msw';
 import { z } from 'zod';
@@ -13,6 +15,7 @@ import { improveHandlers } from './improve';
 import { manageHandlers } from './manageHandlers';
 import { photoHandlers } from './photo';
 import { workspaceHandlers } from './workspace';
+import { storedZip } from './zip';
 
 const saveRequestSchema = z.object({
   baseVersion: z.number().int().min(0),
@@ -349,6 +352,34 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       if (!user) return errorResponse(401, 'unauthorized');
       const icon = db.getSiteIcon(user.id, params.projectId);
       return icon ? HttpResponse.json(icon) : errorResponse(404, 'not_found');
+    }),
+
+    // "Свали сайта": every page as the published site has it, in a ZIP named after the site.
+    http.get<{ projectId: string }>(apiUrl('/projects/:projectId/export'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const site = db.getSite(user.id, params.projectId);
+      if (!site) return errorResponse(404, 'not_found');
+      const files: Record<string, string> = {};
+      for (const summary of site.pages) {
+        const stored = db.getPage(user.id, params.projectId, summary.id);
+        if (!stored) continue;
+        const slug = stored.page.slug;
+        files[slug ? `${slug}/index.html` : 'index.html'] = renderDocument(stored.page, {
+          registry,
+          tokens: site.tokens,
+          settings: site.settings,
+          mode: 'publish',
+        });
+      }
+      const name = pageSlug(site.settings.name, []) || 'site';
+      return new HttpResponse(storedZip(files), {
+        headers: {
+          'content-type': 'application/zip',
+          'content-disposition': `attachment; filename="${name}.zip"`,
+        },
+      });
     }),
 
     http.put<{ projectId: string }>(

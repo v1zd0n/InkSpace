@@ -2158,6 +2158,14 @@
       "done": "The site \"{{name}}\" is deleted.",
       "notOwner": "Only the owner of the site can delete it.",
       "failed": "I could not delete the site. Try again."
+    },
+    "download": {
+      "title": "Download the site",
+      "text": "The whole site as it is now (pages, fonts, pictures) in one ZIP file. Keep it or put it on another host. Nothing is published.",
+      "button": "Download the site (.zip)",
+      "busy": "Preparing the site…",
+      "done": "The site was downloaded as {{file}}.",
+      "failed": "The site could not be downloaded. Try again."
     }
   },
   "wizard": {

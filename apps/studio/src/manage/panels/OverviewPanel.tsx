@@ -11,6 +11,7 @@ import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
 import { ShareSite } from '../../components/ShareSite';
+import { DownloadSiteButton } from './DownloadSite';
 
 /** Overview: is the site online, where, since when, and the most common next steps. */
 export function OverviewPanel() {
@@ -86,6 +87,9 @@ export function OverviewPanel() {
             <Rocket className="icon" aria-hidden="true" />
             {online ? t('manage.overview.publishAgain') : t('manage.overview.publish')}
           </button>
+        </li>
+        <li>
+          <DownloadSiteButton projectId={project.id} />
         </li>
       </ul>
       {publishing === 'busy' && <p role="status">{t('manage.overview.publishing')}</p>}

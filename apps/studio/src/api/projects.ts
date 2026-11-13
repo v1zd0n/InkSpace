@@ -48,6 +48,21 @@ export async function publishProject(projectId: string): Promise<PublishResult> 
   );
 }
 
+/** The file name in a `content-disposition` header, or `fallback` when it has none. */
+export function attachmentName(header: string | null, fallback = 'site.zip'): string {
+  return header?.match(/filename="([^"]+)"/)?.[1] ?? fallback;
+}
+
+/** The site as a ZIP to save ("Свали сайта"), with the name the API gives it. */
+export async function downloadSite(projectId: string): Promise<{ blob: Blob; fileName: string }> {
+  const result = await api.GET('/projects/{projectId}/export', {
+    params: { path: { projectId } },
+    parseAs: 'blob',
+  });
+  const blob = unwrap(result) as unknown as Blob;
+  return { blob, fileName: attachmentName(result.response.headers.get('content-disposition')) };
+}
+
 /** The icon of the published site: one of its pictures, or null for the one made from its name. */
 export async function getSiteIcon(projectId: string): Promise<{ icon: string | null }> {
   return unwrap(await api.GET('/projects/{projectId}/icon', { params: { path: { projectId } } }));
