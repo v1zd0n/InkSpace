@@ -28,7 +28,15 @@ const routes = [
   '/lab/session',
 ];
 
-const publicRoutes = ['/', '/login', '/register', '/accessibility', '/no-such-page'];
+const publicRoutes = [
+  '/',
+  '/login',
+  '/register',
+  '/accessibility',
+  '/help',
+  '/help/publish',
+  '/no-such-page',
+];
 
 /** Elements that stick out to the right of the page, for a readable failure message. */
 async function overflow(page: Page) {
@@ -62,6 +70,7 @@ test.describe('reflow at 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test('public pages fit without sideways scrolling', async ({ page }) => {
+    test.setTimeout(90_000);
     for (const route of publicRoutes) await expectNoSideScroll(page, route);
   });
 

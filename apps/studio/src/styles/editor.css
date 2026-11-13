@@ -118,7 +118,8 @@
 /* The pages of the site, beside the title: the page open now, the list to go to another. */
 .pages-menu {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .pages-menu__button {
@@ -135,6 +136,7 @@
   background: var(--color-surface);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-pill);
+  max-width: 100%;
 }
 
 .pages-menu__button:hover {
@@ -148,6 +150,7 @@
 }
 
 .pages-menu__label {
+  min-width: 0;
   max-width: 12rem;
   overflow: hidden;
   white-space: nowrap;
@@ -157,6 +160,18 @@
 .pages-menu__count {
   font-weight: 400;
   color: var(--color-subtle);
+}
+
+/* On a narrow screen the number of pages is only heard, so the name keeps its room. */
+@media (width <= 30rem) {
+  .pages-menu__count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 .pages-menu__button[aria-expanded='true'] .pages-menu__chevron {

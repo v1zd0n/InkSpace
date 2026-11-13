@@ -195,6 +195,11 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
                 </>
               )}
               <li>
+                <NavLink to={paths.help} onClick={leave}>
+                  {t('nav.help')}
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to={paths.accessibility} onClick={leave}>
                   {t('statement.link')}
                 </NavLink>

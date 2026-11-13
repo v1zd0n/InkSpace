@@ -29,7 +29,8 @@
     "login": "Log in",
     "register": "Create an account",
     "profile": "My profile",
-    "friends": "Friends"
+    "friends": "Friends",
+    "help": "Help"
   },
   "landing": {
     "title": "Home",
@@ -3878,5 +3879,216 @@
     "button": "Install as an app",
     "done": "Sketchy is installed: you will find it among your apps.",
     "dismissed": "Not installed. You can do it later from the menu."
+  },
+  "help": {
+    "title": "Help",
+    "lead": "Short explanations of everything in the studio. Search with a few words or choose a topic.",
+    "search": {
+      "label": "Search the help",
+      "found_one": "{{count}} article found.",
+      "found_other": "{{count}} articles found.",
+      "none": "No article about “{{query}}”. Try another word or see all topics."
+    },
+    "listLabel": "Help articles",
+    "all": "All articles",
+    "articleTitle": "{{title}} – Help",
+    "notFound": "There is no such article. It may have moved.",
+    "link": "Help: {{topic}}",
+    "linkNewTab": "(opens in a new tab)",
+    "articles": {
+      "start": {
+        "title": "First steps",
+        "summary": "From a blank sheet to a published site in a few minutes.",
+        "keywords": "start new site create wizard template blank",
+        "sections": {
+          "create": {
+            "title": "Make a site",
+            "text": "Press “New site”. Answer a few questions (what the site is for, its name, the colours you like) or choose “Blank site” and start from scratch."
+          },
+          "edit": {
+            "title": "Change it",
+            "text": "“Edit” opens the editor. You can draw the page, arrange it from blocks or ask the assistant. Everything is saved by itself."
+          },
+          "publish": {
+            "title": "Publish",
+            "text": "The “Publish” button first checks that the site is ready, then puts it online and gives you its address, a QR code and a share button."
+          }
+        }
+      },
+      "sketch": {
+        "title": "Sketch",
+        "summary": "Draw what the page should have with a few lines, and it becomes blocks.",
+        "keywords": "sketch draw lines shapes convert blocks mouse finger",
+        "sections": {
+          "draw": {
+            "title": "Draw shapes",
+            "text": "In “Sketch” draw with a mouse or a finger: a box with a cross is a picture, a wavy line is text, a small box is a button. The sheet grows downwards as you draw, and “More room below” adds more."
+          },
+          "convert": {
+            "title": "Turn it into blocks",
+            "text": "The “Turn into blocks” button makes real blocks of the sketch. Blocks the studio is unsure of are marked; F8 goes to the next one."
+          },
+          "keyboard": {
+            "title": "By keyboard",
+            "text": "The arrows move the chosen shape, Shift and the arrows resize it. Delete removes it."
+          }
+        }
+      },
+      "paint": {
+        "title": "Painting",
+        "summary": "Brushes, colours and painting with your hand in front of the camera.",
+        "keywords": "paint brush colour bucket eraser camera hand gesture picture",
+        "sections": {
+          "tools": {
+            "title": "Tools",
+            "text": "“Painting” has brushes (soft brush, pen, pencil, marker, spray, neon…), line, shape, bucket, text, eraser and eyedropper. Below them are the kind of brush and the colour."
+          },
+          "where": {
+            "title": "On the site or a separate picture",
+            "text": "“On the site” paints straight on the page. “Separate picture” makes a painting that is then put on the page as a picture with a description."
+          },
+          "hand": {
+            "title": "With your hand in front of the camera",
+            "text": "Turn on the camera and paint with your index finger in the air. A pinch paints, and two raised fingers open a wheel of colours. The arrows and Space paint without a mouse too."
+          }
+        }
+      },
+      "blocks": {
+        "title": "Blocks and properties",
+        "summary": "Every page is made of blocks: headings, text, pictures, buttons, forms.",
+        "keywords": "block layers properties add move delete heading text picture button",
+        "sections": {
+          "layers": {
+            "title": "Layers",
+            "text": "“Blocks” → “Layers” shows the whole page as a tree. The arrows move between blocks, Enter chooses, F2 renames, Delete deletes."
+          },
+          "properties": {
+            "title": "Properties",
+            "text": "“Settings” → “Block” shows the fields of the chosen block: text, link, picture and its description. A change shows in the preview at once."
+          },
+          "add": {
+            "title": "Adding and moving",
+            "text": "“Add block” shows every kind of block. “Move up” and “Move down” move the chosen one. Ctrl+Z undoes every step, and “Time machine” brings back a whole earlier version."
+          }
+        }
+      },
+      "pages": {
+        "title": "Pages and menu",
+        "summary": "More pages in one site, joined by the menu.",
+        "keywords": "page pages menu new rename copy order navigation",
+        "sections": {
+          "add": {
+            "title": "New page",
+            "text": "The pages button beside the site's name opens their list. “New page” adds a page with the same menu and footer."
+          },
+          "change": {
+            "title": "Rename, order, copy",
+            "text": "Every page has “Rename”, “Up”, “Down”, “Copy” and “Delete”. The home page is always first and cannot be deleted."
+          },
+          "menu": {
+            "title": "The menu",
+            "text": "The menu of every page keeps itself in order: it lists every page, in the order of the list."
+          }
+        }
+      },
+      "theme": {
+        "title": "Theme and colours",
+        "summary": "The colours, fonts and corners of the whole site at once.",
+        "keywords": "theme colours font contrast look style",
+        "sections": {
+          "ready": {
+            "title": "Ready-made themes",
+            "text": "“Settings” → “Site theme” has ready-made themes: classic, bold, elegant, night, calm, nature and high contrast. One click changes everything."
+          },
+          "own": {
+            "title": "Your own colours",
+            "text": "Every colour can be changed on its own. The studio says at once when text becomes hard to read."
+          }
+        }
+      },
+      "assistant": {
+        "title": "The assistant",
+        "summary": "The snail changes the site when you ask, and you decide whether it stays.",
+        "keywords": "assistant snail ai request changes accept discard",
+        "sections": {
+          "ask": {
+            "title": "Ask",
+            "text": "“Ask the assistant” opens the conversation. Write or say what you want: “make the heading bigger”, “add a section with prices”, “paint a sun”."
+          },
+          "decide": {
+            "title": "Decide",
+            "text": "The assistant shows the changes before they stay. “Accept” keeps them, “Discard” removes them, and Ctrl+Z undoes them even after."
+          }
+        }
+      },
+      "voice": {
+        "title": "Voice and description",
+        "summary": "Command the studio by voice and hear what the page has.",
+        "keywords": "voice speech command microphone describe page read notebook",
+        "sections": {
+          "commands": {
+            "title": "Voice commands",
+            "text": "Hold Alt+M and say a command, such as “add a heading” or “put a picture”; “help” says what else works. In “Painting” short words like “red” or “thicker” change the brush at once."
+          },
+          "describe": {
+            "title": "Describe the page",
+            "text": "Alt+O opens the notebook “Describe the page”: the whole page in words, page by page, and it can be read aloud."
+          }
+        }
+      },
+      "publish": {
+        "title": "Publishing",
+        "summary": "The check before publishing, the address and sharing.",
+        "keywords": "publish check ready address qr share link online",
+        "sections": {
+          "check": {
+            "title": "Is the site ready?",
+            "text": "Before publishing the studio checks every page: pictures without a description, empty pages, links to missing pages, colours that are hard to read. “Go to…” opens the exact place, and “Publish anyway” goes on."
+          },
+          "share": {
+            "title": "Sharing",
+            "text": "After publishing you get the address, a QR code for a phone, “Copy link” and “Share”. The same is in “Manage” → “Overview”."
+          }
+        }
+      },
+      "domain": {
+        "title": "Your own domain",
+        "summary": "The site at your own address, such as www.my-site.com.",
+        "keywords": "domain address dns registrar www",
+        "sections": {
+          "steps": {
+            "title": "Three steps",
+            "text": "In “Manage” → “Domain” write your domain, add the records shown at your registrar and wait. When the domain works the studio says so, and the site gets a secure connection by itself."
+          }
+        }
+      },
+      "forms": {
+        "title": "Forms and messages",
+        "summary": "Where the messages from the contact form go.",
+        "keywords": "form contact messages email csv",
+        "sections": {
+          "messages": {
+            "title": "The messages",
+            "text": "Add a “Contact form” in the editor. In “Manage” → “Forms” choose the e-mail the messages go to; the messages are there too, with a search and “Download as CSV”."
+          }
+        }
+      },
+      "accessibility": {
+        "title": "Accessibility and keyboard",
+        "summary": "Large buttons, high contrast, a dark theme and everything by keyboard.",
+        "keywords": "accessibility keyboard contrast dark theme font motion plain language screen reader",
+        "sections": {
+          "settings": {
+            "title": "Settings",
+            "text": "“Accessibility” in the menu has large buttons and text, high contrast, an easier-to-read font, no motion, plain language and the theme: light, dark or as the system."
+          },
+          "keys": {
+            "title": "Keyboard",
+            "text": "Everything in the studio works by keyboard. Press ? in the editor for the list of keyboard shortcuts."
+          }
+        }
+      }
+    },
+    "more": "More topics"
   }
 }

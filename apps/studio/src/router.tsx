@@ -23,6 +23,7 @@ import { FriendsPage } from './friends/FriendsPage';
 import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { EditorPage } from './editor/EditorPage';
+import { HelpArticlePage, HelpPage } from './help/HelpPage';
 import { LandingPage } from './landing/LandingPage';
 import { withPageTransitions } from './components/pageTransitions';
 import { AppLayout } from './layout/AppLayout';
@@ -104,6 +105,22 @@ export const routes: RouteObject[] = [
           {
             path: 'accessibility',
             Component: AccessibilityPage,
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+          {
+            path: 'help',
+            Component: HelpPage,
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+          {
+            path: 'help/:articleId',
+            Component: HelpArticlePage,
             loader: async () => {
               await ensureSession();
               return null;
