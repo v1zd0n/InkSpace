@@ -4,6 +4,13 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.21.0-draft (downloading a site) - by A
+
+- New: `GET /projects/{projectId}/export` (`exportSite`) answers `200` `application/zip`, the
+  site as it is now, built as it would go online, as an attachment named after the site
+  (`pekarna.zip`). Nothing goes online. Editors and owners (viewers `403`); `400`
+  `invalid_site` when the site cannot be built. Works where publishing is not set up.
+
 ## 0.20.0-draft (the icon of a published site) - by A
 
 - New: `GET /projects/{projectId}/icon` (`getSiteIcon`) and `PUT /projects/{projectId}/icon`

@@ -145,15 +145,16 @@ export async function claimSiteName(db: Database, projectId: string, projectName
 }
 
 /**
- * Builds a site and puts it online. Only the project's own uploaded pictures go in: a page that
- * names another project's picture gets it left out with a warning, never copied.
+ * Builds a site into its files, as it goes online. Only the project's own uploaded pictures go
+ * in: a page that names another project's picture gets it left out with a warning, never
+ * copied. `defaultUrl` is the site's address when it has no active own domain.
  */
-async function buildAndDeploy(
-  { db, storage, publisher, runtimeUrl }: PublishDeps,
+export async function buildProjectSite(
+  { db, storage, runtimeUrl }: Omit<PublishDeps, 'publisher'>,
   projectId: string,
-  siteName: string,
   saved: Site,
-): Promise<string> {
+  defaultUrl?: string,
+): Promise<Map<string, string | Uint8Array>> {
   const siteKey = runtimeUrl ? await siteKeyOf(db, projectId) : null;
   const site = runtimeUrl && siteKey ? withFormActions(saved, runtimeUrl, siteKey) : saved;
   const own = await db
@@ -173,10 +174,10 @@ async function buildAndDeploy(
     .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
   const counting = (await enabledModules(db, projectId)).has(VISITS_MODULE_ID);
   const icon = await iconOf(db, projectId);
-  let files: Map<string, string | Uint8Array>;
+  const siteUrl = ownDomain ? `https://www.${ownDomain.name}/` : defaultUrl;
   try {
     const built = await buildSite(site, {
-      siteUrl: ownDomain ? `https://www.${ownDomain.name}/` : publisher.urlOf(siteName),
+      ...(siteUrl && { siteUrl }),
       // The blog is not part of a publication: the posts that are online now always go in.
       posts: await onlinePosts(db, projectId),
       // Every page counts its visits at the runtime (B13): no cookies, only the page's path.
@@ -190,13 +191,23 @@ async function buildAndDeploy(
       // The site's own icon, if it is still one of its pictures; else the one made from its name.
       ...(icon && allowed.has(icon) && { icon }),
     });
-    files = built.files;
+    return built.files;
   } catch (error) {
     if (error instanceof BuildError) throw invalidSite(error.issues);
     throw error;
   }
+}
+
+/** Builds a site and puts it online under its name; answers its address. */
+async function buildAndDeploy(
+  deps: PublishDeps,
+  projectId: string,
+  siteName: string,
+  saved: Site,
+): Promise<string> {
+  const files = await buildProjectSite(deps, projectId, saved, deps.publisher.urlOf(siteName));
   try {
-    return await publisher.deploy(siteName, files);
+    return await deps.publisher.deploy(siteName, files);
   } catch (error) {
     if (error instanceof DeployError) throw publishFailed();
     throw error;

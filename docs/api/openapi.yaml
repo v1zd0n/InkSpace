@@ -645,6 +645,37 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/export:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [publishing]
+      operationId: exportSite
+      summary: Download the site as a ZIP
+      description: >-
+        The site as it is now, built exactly as it would go online (pages, fonts, pictures,
+        icon, sitemap), in one ZIP to host anywhere. Nothing goes online and no publication is
+        kept. Needs the role editor or owner; works where publishing is not set up.
+      responses:
+        '200':
+          description: The ZIP, as an attachment named after the site.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The site cannot be built (`invalid_site`, with `issues`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/publications:
     parameters:
       - $ref: '#/components/parameters/ProjectId'

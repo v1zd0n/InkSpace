@@ -5,6 +5,7 @@ import { requireUser } from '../auth/routes.js';
 import { HttpError } from '../errors.js';
 import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
+import { exportProject } from './export.js';
 import {
   listPublications,
   type PublishDeps,
@@ -76,6 +77,42 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
       const result = await publishProject(deps(), user.id, projectId);
       void notify?.(projectId, 'published', result);
       return result;
+    },
+  );
+
+  app.get(
+    '/projects/:projectId/export',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'exportSite',
+        summary: 'Download the site as a ZIP',
+        description:
+          'The site as it is now, built as it would go online, in one ZIP to host anywhere. Nothing goes online. Needs the role editor or owner; works without publishing set up.',
+        params: projectParamsSchema,
+        response: {
+          400: publishErrors[400],
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      const download = await exportProject(
+        { db, storage, runtimeUrl },
+        user.id,
+        request.params.projectId,
+      );
+      // The name is made of letters, digits, "_" and "-" only, so it needs no quoting rules.
+      // Fastify sends a Buffer as it is, past the JSON schemas of the answers (all errors here).
+      const zip = Buffer.from(download.bytes) as unknown as never;
+      return reply
+        .header('content-type', 'application/zip')
+        .header('content-disposition', `attachment; filename="${download.fileName}"`)
+        .header('cache-control', 'no-store')
+        .send(zip);
     },
   );
 
