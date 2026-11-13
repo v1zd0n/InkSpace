@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useFocusWrap } from '../components/useFocusWrap';
 import { asksForShortcuts, shortcutGroups, shortcutsOf } from './shortcuts';
+import { useTour } from './tour/tourSteps';
 
 /**
  * "Клавишни комбинации": every key of the editor in one list, by where it works. It opens with
@@ -95,6 +96,16 @@ export function ShortcutsButton() {
           ))}
         </div>
         <div className="dialog__actions">
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setOpen(false);
+              useTour.getState().start();
+            }}
+          >
+            {t('editor.tour.again')}
+          </button>
           <button
             ref={closeRef}
             type="button"

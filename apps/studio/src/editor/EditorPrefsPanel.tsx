@@ -9,6 +9,7 @@ import { AssistantSpeechSettings } from './assistant/AssistantSpeechSettings';
 import { dockSections, type DockSide, useDock } from './dock/dockStore';
 import type { EditorMode } from './editorMode';
 import { editorSizes, sizePercent, useEditorPrefs } from './editorPrefs';
+import { useTour } from './tour/tourSteps';
 
 /** The ways of working the editor can open in, in the order of the dock. */
 const startChoices: readonly EditorMode[] = ['paint', 'sketch', 'blocks'];
@@ -117,6 +118,14 @@ export function EditorPrefsPanel({ projectId }: { projectId?: string | undefined
           {t('editor.prefs.hints')}
         </label>
       </div>
+
+      <button
+        type="button"
+        className="button editor-prefs__tour"
+        onClick={() => useTour.getState().start()}
+      >
+        {t('editor.tour.again')}
+      </button>
 
       <AssistantSpeechSettings />
       {projectId && (

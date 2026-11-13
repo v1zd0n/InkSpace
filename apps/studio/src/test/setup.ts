@@ -22,6 +22,7 @@ import { accessToken } from '../supabase/auth';
 import { authorizedFetch } from '../supabase/authorizedFetch';
 import { memoryChannels } from './memoryRooms';
 import { mockDb, mockSupabase, server } from './server';
+import { useTour } from '../editor/tour/tourSteps';
 
 // findBy… and waitFor wait up to 1 s by default; whole-app renders on slow machines need longer,
 // and much longer when typecheck and lint run at the same time (as in CI).
@@ -56,6 +57,7 @@ afterEach(async () => {
   useEditorStore.getState().reset();
   useDock.getState().reset();
   useEditorPrefs.getState().reset();
+  useTour.setState({ step: null });
   delete document.documentElement.dataset.editorSize;
   useAssistantStore.getState().reset();
   usePaintBridge.setState({

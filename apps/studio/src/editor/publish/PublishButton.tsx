@@ -122,6 +122,7 @@ export function PublishButton({ projectId }: { projectId: string }) {
       <button
         type="button"
         className="button button--primary"
+        data-tour="publish"
         aria-disabled={busy || undefined}
         onClick={() => {
           if (!busy) void publish();

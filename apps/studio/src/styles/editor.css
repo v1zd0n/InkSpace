@@ -3321,3 +3321,75 @@ ol.assistant__log {
   border-bottom-width: 2px;
   border-radius: var(--radius-sm);
 }
+
+/* The welcome: a ring around the control a step is about, and the card beside it. */
+.tour-ring {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 85%),
+    0 0 0 9999px rgb(42 37 34 / 22%);
+  transition: all 200ms ease;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 61;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 2px solid var(--at-graphite, #2a2522);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 6px 0 var(--at-graphite, #2a2522),
+    var(--shadow-md);
+}
+
+.tour-card__snail {
+  width: 4.5rem;
+}
+
+.tour-card__count {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-subtle);
+}
+
+.tour-card__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.tour-card__title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.tour-card__text {
+  margin: 0;
+}
+
+.tour-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.editor-prefs__tour {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring {
+    transition: none;
+  }
+}
+
+:root[data-motion='reduced'] .tour-ring {
+  transition: none;
+}

@@ -19,6 +19,8 @@ import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
+import { EditorTour } from './tour/EditorTour';
+import { tourSeen, useTour } from './tour/tourSteps';
 import { MoveProvider } from './move/MoveProvider';
 import { useReviewShortcut } from './review/Review';
 import { ConflictNotice } from './save/ConflictNotice';
@@ -83,6 +85,11 @@ export function EditorPage() {
     usePaintBridge.getState().setOpenPaint(() => setMode('paint'));
     return () => usePaintBridge.getState().setOpenPaint(null);
   }, [setMode]);
+  // The welcome, once in this browser (not for tests and automated browsers).
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || navigator.webdriver) return;
+    if (!tourSeen()) useTour.getState().start();
+  }, []);
   useHistoryShortcuts(mode === 'blocks');
   useReviewShortcut();
   useDescribeShortcut();
@@ -94,6 +101,7 @@ export function EditorPage() {
       <EditorTopBar projectId={project.id} title={title} mode={mode} />
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
+      <EditorTour />
       <MoveProvider>
         <Dock
           mode={mode}

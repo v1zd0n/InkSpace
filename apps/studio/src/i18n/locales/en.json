@@ -1494,7 +1494,7 @@
       "keys": {
         "describe": {
           "keys": "Alt + O",
-          "does": "Opens this notebook"
+          "does": "Opens the notebook \"Describe the page\""
         },
         "voice": {
           "keys": "Alt + M",
@@ -1542,7 +1542,7 @@
         },
         "notebook": {
           "keys": "Page Up / Page Down",
-          "does": "In this notebook: turn the pages (also the arrows, Ctrl + Home, Ctrl + End)"
+          "does": "In the notebook \"Describe the page\": turn the pages (the arrows, Ctrl + Home, Ctrl + End too)"
         },
         "help": {
           "keys": "?",
@@ -1561,6 +1561,41 @@
         "paint": "In \"Painting\""
       },
       "close": "Close"
+    },
+    "tour": {
+      "count": "Step {{step}} of {{count}}",
+      "said": "Welcome, step {{step}} of {{count}}: {{title}}. {{text}}",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip",
+      "done": "Let's start",
+      "again": "Show the welcome",
+      "steps": {
+        "welcome": {
+          "title": "Hello! I'm the snail.",
+          "text": "In a minute I'll show you how a drawing becomes a site. You can skip and come back to this at any time."
+        },
+        "sketch": {
+          "title": "Draw the site",
+          "text": "In \"Sketch\" you draw with a mouse, finger or pen: a box with an X is a picture, a zigzag is text. \"Turn into blocks\" makes it a real site."
+        },
+        "blocks": {
+          "title": "Fix the details",
+          "text": "In \"Blocks\" you change texts, pictures and colours and move the parts of the page – all with the keyboard too."
+        },
+        "pages": {
+          "title": "Add pages",
+          "text": "Here you go between the pages and add new ones. The site's menu joins them by itself."
+        },
+        "assistant": {
+          "title": "Ask me",
+          "text": "Press the snail and tell me what to draw or change – in words or by voice."
+        },
+        "publish": {
+          "title": "Publish",
+          "text": "When you are ready, \"Publish\" puts the site online. Press ? for every keyboard shortcut."
+        }
+      }
     }
   },
   "sketch": {
