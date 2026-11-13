@@ -390,6 +390,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The user's own templates, the newest first */
+    get: operations['listTemplates'];
+    put?: never;
+    /**
+     * Keep a copy of a site as a template
+     * @description A frozen copy: pages, pictures, theme and modules (posts as drafts). Later changes to the site do not change it. Templates are not in the list of projects. Needs the role editor or owner of the site.
+     */
+    post: operations['saveTemplate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/templates/{templateId}/sites': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        templateId: components['parameters']['TemplateId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A new site from one of the templates */
+    post: operations['createSiteFromTemplate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/templates/{templateId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        templateId: components['parameters']['TemplateId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete one of the templates
+     * @description The sites made from it stay as they are.
+     */
+    delete: operations['deleteTemplate'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/export': {
     parameters: {
       query?: never;
@@ -1079,6 +1141,27 @@ export interface components {
       email: string;
       password: string;
     };
+    Template: {
+      id: string;
+      name: string;
+      pageCount: number;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    TemplateList: {
+      items: components['schemas']['Template'][];
+    };
+    SaveTemplateRequest: {
+      /**
+       * Format: uuid
+       * @description The site to keep as a template.
+       */
+      projectId: string;
+      name: string;
+    };
+    SiteFromTemplateRequest: {
+      name: string;
+    };
     Project: {
       id: string;
       name: string;
@@ -1692,6 +1775,7 @@ export interface components {
     };
   };
   parameters: {
+    TemplateId: string;
     ProjectId: string;
     PostId: string;
     PageId: string;
@@ -2413,6 +2497,106 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SubmissionList'];
         };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The templates. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TemplateList'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+    };
+  };
+  saveTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTemplateRequest'];
+      };
+    };
+    responses: {
+      /** @description Kept. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Template'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createSiteFromTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        templateId: components['parameters']['TemplateId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SiteFromTemplateRequest'];
+      };
+    };
+    responses: {
+      /** @description The new site. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Project'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        templateId: components['parameters']['TemplateId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];

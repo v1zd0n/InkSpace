@@ -2166,6 +2166,19 @@
       "busy": "Preparing the site…",
       "done": "The site was downloaded as {{file}}.",
       "failed": "The site could not be downloaded. Try again."
+    },
+    "template": {
+      "title": "A template from this site",
+      "help": "Keep a copy of the site as a template and start new sites from it in “New site”. Later changes to the site do not change the template.",
+      "open": "Save as a template…",
+      "dialogTitle": "Save as a template",
+      "text": "A copy of the pages, pictures and theme. You will find it in “New site” → “My templates”.",
+      "name": "Name of the template",
+      "nameMissing": "Write a name for the template.",
+      "save": "Save the template",
+      "done": "The template “{{name}}” is saved.",
+      "toNew": "To “New site”",
+      "failed": "The template was not saved. Try again."
     }
   },
   "wizard": {
@@ -2322,6 +2335,19 @@
       "published": "The site is published at {{url}}.",
       "publishedAt": "The site is published at",
       "newTab": "(opens in a new tab)"
+    },
+    "templates": {
+      "title": "My templates",
+      "use": "New site from “{{name}}”",
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "delete": "Delete the template “{{name}}”",
+      "deleteTitle": "Delete the template “{{name}}”?",
+      "deleteText": "The sites made from it stay.",
+      "deleteConfirm": "Delete the template",
+      "deleted": "The template “{{name}}” is deleted.",
+      "made": "A new site from “{{name}}” is ready.",
+      "failed": "That did not work. Try again."
     }
   },
   "preview": {

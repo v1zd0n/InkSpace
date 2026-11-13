@@ -30,6 +30,7 @@ import {
   withPurpose,
 } from './buildSite';
 import { createSite } from './createSite';
+import { MyTemplates } from './MyTemplates';
 
 export const wizardSteps = [
   'purpose',
@@ -312,6 +313,7 @@ export function WizardPage() {
                 <span className="wizard__blank-text">{t('wizard.blank.text')}</span>
               </span>
             </button>
+            <MyTemplates />
             <p className="wizard__or hand">{t('wizard.blank.or')}</p>
           </>
         )}

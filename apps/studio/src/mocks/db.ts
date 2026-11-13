@@ -61,6 +61,8 @@ interface StoredProject extends Project {
   forms?: { recipient: string | null };
   /** The published site's own icon, a picture under /media; missing or null: made from the name. */
   icon?: string | null;
+  /** A template ("Моите шаблони"), not a site: kept apart from the projects. */
+  isTemplate?: boolean;
   /** The Management tab's data (A17); filled in on first use. */
   manage?: ManageData;
   /** The blog's posts and pictures (A25); filled in on first use. */
@@ -187,6 +189,23 @@ function publicUser({ id, email, name }: StoredUser): User {
   return { id, email, name };
 }
 
+/** A template as the API lists it. */
+export interface MockTemplate {
+  id: string;
+  name: string;
+  pageCount: number;
+  createdAt: string;
+}
+
+function templateOf(project: StoredProject): MockTemplate {
+  return {
+    id: project.id,
+    name: project.name,
+    pageCount: project.pages.length,
+    createdAt: project.createdAt,
+  };
+}
+
 function publicProject(project: StoredProject): Project {
   const { id, name, createdAt, updatedAt, publishedAt, homePageId, url } = project;
   return { id, name, createdAt, updatedAt, publishedAt, homePageId, url };
@@ -253,6 +272,13 @@ export interface MockDb extends ManageDb, BlogDb {
   createProject(userId: string, name: string): Project;
   /** Deletes an own project with everything in it; false when it is not there. */
   deleteProject(userId: string, projectId: string): boolean;
+  /** The user's templates, the newest first. */
+  listTemplates(userId: string): MockTemplate[];
+  /** A frozen copy of a site as a template; null when the site is not the user's. */
+  saveTemplate(userId: string, projectId: string, name: string): MockTemplate | null;
+  /** A new site from a template; null when it is not the user's template. */
+  siteFromTemplate(userId: string, templateId: string, name: string): Project | null;
+  deleteTemplate(userId: string, templateId: string): boolean;
   getSite(userId: string, projectId: string): SiteData | undefined;
   getPage(userId: string, projectId: string, pageId: string): StoredPage | undefined;
   /** Adds a page like the real API: every page's menu then lists it (`@ssb/pages`). */
@@ -379,6 +405,37 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       save();
       return true;
     },
+    listTemplates(userId) {
+      return data.projects
+        .filter((project) => project.ownerId === userId && project.isTemplate)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(templateOf);
+    },
+
+    saveTemplate(userId, projectId, name) {
+      const copied = db.duplicateWorkspace(userId, projectId, name);
+      const stored = copied && data.projects.find((project) => project.id === copied.id);
+      if (!stored) return null;
+      stored.isTemplate = true;
+      save();
+      return templateOf(stored);
+    },
+
+    siteFromTemplate(userId, templateId, name) {
+      if (!ownProject(userId, templateId)?.isTemplate) return null;
+      const copied = db.duplicateWorkspace(userId, templateId, name);
+      const stored = copied && data.projects.find((project) => project.id === copied.id);
+      if (!stored) return null;
+      stored.isTemplate = false;
+      save();
+      return publicProject(stored);
+    },
+
+    deleteTemplate(userId, templateId) {
+      if (!ownProject(userId, templateId)?.isTemplate) return false;
+      return db.deleteProject(userId, templateId);
+    },
+
     duplicateWorkspace(userId, projectId, name) {
       const source = ownProject(userId, projectId);
       if (!source) return null;
@@ -471,7 +528,7 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
 
     listProjects(userId) {
       return data.projects
-        .filter((project) => project.ownerId === userId)
+        .filter((project) => project.ownerId === userId && !project.isTemplate)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(publicProject);
     },

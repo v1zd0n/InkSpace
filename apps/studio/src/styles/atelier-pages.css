@@ -984,3 +984,66 @@ h3 {
     transform: none;
   }
 }
+
+/* "Моите шаблони" at the start of "Нов сайт" (wizard/MyTemplates.tsx). */
+.my-templates {
+  margin: var(--space-4) 0 0;
+}
+
+.my-templates__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.my-templates__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-templates__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.my-templates__use {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  color: var(--at-graphite);
+  text-align: start;
+  cursor: pointer;
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
+  border-radius: var(--radius);
+  box-shadow: 0 3px 0 var(--at-graphite);
+}
+
+.my-templates__use:hover {
+  background: var(--color-primary-soft);
+}
+
+.my-templates__use:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.my-templates__words {
+  display: grid;
+}
+
+.my-templates__name {
+  font-weight: 800;
+}
+
+.my-templates__pages {
+  font-size: var(--text-sm);
+  color: var(--at-muted);
+}

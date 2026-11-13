@@ -15,6 +15,7 @@ import { improveHandlers } from './improve';
 import { manageHandlers } from './manageHandlers';
 import { photoHandlers } from './photo';
 import { workspaceHandlers } from './workspace';
+import { templateHandlers } from './templates';
 import { storedZip } from './zip';
 
 const saveRequestSchema = z.object({
@@ -91,6 +92,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
     }),
     http.get(mockProbePath, () => HttpResponse.json({ mock: true })),
     ...workspaceHandlers(db),
+    ...templateHandlers(db),
     ...manageHandlers(db, delay),
     ...assistantHandlers(db, pace),
     ...describeHandlers(db, delay),
