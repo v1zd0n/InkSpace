@@ -173,7 +173,7 @@
 
 .paint-choice__input:checked + .paint-choice__label {
   color: var(--at-graphite);
-  background: #fffdf8;
+  background: var(--at-card);
   border-color: var(--at-graphite);
   box-shadow: 0 2px 0 var(--at-graphite);
 }
@@ -206,7 +206,7 @@
   height: 2.75rem;
   padding: 0.2rem;
   cursor: pointer;
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1.5px solid var(--at-graphite);
   border-radius: 0.6rem;
 }
@@ -236,7 +236,7 @@
 
 .paint-swatch[aria-pressed='true'] {
   border: 3px solid var(--at-graphite);
-  box-shadow: 0 0 0 2px #fffdf8 inset;
+  box-shadow: 0 0 0 2px var(--at-card) inset;
 }
 
 .paint-swatch:focus-visible {
@@ -327,7 +327,7 @@
   gap: var(--space-2);
   align-items: center;
   padding: 0.25rem;
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1px solid rgb(42 37 34 / 12%);
   border-radius: 0.6rem;
 }
@@ -483,7 +483,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1px solid rgb(42 37 34 / 12%);
   border-radius: 0.6rem;
 }
@@ -582,7 +582,7 @@
   align-items: center;
   min-height: 2.75rem;
   padding: 0 var(--space-3);
-  background: #fffdf8;
+  background: var(--at-card);
   border: 2px solid rgb(42 37 34 / 15%);
   border-radius: 0.6rem;
   cursor: pointer;
@@ -648,7 +648,7 @@
 
 .paint-live__slider input {
   width: 100%;
-  accent-color: var(--at-graphite, #2a2522);
+  accent-color: var(--at-graphite);
 }
 
 .paint-live__label {
@@ -769,7 +769,7 @@
   padding: var(--space-2) var(--space-3);
   font: inherit;
   font-size: var(--text-sm);
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   text-align: left;
   cursor: pointer;
   background: #ffffff;
@@ -780,7 +780,7 @@
 .paint-drawings__item[aria-pressed='true'] {
   font-weight: 700;
   background: #fff1e6;
-  border-color: var(--at-graphite, #2a2522);
+  border-color: var(--at-graphite);
 }
 
 .paint-drawings__item:focus-visible {

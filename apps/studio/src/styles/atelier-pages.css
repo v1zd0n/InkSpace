@@ -15,8 +15,8 @@
   --font-sans:
     'Manrope Variable', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-bg: var(--at-paper);
-  --color-surface: #fffdf8;
-  --color-surface-2: #fffaf1;
+  --color-surface: var(--at-card);
+  --color-surface-2: var(--at-card-2);
   --color-text: var(--at-graphite);
   --color-focus: var(--at-graphite);
   --color-on-brand: var(--at-graphite);
@@ -178,7 +178,7 @@ h3 {
 .button {
   font-weight: 700;
   color: var(--at-graphite);
-  background: #fffdf8;
+  background: var(--at-card);
   border: 2px solid var(--at-graphite);
   border-radius: 999px;
   box-shadow: 0 3px 0 var(--at-graphite);
@@ -325,7 +325,7 @@ h3 {
 .tabs__tab[aria-selected='true'],
 .segmented__input:checked + .segmented__label {
   color: var(--at-graphite);
-  background: #fffdf8;
+  background: var(--at-card);
   box-shadow:
     0 0 0 1.5px var(--at-graphite),
     0 2px 0 1.5px var(--at-graphite);
@@ -334,7 +334,7 @@ h3 {
 /* Fields: white paper slips with a graphite edge. */
 .field__input,
 .language-switcher select {
-  background-color: #fffdf8;
+  background-color: var(--at-card);
   border-radius: 0.625rem;
 }
 
@@ -496,7 +496,7 @@ h3 {
 /* The form: a sheet taped to the desk. */
 .auth-card {
   position: relative;
-  background: #fffdf8;
+  background: var(--at-card);
   border: 0;
   border-radius: 4px;
   box-shadow: var(--sheet-shadow);
@@ -588,7 +588,7 @@ h3 {
 /* Each project is a card pinned to the sheet. */
 .project-card {
   overflow: visible;
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1px solid rgb(42 37 34 / 12%);
   border-radius: 6px;
   box-shadow: var(--card-shadow);
@@ -641,7 +641,8 @@ h3 {
 /* A new project: a blank sheet with a coral "+" sticker. */
 .project-card--new {
   background:
-    repeating-linear-gradient(transparent 0 1.6rem, rgb(59 111 216 / 12%) 1.6rem 1.66rem), #fffdf8;
+    repeating-linear-gradient(transparent 0 1.6rem, rgb(59 111 216 / 12%) 1.6rem 1.66rem),
+    var(--at-card);
   border: 2px dashed rgb(42 37 34 / 40%);
   box-shadow: none;
 }
@@ -798,7 +799,7 @@ h3 {
 
 /* The choices are index cards; the chosen one is outlined and lifted, with a tick. */
 .choice-card__body {
-  background: #fffdf8;
+  background: var(--at-card);
   border: 2px solid rgb(42 37 34 / 22%);
   border-radius: 6px;
 }
@@ -836,7 +837,7 @@ h3 {
 .manage-card,
 .manage-status,
 .lab-card {
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1px solid rgb(42 37 34 / 12%);
   border-radius: 6px;
   box-shadow: var(--card-shadow);
@@ -877,14 +878,14 @@ h3 {
 }
 
 .editor-topbar .project-nav .nav-link[aria-current='page'] {
-  background: #fffdf8;
+  background: var(--at-card);
   box-shadow:
     0 0 0 1.5px var(--at-graphite),
     0 2px 0 1.5px var(--at-graphite);
 }
 
 .editor-panel {
-  background: #fffdf8;
+  background: var(--at-card);
 }
 
 .editor-panel--blocks,

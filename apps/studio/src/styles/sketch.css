@@ -82,7 +82,7 @@
 
 .dock-tools .sketch-toolbar .segmented__input:checked + .segmented__label {
   color: var(--at-graphite);
-  background: #fffdf8;
+  background: var(--at-card);
   border-color: var(--at-graphite);
   box-shadow: 0 2px 0 var(--at-graphite);
 }

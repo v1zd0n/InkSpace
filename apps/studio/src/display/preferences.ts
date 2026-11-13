@@ -23,9 +23,14 @@ export const displayPreferencesSchema = z.object({
   reducedMotion: z.boolean().catch(false),
   /** Simpler words and more help in the studio's texts. */
   plainLanguage: z.boolean().catch(false),
+  /** Light or dark, or as the system says. High contrast wins over dark. */
+  theme: z.enum(['system', 'light', 'dark']).catch('light'),
 });
 export type DisplayPreferences = z.infer<typeof displayPreferencesSchema>;
-export type DisplayMode = keyof DisplayPreferences;
+export type DisplayTheme = DisplayPreferences['theme'];
+export const displayThemes = ['light', 'dark', 'system'] as const satisfies readonly DisplayTheme[];
+/** The modes that are switched on and off (the theme is a choice of three). */
+export type DisplayMode = Exclude<keyof DisplayPreferences, 'theme'>;
 
 /** The modes in the order the settings show them. */
 export const displayModes = [
@@ -42,6 +47,7 @@ export const defaultDisplayPreferences: Readonly<DisplayPreferences> = {
   readableFont: false,
   reducedMotion: false,
   plainLanguage: false,
+  theme: 'light',
 };
 
 const storageKey = 'ssb.display';
@@ -86,4 +92,7 @@ export function applyDisplayAttributes(
     if (preferences[mode as keyof typeof modeAttributes]) root.dataset[name] = value;
     else delete root.dataset[name];
   }
+  // Dark only as a resolved choice, and never with high contrast (black on white).
+  if (preferences.theme === 'dark' && !preferences.highContrast) root.dataset.theme = 'dark';
+  else delete root.dataset.theme;
 }

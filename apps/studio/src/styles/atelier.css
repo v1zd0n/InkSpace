@@ -15,6 +15,11 @@
   --at-birch: #e9cfa6;
   --at-mat: #1e5a46;
   --at-graphite: #2a2522;
+  /* Cards and fields on the paper: warm white (dark in the dark theme, dark.css). */
+  --at-card: #fffdf8;
+  --at-card-2: #fffaf1;
+  /* The ink on the brand colours (coral, gold…): always dark, in both themes. */
+  --at-ink-on-brand: #2a2522;
   --at-muted: #5b4a3b;
   --at-blue: #2f5bc4;
   --at-twine: #8a6a4a;

@@ -58,6 +58,23 @@ describe('the accessibility settings', () => {
     expect(screen.getByRole('dialog', { name: 'Меню' })).toHaveAttribute('open');
   });
 
+  it('choose a light or dark theme, or the system one, and say it', async () => {
+    loginAsDemo();
+    const { user, dialog } = await openSettings('/p/demo-blog/edit?mode=blocks');
+    const themes = within(dialog).getByRole('group', { name: 'Тема' });
+    expect(within(themes).getByRole('radio', { name: 'Светла' })).toBeChecked();
+
+    await user.click(within(themes).getByRole('radio', { name: 'Тъмна' }));
+    expect(root().dataset.theme).toBe('dark');
+    expect(useDisplayStore.getState().preferences.theme).toBe('dark');
+    await waitFor(() => expect(liveText()).toBe('Тема: Тъмна.'));
+
+    // The system is light here (matchMedia answers no).
+    await user.click(within(themes).getByRole('radio', { name: 'Като системата' }));
+    expect(root().dataset.theme).toBeUndefined();
+    await user.click(within(themes).getByRole('radio', { name: 'Светла' }));
+  });
+
   it('go back to the usual with one button and close with "Готово"', async () => {
     const { user, button, dialog } = await openSettings();
     await user.click(within(dialog).getByRole('switch', { name: 'Шрифт за по-лесно четене' }));

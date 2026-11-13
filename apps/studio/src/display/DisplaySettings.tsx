@@ -8,7 +8,7 @@ import { useFocusWrap } from '../components/useFocusWrap';
 import { paths } from '../paths';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { systemQueries, useDisplayStore } from './displayStore';
-import { type DisplayMode, displayModes } from './preferences';
+import { type DisplayMode, displayModes, displayThemes } from './preferences';
 import { DrawnIcon } from '../art/DrawnIcon';
 
 /** One mode as a switch with its name, what it does and, if the system forces it, why. */
@@ -50,6 +50,36 @@ function ModeSwitch({ mode }: { mode: DisplayMode }) {
         </p>
       )}
     </li>
+  );
+}
+
+/** Light or dark, or as the system says: native radio buttons, the choice said at once. */
+function ThemeChoice() {
+  const { t } = useTranslation();
+  const theme = useDisplayStore((state) => state.preferences.theme);
+  const change = useDisplayStore((state) => state.change);
+  const name = useId();
+  return (
+    <fieldset className="display-theme">
+      <legend className="display-theme__legend">{t('display.theme.label')}</legend>
+      <div className="display-theme__choices">
+        {displayThemes.map((choice) => (
+          <label key={choice} className="display-theme__choice">
+            <input
+              type="radio"
+              name={name}
+              checked={theme === choice}
+              onChange={() => {
+                change({ theme: choice });
+                announce(t('display.theme.changed', { theme: t(`display.theme.${choice}`) }));
+              }}
+            />
+            {t(`display.theme.${choice}`)}
+          </label>
+        ))}
+      </div>
+      <p className="display-theme__hint">{t('display.theme.hint')}</p>
+    </fieldset>
   );
 }
 
@@ -103,6 +133,7 @@ export function DisplaySettingsDialog({ open, onClose }: { open: boolean; onClos
           <ModeSwitch key={mode} mode={mode} />
         ))}
       </ul>
+      <ThemeChoice />
       <p className="display-dialog__statement">
         <Link to={paths.accessibility} onClick={onClose}>
           {t('statement.link')}

@@ -21,6 +21,7 @@ const display = {
   readableFont: true,
   reducedMotion: false,
   plainLanguage: false,
+  theme: 'dark' as const,
 };
 
 afterEach(() => {

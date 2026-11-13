@@ -362,7 +362,7 @@
   min-height: 2.25rem;
   padding: 0.2rem 0.35rem 0.2rem 0.7rem;
   color: var(--at-graphite, var(--color-text));
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1.5px solid rgb(42 37 34 / 22%);
   border-radius: var(--radius-pill);
 }
@@ -1403,7 +1403,7 @@
   white-space: pre-wrap;
   padding: 0.6rem;
   background: #f3f0eb;
-  color: #2a2522;
+  color: var(--at-graphite);
   border-radius: 0.5rem;
 }
 
@@ -1840,15 +1840,11 @@ ol.assistant__log {
   inset: 1rem auto 1rem -0.85rem;
   width: 2.4rem;
   background:
-    radial-gradient(
-      circle at 1.75rem 50%,
-      var(--at-graphite, #2a2522) 0 0.22rem,
-      transparent 0.24rem
-    ),
+    radial-gradient(circle at 1.75rem 50%, var(--at-graphite) 0 0.22rem, transparent 0.24rem),
     linear-gradient(
       to bottom,
       transparent 0 0.75rem,
-      var(--at-graphite, #2a2522) 0.75rem 1rem,
+      var(--at-graphite) 0.75rem 1rem,
       transparent 1rem
     );
   background-repeat: repeat-y;
@@ -1975,7 +1971,7 @@ ol.assistant__log {
   padding: 0.1rem 0.45rem;
   font-family: inherit;
   font-size: var(--text-sm);
-  background: #fffdf8;
+  background: var(--at-card);
   border: 1.5px solid var(--at-graphite, var(--color-text));
   border-radius: 0.4rem;
   box-shadow: 0 2px 0 var(--at-graphite, var(--color-text));
@@ -2221,7 +2217,7 @@ ol.assistant__log {
   max-height: 16rem;
   padding: var(--space-3);
   overflow: auto;
-  background: #fffdf8;
+  background: var(--at-card);
   border: 2px solid rgb(42 37 34 / 15%);
   border-radius: 0.8rem;
 }
@@ -2284,8 +2280,8 @@ ol.assistant__log {
   width: min(100%, 52rem);
   margin: var(--space-3) auto 0;
   padding: var(--space-3) var(--space-4);
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 1rem;
   box-shadow: 0 10px 30px -18px rgb(42 37 34 / 60%);
   animation: time-machine-in 220ms ease-out;
@@ -2346,7 +2342,7 @@ ol.assistant__log {
 }
 
 .time-machine__tick[data-now='true'] {
-  outline: 2px solid var(--at-graphite, #2a2522);
+  outline: 2px solid var(--at-graphite);
   outline-offset: 2px;
 }
 
@@ -2398,7 +2394,7 @@ ol.assistant__log {
   min-height: 0;
   padding: var(--space-2);
   overflow: hidden;
-  background: #fffdf8;
+  background: var(--at-card);
 }
 
 .dock--right {
@@ -2434,7 +2430,7 @@ ol.assistant__log {
   font-size: 0.85rem;
   font-weight: 800;
   line-height: 1.15;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   text-align: center;
   cursor: pointer;
   background: #ffffff;
@@ -2459,8 +2455,8 @@ ol.assistant__log {
 
 .dock-button[aria-expanded='true'] {
   background: #fff1e6;
-  border: 2px solid var(--at-graphite, #2a2522);
-  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+  border: 2px solid var(--at-graphite);
+  box-shadow: 0 3px 0 var(--at-graphite);
 }
 
 .dock-button[data-active='true']::before {
@@ -2499,7 +2495,7 @@ ol.assistant__log {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   cursor: pointer;
   background: transparent;
   border: 1.5px solid rgb(42 37 34 / 14%);
@@ -2551,7 +2547,7 @@ ol.assistant__log {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   background: transparent;
   border: 0;
   border-radius: 0.6rem;
@@ -2693,12 +2689,11 @@ ol.assistant__log {
   width: 12px;
   height: 4.5rem;
   background:
-    radial-gradient(circle, var(--at-graphite, #2a2522) 1.5px, transparent 2px) center / 6px 8px
-      repeat-y,
-    #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+    radial-gradient(circle, var(--at-graphite) 1.5px, transparent 2px) center / 6px 8px repeat-y,
+    var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 999px;
-  box-shadow: 0 2px 0 var(--at-graphite, #2a2522);
+  box-shadow: 0 2px 0 var(--at-graphite);
   translate: -50% -50%;
   transition:
     background 150ms ease,
@@ -2709,7 +2704,7 @@ ol.assistant__log {
 .dock-splitter:focus-within::after {
   height: 6rem;
   background:
-    radial-gradient(circle, #fffdf8 1.5px, transparent 2px) center / 6px 8px repeat-y,
+    radial-gradient(circle, var(--at-card) 1.5px, transparent 2px) center / 6px 8px repeat-y,
     #ff5a5a;
 }
 
@@ -2795,10 +2790,10 @@ ol.assistant__log {
   height: 3.5rem;
   padding: 0.2rem;
   cursor: pointer;
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 50%;
-  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+  box-shadow: 0 3px 0 var(--at-graphite);
 }
 
 .chat-launcher:hover,
@@ -2863,10 +2858,10 @@ ol.assistant__log {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 1rem;
-  box-shadow: 0 3px 0 var(--at-graphite, #2a2522);
+  box-shadow: 0 3px 0 var(--at-graphite);
   animation: chat-window-in 200ms ease-out;
 }
 
@@ -2887,15 +2882,15 @@ ol.assistant__log {
   align-items: center;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   background: linear-gradient(135deg, #ff8a7a, #ffb27a);
-  border-bottom: 2px solid var(--at-graphite, #2a2522);
+  border-bottom: 2px solid var(--at-graphite);
 }
 
 .chat-window__avatar {
   flex: none;
   width: 3.25rem;
   height: 3.25rem;
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 50%;
 }
 
@@ -2907,14 +2902,14 @@ ol.assistant__log {
 .chat-window__title {
   margin: 0;
   font-size: 1.15rem;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
 }
 
 .chat-window__tagline {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
 }
 
 .chat-window__close {
@@ -2924,10 +2919,10 @@ ol.assistant__log {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   cursor: pointer;
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 50%;
 }
 
@@ -3006,13 +3001,13 @@ ol.assistant__log {
 
 .assistant-message--user .assistant-message__bubble {
   color: #ffffff;
-  background: #2a2522;
-  border-color: #2a2522;
+  background: var(--at-graphite);
+  border-color: var(--at-graphite);
   border-radius: 1.1rem 1.1rem 0.3rem;
 }
 
 .assistant-message--user .assistant-proposal {
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
 }
 
 /* Someone typing: three dots that rise in turn. */
@@ -3102,10 +3097,10 @@ ol.assistant__log {
   width: 2.9rem;
   height: 2.9rem;
   padding: 0;
-  color: var(--at-graphite, #2a2522);
+  color: var(--at-graphite);
   cursor: pointer;
-  background: #fffdf8;
-  border: 2px solid var(--at-graphite, #2a2522);
+  background: var(--at-card);
+  border: 2px solid var(--at-graphite);
   border-radius: 50%;
 }
 
@@ -3239,7 +3234,7 @@ ol.assistant__log {
 }
 
 .editor-prefs__input:checked + .editor-prefs__tile {
-  background: #fffdf8;
+  background: var(--at-card);
   border-color: var(--at-graphite, var(--color-text));
   box-shadow: 0 2px 0 var(--at-graphite, var(--color-text));
 }
@@ -3342,10 +3337,10 @@ ol.assistant__log {
   gap: var(--space-2);
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 2px solid var(--at-graphite, #2a2522);
+  border: 2px solid var(--at-graphite);
   border-radius: var(--radius-lg);
   box-shadow:
-    0 6px 0 var(--at-graphite, #2a2522),
+    0 6px 0 var(--at-graphite),
     var(--shadow-md);
 }
 

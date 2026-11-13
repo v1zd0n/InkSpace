@@ -4,6 +4,7 @@ import {
   applyDisplayAttributes,
   defaultDisplayPreferences,
   displayModes,
+  displayThemes,
   readDisplayPreferences,
   writeDisplayPreferences,
 } from './preferences';
@@ -42,6 +43,30 @@ describe('display preferences', () => {
     expect(readDisplayPreferences(memoryStorage({ 'ssb.display': '[1,2]' }))).toEqual(
       defaultDisplayPreferences,
     );
+  });
+
+  it('start light and keep only a theme they know', () => {
+    expect(defaultDisplayPreferences.theme).toBe('light');
+    expect(displayThemes).toEqual(['light', 'dark', 'system']);
+    expect(readDisplayPreferences(memoryStorage({ 'ssb.display': '{"theme":"dark"}' })).theme).toBe(
+      'dark',
+    );
+    expect(readDisplayPreferences(memoryStorage({ 'ssb.display': '{"theme":"pink"}' })).theme).toBe(
+      'light',
+    );
+  });
+
+  it('mark the dark theme, but never together with high contrast', () => {
+    const root = document.createElement('html');
+    applyDisplayAttributes({ ...defaultDisplayPreferences, theme: 'dark' }, root);
+    expect(root.dataset.theme).toBe('dark');
+    applyDisplayAttributes(
+      { ...defaultDisplayPreferences, theme: 'dark', highContrast: true },
+      root,
+    );
+    expect(root.dataset.theme).toBeUndefined();
+    applyDisplayAttributes({ ...defaultDisplayPreferences, theme: 'system' }, root);
+    expect(root.dataset.theme).toBeUndefined();
   });
 
   it('set and remove the data attributes of the visual modes', () => {

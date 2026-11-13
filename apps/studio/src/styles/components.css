@@ -609,6 +609,47 @@ textarea.field__input {
   color: var(--color-text);
 }
 
+/* Light, dark or as the system: three radio buttons in a row, wrapping on a phone. */
+.display-theme {
+  margin: var(--space-5) 0 0;
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.display-theme__legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.display-theme__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.display-theme__choice {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.display-theme__choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.display-theme__hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
 @media (width <= 40rem) {
   .display-button__text {
     position: absolute;

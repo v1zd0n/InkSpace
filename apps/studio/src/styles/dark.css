@@ -1,0 +1,130 @@
+/*
+ * The dark theme of the studio ("Достъпност" → "Тема", display/preferences.ts). The same desk at
+ * night: warm dark greys instead of paper, light graphite for the text and the edges. The public
+ * pages (the illustrated desk, login) stay light, and so does everything that shows the site
+ * itself: the sketch sheet, the preview and the QR code keep their own colours. High contrast
+ * is always black on white, so the theme is never set together with it.
+ *
+ * Contrast (checked in display/darkTheme.test.ts): text 15:1 on the surface, muted 10:1, subtle
+ * 6.3:1, the primary 9:1, success, danger and warning at least 7:1, borders 4:1 (WCAG 1.4.3 and
+ * 1.4.11).
+ */
+:root[data-theme='dark']:not(:has(.public-layout)) {
+  color-scheme: dark;
+
+  --gray-0: #1a1512;
+  --gray-25: #1e1916;
+  --gray-50: #221c18;
+  --gray-100: #2b241f;
+  --gray-150: #342c26;
+  --gray-200: #3e352e;
+  --gray-300: #5a4e45;
+  --gray-400: #8d7f75;
+  --gray-500: #b3a59a;
+  --gray-600: #d6c9be;
+  --gray-700: #e3d7cd;
+  --gray-800: #ece2d9;
+  --gray-900: #f6efe9;
+
+  --brand-25: #2a1f1a;
+  --brand-50: #33231d;
+  --brand-100: #3d2921;
+  --brand-200: #5a3529;
+
+  --color-bg: #1c1714;
+  --color-surface: #26201c;
+  --color-surface-2: #2b241f;
+  --color-canvas: #211b17;
+  --color-text: #f6efe9;
+  --color-muted: #d6c9be;
+  --color-subtle: #b3a59a;
+  --color-border: #8d7f75;
+  --color-border-soft: #3e352e;
+  --color-border-strong: #5a4e45;
+  --color-primary: #ffb199;
+  --color-primary-hover: #ffd0bc;
+  --color-primary-dark: #ffe7dc;
+  --color-primary-soft: #3a2620;
+  /* The primary and danger are light here, so the text on them is the dark ink. */
+  --color-on-primary: #2a1205;
+  --color-focus: #ffd45a;
+  --color-success: #7fdca3;
+  --color-success-bg: #17301f;
+  --color-danger: #ff9c90;
+  --color-danger-bg: #3a1c18;
+  --color-warning: #ffbd7a;
+  --color-warning-bg: #36260f;
+  --color-disabled-bg: #2b241f;
+  --gradient-text: linear-gradient(110deg, #ffb199 0%, #ffa95a 55%, #ffd45a 100%);
+  --gradient-soft: linear-gradient(135deg, #2e1f1a 0%, #2e231a 55%, #2e2a1a 100%);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 35%), 0 1px 2px rgb(0 0 0 / 25%);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 45%), 0 2px 6px -2px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 20px 40px -12px rgb(0 0 0 / 55%), 0 6px 12px -6px rgb(0 0 0 / 35%);
+
+  /* The atelier: the desk in the dark, paper and cards in warm greys, the graphite light. */
+  --at-paper: #231d19;
+  --at-card: #2a231f;
+  --at-card-2: #2f2722;
+  --at-graphite: #efe6dc;
+  --at-muted: #cbbcae;
+  --at-coral-ink: #ff8f7a;
+  --at-blue: #9db8ff;
+  --at-twine: #c9a77f;
+  --at-desk:
+    linear-gradient(rgb(24 19 16 / 90%), rgb(24 19 16 / 90%)),
+    var(--at-birch) url('../landing/media/atelier/desk.webp') 0 0 / 512px repeat;
+
+  background: var(--color-bg);
+}
+
+/* The brand colours stay light, so whatever lies on them keeps the dark ink. */
+:root[data-theme='dark'] .button--primary,
+:root[data-theme='dark'] .auth__feature-icon,
+:root[data-theme='dark'] .project-card__plus,
+:root[data-theme='dark'] .wizard__blank,
+:root[data-theme='dark'] .choice-card__icon,
+:root[data-theme='dark'] .save-status__action,
+:root[data-theme='dark'] .notebook__tab,
+:root[data-theme='dark'] .notifications-button__count,
+:root[data-theme='dark'] .together-launcher__count {
+  color: var(--at-ink-on-brand);
+}
+
+/* The white parts of the studio's own bars and bubbles become cards. */
+:root[data-theme='dark']:not(:has(.public-layout))
+  :is(
+    .button:not(.button--primary, .button--ghost):hover,
+    .dock-button,
+    .dock-section,
+    .assistant-message__bubble,
+    .assistant-typing__dots,
+    .paint-live__hint
+  ) {
+  background-color: var(--at-card);
+}
+
+/* The note of the menu, the avatar and the danger buttons: light colours, dark ink. */
+:root[data-theme='dark'] :is(.desk-pad, .avatar, .button--danger, .button--danger:hover) {
+  color: var(--at-ink-on-brand);
+}
+
+:root[data-theme='dark']:not(:has(.public-layout)) .button--danger:hover {
+  background: #ffc2b9;
+}
+
+:root[data-theme='dark']:not(:has(.public-layout))
+  .button:not(.button--ghost):is(:disabled, [aria-disabled='true']) {
+  background: var(--color-disabled-bg);
+  border-color: rgb(239 230 220 / 35%);
+}
+
+:root[data-theme='dark']:not(:has(.public-layout)) .manage-status[data-online='true'] {
+  background: var(--color-success-bg);
+}
+
+:root[data-theme='dark']:not(:has(.public-layout))
+  .choice-card__input:checked
+  + .choice-card__body {
+  background: var(--color-primary-soft);
+}

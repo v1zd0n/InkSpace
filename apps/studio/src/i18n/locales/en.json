@@ -2388,7 +2388,15 @@
     "turnedOff": "“{{name}}” is off.",
     "reset": "Back to the usual",
     "resetDone": "The accessibility settings are back to their defaults.",
-    "done": "Done"
+    "done": "Done",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "As the system",
+      "hint": "The dark theme is for the studio; your site shows in its own colours. High contrast is always light.",
+      "changed": "Theme: {{theme}}."
+    }
   },
   "statement": {
     "title": "Accessibility statement",

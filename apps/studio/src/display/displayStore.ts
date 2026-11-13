@@ -13,6 +13,7 @@ import {
 export const systemQueries = {
   highContrast: '(prefers-contrast: more)',
   reducedMotion: '(prefers-reduced-motion: reduce)',
+  dark: '(prefers-color-scheme: dark)',
 } as const;
 
 export type SystemPreferences = Record<keyof typeof systemQueries, boolean>;
@@ -24,6 +25,7 @@ export function readSystemPreferences(win: Window = window): SystemPreferences {
   return {
     highContrast: matches(systemQueries.highContrast),
     reducedMotion: matches(systemQueries.reducedMotion),
+    dark: matches(systemQueries.dark),
   };
 }
 
@@ -39,6 +41,8 @@ export function effectivePreferences(
     ...chosen,
     highContrast: chosen.highContrast || system.highContrast,
     reducedMotion: chosen.reducedMotion || system.reducedMotion,
+    // "As the system": light or dark as the system is now.
+    theme: chosen.theme === 'system' ? (system.dark ? 'dark' : 'light') : chosen.theme,
   };
 }
 

@@ -68,7 +68,9 @@ describe('the display store', () => {
 
   it('adds what the system asks for, without changing what people chose', () => {
     const chosen = { ...defaultDisplayPreferences, largeTargets: true };
-    expect(effectivePreferences(chosen, { highContrast: true, reducedMotion: false })).toEqual({
+    expect(
+      effectivePreferences(chosen, { highContrast: true, reducedMotion: false, dark: false }),
+    ).toEqual({
       ...chosen,
       highContrast: true,
     });
@@ -77,9 +79,30 @@ describe('the display store', () => {
     expect(readSystemPreferences({ matchMedia } as Window)).toEqual({
       highContrast: false,
       reducedMotion: true,
+      dark: false,
     });
-    applyDisplayPreferences(chosen, { highContrast: false, reducedMotion: true });
+    applyDisplayPreferences(chosen, { highContrast: false, reducedMotion: true, dark: false });
     expect(root().dataset).toMatchObject({ targets: 'large', motion: 'reduced' });
+  });
+
+  it('is light, dark, or as the system is now', () => {
+    const light = { highContrast: false, reducedMotion: false, dark: false };
+    const dark = { ...light, dark: true };
+    const chosen = (theme: 'light' | 'dark' | 'system') => ({
+      ...defaultDisplayPreferences,
+      theme,
+    });
+    expect(effectivePreferences(chosen('light'), dark).theme).toBe('light');
+    expect(effectivePreferences(chosen('dark'), light).theme).toBe('dark');
+    expect(effectivePreferences(chosen('system'), light).theme).toBe('light');
+    expect(effectivePreferences(chosen('system'), dark).theme).toBe('dark');
+
+    applyDisplayPreferences(chosen('system'), dark);
+    expect(root().dataset.theme).toBe('dark');
+    // High contrast from the system wins: black on white.
+    applyDisplayPreferences(chosen('dark'), { ...dark, highContrast: true });
+    expect(root().dataset.theme).toBeUndefined();
+    applyDisplayPreferences(defaultDisplayPreferences, light);
   });
 
   it('follows the system when its wishes change while the studio is open', () => {
