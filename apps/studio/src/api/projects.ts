@@ -48,6 +48,23 @@ export async function publishProject(projectId: string): Promise<PublishResult> 
   );
 }
 
+/** The icon of the published site: one of its pictures, or null for the one made from its name. */
+export async function getSiteIcon(projectId: string): Promise<{ icon: string | null }> {
+  return unwrap(await api.GET('/projects/{projectId}/icon', { params: { path: { projectId } } }));
+}
+
+export async function saveSiteIcon(
+  projectId: string,
+  icon: string | null,
+): Promise<{ icon: string | null }> {
+  return unwrap(
+    await api.PUT('/projects/{projectId}/icon', {
+      params: { path: { projectId } },
+      body: { icon },
+    }),
+  );
+}
+
 /** Where the messages of the site's forms go. */
 export async function getFormSettings(projectId: string): Promise<FormSettings> {
   return unwrap(

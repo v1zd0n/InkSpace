@@ -1998,7 +1998,18 @@
       "previewTitle": "Page title",
       "previewDescription": "The description will show here.",
       "saved": "The search texts are saved.",
-      "conflict": "The page changed in the meantime. Reload and try again."
+      "conflict": "The page changed in the meantime. Reload and try again.",
+      "icon": {
+        "title": "Site icon",
+        "made": "Now: the first letter of the name on the theme’s primary colour.",
+        "own": "Now: your picture.",
+        "upload": "Upload a picture for the icon",
+        "reset": "Use the letter again",
+        "hint": "Shown in the browser tab and on a phone’s home screen, after the next publish. A square picture works best.",
+        "saving": "Saving…",
+        "chosen": "The icon has changed. It shows after the next publish.",
+        "madeAgain": "The icon is the letter of the name again. It shows after the next publish."
+      }
     },
     "domain": {
       "title": "Domain",

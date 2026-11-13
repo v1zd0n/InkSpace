@@ -23,6 +23,9 @@ const formSettingsSchema = z.object({
   recipient: z.union([z.email().max(254), z.null()]),
 });
 
+/** The icon of the published site: a picture's file name, or null for the one made from the name. */
+const siteIconSchema = z.object({ icon: z.union([z.string().min(1), z.null()]) });
+
 const feedbackSchema = z.object({
   kind: z.literal('accessibility'),
   message: z.string().trim().min(1).max(2000),
@@ -337,6 +340,27 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
           return errorResponse(400, 'validation_failed', { recipient: 'invalid' });
         const settings = db.saveFormSettings(user.id, params.projectId, parsed.data.recipient);
         return settings ? HttpResponse.json(settings) : errorResponse(404, 'not_found');
+      },
+    ),
+
+    http.get<{ projectId: string }>(apiUrl('/projects/:projectId/icon'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      const icon = db.getSiteIcon(user.id, params.projectId);
+      return icon ? HttpResponse.json(icon) : errorResponse(404, 'not_found');
+    }),
+
+    http.put<{ projectId: string }>(
+      apiUrl('/projects/:projectId/icon'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const parsed = siteIconSchema.safeParse(await readObject(request));
+        if (!parsed.success) return errorResponse(400, 'validation_failed', { icon: 'invalid' });
+        const icon = db.saveSiteIcon(user.id, params.projectId, parsed.data.icon);
+        return icon ? HttpResponse.json(icon) : errorResponse(404, 'not_found');
       },
     ),
 

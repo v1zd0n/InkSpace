@@ -59,6 +59,8 @@ interface StoredProject extends Project {
   pages: StoredPage[];
   /** Where form messages go (missing in data saved before forms existed). */
   forms?: { recipient: string | null };
+  /** The published site's own icon, a picture under /media; missing or null: made from the name. */
+  icon?: string | null;
   /** The Management tab's data (A17); filled in on first use. */
   manage?: ManageData;
   /** The blog's posts and pictures (A25); filled in on first use. */
@@ -281,6 +283,12 @@ export interface MockDb extends ManageDb, BlogDb {
   /** Demo only: the whole site, for building it into a real separate site. */
   siteForBuild(userId: string, projectId: string): unknown;
   getFormSettings(userId: string, projectId: string): { recipient: string | null } | undefined;
+  getSiteIcon(userId: string, projectId: string): { icon: string | null } | undefined;
+  saveSiteIcon(
+    userId: string,
+    projectId: string,
+    icon: string | null,
+  ): { icon: string | null } | undefined;
   saveFormSettings(
     userId: string,
     projectId: string,
@@ -679,6 +687,19 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
     getFormSettings(userId, projectId) {
       const project = ownProject(userId, projectId);
       return project && { recipient: project.forms?.recipient ?? null };
+    },
+
+    getSiteIcon(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      return project && { icon: project.icon ?? null };
+    },
+
+    saveSiteIcon(userId, projectId, icon) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      project.icon = icon;
+      save();
+      return { icon };
     },
 
     saveFormSettings(userId, projectId, recipient) {

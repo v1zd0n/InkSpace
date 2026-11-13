@@ -308,6 +308,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/icon': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /** The icon of the published site */
+    get: operations['getSiteIcon'];
+    /**
+     * Choose the icon of the published site
+     * @description A picture of the project, or null for the icon made from the site's name (its first letter on the primary colour). Shown from the next publish on. Needs the role editor or owner.
+     */
+    put: operations['saveSiteIcon'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/forms/settings': {
     parameters: {
       query?: never;
@@ -1121,6 +1144,10 @@ export interface components {
       code: 'version_conflict';
       message: string;
       currentVersion: number;
+    };
+    SiteIcon: {
+      /** @description The file name of one of the project's pictures (/media/<icon>); null for the icon made from the site's name. */
+      icon: string | null;
     };
     FormSettings: {
       /**
@@ -2211,6 +2238,60 @@ export interface operations {
       404: components['responses']['NotFound'];
       502: components['responses']['PublishFailed'];
       503: components['responses']['PublishingUnavailable'];
+    };
+  };
+  getSiteIcon: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The icon. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteIcon'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  saveSiteIcon: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SiteIcon'];
+      };
+    };
+    responses: {
+      /** @description Saved. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteIcon'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   getFormSettings: {

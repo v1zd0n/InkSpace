@@ -8,6 +8,7 @@ import { getPage, getSite, VersionConflictError } from '../../api/pages';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel } from '../parts';
 import { useApiData } from '../useApiData';
+import { SiteIconPart } from './SiteIcon';
 
 /** Lengths search engines show (the same as the page format's limits). */
 export const seoLimits = { title: 70, description: 160 } as const;
@@ -199,6 +200,7 @@ export function SeoPanel() {
           />
         )}
       </Loaded>
+      <SiteIconPart />
     </Panel>
   );
 }
