@@ -74,6 +74,8 @@ export const projects = pgTable('projects', {
   siteKey: text('site_key').unique('projects_site_key_unique'),
   /** Where the messages of the site's contact forms go; null: to the owner's account. */
   formRecipient: text('form_recipient'),
+  /** The site's own icon, a picture of the project (`/media/<icon>`); null: one made from its name. */
+  icon: text('icon'),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;

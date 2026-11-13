@@ -515,6 +515,53 @@ paths:
           $ref: '#/components/responses/PublishFailed'
         '503':
           $ref: '#/components/responses/PublishingUnavailable'
+  /projects/{projectId}/icon:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: getSiteIcon
+      summary: The icon of the published site
+      responses:
+        '200':
+          description: The icon.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteIcon'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [projects]
+      operationId: saveSiteIcon
+      summary: Choose the icon of the published site
+      description: >-
+        A picture of the project, or null for the icon made from the site's name (its first
+        letter on the primary colour). Shown from the next publish on. Needs the role editor or
+        owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteIcon'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteIcon'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/forms/settings:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1909,6 +1956,17 @@ components:
         currentVersion:
           type: integer
           minimum: 0
+    SiteIcon:
+      type: object
+      required: [icon]
+      properties:
+        icon:
+          description: >-
+            The file name of one of the project's pictures (/media/<icon>); null for the icon
+            made from the site's name.
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 200
     FormSettings:
       type: object
       required: [recipient]

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 
 import { requireUser } from '../auth/routes.js';
 import type { Database } from '../db/client.js';
@@ -13,6 +14,7 @@ import {
   siteSchema,
   versionConflictSchema,
 } from '../schemas.js';
+import { getSiteIcon, saveSiteIcon } from './icon.js';
 import {
   createProject,
   getProject,
@@ -21,7 +23,63 @@ import {
   saveSiteOperations,
 } from './projects.js';
 
+const siteIconSchema = z
+  .object({
+    icon: z
+      .string()
+      .min(1, 'required')
+      .max(200, 'too_long')
+      .nullable()
+      .describe(
+        "The file name of one of the project's pictures (/media/<icon>); null: an icon made from the site's name.",
+      ),
+  })
+  .meta({ id: 'SiteIcon' });
+
 export const projectRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, { db }) => {
+  app.get(
+    '/projects/:projectId/icon',
+    {
+      schema: {
+        tags: ['projects'],
+        operationId: 'getSiteIcon',
+        summary: 'The icon of the published site',
+        params: projectParamsSchema,
+        response: { 200: siteIconSchema, 401: errors.unauthorized, 404: errors.notFound },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return getSiteIcon(db, user.id, request.params.projectId);
+    },
+  );
+
+  app.put(
+    '/projects/:projectId/icon',
+    {
+      schema: {
+        tags: ['projects'],
+        operationId: 'saveSiteIcon',
+        summary: 'Choose the icon of the published site',
+        description:
+          'A picture of the project, or null for the icon made from the name. Shown from the next publish on. Needs the role editor or owner.',
+        params: projectParamsSchema,
+        body: siteIconSchema,
+        response: {
+          200: siteIconSchema,
+          400: errors.validationFailed,
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return saveSiteIcon(db, user.id, request.params.projectId, request.body);
+    },
+  );
+
   app.get(
     '/projects',
     {

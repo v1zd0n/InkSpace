@@ -4,6 +4,15 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.20.0-draft (the icon of a published site) - by A
+
+- New: `GET /projects/{projectId}/icon` (`getSiteIcon`) and `PUT /projects/{projectId}/icon`
+  (`saveSiteIcon`, body `SiteIcon`: `icon`, the file name of one of the project's pictures, or
+  null). The next publish shows that picture as the site's icon; without one the site gets an
+  icon made from the first letter of its name on its primary colour (`favicon.svg`), and every
+  published site now has `site.webmanifest`. A picture of another project is `400`
+  `validation_failed` (`fields.icon`); viewers get `403`.
+
 ## 0.19.0-draft (renaming, moving and copying pages) - by A
 
 - New: `PATCH /projects/{projectId}/pages/{pageId}` (`changePage`, body `ChangePageRequest`:

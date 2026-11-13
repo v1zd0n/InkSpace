@@ -14,6 +14,7 @@ import { createSiteKey, VISITS_MODULE_ID, visitBeaconScript } from '@ssb/runtime
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
+import { iconOf } from '../projects/icon.js';
 import { customDomains, media, pages, projects, publications } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
 import type { FileStorage } from '../media/storage.js';
@@ -171,6 +172,7 @@ async function buildAndDeploy(
     .from(customDomains)
     .where(and(eq(customDomains.projectId, projectId), eq(customDomains.status, 'active')));
   const counting = (await enabledModules(db, projectId)).has(VISITS_MODULE_ID);
+  const icon = await iconOf(db, projectId);
   let files: Map<string, string | Uint8Array>;
   try {
     const built = await buildSite(site, {
@@ -185,6 +187,8 @@ async function buildAndDeploy(
         }),
       readMedia: async (name) =>
         allowed.has(name) ? ((await storage.get(name))?.bytes ?? null) : null,
+      // The site's own icon, if it is still one of its pictures; else the one made from its name.
+      ...(icon && allowed.has(icon) && { icon }),
     });
     files = built.files;
   } catch (error) {
