@@ -99,6 +99,16 @@ LATEST USER REQUEST (fulfil every colour and detail): ${JSON.stringify(latest)}`
     send,
   );
   const plan = imagePlanSchema.parse(value);
+  // A rectangle chosen by the person is authoritative. Skip visual relocation so
+  // preserveOutsideEdit keeps every unselected pixel untouched.
+  if (request.editRegion) {
+    if (!selected?.image || selected.id !== request.canvas?.selected)
+      throw new DrawingProviderError('drawing_invalid_art', 422);
+    plan.edit = { target: selected.id, region: request.editRegion };
+    plan.name = selected.name;
+    plan.background = selected.image.background ?? 'scene';
+    return plan;
+  }
   if (plan.edit) {
     const source = request.canvas?.drawings.find((drawing) => drawing.id === plan.edit!.target);
     if (!source?.image) throw new DrawingProviderError('drawing_invalid_art', 502);

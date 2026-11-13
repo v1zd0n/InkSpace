@@ -48,6 +48,15 @@ const canvasDrawingSchema = z.object({
   image: illustrationImageSchema.optional(),
 });
 export const drawingRequestSchema = z.object({
+  editRegion: z
+    .tuple([
+      z.number().min(0).max(99),
+      z.number().min(0).max(99),
+      z.number().positive().max(100),
+      z.number().positive().max(100),
+    ])
+    .refine(([x, y, width, height]) => x + width <= 100 && y + height <= 100)
+    .optional(),
   page: pageSchema.optional(),
   pageVersion: z.number().int().nonnegative().optional(),
   selectedBlockId: z.string().max(100).nullable().optional(),

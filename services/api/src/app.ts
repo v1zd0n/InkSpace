@@ -32,6 +32,8 @@ import { moduleRoutes } from './modules/routes.js';
 import { pageRoutes } from './pages/routes.js';
 import { deleteProjectRoutes } from './projects/delete.js';
 import { projectRoutes } from './projects/routes.js';
+import { workspaceRoutes } from './workspace/routes.js';
+import { duplicateRoutes } from './workspace/duplicate.js';
 import { mediaFileRoutes, mediaRoutes } from './media/routes.js';
 import type { FileStorage } from './media/storage.js';
 import type { Publisher } from './publishing/publish.js';
@@ -305,6 +307,8 @@ export async function buildApp({
 
       await api.register(authRoutes, { db, secureCookies, attempts: authAttempts });
       await api.register(projectRoutes, { db });
+      await api.register(workspaceRoutes, { db });
+      await api.register(duplicateRoutes, { db, storage });
       await api.register(deleteProjectRoutes, {
         db,
         storage,

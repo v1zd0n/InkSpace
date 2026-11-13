@@ -14,6 +14,9 @@ import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import { useAssistantStore } from './assistantStore';
 import { type AssistantMessage, messageContent } from './proposal';
+import { selectionScope, useSelectionScope } from '../../workspace/selection';
+import { artworkScope, useArtworkScope } from '../../workspace/artworkScope';
+import type { Drawing } from '@ssb/paint';
 
 const paintOptions: PaintOptions = {
   tool: 'brush',
@@ -355,6 +358,135 @@ describe('drawing with the assistant', () => {
 });
 
 describe('the assistant', () => {
+  it('refuses a model proposal outside the requested selection', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), async ({ request }) => {
+        sent.push(await request.json());
+        if (sent.length === 1)
+          return HttpResponse.json({ code: 'assistant_unavailable' }, { status: 503 });
+        const state = useEditorStore.getState();
+        return new Response(
+          [
+            { type: 'start', messageId: 'outside' },
+            {
+              type: 'data-proposal',
+              id: 'outside',
+              data: {
+                id: 'outside',
+                pageId: state.page!.id,
+                baseVersion: state.pageVersion,
+                operations: [{ type: 'remove', id: state.page!.root.children.at(-1)!.id }],
+              },
+            },
+            { type: 'finish' },
+          ]
+            .map((part) => `data: ${JSON.stringify(part)}\n\n`)
+            .join('') + 'data: [DONE]\n\n',
+          {
+            headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+          },
+        );
+      }),
+    );
+    const { user, log } = await openAssistant();
+    const page = useEditorStore.getState().page!;
+    act(() => {
+      useSelectionScope.getState().setTarget(selectionScope(page, page.root.children[0]!.id));
+      useAssistantStore.getState().ask('Промени заглавието');
+    });
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    const card = await within(log).findByRole('region', { name: 'Предложена промяна' });
+    expect(within(card).queryByRole('button', { name: 'Приеми' })).not.toBeInTheDocument();
+    expect(useEditorStore.getState().page).toEqual(page);
+    expect(useAssistantStore.getState().shown?.scope?.id).toBe(page.root.children[0]!.id);
+    expect(sent).toHaveLength(2);
+    expect(
+      sent.every((body) => JSON.stringify(body).includes('Change ONLY the selected website block')),
+    ).toBe(true);
+    useSelectionScope.setState({ target: null });
+  });
+  it('previews a region edit without changing other art and refuses acceptance after the original changes', async () => {
+    const uninstall = installFakeCanvas();
+    const source: Drawing = {
+      id: 'cat',
+      name: 'Cat',
+      style: { kind: 'illustration' },
+      strokes: [],
+      box: { x: 0, y: 0, width: 200, height: 200 },
+      rotation: 0,
+      image: {
+        dataUrl: 'data:image/png;base64,YQ==',
+        width: 64,
+        height: 64,
+        prompt: 'a cat',
+        model: 'test',
+      },
+    };
+    const sent: Record<string, unknown>[] = [];
+    const replacement = {
+      id: 'new-cat',
+      name: 'Cat',
+      style: { kind: 'illustration' },
+      strokes: [],
+      replaces: 'wrong-target',
+      image: { ...source.image, dataUrl: 'data:image/png;base64,Yg==' },
+    };
+    server.use(
+      http.post(apiUrl('/projects/:projectId/assistant/chat'), async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return new Response(
+          [
+            { type: 'start', messageId: 'art-scope' },
+            { type: 'data-drawing-start', data: { ...replacement, image: undefined } },
+            { type: 'data-drawing', data: replacement },
+            { type: 'finish' },
+          ]
+            .map((part) => `data: ${JSON.stringify(part)}\n\n`)
+            .join('') + 'data: [DONE]\n\n',
+          {
+            headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+          },
+        );
+      }),
+    );
+    try {
+      const { user } = await openAssistant();
+      const engine = new PaintEngine(1000, 600, 'transparent', paintOptions, {
+        change: () => undefined,
+        pick: () => undefined,
+        askText: () => undefined,
+        floating: () => undefined,
+      });
+      engine.addDrawing({ ...source, id: 'other', name: 'Other' });
+      engine.addDrawing(source);
+      act(() => {
+        usePaintBridge.getState().connect(engine, () => undefined);
+        useArtworkScope.getState().setTarget(artworkScope(source, [25, 25, 50, 50]));
+        useAssistantStore.getState().ask('Добави синя панделка');
+      });
+      const accept = await screen.findByRole('button', {
+        name: 'Добави към платното',
+      });
+      expect(engine.drawings).toEqual([{ ...source, id: 'other', name: 'Other' }, source]);
+      expect(sent[0]?.editRegion).toEqual([25, 25, 50, 50]);
+      expect(
+        (sent[0]?.canvas as { drawings: { id: string }[] }).drawings.map((item) => item.id),
+      ).toEqual(['cat']);
+      act(() => {
+        engine.changeDrawing('cat', (item) => ({ ...item, name: 'Changed' }));
+        usePaintBridge.getState().setDrawings(engine.drawings);
+      });
+      await user.click(accept);
+      await waitFor(() => expect(liveText()).toContain('Избраният елемент вече е променен'));
+      expect(engine.drawings[0]!.id).toBe('other');
+      expect(engine.drawings[1]!.image?.dataUrl).toBe(source.image!.dataUrl);
+    } finally {
+      useArtworkScope.setState({ target: null });
+      uninstall();
+    }
+  });
   afterEach(() => {
     vi.restoreAllMocks();
   });

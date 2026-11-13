@@ -16,6 +16,7 @@ import { ApiError } from '../api/client';
 import { preparePhoto } from '../api/photo';
 import { useOnline } from '../utils/useOnline';
 import { useModal } from './useModal';
+import { MediaPicker } from '../workspace/MediaPicker';
 
 /** Pictures for posts go smaller first: quicker to send, and enough for a page. */
 export const maxPictureSide = 1600;
@@ -190,6 +191,15 @@ export function ImageDialog({
       <h2 id={titleId} className="dialog__title">
         {t(existing ? 'blog.image.editTitle' : 'blog.image.title')}
       </h2>
+      <MediaPicker
+        projectId={projectId}
+        onChoose={(image) => {
+          setUpload({ kind: 'ready', preview: image.src, url: image.src });
+          setAlt(image.alt);
+          setDecorative(image.decorative);
+          setProblem(null);
+        }}
+      />
       {reason === 'publish' && (
         <p id={reasonId} className="image-dialog__reason">
           {t('blog.image.publishReason')}

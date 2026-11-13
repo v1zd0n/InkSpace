@@ -11,6 +11,7 @@ import bg from './locales/bg.json';
 import en from './locales/en.json';
 import bgPlain from './locales/plain/bg.json';
 import enPlain from './locales/plain/en.json';
+import { workspaceBg, workspaceEn } from '../workspace/texts';
 
 export const languages = ['bg', 'en'] as const;
 export type Language = (typeof languages)[number];
@@ -21,8 +22,8 @@ export const defaultLanguage: Language = 'bg';
 const storageKey = 'ssb.language';
 
 export const resources = {
-  bg: { translation: bg },
-  en: { translation: en },
+  bg: { translation: bg, workspace: workspaceBg },
+  en: { translation: en, workspace: workspaceEn },
 } as const;
 
 /**

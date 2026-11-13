@@ -1,4 +1,6 @@
-import { findBlock, type Page } from '@ssb/schema';
+import { findBlock, checkOp, type Page } from '@ssb/schema';
+import { registry } from '@ssb/blocks';
+import { announce } from '@ssb/a11y';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -57,6 +59,7 @@ export function PreviewFrame({
   const setTargets = useVisitor((state) => state.setTargets);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const editingBase = useRef<{ id: string; text: unknown } | null>(null);
   const lastSelected = useRef<string | null>(null);
   const [frame, setFrame] = useState<{ pageId: string; html: string } | null>(null);
   const [readyPageId, setReadyPageId] = useState<string | null>(null);
@@ -77,12 +80,49 @@ export function PreviewFrame({
       if (message?.type === 'ready') setReadyPageId(framePageId);
       else if (message?.type === 'hover') hoverBlock(message.blockId);
       else if (message?.type === 'select') selectBlock(message.blockId);
-      else if (message?.type === 'layout') setBoxes(message.blocks);
+      else if (message?.type === 'edit-start') {
+        const block = findBlock(useEditorStore.getState().page ?? page, message.blockId)?.block;
+        editingBase.current =
+          block && ['heading', 'text'].includes(block.type)
+            ? { id: block.id, text: block.props.text }
+            : null;
+        selectBlock(message.blockId);
+      } else if (message?.type === 'edit-commit') {
+        const state = useEditorStore.getState();
+        const baseline = editingBase.current;
+        editingBase.current = null;
+        const current = state.page && findBlock(state.page, message.blockId)?.block;
+        const op = {
+          type: 'updateProps' as const,
+          id: message.blockId,
+          patch: { text: message.text.trim() },
+        };
+        if (
+          state.page &&
+          current &&
+          baseline?.id === current.id &&
+          baseline.text === current.props.text &&
+          !proposed?.length &&
+          !checkOp(state.page, op, registry)
+        ) {
+          if (current.props.text !== op.patch.text)
+            state.apply([op], t('changed', { ns: 'workspace' }));
+        } else announce(t('invalidTarget', { ns: 'workspace' }));
+        if (state.page)
+          frameRef.current?.contentWindow?.postMessage(
+            {
+              source: studioSource,
+              type: 'render',
+              ...renderPayload(useEditorStore.getState().page!, site),
+            },
+            '*',
+          );
+      } else if (message?.type === 'layout') setBoxes(message.blocks);
       else if (message?.type === 'targets') setTargets(message.items);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framePageId, hoverBlock, selectBlock, setTargets]);
+  }, [framePageId, hoverBlock, selectBlock, setTargets, page, site, proposed, t]);
 
   const post = useCallback(
     (message: Outgoing) =>

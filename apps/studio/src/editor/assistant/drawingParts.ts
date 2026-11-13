@@ -34,6 +34,13 @@ export const strokePartSchema = z.object({
 export type StrokePart = z.infer<typeof strokePartSchema>;
 
 export const drawingPartSchema = drawingStartSchema.extend({
+  selection: z
+    .object({
+      id: z.string(),
+      fingerprint: z.string(),
+      region: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    })
+    .optional(),
   strokes: z.array(strokeSchema).max(maxDrawingStrokes),
   image: illustrationImageSchema.optional(),
   review: z

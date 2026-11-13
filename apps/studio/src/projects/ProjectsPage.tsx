@@ -10,6 +10,7 @@ import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 import { formatDate } from '../utils/formatDate';
 import type { projectsLoader } from './loaders';
+import { DuplicateProjectButton } from '../workspace/DuplicateProjectButton';
 
 /**
  * A colour of its own for each project, from its id, for the little picture of its site: a hue
@@ -82,6 +83,9 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
             <Settings2 className="icon" aria-hidden="true" />
             {t('projects.manage')}
           </Link>
+          {project.role !== 'viewer' && (
+            <DuplicateProjectButton projectId={project.id} name={project.name} />
+          )}
         </p>
       </div>
     </li>

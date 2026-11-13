@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Logo } from '../components/Logo';
+import { WorkspaceButton } from '../workspace/WorkspaceDialog';
 import { PageHeading } from '../components/PageHeading';
 import { NotificationsButton } from '../friends/NotificationsButton';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
@@ -53,6 +54,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
         <SaveStatusText />
+        <WorkspaceButton />
         <DisplaySettingsButton compact />
         <DescribeButton />
         <ShortcutsButton />

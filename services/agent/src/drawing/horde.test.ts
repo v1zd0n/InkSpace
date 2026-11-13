@@ -9,7 +9,7 @@ import {
   preserveOutsideEdit,
 } from './horde.js';
 import type { DrawingRequest, GenerationProgress } from './protocol.js';
-import { generationProgressSchema } from './protocol.js';
+import { drawingRequestSchema, generationProgressSchema } from './protocol.js';
 
 const request: DrawingRequest = {
   rendering: 'image',
@@ -34,6 +34,74 @@ const solid = (color: string) =>
     .toBuffer();
 
 describe('painted illustrations', () => {
+  it('honours a user rectangle over the planner and preserves every outside pixel', async () => {
+    const original = await solid('#ff0000');
+    const edited = await solid('#0000ff');
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        plannerAnswer({ ...plan, edit: { target: 'invented', region: [0, 0, 100, 100] } }),
+      )
+      .mockResolvedValueOnce(answer({ id: 'region-edit' }))
+      .mockResolvedValueOnce(answer({ done: true }))
+      .mockResolvedValueOnce(
+        answer({
+          shared: false,
+          generations: [{ img: edited.toString('base64'), model: 'Deliberate Inpainting' }],
+        }),
+      );
+    const input: DrawingRequest = {
+      ...request,
+      editRegion: [25, 25, 50, 50],
+      canvas: {
+        width: 1000,
+        height: 600,
+        selected: 'cat',
+        drawings: [
+          {
+            id: 'cat',
+            name: 'Cat',
+            x: 0,
+            y: 0,
+            width: 64,
+            height: 64,
+            image: {
+              dataUrl: `data:image/png;base64,${original.toString('base64')}`,
+              width: 64,
+              height: 64,
+              prompt: 'a cat',
+              model: 'test',
+              background: 'scene',
+            },
+          },
+        ],
+      },
+    };
+    const result = await generateIllustration(
+      input,
+      provider,
+      settings,
+      new AbortController().signal,
+      vi.fn(),
+      send,
+    );
+    expect(result.drawing.replaces).toBe('cat');
+    expect(send).toHaveBeenCalledTimes(4); // No vision request can expand the chosen area.
+    const pixels = await sharp(Buffer.from(result.drawing.image!.dataUrl.split(',')[1]!, 'base64'))
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++) {
+        if (x >= 16 && x < 48 && y >= 16 && y < 48) continue;
+        expect([...pixels.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 4)]).toEqual([
+          255, 0, 0, 255,
+        ]);
+      }
+    expect(drawingRequestSchema.safeParse({ ...input, editRegion: [90, 20, 20, 50] }).success).toBe(
+      false,
+    );
+  });
   it('survives a dropped queue check and a temporary result error without restarting the job', async () => {
     const img = (await solid('#aabbcc')).toString('base64');
     const send = vi

@@ -30,6 +30,9 @@ import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storag
 import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
 import { demoAccount, demoUserId } from './demoAccount';
 import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
+import { snapshotSchema } from '../../../../services/api/src/workspace/contracts';
+import { replaceOperations } from '@ssb/sketch';
+import type { z } from 'zod';
 
 /** A stand-in address; in `pnpm dev`, "Публикувай" builds a real site instead (vite.config.ts). */
 const demoSiteUrl = (id: string) => `https://${id}.example`;
@@ -215,6 +218,21 @@ export type SaveResult =
   | { ok: false; reason: 'invalid_operations'; message: string };
 
 export interface MockDb extends ManageDb, BlogDb {
+  workspaceState(
+    userId: string,
+    projectId: string,
+  ): {
+    snapshot: z.infer<typeof snapshotSchema>;
+    revision: string;
+    media: BlogData['media'];
+  } | null;
+  restoreWorkspace(
+    userId: string,
+    projectId: string,
+    snapshot: z.infer<typeof snapshotSchema>,
+    revision: string,
+  ): boolean;
+  duplicateWorkspace(userId: string, projectId: string, name: string): Project | null;
   reset(): void;
   findUserByEmail(email: string): User | undefined;
   checkCredentials(email: string, password: string): User | undefined;
@@ -317,6 +335,66 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
   const db: MockDb = {
     ...manage,
     ...blog,
+    workspaceState(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      if (!project) return null;
+      return {
+        snapshot: copy({
+          pages: project.pages.map((p) => p.page),
+          tokens: project.tokens,
+          settings: project.settings,
+          homePageId: project.homePageId,
+        }),
+        revision: JSON.stringify([
+          project.siteVersion,
+          ...project.pages.map((p) => [p.page.id, p.version]),
+        ]),
+        media: copy(project.blog?.media ?? []),
+      };
+    },
+    restoreWorkspace(userId, projectId, snapshot, revision) {
+      const project = ownProject(userId, projectId);
+      if (!project || db.workspaceState(userId, projectId)?.revision !== revision) return false;
+      for (const page of snapshot.pages) if (!validate(page, registry).ok) return false;
+      project.pages = snapshot.pages.map((page) => {
+        const previous = project.pages.find((p) => p.page.id === page.id);
+        const root = previous
+          ? applyOps(previous.page, replaceOperations(previous.page, page.root.children)).page.root
+          : page.root;
+        return { page: { ...copy(page), root }, version: (previous?.version ?? -1) + 1 };
+      });
+      project.tokens = copy(snapshot.tokens);
+      project.settings = copy(snapshot.settings);
+      project.homePageId = snapshot.homePageId;
+      project.siteVersion++;
+      project.updatedAt = new Date().toISOString();
+      save();
+      return true;
+    },
+    duplicateWorkspace(userId, projectId, name) {
+      const source = ownProject(userId, projectId);
+      if (!source) return null;
+      const project = copy(source);
+      project.id = crypto.randomUUID();
+      project.name = name;
+      project.settings.name = name;
+      project.siteVersion = 0;
+      project.url = null;
+      project.publishedAt = null;
+      project.createdAt = project.updatedAt = new Date().toISOString();
+      project.manage = emptyManageData();
+      project.pages = project.pages.map((p) => ({ page: p.page, version: 0 }));
+      for (const post of project.blog?.posts ?? []) {
+        post.id = crypto.randomUUID();
+        post.status = 'draft';
+        post.publishAt = null;
+        post.publishedAt = null;
+        post.version = 1;
+      }
+      data.projects.push(project);
+      save();
+      return publicProject(project);
+    },
     reset() {
       data = seed();
       bearerUserId = null;

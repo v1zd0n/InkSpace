@@ -20,6 +20,7 @@ import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
 import { EditorTopBar } from './EditorTopBar';
 import { EditorTour } from './tour/EditorTour';
+import { WorkspaceDialog } from '../workspace/WorkspaceDialog';
 import { tourSeen, useTour } from './tour/tourSteps';
 import { MoveProvider } from './move/MoveProvider';
 import { useReviewShortcut } from './review/Review';
@@ -102,6 +103,7 @@ export function EditorPage() {
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
       <EditorTour />
+      <WorkspaceDialog projectId={project.id} />
       <MoveProvider>
         <Dock
           mode={mode}

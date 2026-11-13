@@ -14,7 +14,7 @@ export function useShownProposal(
   const shown = useAssistantStore((state) => state.shown);
   return useMemo(() => {
     if (!page || !shown || shown.pageId !== page.id) return null;
-    const preview = previewProposal(page, shown.operations);
+    const preview = previewProposal(page, shown.operations, shown.scope);
     return preview && { ...preview, proposal: shown };
   }, [page, shown]);
 }

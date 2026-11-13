@@ -166,6 +166,7 @@ export function planReply(page: Page, request: string, language: Language): Repl
 }
 
 const requestSchema = z.object({
+  editRegion: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
   rendering: z.enum(['image', 'vector']).optional(),
   messages: z.array(z.object({ role: z.string(), parts: z.array(z.unknown()) })).min(1),
   pageId: z.string().min(1),
@@ -327,6 +328,7 @@ export function assistantHandlers(
               page: stored.page,
               pageVersion: stored.version,
               selectedBlockId: parsed.data.selectedBlockId,
+              editRegion: parsed.data.editRegion,
             },
             request.signal,
           ).catch(() => null);

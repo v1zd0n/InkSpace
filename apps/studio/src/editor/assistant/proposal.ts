@@ -21,6 +21,7 @@ import type {
   StrokePart,
 } from './drawingParts';
 import { layerLabel } from '../layers/layerRows';
+import { scopedOperations, type SelectionScope } from '../../workspace/selection';
 
 /**
  * Changes the assistant proposes for one page (B14): page operations from @ssb/schema and the
@@ -31,6 +32,7 @@ export const proposalSchema = z.object({
   pageId: z.string().min(1),
   baseVersion: z.number().int().min(0),
   operations: z.array(operationSchema).min(1),
+  scope: z.object({ pageId: z.string(), id: z.string(), fingerprint: z.string() }).optional(),
 });
 export type Proposal = z.infer<typeof proposalSchema>;
 
@@ -78,7 +80,12 @@ export interface ProposalPreview {
  * rules like a change made by hand. Null when it no longer fits the page (e.g. a block it
  * changes was removed meanwhile). The open page itself never changes here.
  */
-export function previewProposal(page: Page, ops: readonly Operation[]): ProposalPreview | null {
+export function previewProposal(
+  page: Page,
+  ops: readonly Operation[],
+  scope?: SelectionScope,
+): ProposalPreview | null {
+  if (scope && !scopedOperations(page, scope, ops)) return null;
   let current = page;
   const changed: string[] = [];
   for (const op of ops) {

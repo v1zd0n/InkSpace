@@ -25,6 +25,7 @@ import { type KeyboardEvent, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { PaintEngine } from '../PaintEngine';
+import { ArtworkEditButton } from '../../workspace/ArtworkEditButton';
 
 /** How far the arrows move a drawing: a step, and with Shift a bigger one. */
 export const drawingStep = 10;
@@ -200,6 +201,7 @@ export function DrawingsList({
           aria-label={t('paint.drawings.change', { name: selected.name })}
         >
           <div className="paint-drawings__row">
+            <ArtworkEditButton drawing={selected} />
             {moveButtons.map(([change, Icon]) => (
               <button
                 key={change}

@@ -5,6 +5,7 @@ import { type CSSProperties, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { mainContentId } from '../components/SkipLink';
+import { SelectionTools } from '../workspace/SelectionTools';
 import { Tabs } from '../components/Tabs';
 import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
@@ -98,6 +99,7 @@ export function PreviewArea() {
           percent: Math.round(scale * 100),
         })}
       </p>
+      <SelectionTools />
       {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div

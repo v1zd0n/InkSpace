@@ -45,6 +45,8 @@ export type PreviewMessage =
   | { source: typeof previewSource; type: 'ready' }
   | { source: typeof previewSource; type: 'hover'; blockId: string | null }
   | { source: typeof previewSource; type: 'select'; blockId: string }
+  | { source: typeof previewSource; type: 'edit-start'; blockId: string }
+  | { source: typeof previewSource; type: 'edit-commit'; blockId: string; text: string }
   | { source: typeof previewSource; type: 'layout'; blocks: BlockBox[] }
   | { source: typeof previewSource; type: 'targets'; items: VisitorTarget[] };
 
@@ -116,6 +118,20 @@ export function parsePreviewMessage(value: unknown): PreviewMessage | null {
   if (message.type === 'select' && typeof message.blockId === 'string') {
     return { source: previewSource, type: 'select', blockId: message.blockId };
   }
+  if (message.type === 'edit-start' && typeof message.blockId === 'string')
+    return { source: previewSource, type: 'edit-start', blockId: message.blockId };
+  if (
+    message.type === 'edit-commit' &&
+    typeof message.blockId === 'string' &&
+    typeof message.text === 'string' &&
+    message.text.length <= 20_000
+  )
+    return {
+      source: previewSource,
+      type: 'edit-commit',
+      blockId: message.blockId,
+      text: message.text,
+    };
   if (
     message.type === 'layout' &&
     Array.isArray(message.blocks) &&
@@ -170,6 +186,7 @@ export function previewBridge(
   parentWin: Pick<Window, 'postMessage'> = win.parent,
 ): void {
   const doc = win.document;
+  let editing: { element: HTMLElement; html: string } | null = null;
   const accent = '#1d4ed8';
   let selected: OverlayTarget | null = null;
   let hovered: OverlayTarget | null = null;
@@ -498,6 +515,7 @@ export function previewBridge(
     const message = event.data as StudioMessage | undefined;
     if (!message || message.source !== 'ssb-studio') return;
     if (message.type === 'render') {
+      editing = null;
       const style = doc.head.querySelector('style');
       if (style) style.textContent = message.css;
       doc.body.innerHTML = message.html;
@@ -543,9 +561,46 @@ export function previewBridge(
     post({ type: 'hover', blockId: null });
   });
   doc.addEventListener('click', (event) => {
+    if (editing?.element.contains(event.target as Node)) return;
     event.preventDefault();
     const id = blockOf(event.target)?.dataset.blockId;
     if (id) post({ type: 'select', blockId: id });
+  });
+  doc.addEventListener('dblclick', (event) => {
+    const element = blockOf(event.target);
+    if (!element || !['heading', 'text'].includes(element.dataset.blockType ?? '') || editing)
+      return;
+    event.preventDefault();
+    editing = { element, html: element.innerHTML };
+    element.contentEditable = 'plaintext-only';
+    element.tabIndex = 0;
+    post({ type: 'edit-start', blockId: element.dataset.blockId! });
+    element.focus();
+    win.getSelection()?.selectAllChildren(element);
+  });
+  doc.addEventListener('keydown', (event) => {
+    if (!editing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      const { element, html } = editing;
+      editing = null;
+      element.innerHTML = html;
+      element.removeAttribute('contenteditable');
+      element.removeAttribute('tabindex');
+    } else if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      editing.element.blur();
+    }
+  });
+  doc.addEventListener('focusout', (event) => {
+    if (!editing || event.target !== editing.element) return;
+    const { element, html } = editing;
+    const text = element.innerText;
+    editing = null;
+    element.innerHTML = html;
+    element.removeAttribute('contenteditable');
+    element.removeAttribute('tabindex');
+    post({ type: 'edit-commit', blockId: element.dataset.blockId!, text });
   });
   doc.addEventListener('submit', (event) => event.preventDefault());
   win.addEventListener('resize', redraw);

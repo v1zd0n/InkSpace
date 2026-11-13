@@ -99,6 +99,28 @@ export const projectMembers = pgTable(
   ],
 );
 
+/** Private reusable sections, media descriptions and durable site checkpoints. */
+export const workspaceEntries = pgTable(
+  'workspace_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    name: text('name').notNull(),
+    data: jsonb('data').$type<unknown>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('workspace_project_kind_index').on(table.projectId, table.kind, table.createdAt),
+    index('workspace_user_kind_index').on(table.userId, table.kind),
+  ],
+);
+
 export const pages = pgTable(
   'pages',
   {

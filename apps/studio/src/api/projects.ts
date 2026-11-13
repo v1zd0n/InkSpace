@@ -6,6 +6,8 @@ import {
   type PublishResult,
   unwrap,
 } from './client';
+import { saveWorkspace } from '../workspace/api';
+import { i18n } from '../i18n';
 
 /** Projects of the logged-in user, most recently changed first. */
 export async function listProjects(): Promise<Project[]> {
@@ -36,6 +38,11 @@ export async function deleteProject(projectId: string): Promise<void> {
 
 /** Builds the site and puts it online. */
 export async function publishProject(projectId: string): Promise<PublishResult> {
+  await saveWorkspace(projectId, {
+    kind: 'version',
+    name: i18n.t('beforePublish', { ns: 'workspace' }),
+    data: {},
+  });
   return unwrap(
     await api.POST('/projects/{projectId}/publish', { params: { path: { projectId } } }),
   );

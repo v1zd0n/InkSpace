@@ -32,6 +32,9 @@ import { autosaver } from '../save/autosave';
 import { useAssistantStore } from './assistantStore';
 import { AssistantConnection } from './AssistantConnection';
 import { AssistantVoice } from './AssistantVoice';
+import { SaveArtworkButton } from '../../workspace/MediaPicker';
+import { useSelectionScope, type SelectionScope } from '../../workspace/selection';
+import { artworkMatches, useArtworkScope, type ArtworkScope } from '../../workspace/artworkScope';
 import { readAssistantReply, useAssistantSpeech } from './assistantSpeech';
 import { type DrawingPart, drawingDataSchemas } from './drawingParts';
 import {
@@ -69,7 +72,9 @@ function ProposalCard({
   // The words describe the page the proposal was made for, so they stay after it is accepted.
   const [lines] = useState(() => {
     const page = useEditorStore.getState().page;
-    return page && page.id === proposal.pageId && previewProposal(page, proposal.operations)
+    return page &&
+      page.id === proposal.pageId &&
+      previewProposal(page, proposal.operations, proposal.scope)
       ? describeProposal(page, proposal.operations, i18n.language, t)
       : null;
   });
@@ -81,7 +86,7 @@ function ProposalCard({
 
   const accept = () => {
     const editor = useEditorStore.getState();
-    if (!editor.page || !previewProposal(editor.page, proposal.operations)) {
+    if (!editor.page || !previewProposal(editor.page, proposal.operations, proposal.scope)) {
       setStale(true);
       decide(proposal.id, 'discarded');
       announce(t('editor.assistant.stale'));
@@ -176,6 +181,7 @@ function ProposalCard({
 /** What the assistant drew, with drawing it again and taking it away. */
 function DrawingCard({ drawing, sequence = 1 }: { drawing: DrawingPart; sequence?: number }) {
   const { t } = useTranslation();
+  const projectId = useEditorStore((state) => state.projectId);
   const titleId = useId();
   const engine = usePaintBridge((state) => state.engine);
   // A drawing drawn again in the place of another keeps the other's id on the painting.
@@ -229,6 +235,13 @@ function DrawingCard({ drawing, sequence = 1 }: { drawing: DrawingPart; sequence
         <p className="assistant-drawing__text">{t('editor.assistant.drawing.reviewHint')}</p>
       )}
       <div className="assistant-proposal__actions">
+        {drawing.image && projectId && (
+          <SaveArtworkButton
+            projectId={projectId}
+            dataUrl={drawing.image.dataUrl}
+            name={drawing.name}
+          />
+        )}
         {drawing.image && (
           <a
             className="button button--small"
@@ -241,13 +254,20 @@ function DrawingCard({ drawing, sequence = 1 }: { drawing: DrawingPart; sequence
         <button
           type="button"
           className="button button--small"
-          onClick={() =>
+          onClick={() => {
+            if (
+              drawing.selection &&
+              !artworkMatches(usePaintBridge.getState().drawings, drawing.selection)
+            ) {
+              announce(t('invalidTarget', { ns: 'workspace' }));
+              return;
+            }
             void (candidate ? endDrawing(drawing) : drawAgain(drawing))
               .then(() => {
                 if (drawing.review) useAssistantStore.getState().decide(drawing.id, 'accepted');
               })
-              .catch(() => announce(t('editor.assistant.artError')))
-          }
+              .catch(() => announce(t('editor.assistant.artError')));
+          }}
         >
           <RotateCcw className="icon" aria-hidden="true" />
           {t(
@@ -342,6 +362,10 @@ export function AssistantChat({ projectId }: { projectId: string }) {
 
   // The conversation of this project, kept in the store (it outlives this component).
   const [chat] = useState(() => {
+    const capture: { page: SelectionScope | null; art: ArtworkScope | null } = {
+      page: null,
+      art: null,
+    };
     const kept = useAssistantStore.getState().chat;
     if (kept?.id === `assistant-${projectId}`) return kept;
     const created = new Chat<AssistantMessage>({
@@ -351,34 +375,87 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         credentials: 'include',
         // Look fetch up on every call, so mocks installed after start-up still see the requests.
         fetch: (input, init) => globalThis.fetch(input, init),
-        prepareSendMessagesRequest: ({ messages, body }) => ({
-          body: {
-            ...body,
-            messages: messages.map((message) => ({
-              ...message,
-              parts: message.parts.filter((part) => part.type === 'text'),
-            })),
-          },
-        }),
-        // The page in the editor right now, and the language to answer in.
-        body: async () => {
+        prepareSendMessagesRequest: async ({ messages, body, trigger }) => {
+          // A retry keeps the original permission boundary; a new message captures a new one.
+          if (trigger !== 'regenerate-message') {
+            capture.page = useSelectionScope.getState().target;
+            capture.art = useArtworkScope.getState().target;
+            useSelectionScope.getState().setTarget(null);
+            useArtworkScope.getState().setTarget(null);
+          }
           await autosaver.flush();
           const { page, pageVersion, selectedBlockId } = useEditorStore.getState();
-          const canvas = canvasContext();
-          const image = canvas ? await canvasSnapshot() : undefined;
+          let canvas = capture.page ? null : canvasContext();
+          if (capture.art) {
+            if (!canvas || !artworkMatches(usePaintBridge.getState().drawings, capture.art))
+              throw new Error('The artwork changed');
+            canvas = {
+              ...canvas,
+              selected: capture.art.id,
+              drawings: canvas.drawings.filter((drawing) => drawing.id === capture.art!.id),
+            };
+          }
+          const image = canvas && !capture.art ? await canvasSnapshot() : undefined;
           return {
-            rendering: 'image',
-            pageId: page?.id,
-            pageVersion,
-            selectedBlockId,
-            language: i18n.language,
-            ...(canvas ? { canvas: { ...canvas, ...(image ? { image } : {}) } } : {}),
+            body: {
+              ...body,
+              rendering: 'image',
+              pageId: page?.id,
+              pageVersion,
+              selectedBlockId: capture.page?.id ?? selectedBlockId,
+              language: i18n.language,
+              ...(capture.art ? { editRegion: capture.art.region } : {}),
+              ...(canvas ? { canvas: { ...canvas, ...(image ? { image } : {}) } } : {}),
+              messages: messages.map((message, index) => ({
+                ...message,
+                parts: message.parts
+                  .filter((part) => part.type === 'text')
+                  .map((part) =>
+                    index === messages.length - 1 && message.role === 'user' && capture.page
+                      ? {
+                          ...part,
+                          text: `Change ONLY the selected website block ${capture.page.id} and its descendants. Return website operations only. Do not edit ancestors or siblings. Request: ${part.text}`,
+                        }
+                      : index === messages.length - 1 && message.role === 'user' && capture.art
+                        ? {
+                            ...part,
+                            text: `Edit the selected illustration ${capture.art.id} ONLY inside the chosen region ${JSON.stringify(capture.art.region)} in percent coordinates. Return an edited image. Preserve the subject and its style. Request: ${part.text}`,
+                          }
+                        : part,
+                  ),
+              })),
+            },
           };
         },
       }),
       dataPartSchemas: { proposal: proposalSchema, ...drawingDataSchemas },
       // What the assistant draws goes onto the painting as it comes.
-      onData: receiveDrawingPart,
+      onData: (part) => {
+        if (part.type === 'data-proposal') {
+          if (capture.art) throw new Error('Artwork edits cannot change the website');
+          // This annotation comes from our captured selection, never from model output.
+          if (capture.page) part.data.scope = capture.page;
+          else delete part.data.scope;
+        } else if (
+          capture.page &&
+          (part.type.startsWith('data-drawing') || part.type === 'data-stroke')
+        ) {
+          throw new Error('Selection-only requests cannot change the painting');
+        } else if (capture.art) {
+          if (part.type === 'data-drawing' || part.type === 'data-drawing-candidate') {
+            part.data.replaces = capture.art.id;
+            part.data.selection = capture.art;
+            part.data.review = { needsApproval: true, issues: part.data.review?.issues ?? [] };
+          } else if (part.type === 'data-drawing-change') {
+            throw new Error('A region edit must return an image preview');
+          } else if (part.type === 'data-generation-progress') receiveDrawingPart(part);
+          // No streamed strokes or automatic replacement before explicit acceptance.
+        } else {
+          if (part.type === 'data-drawing' || part.type === 'data-drawing-candidate')
+            delete part.data.selection;
+          receiveDrawingPart(part);
+        }
+      },
     });
     useAssistantStore.getState().keepChat(created);
     return created;
@@ -442,6 +519,8 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   }, [messages, status]);
 
   const send = (text: string) => {
+    useSelectionScope.getState().setTarget(null);
+    useArtworkScope.getState().setTarget(null);
     const request = text.trim();
     if (!request) {
       setEmpty(true);
