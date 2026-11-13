@@ -13,6 +13,7 @@ import { DeviceSwitch } from './DeviceSwitch';
 import type { EditorMode } from './editorMode';
 import { HistoryControls } from './HistoryControls';
 import { PagesMenu } from './pages/PagesMenu';
+import { ShortcutsButton } from './ShortcutsDialog';
 import { PublishButton } from './publish/PublishButton';
 import { VoiceButton } from './voice/VoiceControl';
 import { SaveStatusText } from './save/SaveStatus';
@@ -54,6 +55,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
         <SaveStatusText />
         <DisplaySettingsButton compact />
         <DescribeButton />
+        <ShortcutsButton />
         <VoiceButton />
         {mode === 'blocks' && <HistoryControls />}
         {mode === 'blocks' && <DeviceSwitch />}

@@ -18,23 +18,10 @@ import {
   notebookPages,
   turnByKey,
 } from './notebookPages';
+import { shortcutIds } from '../shortcuts';
 
-/** The keys of the editor, in the order they are explained. */
-const keyIds = [
-  'describe',
-  'voice',
-  'review',
-  'undo',
-  'redo',
-  'escape',
-  'layers',
-  'layersEdit',
-  'paintCursor',
-  'paintPen',
-  'paintCopy',
-  'sketchShape',
-  'notebook',
-] as const;
+/** The keys of the editor, in the order they are explained (the same list as `?` shows). */
+const keyIds = shortcutIds;
 
 /** How many lines of a long chapter one page holds. */
 const perPage = { drawing: 6, voice: 9, keys: 7 };

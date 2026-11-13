@@ -1543,8 +1543,24 @@
         "notebook": {
           "keys": "Page Up / Page Down",
           "does": "In this notebook: turn the pages (also the arrows, Ctrl + Home, Ctrl + End)"
+        },
+        "help": {
+          "keys": "?",
+          "does": "Opens the list of keyboard shortcuts"
         }
       }
+    },
+    "shortcuts": {
+      "button": "Keyboard shortcuts",
+      "title": "Keyboard shortcuts",
+      "intro": "Everything in the editor works with the keyboard. Press ? at any time to see this list.",
+      "groups": {
+        "everywhere": "Everywhere in the editor",
+        "blocks": "In \"Blocks\"",
+        "sketch": "In \"Sketch\"",
+        "paint": "In \"Painting\""
+      },
+      "close": "Close"
     }
   },
   "sketch": {
