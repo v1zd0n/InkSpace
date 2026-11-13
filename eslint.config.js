@@ -32,6 +32,14 @@ export default tseslint.config(
     },
   },
   {
+    // The studio's service worker (production only), a plain script the browser runs alone.
+    files: ['apps/studio/public/sw.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { caches: 'readonly', fetch: 'readonly', self: 'readonly', URL: 'readonly' },
+    },
+  },
+  {
     files: ['apps/studio/**/*.{jsx,tsx}'],
     ...jsxA11y.flatConfigs.strict,
   },

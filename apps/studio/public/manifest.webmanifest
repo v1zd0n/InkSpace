@@ -1,0 +1,25 @@
+{
+  "name": "Sketchy – сайт от рисунка",
+  "short_name": "Sketchy",
+  "description": "Нарисувайте или кажете какъв сайт искате и получете истински сайт, който да промените и публикувате.",
+  "lang": "bg",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/projects",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#fff8ec",
+  "categories": ["productivity", "design"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

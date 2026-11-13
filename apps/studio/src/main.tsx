@@ -16,6 +16,8 @@ import { RouterProvider } from 'react-router/dom';
 
 import { followSystemPreferences, useDisplayStore } from './display/displayStore';
 import { restoreLanguage } from './i18n';
+import { watchInstall } from './pwa/install';
+import { registerServiceWorker } from './pwa/serviceWorker';
 import { createAppRouter } from './router';
 import { useSessionStore } from './session/sessionStore';
 import { accessToken, watchSignOut } from './supabase/auth';
@@ -43,6 +45,10 @@ async function start() {
   followSystemPreferences();
   // Live regions must exist before the first announcement, or screen readers miss it.
   prepareAnnouncer();
+  // The studio as an app: "Инсталирай" where the browser offers it, and the shell kept for
+  // opening without a connection (production only; in development the mock has the worker).
+  watchInstall();
+  if (import.meta.env.PROD) registerServiceWorker();
 
   const root = document.getElementById('root');
   if (!root) {

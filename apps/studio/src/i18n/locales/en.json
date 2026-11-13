@@ -3873,5 +3873,10 @@
     "copyFailed": "I could not copy. Select the address and press Ctrl+C.",
     "share": "Share",
     "text": "Have a look at the site \"{{name}}\""
+  },
+  "install": {
+    "button": "Install as an app",
+    "done": "Sketchy is installed: you will find it among your apps.",
+    "dismissed": "Not installed. You can do it later from the menu."
   }
 }

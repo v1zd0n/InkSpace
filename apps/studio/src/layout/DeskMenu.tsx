@@ -9,6 +9,7 @@ import { useFocusWrap } from '../components/useFocusWrap';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
 import { picture } from '../landing/art';
 import { paths } from '../paths';
+import { InstallButton } from '../pwa/InstallButton';
 import { useSessionStore } from '../session/sessionStore';
 
 export { initials } from '../components/Avatar';
@@ -205,6 +206,7 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
             <h3 className="desk-menu__heading">{t('desk.menu.settings')}</h3>
             <DisplaySettingsButton />
             <LanguageSwitcher />
+            <InstallButton />
           </div>
 
           <div className="desk-menu__end">
