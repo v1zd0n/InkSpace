@@ -1,13 +1,16 @@
 import { announce } from '@ssb/a11y';
+import { fontById } from '@ssb/blocks';
 import type { Seo } from '@ssb/schema';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { uploadMedia } from '../../api/blog';
 import { savePageSeo } from '../../api/manage';
 import { getPage, getSite, VersionConflictError } from '../../api/pages';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel } from '../parts';
 import { useApiData } from '../useApiData';
+import { makeShareImage, type ShareLook } from './shareImage';
 import { SiteIconPart } from './SiteIcon';
 
 /** Lengths search engines show (the same as the page format's limits). */
@@ -68,20 +71,51 @@ function CountedField({
   );
 }
 
+/** The address shown on the card for sharing: the host of the site, or its name before publishing. */
+export function shareHost(url: string | null | undefined, name: string): string {
+  if (!url) return name;
+  try {
+    return new URL(url).host;
+  } catch {
+    return name;
+  }
+}
+
 function SeoForm({
   projectId,
   pageId,
   initial,
   version,
+  look,
+  host,
 }: {
   projectId: string;
   pageId: string;
   initial: Seo;
   version: number;
+  /** The theme and name of the site, for the picture for sharing. */
+  look: Omit<ShareLook, 'description'>;
+  host: string;
 }) {
   const { t } = useTranslation();
   const noindexId = useId();
   const [seo, setSeo] = useState<Seo>(initial);
+  const [making, setMaking] = useState<'idle' | 'busy' | 'failed'>('idle');
+
+  // Draws the picture from the name, the description and the theme, and puts it in the field;
+  // "Запази" keeps it, like every other change of the form.
+  const makeImage = async () => {
+    setMaking('busy');
+    try {
+      const blob = await makeShareImage({ ...look, description: seo.description ?? '' });
+      const media = await uploadMedia(projectId, blob, 'spodelyane.png');
+      setSeo((current) => ({ ...current, image: media.url }));
+      setMaking('idle');
+      announce(t('manage.seo.share.made'));
+    } catch {
+      setMaking('failed');
+    }
+  };
   const [base, setBase] = useState(version);
   const [state, setState] = useState<'idle' | 'saved' | 'conflict' | 'failed'>('idle');
   const tooLong =
@@ -137,6 +171,22 @@ function SeoForm({
           aria-describedby={`${noindexId}-image-hint`}
           onChange={(event) => setSeo({ ...seo, image: event.target.value })}
         />
+        <div className="seo-share__make">
+          <button
+            type="button"
+            className="button button--small"
+            disabled={making === 'busy'}
+            onClick={() => void makeImage()}
+          >
+            {t('manage.seo.share.make')}
+          </button>
+          {making === 'busy' && <span role="status">{t('manage.seo.share.making')}</span>}
+          {making === 'failed' && (
+            <span role="alert" className="manage-error">
+              {t('manage.seo.share.failed')}
+            </span>
+          )}
+        </div>
       </div>
       <div className="field__switch">
         <input
@@ -152,10 +202,22 @@ function SeoForm({
         </label>
       </div>
 
-      <div className="seo-preview" aria-hidden="true">
-        <span className="seo-preview__title">{seo.title || t('manage.seo.previewTitle')}</span>
-        <span className="seo-preview__description">
-          {seo.description || t('manage.seo.previewDescription')}
+      <h3 className="seo-share__heading">{t('manage.seo.share.preview')}</h3>
+      {/* The same texts as the fields above, laid out like a shared link; the fields say it. */}
+      <div className="share-card" aria-hidden="true">
+        {seo.image ? (
+          <img className="share-card__image" src={seo.image} alt="" />
+        ) : (
+          <span className="share-card__image share-card__image--none">
+            {t('manage.seo.share.noImage')}
+          </span>
+        )}
+        <span className="share-card__text">
+          <span className="share-card__host">{host}</span>
+          <span className="share-card__title">{seo.title || look.name}</span>
+          <span className="share-card__description">
+            {seo.description || t('manage.seo.previewDescription')}
+          </span>
         </span>
       </div>
 
@@ -185,7 +247,16 @@ export function SeoPanel() {
     const site = await getSite(project.id);
     const home = site.pages[0];
     if (!home) throw new Error('No page');
-    return getPage(project.id, home.id);
+    const loaded = await getPage(project.id, home.id);
+    const look: Omit<ShareLook, 'description'> = {
+      name: site.settings.name,
+      language: site.settings.language,
+      primary: site.tokens.colors.primary,
+      background: site.tokens.colors.background,
+      text: site.tokens.colors.text,
+      font: fontById(site.tokens.fonts.heading).family,
+    };
+    return { ...loaded, look };
   });
 
   return (
@@ -197,6 +268,8 @@ export function SeoPanel() {
             pageId={loaded.page.id}
             initial={loaded.page.seo}
             version={loaded.version}
+            look={loaded.look}
+            host={shareHost(project.url, loaded.look.name)}
           />
         )}
       </Loaded>

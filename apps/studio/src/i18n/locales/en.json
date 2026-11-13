@@ -2009,6 +2009,14 @@
         "saving": "Saving…",
         "chosen": "The icon has changed. It shows after the next publish.",
         "madeAgain": "The icon is the letter of the name again. It shows after the next publish."
+      },
+      "share": {
+        "make": "Make a picture from the name and colours",
+        "making": "Drawing…",
+        "made": "The picture for sharing is ready. Save to keep it.",
+        "failed": "The picture did not work. Try again or give the address of a picture.",
+        "preview": "How it looks when shared",
+        "noImage": "No picture"
       }
     },
     "domain": {

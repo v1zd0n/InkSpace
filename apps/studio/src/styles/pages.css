@@ -578,23 +578,59 @@
   fill: var(--brand-orange);
 }
 
-.seo-preview {
+/* The picture for sharing and how a shared link looks (manage/panels/SeoPanel.tsx). */
+.seo-share__make {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.seo-share__heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.share-card {
   display: grid;
-  gap: var(--space-1);
   width: 100%;
-  max-width: 40rem;
-  padding: var(--space-4);
+  max-width: 32rem;
+  overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius);
 }
 
-.seo-preview__title {
-  font-size: var(--text-lg);
-  color: var(--brand-800);
+.share-card__image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  font-size: var(--text-sm);
+  color: var(--color-subtle);
+  background: var(--color-surface-2);
 }
 
-.seo-preview__description {
+.share-card__text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.share-card__host {
+  font-size: var(--text-xs);
+  color: var(--color-subtle);
+  text-transform: uppercase;
+}
+
+.share-card__title {
+  font-weight: 700;
+}
+
+.share-card__description {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }

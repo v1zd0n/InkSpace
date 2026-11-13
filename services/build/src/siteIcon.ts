@@ -1,4 +1,4 @@
-import { escapeHtml } from '@ssb/blocks';
+import { escapeHtml, fontById } from '@ssb/blocks';
 import type { Site } from '@ssb/schema';
 
 /** Relative luminance of a #rrggbb colour (WCAG 2.2). */
@@ -33,11 +33,11 @@ export function initialColour(site: Site): string {
  * colour of its theme, in the heading font, so every site has its own icon in the tabs.
  */
 export function siteIconSvg(site: Site): string {
-  const font = escapeHtml(site.tokens.fonts.heading);
+  const font = escapeHtml(fontById(site.tokens.fonts.heading).family);
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',
     `<rect width="64" height="64" rx="14" fill="${site.tokens.colors.primary}"/>`,
-    `<text x="32" y="44" text-anchor="middle" font-family="${font}, system-ui, sans-serif"`,
+    `<text x="32" y="44" text-anchor="middle" font-family="${font}"`,
     ` font-size="36" font-weight="700" fill="${initialColour(site)}">`,
     escapeHtml(siteInitial(site)),
     '</text></svg>',
