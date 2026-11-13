@@ -76,6 +76,8 @@ export const projects = pgTable('projects', {
   formRecipient: text('form_recipient'),
   /** The site's own icon, a picture of the project (`/media/<icon>`); null: one made from its name. */
   icon: text('icon'),
+  /** A template ("Моите шаблони"): a frozen copy of a site to start new ones from, not a site. */
+  isTemplate: boolean('is_template').notNull().default(false),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;

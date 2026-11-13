@@ -645,6 +645,90 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /templates:
+    get:
+      tags: [templates]
+      operationId: listTemplates
+      summary: The user's own templates, the newest first
+      responses:
+        '200':
+          description: The templates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [templates]
+      operationId: saveTemplate
+      summary: Keep a copy of a site as a template
+      description: >-
+        A frozen copy: pages, pictures, theme and modules (posts as drafts). Later changes to the
+        site do not change it. Templates are not in the list of projects. Needs the role editor
+        or owner of the site.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveTemplateRequest'
+      responses:
+        '201':
+          description: Kept.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /templates/{templateId}/sites:
+    parameters:
+      - $ref: '#/components/parameters/TemplateId'
+    post:
+      tags: [templates]
+      operationId: createSiteFromTemplate
+      summary: A new site from one of the templates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteFromTemplateRequest'
+      responses:
+        '201':
+          description: The new site.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /templates/{templateId}:
+    parameters:
+      - $ref: '#/components/parameters/TemplateId'
+    delete:
+      tags: [templates]
+      operationId: deleteTemplate
+      summary: Delete one of the templates
+      description: The sites made from it stay as they are.
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/export:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1695,6 +1779,13 @@ components:
       in: cookie
       name: ssb_session
   parameters:
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     ProjectId:
       name: projectId
       in: path
@@ -1814,6 +1905,48 @@ components:
         password:
           type: string
           minLength: 1
+    Template:
+      type: object
+      required: [id, name, pageCount, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        pageCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+    TemplateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+    SaveTemplateRequest:
+      type: object
+      required: [projectId, name]
+      properties:
+        projectId:
+          description: The site to keep as a template.
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+    SiteFromTemplateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
     Project:
       type: object
       required: [id, name, createdAt, updatedAt, publishedAt, homePageId, url]

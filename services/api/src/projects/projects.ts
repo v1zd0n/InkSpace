@@ -62,10 +62,10 @@ function memberProjects(db: Executor, userId: string) {
 
 /** Every project the user is a member of, the last changed first. */
 export async function listProjects(db: Database, userId: string): Promise<ProjectView[]> {
-  const rows = await memberProjects(db, userId).orderBy(
-    desc(projects.updatedAt),
-    desc(projects.createdAt),
-  );
+  // Templates are copies kept apart from the sites ("Моите шаблони").
+  const rows = await memberProjects(db, userId)
+    .where(eq(projects.isTemplate, false))
+    .orderBy(desc(projects.updatedAt), desc(projects.createdAt));
   return rows.map(toView);
 }
 

@@ -4,6 +4,16 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.22.0-draft (templates of one's own) - by A
+
+- New: `GET /templates` (`listTemplates`, `TemplateList`), `POST /templates` (`saveTemplate`,
+  body `SaveTemplateRequest`: `projectId`, `name`) answers `201` `Template`, a frozen copy of the
+  site (pages, pictures copied, theme, modules, posts as drafts); `POST
+/templates/{templateId}/sites` (`createSiteFromTemplate`, body `name`) answers `201` with the
+  new `Project`; `DELETE /templates/{templateId}` (`deleteTemplate`) answers `204`, the sites made
+  from it stay. A template is only its owner's; anything else is `404`.
+- `GET /projects` no longer lists templates.
+
 ## 0.21.0-draft (downloading a site) - by A
 
 - New: `GET /projects/{projectId}/export` (`exportSite`) answers `200` `application/zip`, the

@@ -99,6 +99,13 @@
       "when": 1794599515990,
       "tag": "0013_site_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794601883146,
+      "tag": "0014_project_templates",
+      "breakpoints": true
     }
   ]
 }
