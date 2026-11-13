@@ -6,12 +6,13 @@ endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md
 
 ## 0.22.0-draft (templates of one's own) - by A
 
-- New: `GET /templates` (`listTemplates`, `TemplateList`), `POST /templates` (`saveTemplate`,
-  body `SaveTemplateRequest`: `projectId`, `name`) answers `201` `Template`, a frozen copy of the
-  site (pages, pictures copied, theme, modules, posts as drafts); `POST
-/templates/{templateId}/sites` (`createSiteFromTemplate`, body `name`) answers `201` with the
-  new `Project`; `DELETE /templates/{templateId}` (`deleteTemplate`) answers `204`, the sites made
-  from it stay. A template is only its owner's; anything else is `404`.
+- New: `GET /templates` (`listTemplates`, `TemplateList`), and `POST /templates`
+  (`saveTemplate`, body `SaveTemplateRequest`: `projectId`, `name`) that answers `201`
+  `Template`, a frozen copy of the site (pages, pictures copied, theme, modules, posts as
+  drafts). A new site from a template: `POST /templates/{templateId}/sites`
+  (`createSiteFromTemplate`, body `name`) answers `201` with the new `Project`. Deleting one:
+  `DELETE /templates/{templateId}` (`deleteTemplate`) answers `204`; the sites made from it
+  stay. A template is only its owner's; anything else is `404`.
 - `GET /projects` no longer lists templates.
 
 ## 0.21.0-draft (downloading a site) - by A
