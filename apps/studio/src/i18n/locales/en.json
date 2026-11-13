@@ -404,7 +404,19 @@
         "too_many_pages": "A site has at most 30 pages.",
         "home_page": "The home page cannot be deleted.",
         "other": "That did not work. Try again."
-      }
+      },
+      "rename": "Rename \"{{title}}\"",
+      "up": "Move \"{{title}}\" up in the menu",
+      "down": "Move \"{{title}}\" down in the menu",
+      "copy": "Make a copy of \"{{title}}\"",
+      "copyName": "Copy of {{title}}",
+      "renameTitle": "New name for \"{{title}}\"",
+      "renameSave": "Save the name",
+      "copyTitle": "Copy of \"{{title}}\"",
+      "copyCreate": "Make the copy",
+      "renamed": "\"{{from}}\" is now called \"{{title}}\" and every page's menu is updated.",
+      "copied": "The copy \"{{title}}\" is added and is in the menu of every page.",
+      "moved": "\"{{title}}\" is in place {{place}} of {{count}} in the menu."
     },
     "historyLabel": "Change history",
     "undo": "Undo",

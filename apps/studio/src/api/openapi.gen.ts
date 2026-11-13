@@ -206,7 +206,14 @@ export interface paths {
     delete: operations['deletePage'];
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Rename a page or move it in the order of the pages; every menu follows
+     * @description A new `title` gives the page a new address from it (the home page keeps `/`), saved as a
+     *     new version without operations (like the search texts). A new `position` moves the page in
+     *     the page list, 0 first; the home page stays first. Then every page's menu lists the pages
+     *     as they are now. Needs the role editor or owner. The rules are in `@ssb/pages`.
+     */
+    patch: operations['changePage'];
     trace?: never;
   };
   '/projects/{projectId}/pages/{pageId}/operations': {
@@ -1073,6 +1080,17 @@ export interface components {
     CreatePageRequest: {
       /** @description The title of the page; its address and its menu link come from it. */
       title: string;
+      /** @description A page of the site to copy (its blocks and search texts) instead of a new one. */
+      copyOf?: string;
+    };
+    ChangePageRequest: {
+      /** @description A new title; the address follows it (the home page keeps `/`). */
+      title?: string;
+      /** @description A new place in the page list, 0 first; the home page stays first. */
+      position?: number;
+    };
+    PageList: {
+      pages: components['schemas']['PageSummary'][];
     };
     PageDocument: {
       /** @description A `Page` from @ssb/schema. */
@@ -2008,6 +2026,37 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  changePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        pageId: components['parameters']['PageId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangePageRequest'];
+      };
+    };
+    responses: {
+      /** @description The site's pages as they are now, in their order. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageList'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];

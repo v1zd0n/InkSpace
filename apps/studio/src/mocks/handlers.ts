@@ -197,12 +197,31 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
         if (!user) return errorResponse(401, 'unauthorized');
         const body = await readObject(request);
         const title = typeof body.title === 'string' ? body.title : '';
-        const result = db.createPage(user.id, params.projectId, title);
+        const copyOf = typeof body.copyOf === 'string' ? body.copyOf : undefined;
+        const result = db.createPage(user.id, params.projectId, title, copyOf);
         if (result.ok) {
           return HttpResponse.json({ page: result.page, version: result.version }, { status: 201 });
         }
         if (result.reason === 'not_found') return errorResponse(404, 'not_found');
         return errorResponse(400, result.reason);
+      },
+    ),
+
+    http.patch<{ projectId: string; pageId: string }>(
+      apiUrl('/projects/:projectId/pages/:pageId'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const body = await readObject(request);
+        const result = db.changePage(user.id, params.projectId, params.pageId, {
+          ...(typeof body.title === 'string' ? { title: body.title } : {}),
+          ...(typeof body.position === 'number' ? { position: body.position } : {}),
+        });
+        if (result.ok) return HttpResponse.json({ pages: result.pages });
+        return result.reason === 'not_found'
+          ? errorResponse(404, 'not_found')
+          : errorResponse(400, 'validation_failed');
       },
     ),
 

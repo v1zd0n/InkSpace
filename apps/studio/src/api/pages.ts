@@ -119,15 +119,37 @@ export async function saveSiteOperations(
   }
 }
 
-/** Adds a page to the site (its menu then lists it on every page); the new page and its version. */
-export async function createPage(projectId: string, title: string): Promise<LoadedPage> {
+/**
+ * Adds a page to the site (its menu then lists it on every page), new or a copy of `copyOf`; the
+ * new page and its version.
+ */
+export async function createPage(
+  projectId: string,
+  title: string,
+  copyOf?: string,
+): Promise<LoadedPage> {
   const data = unwrap(
     await api.POST('/projects/{projectId}/pages', {
       params: { path: { projectId } },
-      body: { title },
+      body: copyOf ? { title, copyOf } : { title },
     }),
   );
   return { page: pageSchema.parse(data.page), version: data.version };
+}
+
+/** Renames a page or moves it in the order of the pages; the site's pages as they are now. */
+export async function changePage(
+  projectId: string,
+  pageId: string,
+  change: { title?: string; position?: number },
+): Promise<PageSummary[]> {
+  const data = unwrap(
+    await api.PATCH('/projects/{projectId}/pages/{pageId}', {
+      params: { path: { projectId, pageId } },
+      body: change,
+    }),
+  );
+  return data.pages;
 }
 
 /** Deletes a page (not the home page); its link leaves every page's menu. */

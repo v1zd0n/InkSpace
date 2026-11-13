@@ -142,8 +142,7 @@
 }
 
 .pages-menu__button:focus-visible,
-.pages-menu__link:focus-visible,
-.pages-menu__delete:focus-visible {
+.pages-menu__link:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -171,7 +170,7 @@
   z-index: 30;
   display: grid;
   gap: var(--space-2);
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(28rem, calc(100vw - 2rem));
   padding: var(--space-3);
   background: var(--color-surface);
   border: 1.5px solid var(--color-border);
@@ -237,12 +236,18 @@
   color: var(--color-subtle);
 }
 
-.pages-menu__delete {
+.pages-menu__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.pages-menu__action {
   display: inline-grid;
   place-items: center;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   color: var(--color-subtle);
   cursor: pointer;
   background: none;
@@ -250,9 +255,23 @@
   border-radius: var(--radius-sm);
 }
 
-.pages-menu__delete:hover {
-  color: var(--color-danger);
+.pages-menu__action:hover:not(:disabled) {
+  color: var(--color-text);
   background: var(--gray-100);
+}
+
+.pages-menu__action:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.pages-menu__action:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.pages-menu__delete:hover:not(:disabled) {
+  color: var(--color-danger);
 }
 
 .pages-menu__add {

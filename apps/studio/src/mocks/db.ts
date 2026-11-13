@@ -12,7 +12,16 @@ import {
   type SiteSettings,
   validate,
 } from '@ssb/schema';
-import { maxTitleLength, menuOperations, newPage, type PageEntry, pageSlug } from '@ssb/pages';
+import {
+  copyOfPage,
+  maxTitleLength,
+  menuOperations,
+  movedPages,
+  newPage,
+  type PageEntry,
+  pageSlug,
+  retitledPage,
+} from '@ssb/pages';
 import { fixtures } from '@ssb/schema/fixtures';
 
 import type { PageSummary, Project, PublishResult, User } from '../api/client';
@@ -194,6 +203,9 @@ export type CreatePageResult =
   | { ok: true; page: Page; version: number }
   | { ok: false; reason: 'not_found' | 'validation_failed' | 'too_many_pages' };
 
+export type ChangePageResult =
+  { ok: true; pages: PageEntry[] } | { ok: false; reason: 'not_found' | 'validation_failed' };
+
 export type DeletePageResult = { ok: true } | { ok: false; reason: 'not_found' | 'home_page' };
 
 export type SaveResult =
@@ -224,7 +236,14 @@ export interface MockDb extends ManageDb, BlogDb {
   getSite(userId: string, projectId: string): SiteData | undefined;
   getPage(userId: string, projectId: string, pageId: string): StoredPage | undefined;
   /** Adds a page like the real API: every page's menu then lists it (`@ssb/pages`). */
-  createPage(userId: string, projectId: string, title: string): CreatePageResult;
+  createPage(userId: string, projectId: string, title: string, copyOf?: string): CreatePageResult;
+  /** Renames a page or moves it, like the real API; the pages as they are now. */
+  changePage(
+    userId: string,
+    projectId: string,
+    pageId: string,
+    change: { title?: string; position?: number },
+  ): ChangePageResult;
   /** Deletes a page (not the home page); its link leaves every menu. */
   deletePage(userId: string, projectId: string, pageId: string): DeletePageResult;
   saveOperations(
@@ -424,7 +443,40 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       return ownProject(userId, projectId)?.pages.find((stored) => stored.page.id === pageId);
     },
 
-    createPage(userId, projectId, rawTitle) {
+    changePage(userId, projectId, pageId, change) {
+      const project = ownProject(userId, projectId);
+      const stored = project?.pages.find((candidate) => candidate.page.id === pageId);
+      if (!project || !stored) return { ok: false, reason: 'not_found' };
+      if (change.title !== undefined) {
+        const title = change.title.trim();
+        if (!title || title.length > maxTitleLength) {
+          return { ok: false, reason: 'validation_failed' };
+        }
+        if (title !== stored.page.title) {
+          stored.page = retitledPage(
+            stored.page,
+            title,
+            project.pages.map((candidate) => entryOf(candidate.page)),
+          );
+          stored.version += 1;
+        }
+      }
+      if (change.position !== undefined) {
+        const ordered = movedPages(
+          project.pages.map((candidate) => ({ ...entryOf(candidate.page), stored: candidate })),
+          pageId,
+          change.position,
+        );
+        project.pages = ordered.map((entry) => entry.stored);
+      }
+      const entries = project.pages.map((candidate) => entryOf(candidate.page));
+      syncMenus(project, entries);
+      project.updatedAt = new Date().toISOString();
+      save();
+      return { ok: true, pages: entries };
+    },
+
+    createPage(userId, projectId, rawTitle, copyOf) {
       const project = ownProject(userId, projectId);
       if (!project) return { ok: false, reason: 'not_found' };
       const title = rawTitle.trim();
@@ -436,7 +488,14 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
         title,
         project.pages.map((stored) => stored.page.slug),
       );
-      const created = newPage({ id: crypto.randomUUID(), title, slug, home: home ?? null });
+      const source = copyOf
+        ? project.pages.find((stored) => stored.page.id === copyOf)?.page
+        : undefined;
+      if (copyOf && !source) return { ok: false, reason: 'not_found' };
+      const id = crypto.randomUUID();
+      const created = source
+        ? copyOfPage(source, id, title, slug)
+        : newPage({ id, title, slug, home: home ?? null });
       const entries = [...project.pages.map((stored) => entryOf(stored.page)), entryOf(created)];
       const page = applyOps(created, menuOperations(created, entries, project.settings.name)).page;
       syncMenus(project, entries);

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mockDb } from '../../test/server';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
-import { pageAddress } from './PagesMenu';
+import { addressFor, pageAddress } from './PagesMenu';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -81,5 +81,81 @@ describe('the pages of the site in the editor', () => {
     expect(
       screen.queryByRole('button', { name: /Изтрий страницата „Блогът на Мария“/ }),
     ).toBeNull();
+  });
+
+  it('shows the address a title will give, the home page keeping /', () => {
+    const pages = [
+      { id: 'home', slug: '', title: 'Начало' },
+      { id: 'a', slug: 'za-nas', title: 'За нас' },
+    ];
+    expect(addressFor('Екип', pages, null)).toBe('/ekip/');
+    expect(addressFor('За нас', pages, null)).toBe('/za-nas-2/');
+    expect(addressFor('За нас', pages, pages[1]!)).toBe('/za-nas/');
+    expect(addressFor('Добре дошли', pages, pages[0]!)).toBe('/');
+  });
+
+  it('renames, moves and copies pages, each said, and every menu follows', async () => {
+    const { user } = await openEditor();
+    const me = mockDb.sessionUser()!;
+    const project = mockDb.listProjects(me.id).find((p) => p.name === 'Моят блог')!;
+    mockDb.createPage(me.id, project.id, 'За нас');
+    mockDb.createPage(me.id, project.id, 'Контакти');
+    const pagesNow = () => mockDb.getSite(me.id, project.id)!.pages.map((page) => page.title);
+    // The editor shows the pages it loaded: open the home page again to see all three.
+    await user.click(screen.getByRole('button', { name: /Страница: Блогът на Мария/ }));
+    await user.click(screen.getByRole('button', { name: 'Нова страница' }));
+    await user.type(screen.getByRole('textbox', { name: 'Име на страницата' }), 'Галерия');
+    await user.click(screen.getByRole('button', { name: 'Добави страницата' }));
+    await screen.findByRole('button', { name: /Страница: Галерия/ });
+    expect(pagesNow()).toEqual(['Блогът на Мария', 'За нас', 'Контакти', 'Галерия']);
+
+    // Rename "За нас".
+    await user.click(screen.getByRole('button', { name: /Страница: Галерия/ }));
+    await user.click(screen.getByRole('button', { name: 'Преименувай „За нас“' }));
+    const rename = screen.getByRole('dialog', { name: 'Ново име на „За нас“' });
+    const field = within(rename).getByRole('textbox', { name: 'Име на страницата' });
+    expect(field).toHaveValue('За нас');
+    await user.clear(field);
+    await user.type(field, 'Екип');
+    expect(within(rename).getByText('Адресът ще бъде /ekip/')).toBeInTheDocument();
+    await user.click(within(rename).getByRole('button', { name: 'Запази името' }));
+    await waitFor(() => expect(liveText()).toMatch(/„За нас“ вече се казва „Екип“/));
+    expect(pagesNow()).toEqual(['Блогът на Мария', 'Екип', 'Контакти', 'Галерия']);
+
+    // Move "Галерия" up: one place higher in the menu (the list opens again after the dialog).
+    const pagesButton = screen.getByRole('button', { name: /Страница: Галерия/ });
+    expect(pagesButton).toHaveFocus();
+    await user.click(pagesButton);
+    const up = await screen.findByRole('button', { name: 'Премести „Галерия“ нагоре в менюто' });
+    await user.click(up);
+    await waitFor(() => expect(liveText()).toMatch(/„Галерия“ е на място 3 от 4/));
+    expect(pagesNow()).toEqual(['Блогът на Мария', 'Екип', 'Галерия', 'Контакти']);
+    // The home page stays first: the page right under it cannot go up.
+    expect(screen.getByRole('button', { name: 'Премести „Екип“ нагоре в менюто' })).toBeDisabled();
+
+    // Copy "Контакти".
+    await user.click(screen.getByRole('button', { name: 'Направи копие на „Контакти“' }));
+    const copy = screen.getByRole('dialog', { name: 'Копие на „Контакти“' });
+    expect(within(copy).getByRole('textbox', { name: 'Име на страницата' })).toHaveValue(
+      'Копие на Контакти',
+    );
+    await user.click(within(copy).getByRole('button', { name: 'Направи копието' }));
+    await screen.findByRole('button', { name: /Страница: Копие на Контакти/ });
+    expect(pagesNow()).toHaveLength(5);
+    const home = mockDb.getPage(
+      me.id,
+      project.id,
+      mockDb.getSite(me.id, project.id)!.pages[0]!.id,
+    )!;
+    const menu = home.page.root.children.find((block) => block.type === 'navigation');
+    expect(menu?.props.links).toBe(
+      [
+        'Блогът на Мария | /',
+        'Екип | /ekip/',
+        'Галерия | /galeria/',
+        'Контакти | /kontakti/',
+        'Копие на Контакти | /kopie-na-kontakti/',
+      ].join('\n'),
+    );
   });
 });
