@@ -1,4 +1,11 @@
-import { api, type FormSettings, type Project, type PublishResult, unwrap } from './client';
+import {
+  api,
+  ApiError,
+  type FormSettings,
+  type Project,
+  type PublishResult,
+  unwrap,
+} from './client';
 
 /** Projects of the logged-in user, most recently changed first. */
 export async function listProjects(): Promise<Project[]> {
@@ -12,6 +19,19 @@ export async function getProject(projectId: string): Promise<Project> {
 /** A new project with an empty home page and the default design tokens. */
 export async function createProject(name: string): Promise<Project> {
   return unwrap(await api.POST('/projects', { body: { name } }));
+}
+
+/** Deletes a project for good, with its pages, pictures and published site (owner only). */
+export async function deleteProject(projectId: string): Promise<void> {
+  const { error, response } = await api.DELETE('/projects/{projectId}', {
+    params: { path: { projectId } },
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      (error as { code?: string } | undefined)?.code ?? 'unexpected_response',
+    );
+  }
 }
 
 /** Builds the site and puts it online. */

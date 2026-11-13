@@ -219,6 +219,8 @@ export interface MockDb extends ManageDb, BlogDb {
   listProjects(userId: string): Project[];
   findProject(userId: string, projectId: string): Project | undefined;
   createProject(userId: string, name: string): Project;
+  /** Deletes an own project with everything in it; false when it is not there. */
+  deleteProject(userId: string, projectId: string): boolean;
   getSite(userId: string, projectId: string): SiteData | undefined;
   getPage(userId: string, projectId: string, pageId: string): StoredPage | undefined;
   /** Adds a page like the real API: every page's menu then lists it (`@ssb/pages`). */
@@ -394,6 +396,13 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       data.projects.push(project);
       save();
       return publicProject(project);
+    },
+
+    deleteProject(userId, projectId) {
+      if (!ownProject(userId, projectId)) return false;
+      data.projects = data.projects.filter((project) => project.id !== projectId);
+      save();
+      return true;
     },
 
     getSite(userId, projectId) {

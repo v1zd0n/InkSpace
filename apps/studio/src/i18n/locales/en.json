@@ -2043,6 +2043,20 @@
       "deleteHookText": "The address will no longer hear about events of the site.",
       "keyDeleted": "The key “{{name}}” is deleted.",
       "hookDeleted": "The webhook to {{url}} is deleted."
+    },
+    "deleteSite": {
+      "title": "Deleting the site",
+      "help": "Deletes the site for good: every page with its versions, the blog posts, the pictures and the published site. This cannot be undone.",
+      "open": "Delete the site…",
+      "dialogTitle": "Delete \"{{name}}\" for good?",
+      "text": "The pages, the blog, the pictures and the published site go. This cannot be undone.",
+      "typeName": "To confirm, type the name of the site: {{name}}",
+      "notYet": "The delete button works once the name matches.",
+      "matches": "The name matches. You can delete the site.",
+      "confirm": "Delete for good",
+      "done": "The site \"{{name}}\" is deleted.",
+      "notOwner": "Only the owner of the site can delete it.",
+      "failed": "I could not delete the site. Try again."
     }
   },
   "wizard": {

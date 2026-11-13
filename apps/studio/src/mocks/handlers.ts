@@ -172,6 +172,15 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       return project ? HttpResponse.json(project) : errorResponse(404, 'not_found');
     }),
 
+    http.delete<{ projectId: string }>(apiUrl('/projects/:projectId'), async ({ params }) => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      return db.deleteProject(user.id, params.projectId)
+        ? new HttpResponse(null, { status: 204 })
+        : errorResponse(404, 'not_found');
+    }),
+
     http.get<{ projectId: string }>(apiUrl('/projects/:projectId/site'), async ({ params }) => {
       await delay();
       const user = db.sessionUser();

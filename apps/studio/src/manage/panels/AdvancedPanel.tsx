@@ -18,6 +18,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useProjectData } from '../../projects/loaders';
 import { CopyButton, Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
+import { DeleteSite } from './DeleteSite';
 
 const events: WebhookEvent[] = ['published', 'form-submitted'];
 const services = ['searchConsole', 'mailingList'] as const;
@@ -240,6 +241,8 @@ export function AdvancedPanel() {
           ))}
         </ul>
       </PanelPart>
+
+      <DeleteSite projectId={project.id} name={project.name} />
 
       <ConfirmDialog
         open={deleting !== null}
