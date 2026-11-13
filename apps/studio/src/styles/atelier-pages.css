@@ -537,6 +537,20 @@ h3 {
   rotate: -0.8deg;
 }
 
+/* The snail beside the words: decoration, how it takes the problem. */
+.status-page__snail {
+  display: block;
+  width: 7.5rem;
+  margin: 0 0 var(--space-2);
+}
+
+.status-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
 .status-page::before {
   content: '';
   position: absolute;

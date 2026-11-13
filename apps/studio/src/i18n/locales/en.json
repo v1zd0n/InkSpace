@@ -2246,7 +2246,12 @@
     "generic": {
       "title": "Something went wrong",
       "text": "Try reloading the page. If the problem stays, try again later."
-    }
+    },
+    "offline": {
+      "title": "No internet connection",
+      "text": "The snail dozed off waiting for the connection. Check the internet and try again. Changes in the editor are kept on this computer."
+    },
+    "retry": "Try again"
   },
   "colour": {
     "default": "Default",
