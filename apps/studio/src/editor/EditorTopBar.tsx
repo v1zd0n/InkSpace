@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { Logo } from '../components/Logo';
 import { WorkspaceButton } from '../workspace/WorkspaceDialog';
+import { CommandPalette } from '../workspace/CommandPalette';
 import { PageHeading } from '../components/PageHeading';
 import { NotificationsButton } from '../friends/NotificationsButton';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
@@ -53,6 +54,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
+        <CommandPalette />
         <SaveStatusText />
         <WorkspaceButton />
         <DisplaySettingsButton compact />

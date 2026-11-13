@@ -144,7 +144,9 @@ export function canvasContext(): CanvasContext | null {
         height: Math.round(box.height),
         rotation,
         style,
-        ...(image && id === (engine.selectedDrawing?.id ?? all.at(-1)?.id) ? { image } : {}),
+        ...(image && id === (engine.selectedDrawing?.id ?? all.at(-1)?.id)
+          ? { image: { ...image, sourceDataUrl: undefined } }
+          : {}),
         ...(index >= all.length - redrawable || id === engine.selectedDrawing?.id
           ? { strokes: strokes.map(strokeData) }
           : {}),

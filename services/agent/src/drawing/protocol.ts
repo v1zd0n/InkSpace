@@ -4,6 +4,11 @@ import { z } from 'zod';
 
 const hex = z.string().regex(/^#[\da-fA-F]{6}$/);
 export const illustrationImageSchema = z.object({
+  sourceDataUrl: z
+    .string()
+    .max(6_000_000)
+    .regex(/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   dataUrl: z
     .string()
     .max(6_000_000)

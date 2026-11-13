@@ -200,8 +200,11 @@ describe('painted illustrations', () => {
         undefined,
         async () => bytes,
       );
-      if (bytes === cutout) expect((await result).drawing.image?.background).toBe('transparent');
-      else await expect(result).rejects.toThrow('drawing_transparency_unavailable');
+      if (bytes === cutout) {
+        const illustration = (await result).drawing.image;
+        expect(illustration?.background).toBe('transparent');
+        expect(illustration?.sourceDataUrl).toMatch(/^data:image\/png;base64,/);
+      } else await expect(result).rejects.toThrow('drawing_transparency_unavailable');
       expect(JSON.parse(send.mock.calls[1]![1]!.body as string)).toMatchObject({
         allow_downgrade: true,
       });

@@ -320,6 +320,7 @@ export async function generateIllustration(
       meta.height > 2048
     )
       throw new DrawingProviderError('drawing_invalid_art', 502);
+    const original = !plan.edit && transparent ? await sharp(bytes).png().toBuffer() : undefined;
     if (transparent) {
       if (!(await hasCutoutAlpha(bytes))) {
         onProgress({ phase: 'cutout' });
@@ -351,6 +352,9 @@ export async function generateIllustration(
         ...(plan.edit ? { replaces: plan.edit.target } : {}),
         image: {
           dataUrl: `data:image/png;base64,${bytes.toString('base64')}`,
+          ...(original && original.byteLength <= 4_000_000
+            ? { sourceDataUrl: `data:image/png;base64,${original.toString('base64')}` }
+            : {}),
           width: dimensions.width!,
           height: dimensions.height!,
           model: image.model,

@@ -1,5 +1,18 @@
 # Editing library and saved site versions
 
+`Ctrl+K` (`Cmd+K` on Mac) opens action search. It finds pages, text and labels on the current
+page, insertion commands and the image/section/version libraries. Arrow keys move through results,
+Enter executes, and Escape closes. Page navigation saves pending edits first.
+
+Select bitmap artwork and choose **Repair transparency** to erase or restore pixels locally.
+The checkerboard shows alpha; zoom and brush diameter are adjustable. Pixel coordinates and
+an Apply Brush button provide a keyboard alternative. Local stroke undo and reset affect only
+the preview; accepting records one painting undo step. Cancel keeps the artwork unchanged.
+New Horde illustrations retain an optional `image.sourceDataUrl` before automatic cutout.
+Older pictures can load a matching original (same dimensions, at most 2048 by 2048). Without
+that original, restoration recovers the image as it was when the dialog opened. Lost detail
+cannot be recovered from the transparent PNG alone. No paid or remote service is used by this editor.
+
 The editor's **Library** contains uploaded images, saved paintings and illustrations, personal
 sections, and named site versions. It keeps the existing editor layout. All controls have
 Bulgarian and English labels, native dialog focus handling and keyboard alternatives.

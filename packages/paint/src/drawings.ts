@@ -53,6 +53,7 @@ export interface Drawing {
   /** Painted bitmap artwork; its details are edited with an image model rather than strokes. */
   image?: {
     dataUrl: string;
+    sourceDataUrl?: string;
     width: number;
     height: number;
     prompt: string;

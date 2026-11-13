@@ -1,4 +1,55 @@
 /* Additional editing tools keep the studio's existing visual language. */
+.command-palette {
+  width: min(640px, calc(100vw - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+}
+.command-results {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.command-results .button {
+  width: 100%;
+  text-align: start;
+  justify-content: flex-start;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.alpha-editor {
+  width: min(950px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.alpha-editor__viewport {
+  overflow: auto;
+  max-height: 48dvh;
+  background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 / 16px 16px;
+  border: 1px solid var(--color-border);
+}
+.alpha-editor canvas {
+  display: block;
+  cursor: crosshair;
+}
+.alpha-editor fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 12px;
+}
+.alpha-editor input[type='number'] {
+  width: 6rem;
+  min-height: 44px;
+}
+.alpha-editor .dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
 .artwork-edit__image {
   position: relative;
   margin: 1rem auto;

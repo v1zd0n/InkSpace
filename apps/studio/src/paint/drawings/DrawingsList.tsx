@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PaintEngine } from '../PaintEngine';
 import { ArtworkEditButton } from '../../workspace/ArtworkEditButton';
+import { TransparencyButton } from '../../workspace/TransparencyEditor';
 
 /** How far the arrows move a drawing: a step, and with Shift a bigger one. */
 export const drawingStep = 10;
@@ -202,6 +203,7 @@ export function DrawingsList({
         >
           <div className="paint-drawings__row">
             <ArtworkEditButton drawing={selected} />
+            <TransparencyButton drawing={selected} />
             {moveButtons.map(([change, Icon]) => (
               <button
                 key={change}
