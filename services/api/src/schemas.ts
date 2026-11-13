@@ -179,8 +179,34 @@ export const createPageRequestSchema = z
       .min(1, 'required')
       .max(120, 'too_long')
       .describe('The title of the page; its address and its menu link come from it.'),
+    copyOf: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('A page of the site to copy (its blocks and search texts) instead of a new one.'),
   })
   .meta({ id: 'CreatePageRequest' });
+
+export const changePageRequestSchema = z
+  .object({
+    title: z
+      .string()
+      .min(1, 'required')
+      .max(120, 'too_long')
+      .optional()
+      .describe('A new title; the address follows it (the home page keeps `/`).'),
+    position: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe('A new place in the page list, 0 first; the home page stays first.'),
+  })
+  .meta({ id: 'ChangePageRequest' });
+
+export const pageListSchema = z
+  .object({ pages: z.array(pageSummarySchema) })
+  .meta({ id: 'PageList' });
 
 export const projectParamsSchema = z.object({ projectId: z.string().min(1) });
 export const pageParamsSchema = projectParamsSchema.extend({ pageId: z.string().min(1) });

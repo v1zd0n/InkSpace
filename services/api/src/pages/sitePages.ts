@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
-import { maxTitleLength, menuOperations, newPage, type PageEntry, pageSlug } from '@ssb/pages';
+import {
+  copyOfPage,
+  maxTitleLength,
+  menuOperations,
+  movedPages,
+  newPage,
+  type PageEntry,
+  pageSlug,
+  retitledPage,
+} from '@ssb/pages';
 import type { Page } from '@ssb/schema';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
@@ -84,19 +93,26 @@ async function projectOf(tx: Transaction, projectId: string) {
  * Adds a page to the site, after the others: its address comes from its title, it takes the home
  * page's menu and footer, and every page's menu then lists it. Needs the role editor or owner.
  */
-export async function createSitePage(
-  db: Database,
-  userId: string,
-  projectId: string,
-  rawTitle: string,
-): Promise<PageDocument> {
-  await requireRole(db, userId, projectId, 'editor');
-  const title = rawTitle.trim();
+/** A title as it is kept: trimmed, not empty, not too long. */
+function checkedTitle(raw: string): string {
+  const title = raw.trim();
   if (!title || title.length > maxTitleLength) {
     throw new HttpError(400, 'validation_failed', 'A page needs a title', {
       fields: { title: title ? 'too_long' : 'required' },
     });
   }
+  return title;
+}
+
+export async function createSitePage(
+  db: Database,
+  userId: string,
+  projectId: string,
+  rawTitle: string,
+  copyOf?: string,
+): Promise<PageDocument> {
+  await requireRole(db, userId, projectId, 'editor');
+  const title = checkedTitle(rawTitle);
   return db.transaction(async (tx) => {
     const project = await projectOf(tx, projectId);
     const rows = await lockPages(tx, projectId);
@@ -109,7 +125,14 @@ export async function createSitePage(
       rows.map((row) => row.document.slug),
     );
     const id = randomUUID();
-    const created = newPage({ id, title, slug, home });
+    let created: Page;
+    if (copyOf) {
+      const source = rows.find((row) => row.id === copyOf)?.document;
+      if (!source) throw notFound('Page');
+      created = copyOfPage(source, id, title, slug);
+    } else {
+      created = newPage({ id, title, slug, home });
+    }
     const entries = [...rows.map((row) => entryOf(row.document)), entryOf(created)];
     // The new page starts with the menu of all the pages (its first version).
     const page = applyAndValidate(
@@ -162,5 +185,82 @@ export async function deleteSitePage(
       .update(projects)
       .set({ updatedAt: sql`now()` })
       .where(eq(projects.id, projectId));
+  });
+}
+
+export interface PageChange {
+  /** A new title; the address follows it (the home page keeps `/`). */
+  title?: string;
+  /** A new place in the page list (0 is the first); the home page stays first. */
+  position?: number;
+}
+
+/**
+ * Renames a page or moves it in the order of the pages (and so of the menu); every page's menu
+ * then follows. The site's page list as it is now. Needs the role editor or owner.
+ */
+export async function changeSitePage(
+  db: Database,
+  userId: string,
+  projectId: string,
+  pageId: string,
+  change: PageChange,
+): Promise<PageEntry[]> {
+  await requireRole(db, userId, projectId, 'editor');
+  const title = change.title === undefined ? undefined : checkedTitle(change.title);
+  return db.transaction(async (tx) => {
+    const project = await projectOf(tx, projectId);
+    let rows = await lockPages(tx, projectId);
+    const row = rows.find((candidate) => candidate.id === pageId);
+    if (!row) throw notFound('Page');
+
+    if (title !== undefined && title !== row.document.title) {
+      const document = retitledPage(
+        row.document,
+        title,
+        rows.map((other) => entryOf(other.document)),
+      );
+      const version = row.version + 1;
+      // There is no operation for a page's title: the version keeps no operations (like SEO).
+      await tx.insert(pageVersions).values({
+        projectId,
+        pageId,
+        version,
+        kind: 'edit',
+        operations: [],
+        inverses: [],
+        authorId: userId,
+      });
+      await tx
+        .update(pages)
+        .set({ document, version, updatedAt: sql`now()` })
+        .where(and(eq(pages.projectId, projectId), eq(pages.id, pageId)));
+      rows = rows.map((candidate) =>
+        candidate.id === pageId ? { ...candidate, document, version } : candidate,
+      );
+    }
+
+    if (change.position !== undefined) {
+      const ordered = movedPages(
+        rows.map((candidate) => ({ ...entryOf(candidate.document), row: candidate })),
+        pageId,
+        change.position,
+      );
+      rows = ordered.map(({ row: candidate }, position) => ({ ...candidate, position }));
+      for (const candidate of rows) {
+        await tx
+          .update(pages)
+          .set({ position: candidate.position })
+          .where(and(eq(pages.projectId, projectId), eq(pages.id, candidate.id)));
+      }
+    }
+
+    const entries = rows.map((candidate) => entryOf(candidate.document));
+    await syncMenus(tx, projectId, userId, rows, entries, project.settings.name);
+    await tx
+      .update(projects)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(projects.id, projectId));
+    return entries;
   });
 }

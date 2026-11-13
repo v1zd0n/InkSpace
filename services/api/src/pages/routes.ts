@@ -4,9 +4,11 @@ import { z } from 'zod';
 import { requireUser } from '../auth/routes.js';
 import type { Database } from '../db/client.js';
 import {
+  changePageRequestSchema,
   createPageRequestSchema,
   errors,
   pageDocumentSchema,
+  pageListSchema,
   pageParamsSchema,
   pageVersionListSchema,
   projectParamsSchema,
@@ -24,7 +26,7 @@ import {
   savePageOperations,
   savePageSeo,
 } from './pages.js';
-import { createSitePage, deleteSitePage } from './sitePages.js';
+import { changeSitePage, createSitePage, deleteSitePage } from './sitePages.js';
 
 /** A batch of up to 500 operations that insert whole blocks can be larger than 1 MiB. */
 const operationsBodyLimit = 5 * 1024 * 1024;
@@ -62,8 +64,38 @@ export const pageRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, {
         user.id,
         request.params.projectId,
         request.body.title,
+        request.body.copyOf,
       );
       return reply.code(201).send(created);
+    },
+  );
+
+  app.patch(
+    '/projects/:projectId/pages/:pageId',
+    {
+      schema: {
+        tags: ['pages'],
+        operationId: 'changePage',
+        summary: 'Rename a page or move it in the order of the pages; every menu follows',
+        description:
+          'A new title gives a new address (the home page keeps `/`), saved as a new version. ' +
+          'A new position moves the page in the page list (the home page stays first). Then ' +
+          "every page's menu lists the pages as they are now. Needs the role editor or owner.",
+        params: pageParamsSchema,
+        body: changePageRequestSchema,
+        response: {
+          200: pageListSchema,
+          400: errors.validationFailed,
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      const { projectId, pageId } = request.params;
+      return { pages: await changeSitePage(db, user.id, projectId, pageId, request.body) };
     },
   );
 

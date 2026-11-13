@@ -3,13 +3,16 @@ import { applyOps, createBlock, createPage, validate } from '@ssb/schema';
 import { describe, expect, it } from 'vitest';
 
 import {
+  copyOfPage,
   isPageLink,
   menuLinks,
   menuOperations,
+  movedPages,
   newPage,
   pageOfLink,
   pagePath,
   pageSlug,
+  retitledPage,
 } from './index.js';
 
 const home = createPage({
@@ -123,5 +126,46 @@ describe('a new page', () => {
     const page = newPage({ id: 'p', title: 'Галерия', slug: 'galeriya', home: null });
     expect(page.root.children.map((block) => block.type)).toEqual(['section']);
     expect(validate(page, registry).ok).toBe(true);
+  });
+});
+
+describe('changing the pages', () => {
+  it('copies a page under a new title, with new ids and its search texts', () => {
+    const source = { ...home, seo: { description: 'За блога' } };
+    const copy = copyOfPage(source, 'copy', 'Копие', 'kopie');
+    expect(copy).toMatchObject({ id: 'copy', title: 'Копие', slug: 'kopie' });
+    expect(copy.seo).toEqual({ description: 'За блога' });
+    expect(copy.root.children.map((block) => block.type)).toEqual(
+      home.root.children.map((block) => block.type),
+    );
+    expect(copy.root.children[0]!.id).not.toBe('nav');
+    expect(validate(copy, registry).ok).toBe(true);
+  });
+
+  it('gives a new title a new address, never taken; the home page keeps /', () => {
+    const about = newPage({ id: 'about', title: 'За нас', slug: 'za-nas', home });
+    const all = [...pages, { id: 'team', slug: 'ekip', title: 'Екип' }];
+    expect(retitledPage(about, 'Екип', all)).toMatchObject({ title: 'Екип', slug: 'ekip-2' });
+    // Its own address is not taken by itself.
+    expect(retitledPage(about, 'За нас!', all).slug).toBe('za-nas');
+    expect(retitledPage(home, 'Добре дошли', all)).toMatchObject({
+      title: 'Добре дошли',
+      slug: '',
+    });
+  });
+
+  it('moves a page in the order, the home page always first', () => {
+    const all = [
+      { id: 'home', slug: '', title: 'Начало' },
+      { id: 'a', slug: 'a', title: 'А' },
+      { id: 'b', slug: 'b', title: 'Б' },
+      { id: 'c', slug: 'c', title: 'В' },
+    ];
+    const ids = (list: { id: string }[]) => list.map((page) => page.id);
+    expect(ids(movedPages(all, 'c', 1))).toEqual(['home', 'c', 'a', 'b']);
+    expect(ids(movedPages(all, 'a', 3))).toEqual(['home', 'b', 'c', 'a']);
+    expect(ids(movedPages(all, 'b', 0))).toEqual(['home', 'b', 'a', 'c']);
+    expect(ids(movedPages(all, 'home', 2))).toEqual(['home', 'a', 'b', 'c']);
+    expect(ids(movedPages(all, 'nyama', 2))).toEqual(['home', 'a', 'b', 'c']);
   });
 });

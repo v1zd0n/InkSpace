@@ -138,4 +138,76 @@ describe('the pages of a site', () => {
     });
     expect(gone.statusCode).toBe(404);
   });
+
+  const change = (user: TestUser, project: TestProject, pageId: string, body: object) =>
+    context.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${project.id}/pages/${pageId}`,
+      cookies: user.cookies,
+      payload: body,
+    });
+
+  it('renames a page: a new address, and every menu follows', async () => {
+    const user = await registerUser(context.app);
+    const project = await createProject(context.app, user);
+    const about = (await addPage(user, project, 'За нас')).json();
+
+    const renamed = await change(user, project, about.page.id, { title: 'Екип' });
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().pages.map((entry: { slug: string }) => entry.slug)).toEqual(['', 'ekip']);
+    const renamedPage = await page(user, project, about.page.id);
+    expect(renamedPage.page).toMatchObject({ title: 'Екип', slug: 'ekip' });
+    expect(menuOf(renamedPage.page.root)).toBe('Начало | /\nЕкип | /ekip/');
+
+    // The home page keeps its address.
+    await change(user, project, project.homePageId, { title: 'Добре дошли' });
+    expect((await site(user, project)).pages[0]).toMatchObject({ slug: '', title: 'Добре дошли' });
+    expect(menuOf((await page(user, project, about.page.id)).page.root)).toBe(
+      'Добре дошли | /\nЕкип | /ekip/',
+    );
+  });
+
+  it('moves a page in the order of the menu, the home page first', async () => {
+    const user = await registerUser(context.app);
+    const project = await createProject(context.app, user);
+    await addPage(user, project, 'А');
+    const b = (await addPage(user, project, 'Б')).json();
+
+    const moved = await change(user, project, b.page.id, { position: 1 });
+    expect(moved.json().pages.map((entry: { title: string }) => entry.title)).toEqual([
+      'Начало',
+      'Б',
+      'А',
+    ]);
+    expect(menuOf((await page(user, project, project.homePageId)).page.root)).toBe(
+      'Начало | /\nБ | /b/\nА | /a/',
+    );
+    const first = await change(user, project, b.page.id, { position: 0 });
+    expect(first.json().pages[0].title).toBe('Начало');
+  });
+
+  it('copies a page with its blocks under a new title', async () => {
+    const user = await registerUser(context.app);
+    const project = await createProject(context.app, user);
+    const about = (await addPage(user, project, 'За нас')).json();
+    const copy = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/pages`,
+      cookies: user.cookies,
+      payload: { title: 'За нас 2', copyOf: about.page.id },
+    });
+    expect(copy.statusCode).toBe(201);
+    const copied = copy.json();
+    expect(copied.page).toMatchObject({ title: 'За нас 2', slug: 'za-nas-2' });
+    expect(copied.page.root.children.map((block: Block) => block.type)).toEqual(
+      about.page.root.children.map((block: Block) => block.type),
+    );
+    const missing = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/pages`,
+      cookies: user.cookies,
+      payload: { title: 'Х', copyOf: 'nyama' },
+    });
+    expect(missing.statusCode).toBe(404);
+  });
 });

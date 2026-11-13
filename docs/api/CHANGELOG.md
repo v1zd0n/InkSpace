@@ -4,6 +4,15 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.19.0-draft (renaming, moving and copying pages) - by A
+
+- New: `PATCH /projects/{projectId}/pages/{pageId}` (`changePage`, body `ChangePageRequest`:
+  `title` and/or `position`) answers `200` with the site's pages (`PageList`). A new title gives
+  a new address (the home page keeps `/`); a new position moves the page, the home page first.
+  Every page's menu follows.
+- `CreatePageRequest` may name `copyOf`, a page of the site to copy instead of a new one.
+- Built in `services/api` and the studio's mock, with the rules of `@ssb/pages`.
+
 ## 0.18.0-draft (pages of a site) - by A
 
 - New: `POST /projects/{projectId}/pages` (`createPage`, body `CreatePageRequest` with a

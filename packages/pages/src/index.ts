@@ -149,3 +149,46 @@ export function newPage({ id, title, slug, home }: NewPage): Page {
   });
   return createPage({ id, title, slug, children: [...top, first, ...bottom] });
 }
+
+/**
+ * A copy of a page under a new title and address: every block copied with new ids (its menu too,
+ * which the menus' operations then bring up to date), its search texts kept.
+ */
+export function copyOfPage(source: Page, id: string, title: string, slug: string): Page {
+  return {
+    ...createPage({ id, title, slug, children: source.root.children.map(copyBlock) }),
+    seo: JSON.parse(JSON.stringify(source.seo)) as Page['seo'],
+  };
+}
+
+/**
+ * A page with a new title: the address follows the title ("За нас" → `za-nas`), not taken by the
+ * other pages; the home page keeps its address `/`.
+ */
+export function retitledPage(page: Page, title: string, pages: readonly PageEntry[]): Page {
+  const slug =
+    page.slug === ''
+      ? ''
+      : pageSlug(
+          title,
+          pages.filter((other) => other.id !== page.id).map((other) => other.slug),
+        );
+  return { ...page, title, slug };
+}
+
+/**
+ * The pages in a new order, the page `id` moved to `index`; the home page stays first. Unchanged
+ * for an unknown page or the home page.
+ */
+export function movedPages<T extends PageEntry>(
+  pages: readonly T[],
+  id: string,
+  index: number,
+): T[] {
+  const from = pages.findIndex((page) => page.id === id);
+  if (from === -1 || pages[from]!.slug === '') return [...pages];
+  const rest = pages.filter((page) => page.id !== id);
+  const homeFirst = rest[0]?.slug === '' ? 1 : 0;
+  const to = Math.min(rest.length, Math.max(homeFirst, index));
+  return [...rest.slice(0, to), pages[from]!, ...rest.slice(to)];
+}
