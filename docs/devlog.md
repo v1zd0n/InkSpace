@@ -2,6 +2,14 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-13
+
+- A more finished studio (apps/studio, packages/pages, services/api): a site can be deleted after typing its name; pages can be renamed, moved up and down and copied (`PATCH /projects/{id}/pages/{pageId}`, `copyOf`), and the menu follows; error pages show the snail with a way back, and a page of its own when there is no connection; every keyboard shortcut is in one list opened with `?`; a short welcome with the snail points at the real controls the first time the editor opens.
+- Publishing: before it goes online the studio checks every page (the blocks' accessibility rules, empty pages, menu links to missing pages, missing descriptions, theme contrast), and each problem has a "Към…" that opens the page with the block chosen. After publishing there is a QR code, "Копирай връзката" and "Сподели".
+- A dark theme (light, dark or as the system, in "Достъпност"): warm dark greys with light graphite; the public pages, the sketch sheet and the preview of the site stay light, and high contrast always wins. A test reads the theme's colours and checks every text against every background.
+- The studio as an app: a manifest with icons from the logo, "Инсталирай като приложение" where the browser offers it, and in production a small service worker that keeps the shell, so the studio opens without a connection.
+- Hard: the first visit loads the code before the service worker takes over, so it never saw those files, and the server's `Vary: Origin` kept cached scripts from matching the page's requests. The page now puts what it loaded into the worker's cache, and hashed files are matched without Vary. The dark theme needed the hard-coded warm whites in the CSS turned into tokens first (same values in the light theme).
+
 ## 2026-11-12
 
 - Five finished website starters (apps/studio): distinct blog, portfolio, business, organisation and event compositions using editable cards, features, section tones and split contact areas. The gallery follows the real block trees, including their column spans. Removing an optional section also removes buttons pointing to it.
