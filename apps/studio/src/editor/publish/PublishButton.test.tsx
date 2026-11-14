@@ -46,6 +46,13 @@ describe('publishing from the editor', () => {
     await waitFor(() =>
       expect(liveText()).toBe('Сайтът е публикуван на адрес https://demo-blog.example.'),
     );
+    // What went online is checked at once; its result is said after the address.
+    expect(await within(dialog).findByText(/^Намерихме \d+ неща? за оправяне/)).toBeVisible();
+    expect(within(dialog).getByRole('link', { name: 'Виж отчета' })).toHaveAttribute(
+      'href',
+      '/p/demo-blog/manage/publishing',
+    );
+    await waitFor(() => expect(liveText()).toMatch(/^Намерихме/), { timeout: 4000 });
 
     await user.click(within(dialog).getByRole('button', { name: 'Готово' }));
     expect(dialog).not.toHaveAttribute('open');

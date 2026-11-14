@@ -25,10 +25,11 @@ import {
 } from '@ssb/pages';
 import { fixtures } from '@ssb/schema/fixtures';
 
-import type { PageSummary, Project, PublishResult, User } from '../api/client';
+import type { PageSummary, Project, PublishResult, SiteCheck, User } from '../api/client';
 import { readToken } from '../supabase/token';
 import { type KeyValueStorage, readStorage, writeStorage } from '../utils/storage';
 import { type BlogData, type BlogDb, blogMethods, demoBlogPosts } from './blog';
+import { mockSiteCheck } from './siteCheck';
 import { demoAccount, demoUserId } from './demoAccount';
 import { emptyManageData, type ManageData, type ManageDb, manageMethods } from './manage';
 import { snapshotSchema } from '../../../../services/api/src/workspace/contracts';
@@ -70,6 +71,8 @@ interface StoredProject extends Omit<Project, ListedFields> {
   icon?: string | null;
   /** A template ("Моите шаблони"), not a site: kept apart from the projects. */
   isTemplate?: boolean;
+  /** The last check of the publication online; a new publication starts unchecked. */
+  siteCheck?: SiteCheck | null;
   /** The Management tab's data (A17); filled in on first use. */
   manage?: ManageData;
   /** The blog's posts and pictures (A25); filled in on first use. */
@@ -334,6 +337,10 @@ export interface MockDb extends ManageDb, BlogDb {
   publish(userId: string, projectId: string, url?: string): PublishResult | undefined;
   /** Demo only: the whole site, for building it into a real separate site. */
   siteForBuild(userId: string, projectId: string): unknown;
+  /** The last check of the site online (null: not checked); undefined when it is not there. */
+  getSiteCheck(userId: string, projectId: string): SiteCheck | null | undefined;
+  /** Checks the site online; null when it is not published, undefined when it is not there. */
+  runSiteCheck(userId: string, projectId: string): SiteCheck | null | undefined;
   getFormSettings(userId: string, projectId: string): { recipient: string | null } | undefined;
   getSiteIcon(userId: string, projectId: string): { icon: string | null } | undefined;
   saveSiteIcon(
@@ -770,10 +777,28 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       if (!project) return undefined;
       project.publishedAt = new Date().toISOString();
       project.url = url ?? demoSiteUrl(project.id);
+      project.siteCheck = null;
       save();
       const result = { publishedAt: project.publishedAt, url: project.url };
       manage.recordPublication(userId, projectId, result);
       return result;
+    },
+
+    getSiteCheck(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      return project && (project.siteCheck ?? null);
+    },
+
+    runSiteCheck(userId, projectId) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      if (!project.publishedAt || !project.url) return null;
+      project.siteCheck = mockSiteCheck(
+        project.pages.map((stored) => stored.page),
+        project.url,
+      );
+      save();
+      return project.siteCheck;
     },
 
     getFormSettings(userId, projectId) {

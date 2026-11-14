@@ -5,7 +5,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import type { SiteCheck } from '../../api/client';
 import { getPage } from '../../api/pages';
+import { runSiteCheck } from '../../api/projects';
+import { afterPublishDelay, summaryOf } from '../../manage/panels/SiteCheck';
 
 import { ShareSite } from '../../components/ShareSite';
 import { useFocusWrap } from '../../components/useFocusWrap';
@@ -26,6 +29,55 @@ function unsavedReason(status: string): 'offline' | 'conflict' | 'other' {
  * The result of publishing in a modal dialog: the address of the site, or why it did not go
  * online and what to do. Focus moves in, stays inside and returns to the Publish button.
  */
+/**
+ * Right after publishing, the site that went online is checked; the dialog says what was found
+ * and leads to the report. The check never holds publishing up: a failure only hides the line.
+ */
+function PublishedCheck({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const [report, setReport] = useState<SiteCheck | 'running' | null>('running');
+
+  useEffect(() => {
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
+    runSiteCheck(projectId).then(
+      (found) => {
+        if (!current) return;
+        setReport(found);
+        // A new message cuts one not yet said: "Сайтът е публикуван…" is said first.
+        timer = setTimeout(
+          () => announce(summaryOf(t, found)),
+          Math.max(0, started + afterPublishDelay - Date.now()),
+        );
+      },
+      () => current && setReport(null),
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [projectId, t]);
+
+  if (report === null) return null;
+  return (
+    <p className="publish-dialog__check">
+      {report === 'running' ? (
+        t('manage.check.running')
+      ) : (
+        <>
+          {summaryOf(t, report)}{' '}
+          {report.problems.length > 0 && (
+            <Link to={paths.managePanel(projectId, 'publishing')}>
+              {t('manage.check.toReport')}
+            </Link>
+          )}
+        </>
+      )}
+    </p>
+  );
+}
+
 function PublishDialog({
   projectId,
   outcome,
@@ -98,6 +150,10 @@ function PublishDialog({
                 <span className="visually-hidden"> {t('editor.publishing.newTab')}</span>
               </a>
             </p>
+          )}
+          {outcome.kind === 'published' && (
+            // Every publication gets its own check.
+            <PublishedCheck key={outcome.result.publishedAt} projectId={projectId} />
           )}
           {outcome.kind === 'published' && <ShareSite url={outcome.result.url} name={siteName} />}
           <div className="dialog__actions">

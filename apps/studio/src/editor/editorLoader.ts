@@ -1,4 +1,5 @@
 import { announce } from '@ssb/a11y';
+import { findBlock } from '@ssb/schema';
 import { data, type LoaderFunctionArgs, type ShouldRevalidateFunction } from 'react-router';
 
 import { ApiError } from '../api/client';
@@ -18,7 +19,11 @@ export function pageToOpen(site: SiteData, requested: string | null): string | u
  * Loads the site and a page (`requested`, else the home page) into the editor store, which is
  * where the editor reads them; also after the site's pages changed (a page added or deleted).
  */
-export async function loadIntoEditor(projectId: string, requested: string | null): Promise<void> {
+export async function loadIntoEditor(
+  projectId: string,
+  requested: string | null,
+  block: string | null = null,
+): Promise<void> {
   // Changes of the page open now are saved (or kept offline) before another page replaces it.
   await autosaver.flush();
   const site = await getSite(projectId);
@@ -27,6 +32,8 @@ export async function loadIntoEditor(projectId: string, requested: string | null
 
   const { page, version } = await getPage(projectId, pageId);
   useEditorStore.getState().loadPage({ projectId, site, page, version, siteVersion: site.version });
+  // ?block= (a link from the check of the published site): that block is selected.
+  if (block && findBlock(page, block)) useEditorStore.getState().selectBlock(block);
   // Changes kept on this computer last time (tab closed, connection lost) come back.
   if (await autosaver.restore(projectId, pageId)) announce(i18n.t('editor.save.restored'));
 }
@@ -35,7 +42,8 @@ export async function loadIntoEditor(projectId: string, requested: string | null
 export async function editorLoader({ params, request }: LoaderFunctionArgs) {
   const projectId = params.projectId ?? '';
   try {
-    await loadIntoEditor(projectId, new URL(request.url).searchParams.get('page'));
+    const search = new URL(request.url).searchParams;
+    await loadIntoEditor(projectId, search.get('page'), search.get('block'));
     return null;
   } catch (error) {
     redirectIfSessionEnded(error, request);

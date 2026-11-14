@@ -496,6 +496,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/site-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The last check of the site that is online
+     * @description `check` is null when the publication online now has not been checked yet. Any role.
+     */
+    get: operations['getSiteCheck'];
+    put?: never;
+    /**
+     * Check the site that is online
+     * @description Builds the publication online now again, exactly as it went online, and reads its files: links and pictures that lead nowhere, missing places on pages, titles, main headings, descriptions of pictures, heavy pages and pictures. Tries up to 40 links to other sites (public addresses only, HEAD then GET, 5 s each). The report is kept with the publication; a new publication starts unchecked. Needs the role editor or owner.
+     */
+    post: operations['runSiteCheck'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/publications': {
     parameters: {
       query?: never;
@@ -1325,6 +1351,54 @@ export interface components {
     };
     SubmissionList: {
       items: components['schemas']['Submission'][];
+    };
+    SiteCheckResult: {
+      check: components['schemas']['SiteCheck'] | null;
+    };
+    /** @description "Проверка на публикувания сайт": what a visitor of the site online would run into. */
+    SiteCheck: {
+      /** Format: date-time */
+      checkedAt: string;
+      /** @description The address that was checked. */
+      url: string;
+      pages: number;
+      /** @description All files of the site together. */
+      bytes: number;
+      /** @description What visitors would trip on (`must`) first, then what is worth doing. */
+      problems: components['schemas']['SiteCheckProblem'][];
+      /** @description How many links to other sites were tried. */
+      externalChecked: number;
+      /** @description How many links to other sites were left untried (over 40). */
+      externalSkipped: number;
+    };
+    SiteCheckProblem: {
+      /** @enum {string} */
+      kind:
+        | 'missingFile'
+        | 'missingAnchor'
+        | 'noH1'
+        | 'manyH1'
+        | 'noTitle'
+        | 'duplicateTitle'
+        | 'imageNoAlt'
+        | 'heavyPage'
+        | 'heavyImage'
+        | 'brokenExternal'
+        | 'uncheckedExternal';
+      /**
+       * @description `must`: visitors will have trouble; `should`: worth doing.
+       * @enum {string}
+       */
+      level: 'must' | 'should';
+      /** @description Where it is on the site (`/`, `/za-nas/`, `/404.html`). */
+      address: string;
+      /** @description The page it is on; none for the blog's and the "not found" pages. */
+      pageId?: string;
+      pageTitle?: string;
+      /** @description The block that holds the link or picture, when it can be told. */
+      blockId?: string;
+      /** @description The link or picture, the title shared, or the size in bytes. */
+      detail?: string;
     };
     Publication: {
       id: string;
@@ -2705,6 +2779,65 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  getSiteCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The last report, or null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteCheckResult'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  runSiteCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteCheck'];
+        };
+      };
+      400: components['responses']['InvalidSite'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description The site is not online (`code` = `not_published`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   listPublications: {

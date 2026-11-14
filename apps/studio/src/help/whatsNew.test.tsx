@@ -36,7 +36,7 @@ describe('what is new', () => {
     loginAsDemo();
     const { user } = renderApp('/projects');
     const card = await screen.findByRole('region', { name: 'Какво ново' });
-    expect(card).toHaveTextContent('Тъмна тема');
+    expect(card).toHaveTextContent('Проверка на публикувания сайт');
     // It takes no focus by itself.
     expect(card).not.toContainElement(document.activeElement as HTMLElement);
 

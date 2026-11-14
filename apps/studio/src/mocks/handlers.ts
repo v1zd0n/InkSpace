@@ -418,6 +418,29 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       },
     ),
 
+    http.get<{ projectId: string }>(
+      apiUrl('/projects/:projectId/site-check'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const check = db.getSiteCheck(user.id, params.projectId);
+        return check === undefined ? errorResponse(404, 'not_found') : HttpResponse.json({ check });
+      },
+    ),
+
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/site-check'),
+      async ({ params }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const check = db.runSiteCheck(user.id, params.projectId);
+        if (check === undefined) return errorResponse(404, 'not_found');
+        return check ? HttpResponse.json(check) : errorResponse(409, 'not_published');
+      },
+    ),
+
     http.post<{ projectId: string }>(apiUrl('/projects/:projectId/publish'), async ({ params }) => {
       await delay();
       const user = db.sessionUser();

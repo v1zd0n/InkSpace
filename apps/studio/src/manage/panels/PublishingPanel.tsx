@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
+import { SiteCheckPart, useSiteCheck } from './SiteCheck';
 
 /** Publishing: where the site goes, publish now, and every earlier publication to go back to. */
 export function PublishingPanel() {
@@ -18,6 +19,8 @@ export function PublishingPanel() {
   const publications = useApiData(`publications:${project.id}`, () => listPublications(project.id));
   const [restoring, setRestoring] = useState<Publication | null>(null);
   const [busy, setBusy] = useState(false);
+  const check = useSiteCheck(project.id);
+  const canCheck = project.role !== 'viewer';
 
   const publish = async () => {
     setBusy(true);
@@ -25,6 +28,8 @@ export function PublishingPanel() {
       const result = await publishProject(project.id);
       announce(t('manage.publishing.published', { url: result.url }));
       await publications.reload();
+      // What went online is checked right away; it never holds publishing up.
+      void check.run({ afterPublish: true });
     } finally {
       setBusy(false);
     }
@@ -35,6 +40,7 @@ export function PublishingPanel() {
     await restorePublication(project.id, publication.id);
     announce(t('manage.publishing.restored', { date: dateTime(publication.publishedAt) }));
     await publications.reload();
+    void check.run({ afterPublish: true });
   };
 
   return (
@@ -54,6 +60,8 @@ export function PublishingPanel() {
           {t('manage.publishing.publishNow')}
         </button>
       </PanelPart>
+
+      <SiteCheckPart projectId={project.id} check={check} canCheck={canCheck} />
 
       <PanelPart title={t('manage.publishing.history')}>
         <Loaded data={publications}>

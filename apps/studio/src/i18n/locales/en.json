@@ -2217,6 +2217,51 @@
       "done": "The template “{{name}}” is saved.",
       "toNew": "To “New site”",
       "failed": "The template was not saved. Try again."
+    },
+    "check": {
+      "title": "Check of the published site",
+      "help": "We read the site as it is online and look for what visitors would trip on: links that lead nowhere, pages without a main heading, pictures without a description, very heavy pages. We also try the links to other sites.",
+      "never": "The site has not been checked yet.",
+      "now": "Check now",
+      "again": "Check again",
+      "runningButton": "Checking…",
+      "running": "Checking the published site…",
+      "failed": "The check did not work. Please try again in a moment.",
+      "notPublished": "The site is not published yet, so there is nothing to check.",
+      "checked": "Checked on {{date}}: {{pages}}, {{size}} in all.",
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "skipped_one": "{{count}} link to another site was not tried (we try up to 40).",
+      "skipped_other": "{{count}} links to other sites were not tried (we try up to 40).",
+      "allGood": "All is well: we found nothing visitors would trip on.",
+      "summary": "We found {{must}} and {{should}}.",
+      "summaryOne": "We found {{found}}.",
+      "mustCount_one": "{{count}} thing to fix",
+      "mustCount_other": "{{count}} things to fix",
+      "shouldCount_one": "{{count}} worth a look",
+      "shouldCount_other": "{{count}} worth a look",
+      "pageTitle": "{{title}} ({{address}})",
+      "levels": {
+        "must": "Fix:",
+        "should": "Worth fixing:"
+      },
+      "toBlock": "Go to the block",
+      "toPage": "Go to the page",
+      "toReport": "See the report",
+      "toCheck": "Check it",
+      "kinds": {
+        "missingFile": "The link or picture “{{detail}}” leads to nothing on the site.",
+        "missingAnchor": "The link “{{detail}}” leads to a place on a page that is not there.",
+        "noTitle": "The page has no title for browsers and search engines.",
+        "imageNoAlt": "The picture “{{detail}}” has no description for people who cannot see it.",
+        "noH1": "The page has no main (first level) heading.",
+        "manyH1": "The page has {{detail}} main headings; one is best.",
+        "duplicateTitle": "The title “{{detail}}” is the same as another page's.",
+        "heavyPage": "The page is heavy: {{detail}} with its pictures and fonts. It will open slowly on a weak connection.",
+        "heavyImage": "The picture “{{detail}}” is over 400 kB; a smaller one opens faster.",
+        "brokenExternal": "The link to “{{detail}}” does not work: there is nothing there or the site does not answer.",
+        "uncheckedExternal": "We could not check the link to “{{detail}}” (the site did not let us in or did not answer in time). Open it yourself."
+      }
     }
   },
   "wizard": {
@@ -4130,7 +4175,7 @@
       "publish": {
         "title": "Publishing",
         "summary": "The check before publishing, the address and sharing.",
-        "keywords": "publish check ready address qr share link online",
+        "keywords": "publish check ready address qr share link online broken links report heavy page",
         "sections": {
           "check": {
             "title": "Is the site ready?",
@@ -4139,6 +4184,10 @@
           "share": {
             "title": "Sharing",
             "text": "After publishing you get the address, a QR code for a phone, “Copy link” and “Share”. The same is in “Manage” → “Overview”."
+          },
+          "siteCheck": {
+            "title": "Check of the published site",
+            "text": "After every publish the studio reads the site as it is online: links and pictures that lead nowhere, pages without a main heading, pictures without a description, heavy pages and links to other sites that do not work. The report is in “Manage” → “Publishing”, and “Go to the block” opens the exact place. “Check again” runs the check once more."
           }
         }
       },
@@ -4192,7 +4241,12 @@
         "readiness": "Before publishing the studio checks that the site is ready and leads to every problem.",
         "share": "A QR code, copying and sharing of the published site’s address.",
         "pages": "Pages can be renamed, moved and copied, and the menu follows.",
-        "tour": "A short welcome to the editor, and every keyboard shortcut with ?."
+        "tour": "A short welcome to the editor, and every keyboard shortcut with ?.",
+        "projectsOrder": "“My projects”: search, sorting, favourites and an archive, and a little picture of each site.",
+        "siteCheck": "A check of the published site: broken links, missing headings and heavy pages, with a way to each problem.",
+        "templates": "“Save as template” and a new site from “My templates”.",
+        "download": "“Download the site (.zip)” to host it wherever you like.",
+        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu."
       }
     }
   }

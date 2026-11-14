@@ -12,6 +12,7 @@ import { Loaded, Panel, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
 import { ShareSite } from '../../components/ShareSite';
 import { DownloadSiteButton } from './DownloadSite';
+import { SiteCheckLine, useSiteCheck } from './SiteCheck';
 
 /** Overview: is the site online, where, since when, and the most common next steps. */
 export function OverviewPanel() {
@@ -22,6 +23,7 @@ export function OverviewPanel() {
   const [publishing, setPublishing] = useState<'idle' | 'busy' | 'failed'>('idle');
   const forms = useApiData(`forms:${project.id}`, () => listForms(project.id));
   const online = Boolean(state.publishedAt && state.url);
+  const check = useSiteCheck(project.id);
 
   const publish = async () => {
     setPublishing('busy');
@@ -30,6 +32,7 @@ export function OverviewPanel() {
       setState(result);
       setPublishing('idle');
       announce(t('manage.overview.published', { url: result.url }));
+      void check.run({ afterPublish: true });
     } catch {
       setPublishing('failed');
     }
@@ -60,6 +63,7 @@ export function OverviewPanel() {
           ) : (
             <p>{t('manage.overview.offlineText')}</p>
           )}
+          {online && <SiteCheckLine projectId={project.id} check={check} />}
           {online && state.url && <ShareSite url={state.url} name={project.name} />}
         </div>
       </div>

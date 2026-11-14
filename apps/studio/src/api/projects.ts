@@ -4,6 +4,7 @@ import {
   type FormSettings,
   type Project,
   type PublishResult,
+  type SiteCheck,
   unwrap,
 } from './client';
 import { saveWorkspace } from '../workspace/api';
@@ -90,6 +91,20 @@ export async function saveSiteIcon(
       params: { path: { projectId } },
       body: { icon },
     }),
+  );
+}
+
+/** The last check of the site that is online; null when it has not been checked. */
+export async function getSiteCheck(projectId: string): Promise<SiteCheck | null> {
+  return unwrap(
+    await api.GET('/projects/{projectId}/site-check', { params: { path: { projectId } } }),
+  ).check;
+}
+
+/** Checks the site that is online now (editors and owners); `not_published` when none is. */
+export async function runSiteCheck(projectId: string): Promise<SiteCheck> {
+  return unwrap(
+    await api.POST('/projects/{projectId}/site-check', { params: { path: { projectId } } }),
   );
 }
 
