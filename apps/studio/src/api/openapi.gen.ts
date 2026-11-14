@@ -331,6 +331,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/mark': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Mark a project as a favourite, or put it away in the archive
+     * @description Marks of the current user alone: other members of the project keep their own. Only what is sent changes. Archiving deletes nothing and takes nothing offline. Any role.
+     */
+    patch: operations['markProject'];
+    trace?: never;
+  };
   '/projects/{projectId}/forms/settings': {
     parameters: {
       query?: never;
@@ -1179,6 +1201,26 @@ export interface components {
       /** @description Public address of the published site; null if it was never published. */
       url: string | null;
       role?: components['schemas']['Role'];
+      /** @description "Любим": a mark of the current user alone. */
+      favourite: boolean;
+      /** @description Put away under "Архив" by the current user; nothing is deleted. */
+      archived: boolean;
+      pageCount: number;
+      preview: components['schemas']['ProjectPreview'];
+    };
+    /** @description For the little picture of the site on its card in "Моите проекти". */
+    ProjectPreview: {
+      colours: {
+        background: string;
+        text: string;
+        primary: string;
+      };
+      /** @description What the home page is made of, top to bottom (at most 6). */
+      blocks: ('navigation' | 'hero' | 'text' | 'columns' | 'picture' | 'form' | 'footer')[];
+    };
+    ProjectMarks: {
+      favourite?: boolean;
+      archived?: boolean;
     };
     ProjectList: {
       items: components['schemas']['Project'][];
@@ -2397,6 +2439,35 @@ export interface operations {
       400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  markProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectMarks'];
+      };
+    };
+    responses: {
+      /** @description The project with its marks. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Project'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
     };
   };

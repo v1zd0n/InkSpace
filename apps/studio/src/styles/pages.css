@@ -49,8 +49,10 @@
   width: 72%;
   height: 7.5rem;
   margin-top: 2rem;
-  padding: 0.6rem 0.7rem;
-  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.6rem;
+  background: var(--site-background, #ffffff);
   border-radius: 0.6rem 0.6rem 0 0;
   box-shadow: 0 -6px 24px -10px hsl(var(--hue) 50% 30% / 45%);
   transition: transform var(--duration-slow) var(--ease-out);
@@ -60,49 +62,234 @@
   transform: translateY(-6px);
 }
 
-.project-thumb__bar {
+/* The parts of the home page, drawn from afar in the colours of the site's theme. */
+.site-part {
   display: flex;
   gap: 0.25rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.35rem;
 }
 
-.project-thumb__bar span {
-  width: 0.35rem;
-  height: 0.35rem;
-  background: var(--gray-200);
-  border-radius: 50%;
-}
-
-.project-thumb__title {
-  width: 55%;
-  height: 0.55rem;
-  margin-bottom: 0.4rem;
-  background: hsl(var(--hue) 65% 45%);
-  border-radius: 0.3rem;
-}
-
-.project-thumb__line {
+.site-part span {
   height: 0.3rem;
-  margin-bottom: 0.3rem;
-  background: var(--gray-150);
+  background: color-mix(in srgb, var(--site-text) 22%, transparent);
   border-radius: 0.3rem;
 }
 
-.project-thumb__line:nth-of-type(4) {
+.site-part--navigation {
+  justify-content: flex-end;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-text) 12%, transparent);
+}
+
+.site-part--navigation span {
+  width: 1rem;
+  height: 0.22rem;
+}
+
+.site-part--navigation span:first-child {
+  width: 1.4rem;
+  margin-right: auto;
+  background: var(--site-primary);
+}
+
+.site-part--hero {
+  flex-direction: column;
+  padding: 0.45rem 0.4rem;
+  background: color-mix(in srgb, var(--site-primary) 14%, transparent);
+  border-radius: 0.3rem;
+}
+
+.site-part--hero span:first-child {
+  width: 60%;
+  height: 0.5rem;
+  background: var(--site-primary);
+}
+
+.site-part--hero span:nth-child(2) {
   width: 80%;
 }
 
-.project-thumb__row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.3rem;
-  margin-top: 0.5rem;
+.site-part--hero span:last-child {
+  width: 1.8rem;
+  height: 0.45rem;
+  background: var(--site-primary);
 }
 
-.project-thumb__row span {
-  height: 1.6rem;
-  background: hsl(var(--hue) 70% 94%);
-  border-radius: 0.3rem;
+.site-part--text {
+  flex-direction: column;
+}
+
+.site-part--text span:first-child {
+  width: 45%;
+  height: 0.4rem;
+  background: color-mix(in srgb, var(--site-text) 55%, transparent);
+}
+
+.site-part--text span:last-child {
+  width: 75%;
+}
+
+.site-part--columns span,
+.site-part--picture span {
+  flex: 1;
+  height: 1.2rem;
+}
+
+.site-part--picture span {
+  background: color-mix(in srgb, var(--site-primary) 30%, transparent);
+}
+
+.site-part--form {
+  flex-direction: column;
+  width: 60%;
+}
+
+.site-part--form span {
+  height: 0.35rem;
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--site-text) 30%, transparent);
+}
+
+.site-part--form span:last-child {
+  width: 40%;
+  background: var(--site-primary);
+  border: 0;
+}
+
+.site-part--footer {
+  margin-top: auto;
+  padding-top: 0.3rem;
+  border-top: 1px solid color-mix(in srgb, var(--site-text) 12%, transparent);
+}
+
+.site-part--footer span {
+  width: 1.5rem;
+  height: 0.2rem;
+}
+
+/* "Любим": a star in the corner of the card's picture. */
+.project-card__favourite {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.project-card__favourite:hover {
+  color: var(--color-text);
+}
+
+.project-card__favourite[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-warning-bg);
+  border-color: currentcolor;
+}
+
+.project-card__favourite[aria-pressed='true'] .icon {
+  fill: currentcolor;
+}
+
+/* The search, the order and which projects to show, above the list. */
+.project-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+
+.project-filters__search,
+.project-filters__order {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.project-filters__field {
+  position: relative;
+}
+
+.project-filters__field .icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  translate: 0 -50%;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.project-filters__field .field__input {
+  width: 100%;
+  padding-left: calc(var(--space-3) * 2 + 1.25rem);
+}
+
+.project-filters__show {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.project-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.project-filters__chip {
+  position: relative;
+  display: inline-flex;
+}
+
+.project-filters__chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.project-filters__chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.project-filters__chip input:checked + span {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.project-filters__chip input:checked + span::before {
+  content: '✓';
+  margin-right: var(--space-1);
+}
+
+.project-filters__chip input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .project-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .project-card__body {

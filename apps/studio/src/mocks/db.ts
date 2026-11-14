@@ -20,6 +20,7 @@ import {
   newPage,
   type PageEntry,
   pageSlug,
+  projectPreview,
   retitledPage,
 } from '@ssb/pages';
 import { fixtures } from '@ssb/schema/fixtures';
@@ -50,8 +51,14 @@ interface StoredPage {
   version: number;
 }
 
-interface StoredProject extends Project {
+/** What the API works out for each project as it lists it. */
+type ListedFields = 'favourite' | 'archived' | 'pageCount' | 'preview';
+
+interface StoredProject extends Omit<Project, ListedFields> {
   ownerId: string;
+  /** The owner's own marks in "Моите проекти" (missing in older saved data). */
+  favourite?: boolean;
+  archivedAt?: string | null;
   settings: SiteSettings;
   tokens: DesignTokens;
   /** Grows with every saved batch of site operations (design tokens). */
@@ -208,7 +215,20 @@ function templateOf(project: StoredProject): MockTemplate {
 
 function publicProject(project: StoredProject): Project {
   const { id, name, createdAt, updatedAt, publishedAt, homePageId, url } = project;
-  return { id, name, createdAt, updatedAt, publishedAt, homePageId, url };
+  const home = project.pages.find((stored) => stored.page.id === homePageId)?.page ?? null;
+  return {
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    publishedAt,
+    homePageId,
+    url,
+    favourite: project.favourite ?? false,
+    archived: Boolean(project.archivedAt),
+    pageCount: project.pages.length,
+    preview: projectPreview(project.tokens, home),
+  };
 }
 
 function sameEmail(a: string, b: string): boolean {
@@ -270,6 +290,12 @@ export interface MockDb extends ManageDb, BlogDb {
   listProjects(userId: string): Project[];
   findProject(userId: string, projectId: string): Project | undefined;
   createProject(userId: string, name: string): Project;
+  /** "Любим" and "Архивирай": only what is given changes; undefined when it is not there. */
+  markProject(
+    userId: string,
+    projectId: string,
+    marks: { favourite?: boolean; archived?: boolean },
+  ): Project | undefined;
   /** Deletes an own project with everything in it; false when it is not there. */
   deleteProject(userId: string, projectId: string): boolean;
   /** The user's templates, the newest first. */
@@ -556,6 +582,15 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
         pages: [{ page: home, version: 0 }],
       };
       data.projects.push(project);
+      save();
+      return publicProject(project);
+    },
+
+    markProject(userId, projectId, { favourite, archived }) {
+      const project = ownProject(userId, projectId);
+      if (!project) return undefined;
+      if (favourite !== undefined) project.favourite = favourite;
+      if (archived !== undefined) project.archivedAt = archived ? new Date().toISOString() : null;
       save();
       return publicProject(project);
     },

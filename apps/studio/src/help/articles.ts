@@ -1,4 +1,5 @@
 import type { SnailFeeling } from '../art/snail/snailMoves';
+import { matchesWords } from '../utils/wordSearch';
 
 /**
  * The articles of the help (/help), in the order of the list. Their texts are in the locales
@@ -28,15 +29,6 @@ export function helpArticle(id: string | undefined): HelpArticle | null {
   return helpArticles.find((article) => article.id === id) ?? null;
 }
 
-/** Lower case, without quotes and punctuation, so „Публикувай“ finds публикувай. */
-function plain(text: string): string {
-  return text
-    .toLocaleLowerCase('bg')
-    .replace(/[„“”"'«»().,:;!?…–\-→+]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /**
  * The articles that hold every word of the query (in their title, summary, keywords or
  * sections, which `textOf` gives), in the order of the list; all of them for an empty query.
@@ -46,10 +38,5 @@ export function searchArticles(
   query: string,
   textOf: (id: HelpArticleId) => string,
 ): HelpArticle[] {
-  const words = plain(query).split(' ').filter(Boolean);
-  if (words.length === 0) return [...helpArticles];
-  return helpArticles.filter((article) => {
-    const text = ` ${plain(textOf(article.id))}`;
-    return words.every((word) => text.includes(` ${word}`));
-  });
+  return helpArticles.filter((article) => matchesWords(query, textOf(article.id)));
 }

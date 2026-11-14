@@ -182,6 +182,27 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       return project ? HttpResponse.json(project) : errorResponse(404, 'not_found');
     }),
 
+    http.patch<{ projectId: string }>(
+      apiUrl('/projects/:projectId/mark'),
+      async ({ params, request }) => {
+        await delay();
+        const user = db.sessionUser();
+        if (!user) return errorResponse(401, 'unauthorized');
+        const body = await readObject(request);
+        const marks: { favourite?: boolean; archived?: boolean } = {};
+        for (const key of ['favourite', 'archived'] as const) {
+          const value = body[key];
+          if (value === undefined) continue;
+          if (typeof value !== 'boolean') {
+            return errorResponse(400, 'validation_failed', { [key]: 'invalid' });
+          }
+          marks[key] = value;
+        }
+        const project = db.markProject(user.id, params.projectId, marks);
+        return project ? HttpResponse.json(project) : errorResponse(404, 'not_found');
+      },
+    ),
+
     http.delete<{ projectId: string }>(apiUrl('/projects/:projectId'), async ({ params }) => {
       await delay();
       const user = db.sessionUser();

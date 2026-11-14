@@ -23,6 +23,19 @@ export async function createProject(name: string): Promise<Project> {
   return unwrap(await api.POST('/projects', { body: { name } }));
 }
 
+/** "Любим" and "Архивирай": the user's own marks on a project; only what is given changes. */
+export async function markProject(
+  projectId: string,
+  marks: { favourite?: boolean; archived?: boolean },
+): Promise<Project> {
+  return unwrap(
+    await api.PATCH('/projects/{projectId}/mark', {
+      params: { path: { projectId } },
+      body: marks,
+    }),
+  );
+}
+
 /** Deletes a project for good, with its pages, pictures and published site (owner only). */
 export async function deleteProject(projectId: string): Promise<void> {
   const { error, response } = await api.DELETE('/projects/{projectId}', {

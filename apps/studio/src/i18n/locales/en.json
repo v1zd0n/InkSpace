@@ -371,7 +371,45 @@
     "greeting": "Hello, {{name}}",
     "lead": "Pick a site to continue, or start a new one.",
     "newCardTitle": "New site",
-    "newCardText": "Start with a few questions or a sketch."
+    "newCardText": "Start with a few questions or a sketch.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "listLabel": "Sites",
+    "favourite": "Favourite",
+    "favouriteLabel": "Favourite: “{{name}}”",
+    "favourited": "“{{name}}” is a favourite and comes first.",
+    "unfavourited": "“{{name}}” is no longer a favourite.",
+    "archive": "Archive",
+    "archiveLabel": "Archive “{{name}}”",
+    "unarchive": "Restore",
+    "unarchiveLabel": "Restore “{{name}}” from the archive",
+    "archived": "“{{name}}” is in the archive. Nothing is deleted; find it under “Archive”.",
+    "unarchived": "“{{name}}” is back from the archive.",
+    "archivedBadge": "Archived",
+    "markFailed": "The change could not be saved. Please try again.",
+    "filters": {
+      "search": "Search by name",
+      "order": "Sort by",
+      "show": "Show",
+      "orders": {
+        "changed": "Last changed",
+        "name": "Name",
+        "published": "Published first"
+      },
+      "shows": {
+        "all": "All",
+        "favourites": "Favourites",
+        "published": "Published",
+        "unpublished": "Not published",
+        "archive": "Archive"
+      },
+      "found_one": "{{count}} site shown.",
+      "found_other": "{{count}} sites shown.",
+      "none": "No such sites.",
+      "nothing": "No sites match the search.",
+      "emptyArchive": "There are no sites in the archive.",
+      "clear": "Show all sites"
+    }
   },
   "project": {
     "navLabel": "Project",
