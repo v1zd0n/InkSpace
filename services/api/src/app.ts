@@ -40,6 +40,7 @@ import type { FileStorage } from './media/storage.js';
 import type { Publisher } from './publishing/publish.js';
 import { postRoutes } from './posts/routes.js';
 import { refreshSite } from './publishing/publish.js';
+import { httpLinkChecker, type LinkChecker } from './publishing/links.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { activeOwnDomains, ownDomainLookup, tlsAllowed } from './publishing/hosts.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
@@ -74,6 +75,8 @@ export interface AppOptions {
   dns?: DomainDns;
   /** Sends webhooks; by default over https, to public addresses only. */
   webhookSender?: WebhookSender;
+  /** Tries the links of published sites to other sites; by default public addresses only. */
+  linkChecker?: LinkChecker;
   /** Where the studio is, for links in e-mails. */
   studioUrl?: string;
   /** Where reports from the accessibility statement's form are emailed; none: only kept. */
@@ -125,6 +128,7 @@ export async function buildApp({
   publishing = null,
   mailer,
   webhookSender = httpsSender(),
+  linkChecker = httpLinkChecker(),
   dns = systemDns(),
   ai = standInHelper(),
   studioUrl = 'http://localhost:5173',
@@ -361,6 +365,7 @@ export async function buildApp({
         publisher: publishing?.publisher ?? null,
         runtimeUrl: publishing?.runtimeUrl ?? null,
         notify,
+        links: linkChecker,
       });
     },
     { prefix: '/api' },

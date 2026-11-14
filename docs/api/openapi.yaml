@@ -789,6 +789,56 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/site-check:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [publishing]
+      operationId: getSiteCheck
+      summary: The last check of the site that is online
+      description: '`check` is null when the publication online now has not been checked yet. Any role.'
+      responses:
+        '200':
+          description: The last report, or null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteCheckResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [publishing]
+      operationId: runSiteCheck
+      summary: Check the site that is online
+      description: >-
+        Builds the publication online now again, exactly as it went online, and reads its files:
+        links and pictures that lead nowhere, missing places on pages, titles, main headings,
+        descriptions of pictures, heavy pages and pictures. Tries up to 40 links to other sites
+        (public addresses only, HEAD then GET, 5 s each). The report is kept with the
+        publication; a new publication starts unchecked. Needs the role editor or owner.
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteCheck'
+        '400':
+          $ref: '#/components/responses/InvalidSite'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The site is not online (`code` = `not_published`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /projects/{projectId}/publications:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -2271,6 +2321,83 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Submission'
+    SiteCheckResult:
+      type: object
+      required: [check]
+      properties:
+        check:
+          oneOf:
+            - $ref: '#/components/schemas/SiteCheck'
+            - type: 'null'
+    SiteCheck:
+      description: '"Проверка на публикувания сайт": what a visitor of the site online would run into.'
+      type: object
+      required: [checkedAt, url, pages, bytes, problems, externalChecked, externalSkipped]
+      properties:
+        checkedAt:
+          type: string
+          format: date-time
+        url:
+          description: The address that was checked.
+          type: string
+        pages:
+          type: integer
+          minimum: 0
+        bytes:
+          description: All files of the site together.
+          type: integer
+          minimum: 0
+        problems:
+          description: What visitors would trip on (`must`) first, then what is worth doing.
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteCheckProblem'
+        externalChecked:
+          description: How many links to other sites were tried.
+          type: integer
+          minimum: 0
+        externalSkipped:
+          description: How many links to other sites were left untried (over 40).
+          type: integer
+          minimum: 0
+    SiteCheckProblem:
+      type: object
+      required: [kind, level, address]
+      properties:
+        kind:
+          type: string
+          enum:
+            [
+              missingFile,
+              missingAnchor,
+              noH1,
+              manyH1,
+              noTitle,
+              duplicateTitle,
+              imageNoAlt,
+              heavyPage,
+              heavyImage,
+              brokenExternal,
+              uncheckedExternal,
+            ]
+        level:
+          description: '`must`: visitors will have trouble; `should`: worth doing.'
+          type: string
+          enum: [must, should]
+        address:
+          description: Where it is on the site (`/`, `/za-nas/`, `/404.html`).
+          type: string
+        pageId:
+          description: The page it is on; none for the blog's and the "not found" pages.
+          type: string
+        pageTitle:
+          type: string
+        blockId:
+          description: The block that holds the link or picture, when it can be told.
+          type: string
+        detail:
+          description: The link or picture, the title shared, or the size in bytes.
+          type: string
     Publication:
       type: object
       required: [id, publishedAt, url, current]

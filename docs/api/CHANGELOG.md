@@ -4,6 +4,18 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.24.0-draft (the check of the published site) - by A
+
+- New: `POST /projects/{projectId}/site-check` (`runSiteCheck`) answers `200` `SiteCheck`: the
+  publication online now, built again exactly as it went online, read file by file (links and
+  pictures that lead nowhere, missing places on pages, titles, main headings, pictures without
+  `alt`, heavy pages and pictures), and up to 40 links to other sites tried (public addresses
+  only). Each `SiteCheckProblem` has its `address` on the site and, when it can be told, the
+  `pageId`, `pageTitle` and `blockId` to go to in the editor. Editors and owners; `409`
+  `not_published` when nothing is online.
+- New: `GET /projects/{projectId}/site-check` (`getSiteCheck`) answers `SiteCheckResult`, the
+  last report kept with the publication online now, or `check: null`. Any role.
+
 ## 0.23.0-draft (projects in order) - by A
 
 - `Project` has four new fields: `favourite` and `archived`, marks of the current user alone;

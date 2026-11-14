@@ -1,6 +1,7 @@
 import type { DesignTokens, Operation, Page, Seo, Site, SiteSettings } from '@ssb/schema';
 import { type PostBody, postStatuses } from '@ssb/content';
 import { sql } from 'drizzle-orm';
+import type { SiteCheckReport } from '../publishing/siteCheck.js';
 import {
   boolean,
   foreignKey,
@@ -229,6 +230,8 @@ export const publications = pgTable(
     url: text('url').notNull(),
     publishedBy: uuid('published_by').references(() => users.id, { onDelete: 'set null' }),
     publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+    /** The last "Проверка на публикувания сайт" of this publication; null: not checked yet. */
+    check: jsonb('check').$type<SiteCheckReport>(),
   },
   (table) => [index('publications_project_id_index').on(table.projectId)],
 );
