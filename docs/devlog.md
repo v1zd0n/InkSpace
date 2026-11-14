@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-14
+
+- Projects in order (apps/studio, services/api, packages/pages): "Моите проекти" has a search by name, an order (last changed, name, published first) and filters (favourites, published, not published, archive), remembered on this computer. Favourites and the archive are each member's own marks (`project_members.favourite`, `archived_at`); archiving deletes nothing. Each card draws the site's home page part by part in its theme's colours, from `projectPreview` that the API and the mock share.
+- Check of the published site (services/build, services/api, apps/studio): `checkBuiltSite` reads the built files for links and pictures that lead nowhere, missing places on pages, titles, main headings, pictures without `alt`, heavy pages and pictures. The API builds the publication online again, tries up to 40 links to other sites (public addresses only, the name looked up once and checked, like webhooks), ties each problem to its page and block and keeps the report with the publication. The studio checks after every publish and leads to each block.
+- Hard: `announce()` cuts a message not yet said, so the check's result right after publishing hid "Сайтът е публикуван…"; it now waits until that was said. The check found real broken links in the demo blog (`/statii/…`).
+
 ## 2026-11-13
 
 - Help and a finished published site (apps/studio, services/build, services/api): a help at `/help` with twelve short articles, a search and the snail, linked from the menu and from the panels it explains ("Помощ: …"); "Какво ново" once per version above the projects. Every published site now has its own icon (the first letter of its name on its primary colour, or a chosen picture), a `site.webmanifest`, and a 404 page between its own menu and footer. "Търсачки и споделяне" draws a picture for sharing from the site's name and colours and shows how a shared link looks.
