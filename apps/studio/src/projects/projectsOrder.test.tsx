@@ -73,6 +73,7 @@ describe('projects in order', () => {
     await user.click(screen.getByRole('radio', { name: 'Любими' }));
     expect(shownNames()).toEqual(['Портфолио на Иван']);
     await user.click(screen.getByRole('radio', { name: 'Всички' }));
+    await waitFor(() => expect(liveText()).toBe('Показани са 3 сайта.'), slow);
 
     await user.click(screen.getByRole('button', { name: 'Архивирай „Пекарна „Слънце““' }));
     await waitFor(() => expect(shownNames()).not.toContain('Пекарна „Слънце“'), slow);

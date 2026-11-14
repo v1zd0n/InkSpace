@@ -183,7 +183,10 @@ describe('wizard', () => {
     expect(mockDb.getFormSettings(user0.id, projectId)).toEqual({ recipient: 'hlyab@primer.bg' });
 
     await user.click(screen.getByRole('button', { name: 'Публикувай' }));
-    expect(await screen.findByText(/Сайтът е публикуван на адрес/)).toBeInTheDocument();
+    // The live region says the same words for a moment; the page's own line is in main.
+    expect(
+      await within(screen.getByRole('main')).findByText(/Сайтът е публикуван на адрес/),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Преглед' })).toHaveAttribute(
       'href',
       `/p/${projectId}/preview`,
