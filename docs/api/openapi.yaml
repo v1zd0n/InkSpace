@@ -562,6 +562,35 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/mark:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    patch:
+      tags: [projects]
+      operationId: markProject
+      summary: Mark a project as a favourite, or put it away in the archive
+      description: >-
+        Marks of the current user alone: other members of the project keep their own. Only what
+        is sent changes. Archiving deletes nothing and takes nothing offline. Any role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectMarks'
+      responses:
+        '200':
+          description: The project with its marks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/forms/settings:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1949,7 +1978,20 @@ components:
           maxLength: 80
     Project:
       type: object
-      required: [id, name, createdAt, updatedAt, publishedAt, homePageId, url]
+      required:
+        [
+          id,
+          name,
+          createdAt,
+          updatedAt,
+          publishedAt,
+          homePageId,
+          url,
+          favourite,
+          archived,
+          pageCount,
+          preview,
+        ]
       properties:
         id:
           type: string
@@ -1975,6 +2017,46 @@ components:
           type: [string, 'null']
         role:
           $ref: '#/components/schemas/Role'
+        favourite:
+          description: '"Любим": a mark of the current user alone.'
+          type: boolean
+        archived:
+          description: Put away under "Архив" by the current user; nothing is deleted.
+          type: boolean
+        pageCount:
+          type: integer
+          minimum: 0
+        preview:
+          $ref: '#/components/schemas/ProjectPreview'
+    ProjectPreview:
+      description: For the little picture of the site on its card in "Моите проекти".
+      type: object
+      required: [colours, blocks]
+      properties:
+        colours:
+          type: object
+          required: [background, text, primary]
+          properties:
+            background:
+              type: string
+            text:
+              type: string
+            primary:
+              type: string
+        blocks:
+          description: What the home page is made of, top to bottom (at most 6).
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            enum: [navigation, hero, text, columns, picture, form, footer]
+    ProjectMarks:
+      type: object
+      properties:
+        favourite:
+          type: boolean
+        archived:
+          type: boolean
     ProjectList:
       type: object
       required: [items]

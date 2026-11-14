@@ -33,6 +33,17 @@ describe('projects', () => {
         publishedAt: null,
         url: null,
         homePageId: expect.any(String),
+        favourite: false,
+        archived: false,
+        pageCount: 1,
+        preview: {
+          colours: {
+            background: defaultTokens.colors.background,
+            text: defaultTokens.colors.text,
+            primary: defaultTokens.colors.primary,
+          },
+          blocks: [],
+        },
       });
       expect(new Date(project.createdAt).toISOString()).toBe(project.createdAt);
 

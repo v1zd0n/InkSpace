@@ -15,6 +15,7 @@ import {
   versionConflictSchema,
 } from '../schemas.js';
 import { getSiteIcon, saveSiteIcon } from './icon.js';
+import { markProject } from './marks.js';
 import {
   createProject,
   getProject,
@@ -36,7 +37,39 @@ const siteIconSchema = z
   })
   .meta({ id: 'SiteIcon' });
 
+const projectMarksSchema = z
+  .object({
+    favourite: z.boolean().optional(),
+    archived: z.boolean().optional(),
+  })
+  .meta({ id: 'ProjectMarks' });
+
 export const projectRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, { db }) => {
+  app.patch(
+    '/projects/:projectId/mark',
+    {
+      schema: {
+        tags: ['projects'],
+        operationId: 'markProject',
+        summary: 'Mark a project as a favourite, or put it away in the archive',
+        description:
+          'Marks of the current user alone: other members keep their own. Archiving deletes nothing and takes nothing offline. Any role.',
+        params: projectParamsSchema,
+        body: projectMarksSchema,
+        response: {
+          200: projectSchema,
+          400: errors.validationFailed,
+          401: errors.unauthorized,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return markProject(db, user.id, request.params.projectId, request.body);
+    },
+  );
+
   app.get(
     '/projects/:projectId/icon',
     {

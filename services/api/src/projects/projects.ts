@@ -9,6 +9,7 @@ import {
   type SiteOperation,
   siteOperationSchema,
 } from '@ssb/schema';
+import { type ProjectPreview, projectPreview } from '@ssb/pages';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import type { Database, Executor } from '../db/client.js';
@@ -26,6 +27,12 @@ export interface ProjectView {
   publishedAt: string | null;
   homePageId: string;
   url: string | null;
+  /** The current user's own marks: "Любим" and "Архив". */
+  favourite: boolean;
+  archived: boolean;
+  pageCount: number;
+  /** For the little picture of the site on its card. */
+  preview: ProjectPreview;
 }
 
 const projectColumns = {
@@ -37,16 +44,24 @@ const projectColumns = {
   publishedAt: projects.publishedAt,
   homePageId: projects.homePageId,
   url: projects.url,
+  favourite: projectMembers.favourite,
+  archivedAt: projectMembers.archivedAt,
+  tokens: projects.tokens,
+  home: pages.document,
+  pageCount: sql<number>`(select count(*)::int from ${pages} where ${pages.projectId} = ${projects.id})`,
 };
 
 type ProjectRow = Awaited<ReturnType<typeof memberProjects>>[number];
 
-function toView(row: ProjectRow): ProjectView {
+function toView({ archivedAt, tokens, home, pageCount, ...row }: ProjectRow): ProjectView {
   return {
     ...row,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.publishedAt?.toISOString() ?? null,
+    archived: archivedAt !== null,
+    pageCount: Number(pageCount),
+    preview: projectPreview(tokens, home),
   };
 }
 
@@ -57,7 +72,8 @@ function memberProjects(db: Executor, userId: string) {
     .innerJoin(
       projectMembers,
       and(eq(projectMembers.projectId, projects.id), eq(projectMembers.userId, userId)),
-    );
+    )
+    .leftJoin(pages, and(eq(pages.projectId, projects.id), eq(pages.id, projects.homePageId)));
 }
 
 /** Every project the user is a member of, the last changed first. */

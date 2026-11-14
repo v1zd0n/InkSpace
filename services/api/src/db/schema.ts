@@ -96,6 +96,10 @@ export const projectMembers = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     role: roleEnum('role').notNull(),
     createdAt: createdAt(),
+    /** "Любим": the member's own mark, first in their list of projects. */
+    favourite: boolean('favourite').notNull().default(false),
+    /** Put away by this member: shown only under "Архив"; nothing is deleted. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.userId] }),

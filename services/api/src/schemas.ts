@@ -89,6 +89,20 @@ export const projectSchema = z
     publishedAt: timestamp.nullable(),
     homePageId: z.string(),
     url: z.string().nullable(),
+    favourite: z.boolean().describe('"Любим": a mark of the current user alone.'),
+    archived: z
+      .boolean()
+      .describe('Put away under "Архив" by the current user; nothing is deleted.'),
+    pageCount: z.number().int().min(0),
+    preview: z
+      .object({
+        colours: z.object({ background: z.string(), text: z.string(), primary: z.string() }),
+        blocks: z
+          .array(z.enum(['navigation', 'hero', 'text', 'columns', 'picture', 'form', 'footer']))
+          .describe('What the home page is made of, top to bottom (at most 6).'),
+      })
+      .describe('For the little picture of the site on its card.')
+      .meta({ id: 'ProjectPreview' }),
   })
   .meta({ id: 'Project' });
 

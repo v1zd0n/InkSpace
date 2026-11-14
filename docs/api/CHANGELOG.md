@@ -4,6 +4,15 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.23.0-draft (projects in order) - by A
+
+- `Project` has four new fields: `favourite` and `archived`, marks of the current user alone;
+  `pageCount`; and `preview` (`ProjectPreview`: the theme's `colours` and the `blocks` of the
+  home page from afar, at most 6), for the little picture of the site on its card.
+- New: `PATCH /projects/{projectId}/mark` (`markProject`, body `ProjectMarks`: `favourite`,
+  `archived`, both optional) answers `200` with the `Project`. Any role; other members keep
+  their own marks. Archiving deletes nothing.
+
 ## 0.22.0-draft (templates of one's own) - by A
 
 - New: `GET /templates` (`listTemplates`, `TemplateList`), and `POST /templates`
