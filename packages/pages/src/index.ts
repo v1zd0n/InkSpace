@@ -192,3 +192,5 @@ export function movedPages<T extends PageEntry>(
   const to = Math.min(rest.length, Math.max(homeFirst, index));
   return [...rest.slice(0, to), pages[from]!, ...rest.slice(to)];
 }
+
+export { previewKinds, type PreviewKind, type ProjectPreview, projectPreview } from './preview.js';
