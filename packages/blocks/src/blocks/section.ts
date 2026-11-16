@@ -11,6 +11,8 @@ import { defineBlock } from '../defineBlock.js';
 export const sectionTones = ['plain', 'soft', 'brand', 'dark'] as const;
 export const sectionOverlays = ['none', 'dark', 'light'] as const;
 export const sectionHeights = ['auto', 'tall', 'screen'] as const;
+/** How the content comes in while scrolling: as it is, or rising softly into place. */
+export const sectionMotions = ['none', 'rise'] as const;
 
 export default defineBlock({
   type: 'section',
@@ -21,6 +23,7 @@ export default defineBlock({
     image: z.string().max(2048).optional().describe('image').meta({ control: 'image' }),
     overlay: z.enum(sectionOverlays).optional().describe('overlay'),
     height: z.enum(sectionHeights).optional().describe('height'),
+    motion: z.enum(sectionMotions).optional().describe('motion'),
     drawing: z
       .string()
       .max(2048)
@@ -52,6 +55,8 @@ export default defineBlock({
     const { label, anchor } = block.props;
     const tone = block.props.tone ?? 'plain';
     const height = block.props.height ?? 'auto';
+    // Nothing moves while the page is edited.
+    const motion = ctx.mode === 'editor' ? 'none' : (block.props.motion ?? 'none');
     const src = block.props.image?.trim() ? ctx.url(block.props.image.trim()) : null;
     const overlay = src ? (block.props.overlay ?? 'dark') : 'none';
     const id = anchor ? ` id="${ctx.esc(anchor)}"` : '';
@@ -62,6 +67,7 @@ export default defineBlock({
       height !== 'auto' ? `t-section--${height}` : '',
       src ? 't-section--image' : '',
       overlay !== 'none' ? `t-section--overlay-${overlay}` : '',
+      motion !== 'none' ? `t-section--${motion}` : '',
     ].filter(Boolean);
     // The picture behind the content is decoration: the words in front of it carry the meaning.
     const picture = src
@@ -113,6 +119,13 @@ export default defineBlock({
     ':where(.t-section--drawn > .t-section__drawing) { position: absolute; top: 0; left: 50%; z-index: 1; width: 1280px; max-width: none; height: auto; margin: 0; translate: -50% 0; pointer-events: none; }',
     '@media (max-width: 767px) { :where(.t-section--drawn > .t-section__drawing) { width: 100%; } }',
     ':where(.t-section--overlay-light) { color: #111111; }',
+    // Rising: each part fades in and moves up a little as it comes up the screen. The scroll is
+    // the clock, so nothing moves by itself; on paper, with less motion or in older browsers the
+    // content simply stands there.
+    '@media screen and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {',
+    '@keyframes t-section-rise { from { opacity: 0; translate: 0 2.5rem; } to { opacity: 1; translate: 0 0; } }',
+    ':where(.t-section--rise > :not(.t-section__image, .t-section__drawing)) { animation: t-section-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 180px; }',
+    '} }',
     ':where(.t-section--overlay-light)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(255 255 255 / 80%); }',
   ].join('\n'),
   a11y: [
@@ -163,6 +176,11 @@ export default defineBlock({
           label: 'Височина',
           options: { auto: 'Колкото съдържанието', tall: 'Висока', screen: 'Цял екран' },
         },
+        motion: {
+          label: 'Движение при превъртане',
+          help: 'Съдържанието леко изплува, докато се превърта до него. Не се движи за хората, които са поискали по-малко движение.',
+          options: { none: 'Без движение', rise: 'Изплуване' },
+        },
         drawing: {
           label: 'Рисунка върху секцията',
           help: 'Рисува се в режим „Рисунка“ направо върху страницата. Тук може да се махне.',
@@ -200,6 +218,11 @@ export default defineBlock({
         height: {
           label: 'Height',
           options: { auto: 'As tall as its content', tall: 'Tall', screen: 'Full screen' },
+        },
+        motion: {
+          label: 'Motion while scrolling',
+          help: 'The content rises softly into place while it is scrolled to. It stays still for people who asked for less motion.',
+          options: { none: 'No motion', rise: 'Rise' },
         },
         drawing: {
           label: 'Drawing over the section',
