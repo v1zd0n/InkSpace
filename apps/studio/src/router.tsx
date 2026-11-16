@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
 import { AccessibilityPage } from './accessibility/AccessibilityPage';
@@ -17,12 +18,10 @@ import {
   resetPasswordLoader,
 } from './auth/PasswordPages';
 import { RegisterPage } from './auth/RegisterPage';
-import { BlogPage } from './blog/BlogPage';
 import { friendsAction, friendsLoader, inviteAction, inviteLoader } from './friends/friendsActions';
 import { FriendsPage } from './friends/FriendsPage';
 import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
-import { EditorPage } from './editor/EditorPage';
 import { HelpArticlePage, HelpPage } from './help/HelpPage';
 import { LandingPage } from './landing/LandingPage';
 import { withPageTransitions } from './components/pageTransitions';
@@ -39,21 +38,13 @@ import {
   projectRouteId,
   projectsLoader,
 } from './projects/loaders';
-import { CollectPage } from './lab/CollectPage';
-import { LabelPage } from './lab/LabelPage';
-import { UsabilityPage } from './lab/UsabilityPage';
 import { ProjectsPage } from './projects/ProjectsPage';
-import { TemplateRecorderPage } from './sketch/TemplateRecorderPage';
 import { joinTeamAction, joinTeamLoader } from './team/joinTeam';
 import { JoinTeamPage } from './team/JoinTeamPage';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
-import { PreviewPage, previewLoader } from './preview/PreviewPage';
 import { PersonPage, personLoader } from './profile/PersonPage';
-import { RoomPage, roomLoader } from './rooms/RoomPage';
 import { profileAction, profileLoader } from './profile/profileActions';
 import { ProfilePage } from './profile/ProfilePage';
-import { WizardPage } from './wizard/WizardPage';
-import { WizardReadyPage } from './wizard/WizardReadyPage';
 
 /**
  * All studio routes:
@@ -83,6 +74,15 @@ import { WizardReadyPage } from './wizard/WizardReadyPage';
  */
 // The Management tab's panels go into its slot before the routes are made from it.
 registerBuiltInPanels();
+
+/**
+ * A page whose code loads when it is first opened. The editor (painting, the sketch sheet,
+ * the drawing assistant), rooms, the wizard and the lab tools are most of the studio's code;
+ * the start page, login and the projects list should not wait for them.
+ */
+function later(load: () => Promise<ComponentType>) {
+  return async () => ({ Component: await load() });
+}
 
 export const routes: RouteObject[] = [
   {
@@ -176,20 +176,46 @@ export const routes: RouteObject[] = [
                 loader: friendsLoader,
                 action: friendsAction,
               },
-              { path: 'rooms/:roomId', Component: RoomPage, loader: roomLoader },
+              {
+                path: 'rooms/:roomId',
+                lazy: async () => {
+                  const { RoomPage, roomLoader } = await import('./rooms/RoomPage');
+                  return { Component: RoomPage, loader: roomLoader };
+                },
+              },
               {
                 path: 'join/:token',
                 Component: JoinTeamPage,
                 loader: joinTeamLoader,
                 action: joinTeamAction,
               },
-              { path: 'new', Component: WizardPage },
-              { path: 'lab/collect', Component: CollectPage },
-              { path: 'lab/label', Component: LabelPage },
-              { path: 'lab/session', Component: UsabilityPage },
+              {
+                path: 'new',
+                lazy: later(async () => (await import('./wizard/WizardPage')).WizardPage),
+              },
+              {
+                path: 'lab/collect',
+                lazy: later(async () => (await import('./lab/CollectPage')).CollectPage),
+              },
+              {
+                path: 'lab/label',
+                lazy: later(async () => (await import('./lab/LabelPage')).LabelPage),
+              },
+              {
+                path: 'lab/session',
+                lazy: later(async () => (await import('./lab/UsabilityPage')).UsabilityPage),
+              },
               // A tool for building the recognizer, never in the production build.
               ...(import.meta.env.DEV
-                ? [{ path: 'dev/templates', Component: TemplateRecorderPage }]
+                ? [
+                    {
+                      path: 'dev/templates',
+                      lazy: later(
+                        async () =>
+                          (await import('./sketch/TemplateRecorderPage')).TemplateRecorderPage,
+                      ),
+                    },
+                  ]
                 : []),
             ],
           },
@@ -202,7 +228,7 @@ export const routes: RouteObject[] = [
               { index: true, loader: projectIndexLoader },
               {
                 path: 'edit',
-                Component: EditorPage,
+                lazy: later(async () => (await import('./editor/EditorPage')).EditorPage),
                 loader: editorLoader,
                 shouldRevalidate: editorShouldRevalidate,
               },
@@ -214,9 +240,23 @@ export const routes: RouteObject[] = [
                     path: 'sketch',
                     loader: ({ params }) => redirect(paths.sketch(params.projectId ?? '')),
                   },
-                  { path: 'preview', Component: PreviewPage, loader: previewLoader },
-                  { path: 'ready', Component: WizardReadyPage },
-                  { path: 'blog', Component: BlogPage },
+                  {
+                    path: 'preview',
+                    lazy: async () => {
+                      const { PreviewPage, previewLoader } = await import('./preview/PreviewPage');
+                      return { Component: PreviewPage, loader: previewLoader };
+                    },
+                  },
+                  {
+                    path: 'ready',
+                    lazy: later(
+                      async () => (await import('./wizard/WizardReadyPage')).WizardReadyPage,
+                    ),
+                  },
+                  {
+                    path: 'blog',
+                    lazy: later(async () => (await import('./blog/BlogPage')).BlogPage),
+                  },
                   {
                     path: 'blog/:postId',
                     // The rich-text editor (TipTap) is large; it loads when a post is opened.
