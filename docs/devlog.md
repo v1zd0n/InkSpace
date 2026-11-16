@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-16
 
+- Backups (scripts/backup.sh): one command saves the database, the pictures and the published sites into a dated folder, fails loudly when a part is empty (an empty dump still gzips to a few bytes, so the dump itself is checked), and keeps 14 days. docs/hosting.md has the nightly cron, copying them to another computer, and restoring.
 - Published sites are cheaper to visit again (services/api): every file gets an ETag (a hash of it), and a browser that already has it gets `304 Not Modified` instead of the file. Before, `no-cache` without a tag meant every page, font and picture was downloaded on every visit. `no-cache` stays, so a new publish shows at once. Tags rewritten by Caddy's compression (`W/`, `-gzip`) are understood.
 - The studio loads faster (apps/studio): the editor, rooms, the wizard, the preview, the blog list and the lab tools load when they are first opened. The start page, login and the projects list used to download every tool in one 2.4 MB file; now they get about 1.7 MB, and the editor's 0.4 MB comes only with the editor. What is left is React, the router, the translations and Supabase, which every page needs.
 - The accessibility report form says "try again in about an hour" when our server's limit of 5 reports an hour is reached, instead of "check the connection".

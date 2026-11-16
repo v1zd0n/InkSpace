@@ -106,14 +106,37 @@ Published sites, accounts, pictures and certificates are kept: they live in the 
 
 ## Backups
 
+`scripts/backup.sh` saves the database (accounts, projects, pages with all their versions,
+posts, messages), the pictures and the published sites into one dated folder under `backups/`,
+checks that no part is empty, and removes backups older than 14 days (`KEEP_DAYS`).
+
 ```sh
-# The database (accounts, projects, pages with all versions, posts, messages)
-docker compose -f docker-compose.prod.yml exec db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
-# Pictures and published sites
-docker run --rm -v sketch-site-builder-prod_storage-data:/data -v "$PWD":/out alpine tar czf /out/storage.tgz -C /data .
-docker run --rm -v sketch-site-builder-prod_sites-data:/data -v "$PWD":/out alpine tar czf /out/sites.tgz -C /data .
+scripts/backup.sh                     # now, into ./backups/<date>/
+crontab -e                            # every night at 3:30:
+# 30 3 * * * cd /srv/sketch-site-builder && scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
+A backup on the same server is lost with the server, so copy them away every night, e.g. from
+another computer (the ThinkCentre):
+
+```sh
+# 0 5 * * * rsync -a server:/srv/sketch-site-builder/backups/ ~/site-backups/
+```
+
+Restoring a backup (`B=backups/<date>`), with the app stopped except the database:
+
+```sh
+docker compose -f docker-compose.prod.yml stop api web
+gzip -dc $B/db.sql.gz | docker compose -f docker-compose.prod.yml exec -T db \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+for v in storage-data sites-data; do
+  docker run --rm -v sketch-site-builder-prod_$v:/data -v "$PWD/$B":/in:ro alpine \
+    sh -c "rm -rf /data/* && tar xzf /in/$v.tgz -C /data"
+done
+docker compose -f docker-compose.prod.yml up -d
+```
+
+The dump goes into an empty database (a new server, or after `docker compose down -v`).
 Published sites can also be made again from the database: publishing a site rebuilds it.
 
 ## When something is wrong
