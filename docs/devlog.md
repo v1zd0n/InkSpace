@@ -2,6 +2,12 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-16
+
+- Ready-made sites made over (apps/studio, packages/blocks, packages/pages): the wizard no longer asks about colours, since each template brings its theme. The five templates are written by `scripts/site-templates.mjs`, each with its own rhythm (quotes, numbers, questions, a band of the main colour). A new `illustration` block holds 14 hand-drawn pictures from a fixed list, as inline SVG in the theme's colours; the one at the top draws itself in as the page opens and the others while scrolling. Sections can rise softly into view. A photo from the wizard takes the place of the top drawing.
+- Decisions: motion only with CSS (`stroke-dashoffset` with `pathLength="1"`, `animation-timeline: view()` in `@supports`), never in the editor, never with less motion, and nothing plays by itself for more than five seconds (WCAG 2.2.2). The blocks change goes to Student B as a PR, as shared code does.
+- Hard: a card fills its column's height, so a card under a drawing ran into the next section; numbers placed straight in a section lost its centring. The axe and screenshot runs use reduced motion, since parts are see-through while they rise.
+
 ## 2026-11-14
 
 - Projects in order (apps/studio, services/api, packages/pages): "Моите проекти" has a search by name, an order (last changed, name, published first) and filters (favourites, published, not published, archive), remembered on this computer. Favourites and the archive are each member's own marks (`project_members.favourite`, `archived_at`); archiving deletes nothing. Each card draws the site's home page part by part in its theme's colours, from `projectPreview` that the API and the mock share.
