@@ -43,6 +43,18 @@ describe('projectPreview', () => {
     expect(projectPreview(defaultTokens, home).blocks).toEqual(['hero', 'text', 'footer']);
   });
 
+  it('counts a drawing beside words as a picture', () => {
+    const home = createPage({
+      id: 'home',
+      title: 'Начало',
+      children: [
+        section(createBlock('text')),
+        section(createBlock('text'), createBlock('illustration')),
+      ],
+    });
+    expect(projectPreview(defaultTokens, home).blocks).toEqual(['text', 'picture']);
+  });
+
   it('has no parts without a home page', () => {
     expect(projectPreview(defaultTokens, null).blocks).toEqual([]);
   });
