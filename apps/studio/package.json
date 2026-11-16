@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "e2e": "playwright test",
+    "templates": "node scripts/site-templates.mjs && prettier --write src/wizard/templates",
     "api:generate": "openapi-typescript ../../docs/api/openapi.yaml -o src/api/openapi.gen.ts && prettier --write src/api/openapi.gen.ts"
   },
   "dependencies": {

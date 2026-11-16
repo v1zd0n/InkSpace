@@ -58,6 +58,9 @@ for (const id of templateIds)
       { registry, tokens, settings: { name: answers.name, language: 'bg' }, head },
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
+    // Still pictures and contrast are checked without motion: content rising into view is
+    // see-through for a moment. The motion itself is checked at the end.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setContent(document);
     await page.evaluate(() => globalThis.document.fonts.ready);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(answers.name);
@@ -77,4 +80,25 @@ for (const id of templateIds)
     await page.getByRole('navigation').getByRole('link', { name: 'Контакти' }).click();
     await expect(page.getByRole('textbox', { name: /^Имейл/ })).toBeInViewport();
     await page.getByRole('textbox', { name: /^Имейл/ }).fill('reader@example.com');
+
+    // With motion: the drawings draw themselves and every part rises fully into view.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator('.t-illustration--appear').first()).toBeVisible();
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: `../../.local/site-template-${id}-moving.png` });
+    for (let y = 0; y < 20; y += 1) await page.mouse.wheel(0, 600);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...globalThis.document.querySelectorAll('.t-section--rise > *')]
+            .filter((part) => part.getBoundingClientRect().top < window.innerHeight)
+            .every((part) => getComputedStyle(part).opacity === '1'),
+        ),
+      )
+      .toBe(true);
+    await page.mouse.wheel(0, -700);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `../../.local/site-template-${id}-scrolling.png` });
   });

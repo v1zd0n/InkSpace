@@ -147,7 +147,7 @@ describe('wizard', () => {
     expect(screen.getByText('Последна проверка')).toBeInTheDocument();
     const review = screen.getByRole('form', { name: 'Всичко наред ли е?' });
     expect(review).toHaveTextContent('Пекарна „Слънце“');
-    expect(review).toHaveTextContent('Услуги, За нас');
+    expect(review).toHaveTextContent('Услуги, За нас, Чести въпроси');
     expect(review).toHaveTextContent('Да, съобщенията идват на hlyab@primer.bg');
 
     // Going back keeps every answer.
@@ -174,6 +174,7 @@ describe('wizard', () => {
       'hero',
       'services',
       'about',
+      'faq',
       'contact',
       'footer',
     ]);

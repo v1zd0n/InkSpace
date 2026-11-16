@@ -1,14 +1,14 @@
 {
   "id": "event",
   "palette": "bold",
-  "sections": ["programme", "place"],
+  "sections": ["programme", "place", "faq"],
   "blocks": [
     {
       "id": "menu",
       "type": "navigation",
       "props": {
         "brand": "{{name}}",
-        "links": "Начало | #main\nПрограма | #programa\nМясто | #myasto\nКонтакти | #kontakti"
+        "links": "Начало | #main\nПрограма | #programa\nМясто | #myasto\nВъпроси | #vaprosi\nКонтакти | #kontakti"
       },
       "style": {},
       "children": []
@@ -33,80 +33,140 @@
       },
       "children": [
         {
-          "id": "hero-eyebrow",
-          "type": "text",
-          "props": {
-            "text": "ЕДНА СРЕЩА. МНОГО НОВИ ИДЕИ."
-          },
+          "id": "hero-layout",
+          "type": "columns",
+          "props": {},
           "style": {
             "base": {
-              "fontSize": "sm",
-              "fontWeight": "bold"
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
             }
           },
-          "children": []
-        },
-        {
-          "id": "hero-title",
-          "type": "heading",
-          "props": {
-            "text": "{{name}}",
-            "level": 1
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "hero-text",
-          "type": "text",
-          "props": {
-            "text": "{{about}}"
-          },
-          "style": {
-            "base": {
-              "fontSize": "lg"
+          "children": [
+            {
+              "id": "hero-intro",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "hero-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ЕДНА СРЕЩА. МНОГО НОВИ ИДЕИ."
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hero-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "{{name}}",
+                    "level": 1
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "hero-text",
+                  "type": "text",
+                  "props": {
+                    "text": "{{about}}"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "lg"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hero-button",
+                  "type": "button",
+                  "props": {
+                    "label": "Разгледайте програмата",
+                    "href": "#programa",
+                    "variant": "primary",
+                    "newTab": false
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "hero-more",
+                  "type": "button",
+                  "props": {
+                    "label": "Попитайте организаторите",
+                    "href": "#kontakti",
+                    "variant": "secondary",
+                    "newTab": false
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "hero-aside",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "hero-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "balloons",
+                    "motion": "appear",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "photo",
+                  "type": "image",
+                  "props": {
+                    "src": "",
+                    "alt": "",
+                    "decorative": false
+                  },
+                  "style": {
+                    "base": {
+                      "borderRadius": "token:radius-md"
+                    }
+                  },
+                  "children": []
+                }
+              ]
             }
-          },
-          "children": []
-        },
-        {
-          "id": "hero-button",
-          "type": "button",
-          "props": {
-            "label": "Разгледайте програмата",
-            "href": "#programa",
-            "variant": "primary",
-            "newTab": false
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "hero-contact",
-          "type": "button",
-          "props": {
-            "label": "Попитайте организаторите",
-            "href": "#kontakti",
-            "variant": "secondary",
-            "newTab": false
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "photo",
-          "type": "image",
-          "props": {
-            "src": "",
-            "alt": "",
-            "decorative": false
-          },
-          "style": {
-            "base": {
-              "borderRadius": "token:radius-md"
-            }
-          },
-          "children": []
+          ]
         }
       ]
     },
@@ -117,7 +177,7 @@
         "label": "Програма",
         "anchor": "programa",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -164,6 +224,15 @@
           "children": []
         },
         {
+          "id": "programme-space",
+          "type": "spacer",
+          "props": {
+            "size": "sm"
+          },
+          "style": {},
+          "children": []
+        },
+        {
           "id": "programme-row",
           "type": "columns",
           "props": {},
@@ -204,7 +273,7 @@
                       "id": "programme-1-number",
                       "type": "text",
                       "props": {
-                        "text": "01 / НАЧАЛО"
+                        "text": "10:00 / НАЧАЛО"
                       },
                       "style": {
                         "base": {
@@ -256,7 +325,7 @@
                       "id": "programme-2-number",
                       "type": "text",
                       "props": {
-                        "text": "02 / ВДЪХНОВЕНИЕ"
+                        "text": "11:30 / ВДЪХНОВЕНИЕ"
                       },
                       "style": {
                         "base": {
@@ -308,7 +377,7 @@
                       "id": "programme-3-number",
                       "type": "text",
                       "props": {
-                        "text": "03 / УЧАСТИЕ"
+                        "text": "15:00 / УЧАСТИЕ"
                       },
                       "style": {
                         "base": {
@@ -346,7 +415,7 @@
         "label": "Място",
         "anchor": "myasto",
         "tone": "soft",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -432,6 +501,22 @@
                   },
                   "style": {},
                   "children": []
+                },
+                {
+                  "id": "place-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "calendar",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
+                  "children": []
                 }
               ]
             },
@@ -491,13 +576,132 @@
       ]
     },
     {
+      "id": "faq",
+      "type": "section",
+      "props": {
+        "label": "Въпроси",
+        "anchor": "vaprosi",
+        "tone": "plain",
+        "motion": "rise"
+      },
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
+      "children": [
+        {
+          "id": "faq-layout",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
+          },
+          "children": [
+            {
+              "id": "faq-words",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 8
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "faq-eyebrow",
+                  "type": "text",
+                  "props": {
+                    "text": "ПРЕДИ ДА ДОЙДЕТЕ"
+                  },
+                  "style": {
+                    "base": {
+                      "fontSize": "sm",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "faq-title",
+                  "type": "heading",
+                  "props": {
+                    "text": "Въпроси и отговори",
+                    "level": 2
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "faq-items",
+                  "type": "faq",
+                  "props": {
+                    "items": "Входът свободен ли е? | Да, но местата са ограничени. Пишете ни, за да запазим място и за вас.\nДостъпно ли е мястото? | Залата е на нивото на улицата и има достъпна тоалетна. Пишете ни, ако имате нужда от друго.\nМога ли да дойда с деца? | Разбира се. Ще има кът за най-малките."
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "faq-picture",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                },
+                "tablet": {
+                  "span": 6
+                }
+              },
+              "children": [
+                {
+                  "id": "faq-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "microphone",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "contact",
       "type": "section",
       "props": {
         "label": "Контакти",
         "anchor": "kontakti",
-        "tone": "plain",
-        "height": "auto"
+        "tone": "soft",
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -570,6 +774,22 @@
                     "text": "Имате въпрос за програмата, участието или достъпността на мястото? Пишете на организаторите."
                   },
                   "style": {},
+                  "children": []
+                },
+                {
+                  "id": "contact-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "paper-plane",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
                   "children": []
                 }
               ]

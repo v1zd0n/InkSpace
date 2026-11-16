@@ -105,6 +105,7 @@ describe('starterBlock', () => {
       'footer',
       'gallery',
       'heading',
+      'illustration',
       'image',
       'navigation',
       'quote',

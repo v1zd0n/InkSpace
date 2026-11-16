@@ -129,7 +129,8 @@ function withoutLinks(blocks: Block[], targets: ReadonlySet<string>): Block[] {
 /**
  * The page's blocks for the answers, the same every time for the same answers: the template's
  * blocks without the sections left out (and their menu links), the name, the text about the
- * site and the year filled in, and the photo with its description (or no photo block).
+ * site and the year filled in, and the photo with its description in the place of the drawing at
+ * the top (or the drawing and no photo block).
  */
 export function buildBlocks(
   answers: WizardAnswers,
@@ -150,7 +151,9 @@ export function buildBlocks(
 
   let blocks = structuredClone(template.blocks).filter((block) => !left.has(block.id));
   blocks = withoutLinks(blocks, goneAnchors);
-  if (!answers.photo?.src.trim()) blocks = withoutBlock(blocks, 'photo');
+  // The photo from the wizard takes the place of the drawing at the top; without one, the
+  // drawing stays.
+  blocks = withoutBlock(blocks, answers.photo?.src.trim() ? 'hero-art' : 'photo');
 
   const about = answers.about.trim() || fallbackAbout;
   const fill = (value: string) =>

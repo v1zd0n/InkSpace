@@ -30,6 +30,8 @@ export function sheetStyle(template: WizardTemplate): CSSProperties {
 
 /** One block of the template as a flat shape: bars for text, a field for a picture, a button. */
 function SheetBlock({ block }: { block: Block }): ReactNode {
+  // A new site has the drawing at the top; the photo takes its place only when one is given.
+  if (block.id === 'photo') return null;
   const children = block.children.map((child) => <SheetBlock key={child.id} block={child} />);
   switch (block.type) {
     case 'navigation':
@@ -85,6 +87,29 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
       );
     case 'divider':
       return <span className="sheet__divider" />;
+    case 'illustration':
+      // A hand-drawn picture: a loose outline with a patch of colour beside it.
+      return (
+        <span className="sheet__art">
+          <span className="sheet__art-patch" />
+        </span>
+      );
+    case 'stats':
+      return (
+        <span className="sheet__stats">
+          <span />
+          <span />
+          <span />
+        </span>
+      );
+    case 'faq':
+      return (
+        <span className="sheet__faq">
+          <span />
+          <span />
+          <span />
+        </span>
+      );
     case 'heading':
       return <span className={block.props.level === 1 ? 'sheet__title' : 'sheet__heading'} />;
     case 'text':

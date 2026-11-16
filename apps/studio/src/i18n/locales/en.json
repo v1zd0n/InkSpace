@@ -2353,12 +2353,14 @@
       },
       "portfolio": {
         "works": "Projects",
-        "skills": "Skills"
+        "skills": "Skills",
+        "reviews": "Reviews"
       },
       "business": {
         "services": "Services",
         "about": "About us",
-        "hours": "Opening hours and address"
+        "hours": "Opening hours and address",
+        "faq": "Frequent questions"
       },
       "organisation": {
         "mission": "Mission",
@@ -2367,7 +2369,8 @@
       },
       "event": {
         "programme": "Programme",
-        "place": "Place and date"
+        "place": "Place and date",
+        "faq": "Questions and answers"
       }
     },
     "fields": {
@@ -4241,7 +4244,9 @@
         "siteCheck": "A check of the published site: broken links, missing headings and heavy pages, with a way to each problem.",
         "templates": "“Save as template” and a new site from “My templates”.",
         "download": "“Download the site (.zip)” to host it wherever you like.",
-        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu."
+        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu.",
+        "siteStarters": "The ready-made sites are all new: each with its own layout, drawings and theme, with no question about colours.",
+        "drawings": "A new “Illustration” block: hand-drawn pictures in the colours of the theme that draw themselves in."
       }
     }
   }

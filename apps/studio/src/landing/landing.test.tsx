@@ -112,7 +112,7 @@ describe('start page', () => {
       'Организация',
       'Събитие',
     ]);
-    expect(figures[0]).toHaveTextContent('Начало · Статии · За мен · Контакти');
+    expect(figures[0]).toHaveTextContent('Начало · Статии · Мисъл · За мен · Контакти');
   });
 
   it('answers the common questions on cards that open', async () => {

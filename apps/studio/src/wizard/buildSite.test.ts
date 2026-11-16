@@ -111,14 +111,26 @@ describe('buildBlocks', () => {
     ]);
   });
 
-  it('puts the photo with its description at the top, or no photo at all', () => {
-    const withPhoto = buildBlocks(
-      answersFor('blog', { photo: { src: '/media/maria.jpg', alt: 'Мария пред театъра' } }),
-      fallback,
-    );
-    const photo = findBlock(pageOf(withPhoto), 'photo')?.block;
-    expect(photo?.props).toMatchObject({ src: '/media/maria.jpg', alt: 'Мария пред театъра' });
-    expect(findBlock(pageOf(buildBlocks(answersFor('blog'), fallback)), 'photo')).toBeUndefined();
+  it('puts the photo with its description at the top in the place of the drawing', () => {
+    for (const id of templateIds) {
+      const withPhoto = pageOf(
+        buildBlocks(
+          answersFor(id, { photo: { src: '/media/maria.jpg', alt: 'Мария пред театъра' } }),
+          fallback,
+        ),
+      );
+      const photo = findBlock(withPhoto, 'photo')?.block;
+      expect(photo?.props).toMatchObject({ src: '/media/maria.jpg', alt: 'Мария пред театъра' });
+      expect(findBlock(withPhoto, 'hero-art')).toBeUndefined();
+
+      // Without a photo the drawing stays, drawn in as the page opens.
+      const withoutPhoto = pageOf(buildBlocks(answersFor(id), fallback));
+      expect(findBlock(withoutPhoto, 'photo')).toBeUndefined();
+      expect(findBlock(withoutPhoto, 'hero-art')?.block).toMatchObject({
+        type: 'illustration',
+        props: { motion: 'appear', decorative: true },
+      });
+    }
   });
 
   it('keeps every internal menu link and call to action connected for every section choice', () => {

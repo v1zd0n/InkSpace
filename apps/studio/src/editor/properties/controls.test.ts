@@ -171,8 +171,15 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       image: 'image',
       overlay: 'select',
       height: 'select',
+      motion: 'select',
       drawing: 'image',
       anchor: 'text',
+    });
+    expect(kinds('illustration')).toEqual({
+      art: 'select',
+      motion: 'select',
+      decorative: 'switch',
+      alt: 'textarea',
     });
     expect(kinds('gallery')).toMatchObject({ pictures: 'textarea', shape: 'select' });
     expect(kinds('feature')).toMatchObject({ icon: 'select', title: 'text', level: 'number' });

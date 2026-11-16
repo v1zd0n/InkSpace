@@ -111,7 +111,7 @@
                   "children": []
                 },
                 {
-                  "id": "hero-join",
+                  "id": "hero-more",
                   "type": "button",
                   "props": {
                     "label": "Включете се",
@@ -138,42 +138,31 @@
               },
               "children": [
                 {
-                  "id": "hero-community",
-                  "type": "card",
+                  "id": "hero-art",
+                  "type": "illustration",
                   "props": {
-                    "variant": "raised"
+                    "art": "people",
+                    "motion": "appear",
+                    "decorative": true,
+                    "alt": ""
                   },
                   "style": {},
-                  "children": [
-                    {
-                      "id": "hero-community-feature",
-                      "type": "feature",
-                      "props": {
-                        "icon": "users",
-                        "title": "Заедно можем повече.",
-                        "text": "Събираме идеи, време и усилия около кауза, в която вярваме.",
-                        "level": 2,
-                        "layout": "stacked"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "photo",
-                      "type": "image",
-                      "props": {
-                        "src": "",
-                        "alt": "",
-                        "decorative": false
-                      },
-                      "style": {
-                        "base": {
-                          "borderRadius": "token:radius-md"
-                        }
-                      },
-                      "children": []
+                  "children": []
+                },
+                {
+                  "id": "photo",
+                  "type": "image",
+                  "props": {
+                    "src": "",
+                    "alt": "",
+                    "decorative": false
+                  },
+                  "style": {
+                    "base": {
+                      "borderRadius": "token:radius-md"
                     }
-                  ]
+                  },
+                  "children": []
                 }
               ]
             }
@@ -188,7 +177,7 @@
         "label": "Мисия",
         "anchor": "misia",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -258,9 +247,25 @@
                   "id": "mission-rule",
                   "type": "divider",
                   "props": {
-                    "look": "short"
+                    "look": "wave"
                   },
                   "style": {},
+                  "children": []
+                },
+                {
+                  "id": "mission-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "plant",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
                   "children": []
                 }
               ]
@@ -282,7 +287,7 @@
                   "id": "mission-text",
                   "type": "text",
                   "props": {
-                    "text": "{{about}}"
+                    "text": "Вярваме в отговорното действие и в силата на общността. Работим открито, учим се един от друг и търсим устойчиви решения.\n\nВсичко започна от няколко души и една обща идея. Днес сме много повече, но правим нещата по същия начин: заедно и с грижа."
                   },
                   "style": {
                     "base": {
@@ -292,10 +297,19 @@
                   "children": []
                 },
                 {
-                  "id": "mission-note",
-                  "type": "text",
+                  "id": "mission-space",
+                  "type": "spacer",
                   "props": {
-                    "text": "Вярваме в отговорното действие и в силата на общността. Работим открито, учим се един от друг и търсим устойчиви решения."
+                    "size": "sm"
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "mission-numbers",
+                  "type": "stats",
+                  "props": {
+                    "items": "120+ | доброволци\n35 | инициативи\n8 | години заедно"
                   },
                   "style": {},
                   "children": []
@@ -313,7 +327,7 @@
         "label": "Дейности",
         "anchor": "deynosti",
         "tone": "soft",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -346,6 +360,15 @@
           "props": {
             "text": "Така даваме живот на мисията си",
             "level": 2
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "activities-space",
+          "type": "spacer",
+          "props": {
+            "size": "sm"
           },
           "style": {},
           "children": []
@@ -491,7 +514,7 @@
         "label": "Включете се",
         "anchor": "vklyuchete-se",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -533,6 +556,15 @@
           "type": "text",
           "props": {
             "text": "Всяко умение, идея и отделен час могат да бъдат начало на нещо добро."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "join-space",
+          "type": "spacer",
+          "props": {
+            "size": "sm"
           },
           "style": {},
           "children": []
@@ -654,6 +686,26 @@
               ]
             }
           ]
+        },
+        {
+          "id": "join-quote-space",
+          "type": "spacer",
+          "props": {
+            "size": "md"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "join-quote",
+          "type": "quote",
+          "props": {
+            "text": "Дойдох да помогна за един ден. Останах, защото тук намерих хора, с които искам да правя добро.",
+            "author": "Елена",
+            "role": "доброволка"
+          },
+          "style": {},
+          "children": []
         }
       ]
     },
@@ -664,7 +716,7 @@
         "label": "Контакти",
         "anchor": "kontakti",
         "tone": "soft",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -737,6 +789,22 @@
                     "text": "Пишете ни за доброволчество, партньорство или въпрос, свързан с нашата работа."
                   },
                   "style": {},
+                  "children": []
+                },
+                {
+                  "id": "contact-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "envelope",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
                   "children": []
                 }
               ]

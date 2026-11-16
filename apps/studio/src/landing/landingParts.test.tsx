@@ -634,8 +634,20 @@ describe('the templates on the line', () => {
     );
   });
   it('names the parts of each template from its own sections, in its own palette', () => {
-    expect(templateSections(templates.blog)).toEqual(['Начало', 'Статии', 'За мен', 'Контакти']);
-    expect(templateSections(templates.event)).toEqual(['Начало', 'Програма', 'Място', 'Контакти']);
+    expect(templateSections(templates.blog)).toEqual([
+      'Начало',
+      'Статии',
+      'Мисъл',
+      'За мен',
+      'Контакти',
+    ]);
+    expect(templateSections(templates.event)).toEqual([
+      'Начало',
+      'Програма',
+      'Място',
+      'Въпроси',
+      'Контакти',
+    ]);
     expect(sheetStyle(templates.event)).toMatchObject({
       '--sheet-bg': '#fffaf3',
       '--sheet-primary': '#c2352b',

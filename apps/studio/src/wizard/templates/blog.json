@@ -111,10 +111,13 @@
                   "children": []
                 },
                 {
-                  "id": "hero-rule",
-                  "type": "divider",
+                  "id": "hero-more",
+                  "type": "button",
                   "props": {
-                    "look": "short"
+                    "label": "Кой пише тук",
+                    "href": "#za-men",
+                    "variant": "secondary",
+                    "newTab": false
                   },
                   "style": {},
                   "children": []
@@ -135,62 +138,31 @@
               },
               "children": [
                 {
-                  "id": "hero-note",
-                  "type": "card",
+                  "id": "hero-art",
+                  "type": "illustration",
                   "props": {
-                    "variant": "tinted"
+                    "art": "notebook",
+                    "motion": "appear",
+                    "decorative": true,
+                    "alt": ""
                   },
                   "style": {},
-                  "children": [
-                    {
-                      "id": "hero-note-label",
-                      "type": "text",
-                      "props": {
-                        "text": "МЕЖДУ РЕДОВЕТЕ"
-                      },
-                      "style": {
-                        "base": {
-                          "fontSize": "sm",
-                          "fontWeight": "bold"
-                        }
-                      },
-                      "children": []
-                    },
-                    {
-                      "id": "hero-note-title",
-                      "type": "heading",
-                      "props": {
-                        "text": "За нещата, които остават.",
-                        "level": 2
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "hero-note-text",
-                      "type": "text",
-                      "props": {
-                        "text": "Наблюдения от всекидневието, срещи с интересни хора и идеи, към които си струва да се върнем."
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "photo",
-                      "type": "image",
-                      "props": {
-                        "src": "",
-                        "alt": "",
-                        "decorative": false
-                      },
-                      "style": {
-                        "base": {
-                          "borderRadius": "token:radius-md"
-                        }
-                      },
-                      "children": []
+                  "children": []
+                },
+                {
+                  "id": "photo",
+                  "type": "image",
+                  "props": {
+                    "src": "",
+                    "alt": "",
+                    "decorative": false
+                  },
+                  "style": {
+                    "base": {
+                      "borderRadius": "token:radius-md"
                     }
-                  ]
+                  },
+                  "children": []
                 }
               ]
             }
@@ -205,7 +177,7 @@
         "label": "Статии",
         "anchor": "statii",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -252,10 +224,10 @@
           "children": []
         },
         {
-          "id": "posts-rule",
-          "type": "divider",
+          "id": "posts-space",
+          "type": "spacer",
           "props": {
-            "look": "short"
+            "size": "sm"
           },
           "style": {},
           "children": []
@@ -293,7 +265,7 @@
                   "id": "post-1",
                   "type": "card",
                   "props": {
-                    "variant": "plain"
+                    "variant": "outlined"
                   },
                   "style": {},
                   "children": [
@@ -351,7 +323,7 @@
                   "id": "post-2",
                   "type": "card",
                   "props": {
-                    "variant": "plain"
+                    "variant": "tinted"
                   },
                   "style": {},
                   "children": [
@@ -409,7 +381,7 @@
                   "id": "post-3",
                   "type": "card",
                   "props": {
-                    "variant": "plain"
+                    "variant": "outlined"
                   },
                   "style": {},
                   "children": [
@@ -455,13 +427,44 @@
       ]
     },
     {
+      "id": "thought",
+      "type": "section",
+      "props": {
+        "label": "Мисъл",
+        "tone": "brand",
+        "motion": "rise"
+      },
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
+      "children": [
+        {
+          "id": "thought-quote",
+          "type": "quote",
+          "props": {
+            "text": "Пиша, за да запомня малките неща, които иначе биха се изгубили между два забързани дни.",
+            "author": "{{name}}"
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
       "id": "about",
       "type": "section",
       "props": {
         "label": "За мен",
         "anchor": "za-men",
         "tone": "soft",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -491,12 +494,39 @@
           },
           "children": [
             {
-              "id": "about-heading",
+              "id": "about-picture",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
                   "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "about-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "coffee",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "about-story",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 7
                 },
                 "tablet": {
                   "span": 12
@@ -528,49 +558,16 @@
                   "children": []
                 },
                 {
-                  "id": "about-rule",
-                  "type": "divider",
-                  "props": {
-                    "look": "short"
-                  },
-                  "style": {},
-                  "children": []
-                }
-              ]
-            },
-            {
-              "id": "about-story",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 7
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
                   "id": "about-text",
                   "type": "text",
                   "props": {
-                    "text": "{{about}}"
+                    "text": "Обичам бавните сутрини, дългите разходки и разговорите, след които светът изглежда малко по-различен.\n\nТова е моето място за истории, въпроси и малки открития. Ако някоя тема ви е близка, ще се радвам да я продължим заедно."
                   },
                   "style": {
                     "base": {
                       "fontSize": "lg"
                     }
                   },
-                  "children": []
-                },
-                {
-                  "id": "about-note",
-                  "type": "text",
-                  "props": {
-                    "text": "Това е моето място за споделяне на истории, въпроси и малки открития. Ако някоя тема ви е близка, ще се радвам да я продължим заедно."
-                  },
-                  "style": {},
                   "children": []
                 }
               ]
@@ -586,7 +583,7 @@
         "label": "Контакти",
         "anchor": "kontakti",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -659,6 +656,22 @@
                     "text": "Имате въпрос, идея за тема или просто искате да кажете здравей? Пишете ми."
                   },
                   "style": {},
+                  "children": []
+                },
+                {
+                  "id": "contact-art",
+                  "type": "illustration",
+                  "props": {
+                    "art": "paper-plane",
+                    "motion": "scroll",
+                    "decorative": true,
+                    "alt": ""
+                  },
+                  "style": {
+                    "base": {
+                      "maxWidth": "narrow"
+                    }
+                  },
                   "children": []
                 }
               ]
