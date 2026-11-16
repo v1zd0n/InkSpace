@@ -89,6 +89,8 @@ export default defineBlock({
     ':where(.t-art__soft) { fill: color-mix(in srgb, var(--color-secondary) 24%, transparent); }',
     // On a band of the main colour, its own colour would not show: the light of the text instead.
     ':where(.t-section--brand) :where(.t-art__fill) { fill: color-mix(in srgb, currentColor 24%, transparent); }',
+    ':where(.t-section--brand) :where(.t-art__accent) { fill: color-mix(in srgb, var(--color-accent) 60%, var(--color-background)); }',
+    ':where(.t-section--brand) :where(.t-art__soft) { fill: color-mix(in srgb, currentColor 16%, transparent); }',
     ':where(.t-section--brand, .t-section--dark) :where(.t-art__mark) { stroke: currentColor; }',
     // On a dark band the light lines need stronger patches beside them.
     ':where(.t-section--dark) :where(.t-art__fill) { fill: color-mix(in srgb, var(--color-primary) 75%, transparent); }',
@@ -114,12 +116,12 @@ export default defineBlock({
   },
   labels: {
     bg: {
-      name: 'Рисунка',
+      name: 'Илюстрация',
       description:
         'Ръчно нарисувана картинка в цветовете на темата, която може да се нарисува сама.',
       props: {
         art: {
-          label: 'Рисунка',
+          label: 'Картинка',
           options: {
             notebook: 'Тетрадка с писалка',
             coffee: 'Чаша с пара',
@@ -139,7 +141,7 @@ export default defineBlock({
         },
         motion: {
           label: 'Движение',
-          help: 'Рисунката се нарисува сама и спира за няколко секунди. Не се движи за хората, които са поискали по-малко движение.',
+          help: 'Илюстрацията се нарисува сама и спира до няколко секунди. Не се движи за хората, които са поискали по-малко движение.',
           options: {
             none: 'Без движение',
             appear: 'Нарисува се при отваряне',
@@ -148,20 +150,20 @@ export default defineBlock({
         },
         decorative: {
           label: 'Само за украса',
-          help: 'Включено: екранните четци я пропускат. Изключете, ако рисунката казва нещо важно.',
+          help: 'Включено: екранните четци я пропускат. Изключете, ако илюстрацията казва нещо важно.',
         },
         alt: {
-          label: 'Описание на рисунката',
-          help: 'Какво показва рисунката — нужно е, ако не е само за украса.',
+          label: 'Описание на илюстрацията',
+          help: 'Какво показва илюстрацията — нужно е, ако не е само за украса.',
         },
       },
     },
     en: {
-      name: 'Drawing',
+      name: 'Illustration',
       description: 'A hand-drawn picture in the colours of the theme that can draw itself in.',
       props: {
         art: {
-          label: 'Drawing',
+          label: 'Picture',
           options: {
             notebook: 'Notebook and pen',
             coffee: 'Steaming cup',
@@ -181,7 +183,7 @@ export default defineBlock({
         },
         motion: {
           label: 'Motion',
-          help: 'The drawing draws itself and stops within a few seconds. It stays still for people who asked for less motion.',
+          help: 'The illustration draws itself and stops within a few seconds. It stays still for people who asked for less motion.',
           options: {
             none: 'No motion',
             appear: 'Draws itself when the page opens',
@@ -190,11 +192,11 @@ export default defineBlock({
         },
         decorative: {
           label: 'Decoration only',
-          help: 'On: screen readers skip it. Turn it off if the drawing says something important.',
+          help: 'On: screen readers skip it. Turn it off if the illustration says something important.',
         },
         alt: {
-          label: 'Description of the drawing',
-          help: 'What the drawing shows — needed unless it is decoration only.',
+          label: 'Description of the illustration',
+          help: 'What the illustration shows — needed unless it is decoration only.',
         },
       },
     },
