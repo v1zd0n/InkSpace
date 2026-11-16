@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 
-import { filesOfPath, serveSites, siteOfHost } from './serve.js';
+import { etagOf, filesOfPath, matches, serveSites, siteOfHost } from './serve.js';
 
 describe('siteOfHost', () => {
   it('finds the site of a subdomain of the base domain, port included', () => {
@@ -42,6 +42,17 @@ describe('filesOfPath', () => {
   });
 });
 
+describe('matches', () => {
+  it('reads If-None-Match lists, weak tags and *', () => {
+    expect(matches(undefined, '"a"')).toBe(false);
+    expect(matches('"b", "a"', '"a"')).toBe(true);
+    expect(matches('W/"a"', '"a"')).toBe(true);
+    expect(matches('*', '"a"')).toBe(true);
+    expect(matches('"a-zstd"', '"a"')).toBe(true);
+    expect(matches('"b"', '"a"')).toBe(false);
+  });
+});
+
 describe('serveSites', () => {
   const setup = async () => {
     const root = mkdtempSync(join(tmpdir(), 'ssb-serve-'));
@@ -72,6 +83,27 @@ describe('serveSites', () => {
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toBe('<h1>Няма я</h1>');
     expect((await visit('/', 'drug.localhost:3000')).statusCode).toBe(404);
+  });
+
+  it('tags each file, so a browser keeps what did not change and sees a new publish at once', async () => {
+    const { app, visit } = await setup();
+    const first = await visit('/');
+    expect(first.headers['cache-control']).toBe('no-cache');
+    const etag = String(first.headers.etag);
+    expect(etag).toBe(etagOf(Buffer.from('<h1>Начало</h1>')));
+    const again = await app.inject({
+      url: '/',
+      headers: { host: 'pekarna.localhost:3000', 'if-none-match': etag },
+    });
+    expect(again.statusCode).toBe(304);
+    expect(again.body).toBe('');
+    // Another page, or the same page after a new publish, has another tag.
+    expect((await visit('/za-nas')).headers.etag).not.toBe(etag);
+    const stale = await app.inject({
+      url: '/',
+      headers: { host: 'pekarna.localhost:3000', 'if-none-match': '"old"' },
+    });
+    expect(stale.statusCode).toBe(200);
   });
 
   it('never serves files outside the site and only answers GET', async () => {
