@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { demoUserId } from '../mocks/demoAccount';
 import { signUp } from '../supabase/auth';
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { mockSupabase } from '../test/server';
+import { mockDb, mockSupabase } from '../test/server';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -75,6 +75,8 @@ describe('my profile', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Изтрий завинаги' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(mockSupabase.state.users.has(demoUserId)).toBe(false);
+    // Their sites on our server went first (DELETE /auth/me).
+    expect(mockDb.listProjects(demoUserId)).toHaveLength(0);
     await waitFor(() => expect(liveText()).toBe('Профилът е изтрит.'));
   });
 });

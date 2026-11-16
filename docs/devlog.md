@@ -4,6 +4,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-16
 
+- Deleting an account deletes the person's data too (apps/studio): "Изтрий профила" now calls `DELETE /auth/me` before the Supabase account goes, and stops if our server cannot do it, so no sites, pictures or published pages are left behind. The mock deletes the person's sites the same way.
 - Drawn titles side by side (packages/sketch): three titles drawn over three cards stayed one under the other, because the XY-cut keeps marks in one row only when they overlap by more than 12 units, and a drawn title line is only a few units thick. Thin marks next to thin marks now share a row when their middles are within 12 units, so the titles become columns like the pictures and text around them. A thin line just under a box is still a row of its own. Found while recording the demo video.
 
 ## 2026-11-14

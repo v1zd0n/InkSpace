@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { demoAccount } from '../mocks/db';
-import { getCurrentUser, login, logout, register } from './auth';
+import { deleteMyData, getCurrentUser, login, logout, register } from './auth';
+import { listProjects } from './projects';
 import { ApiError } from './client';
 
 const demoLogin = { email: demoAccount.email, password: demoAccount.password };
@@ -56,5 +57,13 @@ describe('auth API against the mock', () => {
     await logout();
 
     await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
+  it("deletes the person's own sites on our server, and needs a session", async () => {
+    await expect(deleteMyData()).rejects.toMatchObject({ status: 401 });
+    await login(demoLogin);
+    expect((await listProjects()).length).toBeGreaterThan(0);
+    await deleteMyData();
+    expect(await listProjects()).toHaveLength(0);
   });
 });

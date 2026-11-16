@@ -8,9 +8,8 @@ endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md
 
 - New: `DELETE /auth/me` (`deleteMyData`): `204`, `401` without a session. Sites the person
   owns alone are deleted (like `DELETE /projects/{projectId}`); shared sites stay for the other
-  owners. Built in `services/api`. Still needed in the studio (A): call it in
-  `supabase/profile.ts` `deleteAccount` before `delete_my_account`, so no sites, pictures or
-  published pages stay behind on our server, and a mock handler.
+  owners. Built in `services/api` and the studio's mock; "Изтрий профила" calls it before
+  `delete_my_account`, so no sites, pictures or published pages stay behind on our server.
 
 ## 0.25.0-draft (limit on accessibility reports) - by B
 

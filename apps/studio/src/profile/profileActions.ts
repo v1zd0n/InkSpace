@@ -1,6 +1,7 @@
 import { announce } from '@ssb/a11y';
 import { type ActionFunctionArgs, redirect } from 'react-router';
 
+import { deleteMyData } from '../api/auth';
 import { type AuthErrorKey, checkUsername, fieldErrorKey, limits } from '../auth/validation';
 import { useEditorStore } from '../editor/editorStore';
 import { i18n } from '../i18n';
@@ -142,6 +143,8 @@ export async function profileAction({ request }: ActionFunctionArgs): Promise<Pr
         if (formText(form, 'confirm').trim().toLowerCase() !== profile.username) {
           return { intent, ok: false, fieldErrors: { confirm: 'profile.errors.confirmMismatch' } };
         }
+        // Our server first: if that fails, the account stays, so nothing is left behind.
+        await deleteMyData();
         await deleteAccount(profile);
         useSessionStore.getState().setAccount(null);
         useEditorStore.getState().closeProject();
