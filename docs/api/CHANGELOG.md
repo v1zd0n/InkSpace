@@ -12,8 +12,6 @@ endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md
   `supabase/profile.ts` `deleteAccount` before `delete_my_account`, so no sites, pictures or
   published pages stay behind on our server, and a mock handler.
 
-## 0.18.0-draft (limit on accessibility reports) - by B
-
 ## 0.25.0-draft (limit on accessibility reports) - by B
 
 - `POST /feedback` may answer `429` (`TooManyAttempts`) after 5 reports from one address in an
