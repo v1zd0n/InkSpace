@@ -30,16 +30,29 @@ export function splitAlong<T extends { box: Box }>(
   const start = (item: T) => (axis === 'x' ? item.box.x : item.box.y);
   const end = (item: T) =>
     axis === 'x' ? item.box.x + item.box.width : item.box.y + item.box.height;
+  const size = (item: T) => end(item) - start(item);
+  const middle = (item: T) => start(item) + size(item) / 2;
+  // A drawn title is a line a few units thick: it can never overlap another by `tolerance`.
+  // Thin marks side by side (titles over three cards) share a row when their middles are close.
+  const thin = (item: T) => size(item) < tolerance;
   const sorted = [...items].sort((a, b) => start(a) - start(b));
   const groups: T[][] = [];
+  let groupStart = Infinity;
   let groupEnd = -Infinity;
   for (const item of sorted) {
     const current = groups[groups.length - 1];
-    if (current && start(item) < groupEnd - tolerance) {
+    const besideThin =
+      current !== undefined &&
+      thin(item) &&
+      current.every(thin) &&
+      Math.abs(middle(item) - (groupStart + groupEnd) / 2) <= tolerance;
+    if (current && (start(item) < groupEnd - tolerance || besideThin)) {
       current.push(item);
+      groupStart = Math.min(groupStart, start(item));
       groupEnd = Math.max(groupEnd, end(item));
     } else {
       groups.push([item]);
+      groupStart = start(item);
       groupEnd = end(item);
     }
   }

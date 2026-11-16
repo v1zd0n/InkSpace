@@ -2,6 +2,10 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-16
+
+- Drawn titles side by side (packages/sketch): three titles drawn over three cards stayed one under the other, because the XY-cut keeps marks in one row only when they overlap by more than 12 units, and a drawn title line is only a few units thick. Thin marks next to thin marks now share a row when their middles are within 12 units, so the titles become columns like the pictures and text around them. A thin line just under a box is still a row of its own. Found while recording the demo video.
+
 ## 2026-11-14
 
 - Projects in order (apps/studio, services/api, packages/pages): "Моите проекти" has a search by name, an order (last changed, name, published first) and filters (favourites, published, not published, archive), remembered on this computer. Favourites and the archive are each member's own marks (`project_members.favourite`, `archived_at`); archiving deletes nothing. Each card draws the site's home page part by part in its theme's colours, from `projectPreview` that the API and the mock share.
