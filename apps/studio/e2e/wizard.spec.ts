@@ -36,11 +36,7 @@ test('a site from the wizard with the keyboard alone, checked by axe on every st
   await page.keyboard.press('Tab');
   await page.keyboard.type('Печем хляб всяка сутрин.');
   await page.getByRole('button', { name: 'Напред' }).click();
-  for (const next of [
-    'Кои цветове ви харесват?',
-    'Какво да има в сайта?',
-    'Да има ли форма за контакт?',
-  ]) {
+  for (const next of ['Какво да има в сайта?', 'Да има ли форма за контакт?']) {
     await page.getByRole('button', { name: 'Напред' }).click();
     await expect(question).toHaveText(next);
     await expectNoAxeViolations(page);

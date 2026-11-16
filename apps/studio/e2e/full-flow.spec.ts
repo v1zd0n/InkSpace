@@ -48,7 +48,6 @@ test('the whole way from the wizard to reading form messages, by keyboard only',
   await page.keyboard.type('Пиша за книги и разходки.');
   for (const next of [
     'Искате ли снимка най-горе?',
-    'Кои цветове ви харесват?',
     'Какво да има в сайта?',
     'Да има ли форма за контакт?',
   ]) {

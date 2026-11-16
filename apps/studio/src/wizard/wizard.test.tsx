@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { presets } from '../editor/theme/themes';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { mockDb } from '../test/server';
-import { defaultAnswers } from './buildSite';
+import { defaultAnswers, templates } from './buildSite';
 import { createSite, siteApi } from './createSite';
 import { stepProblems } from './WizardPage';
 
@@ -102,7 +102,7 @@ describe('wizard', () => {
     loginAsDemo();
     const { user, router } = renderApp('/new');
     expect(await question('За какво е сайтът?')).toBeInTheDocument();
-    expect(screen.getByText('Стъпка 1 от 7')).toBeInTheDocument();
+    expect(screen.getByText('Стъпка 1 от 6')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /^Малък бизнес/ }));
     await next(user);
@@ -123,11 +123,8 @@ describe('wizard', () => {
     await next(user);
     await question('Искате ли снимка най-горе?');
     await next(user);
-    await question('Кои цветове ви харесват?');
-    await user.click(screen.getByRole('radio', { name: /^Спокойна/ }));
-    await next(user);
-
-    await question('Какво да има в сайта?');
+    // No question about colours: they come with the template.
+    expect(await question('Какво да има в сайта?')).toHaveFocus();
     await user.click(screen.getByRole('checkbox', { name: 'Работно време и адрес' }));
     await next(user);
 
@@ -157,7 +154,7 @@ describe('wizard', () => {
     await user.click(within(review).getByRole('button', { name: 'Промени: Име' }));
     expect(await question('Как се казва?')).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Име на сайта' })).toHaveValue('Пекарна „Слънце“');
-    for (let i = 0; i < 6; i += 1) await next(user);
+    for (let i = 0; i < 5; i += 1) await next(user);
     await question('Всичко наред ли е?');
 
     await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
@@ -169,7 +166,8 @@ describe('wizard', () => {
 
     const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
     const site = mockDb.getSite(user0.id, projectId)!;
-    expect(site.tokens).toEqual(presets.calm);
+    expect(site.tokens).toEqual(presets[templates.business.palette]);
+    expect(review).not.toHaveTextContent('Цветове');
     const home = mockDb.getPage(user0.id, projectId, site.pages[0]!.id)!.page;
     expect(home.root.children.map((block) => block.id)).toEqual([
       'menu',
@@ -210,6 +208,22 @@ describe('wizard', () => {
     renderApp('/new');
     await question('За какво е сайтът?');
     expect(screen.getByRole('radio', { name: /^Събитие/ })).toBeChecked();
+    window.sessionStorage.clear();
+  });
+
+  it('takes the colours of the template, even from answers kept before there was no choice', async () => {
+    window.sessionStorage.setItem(
+      'ssb.wizard.answers',
+      JSON.stringify({ ...defaultAnswers('event'), name: 'Ден', palette: 'calm' }),
+    );
+    loginAsDemo();
+    renderApp('/new');
+    await question('За какво е сайтът?');
+    await waitFor(() =>
+      expect(JSON.parse(window.sessionStorage.getItem('ssb.wizard.answers') ?? '{}')).toMatchObject(
+        { purpose: 'event', name: 'Ден', palette: templates.event.palette },
+      ),
+    );
     window.sessionStorage.clear();
   });
 });

@@ -17,7 +17,6 @@ import { Link, useNavigate } from 'react-router';
 
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
-import { presetIds, presets } from '../editor/theme/themes';
 import { paths } from '../paths';
 import { readStorage, safeSessionStorage, writeStorage } from '../utils/storage';
 import {
@@ -37,7 +36,6 @@ export const wizardSteps = [
   'name',
   'about',
   'photo',
-  'palette',
   'sections',
   'contact',
   'review',
@@ -63,9 +61,14 @@ function readDraft(): WizardAnswers | null {
   if (!text) return null;
   try {
     const value = JSON.parse(text) as Partial<WizardAnswers>;
-    return purposes.includes(value.purpose as (typeof purposes)[number])
-      ? ({ ...defaultAnswers(), ...value } as WizardAnswers)
-      : null;
+    if (!purposes.includes(value.purpose as (typeof purposes)[number])) return null;
+    // The colours always come with the template (they are changed later, in the editor).
+    const purpose = value.purpose as Purpose;
+    return {
+      ...defaultAnswers(),
+      ...value,
+      palette: templateFor(purpose).palette,
+    } as WizardAnswers;
   } catch {
     return null;
   }
@@ -275,7 +278,6 @@ export function WizardPage() {
       step: 'photo',
       answer: answers.photo?.src.trim() ? answers.photo.alt.trim() : t('wizard.review.noPhoto'),
     },
-    { step: 'palette', answer: t(`editor.theme.presetNames.${answers.palette}`) },
     {
       step: 'sections',
       answer: answers.sections.map(sectionName).join(', ') || t('wizard.review.noSections'),
@@ -402,30 +404,6 @@ export function WizardPage() {
                 onChange={(alt) => update({ photo: { src: answers.photo?.src ?? '', alt } })}
               />
             </>
-          )}
-
-          {step === 'palette' && (
-            <fieldset className="choice-grid choice-grid--two">
-              <legend className="visually-hidden">{question}</legend>
-              {presetIds.map((preset) => (
-                <ChoiceCard
-                  key={preset}
-                  type="radio"
-                  name={id('palette')}
-                  checked={answers.palette === preset}
-                  onChange={() => update({ palette: preset })}
-                  icon={
-                    <span className="palette-swatches" aria-hidden="true">
-                      {Object.values(presets[preset].colors).map((colour) => (
-                        <span key={colour} style={{ backgroundColor: colour }} />
-                      ))}
-                    </span>
-                  }
-                  title={t(`editor.theme.presetNames.${preset}`)}
-                  text={t(`editor.theme.presetDescriptions.${preset}`)}
-                />
-              ))}
-            </fieldset>
           )}
 
           {step === 'sections' && (

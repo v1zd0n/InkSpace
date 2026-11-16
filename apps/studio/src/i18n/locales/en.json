@@ -2298,11 +2298,6 @@
         "hint": "No photo is fine too – you can add one later in the editor.",
         "short": "Photo"
       },
-      "palette": {
-        "question": "Which colours do you like?",
-        "hint": "All four themes are easy to read; “High contrast” is for people with low vision.",
-        "short": "Colours"
-      },
       "sections": {
         "question": "What should the site have?",
         "hint": "Tick the parts you want. The top and the bottom of the page are always there.",
