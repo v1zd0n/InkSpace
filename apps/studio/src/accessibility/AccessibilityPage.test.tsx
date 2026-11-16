@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { sendFeedback } from '../api/feedback';
 import { renderApp } from '../test/renderApp';
-import { mockDb } from '../test/server';
+import { apiUrl } from '../api/client';
+import { mockDb, server } from '../test/server';
 import { reportProblems } from './AccessibilityPage';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
@@ -83,6 +85,26 @@ describe('the accessibility statement', () => {
         page: null,
       },
     ]);
+  });
+
+  it('says to wait when too many reports came from this address', async () => {
+    server.use(
+      http.post(apiUrl('/feedback'), () =>
+        HttpResponse.json(
+          { code: 'too_many_attempts', message: 'Too many', retryAfterSeconds: 3600 },
+          { status: 429 },
+        ),
+      ),
+    );
+    const { user } = renderApp('/accessibility');
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Какво се случи?' }),
+      'Менюто не се отваря.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Изпрати' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Изпратихте много съобщения за кратко. Опитайте пак след около час.',
+    );
   });
 
   it('is linked from the start page', async () => {
