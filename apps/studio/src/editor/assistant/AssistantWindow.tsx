@@ -824,6 +824,7 @@ export function AssistantLauncher() {
       id={launcherId}
       type="button"
       className="chat-launcher"
+      data-tour="assistant"
       data-open={open}
       aria-label={t('editor.assistant.open')}
       title={t('editor.assistant.open')}

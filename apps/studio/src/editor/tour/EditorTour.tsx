@@ -1,5 +1,13 @@
 import { announce } from '@ssb/a11y';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Snail } from '../../art/snail/Snail';
@@ -19,36 +27,103 @@ const stepSnail: Record<
   publish: { feeling: 'proud' },
 };
 
-interface Box {
+export interface Box {
   top: number;
   left: number;
   width: number;
   height: number;
 }
 
-/** Where the card goes: under the control it points at, or above it near the bottom. */
-function cardPlace(box: Box | null, viewport: { width: number; height: number }) {
-  const width = Math.min(360, viewport.width - 32);
-  if (!box)
+/** Which side of its control the card is on; `centre` is the welcome, in the middle. */
+export type CardSide = 'below' | 'above' | 'left' | 'right' | 'centre';
+
+export interface CardPlace {
+  top: number;
+  left: number;
+  width: number;
+  side: CardSide;
+  /** Where the card's pointer is along its edge that faces the control, in px. */
+  arrow: number;
+}
+
+/** Room between the card and its control, and between the card and the window's edges. */
+const GAP = 18;
+const MARGIN = 16;
+/** The pointer keeps clear of the card's rounded corners. */
+const ARROW_INSET = 28;
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.min(Math.max(value, low), Math.max(low, high));
+
+/**
+ * Where the card goes, so that it never covers the control it talks about: under a control in
+ * the bar at the top, beside one at the side of the window (the dock, the snail), otherwise
+ * under or over it – the first side with room for the card. Its pointer aims at the control's
+ * middle. Without a control (the welcome) the card is in the middle of the window.
+ */
+export function placeCard(
+  box: Box | null,
+  viewport: { width: number; height: number },
+  height: number,
+): CardPlace {
+  const width = Math.min(box ? 380 : 440, viewport.width - 2 * MARGIN);
+  const clampLeft = (left: number) => clamp(left, MARGIN, viewport.width - width - MARGIN);
+  const clampTop = (top: number) => clamp(top, MARGIN, viewport.height - height - MARGIN);
+  if (!box) {
     return {
-      top: Math.max(16, viewport.height / 2 - 160),
-      left: (viewport.width - width) / 2,
+      top: clampTop((viewport.height - height) / 2),
+      left: clampLeft((viewport.width - width) / 2),
       width,
+      side: 'centre',
+      arrow: 0,
     };
-  const below = box.top + box.height + 12;
-  const top = below + 240 < viewport.height ? below : Math.max(16, box.top - 252);
-  const left = Math.min(
-    Math.max(16, box.left + box.width / 2 - width / 2),
-    viewport.width - width - 16,
-  );
-  return { top, left, width };
+  }
+
+  const right = box.left + box.width;
+  const bottom = box.top + box.height;
+  const middleX = box.left + box.width / 2;
+  const middleY = box.top + box.height / 2;
+  const fits: Record<Exclude<CardSide, 'centre'>, boolean> = {
+    below: viewport.height - bottom - GAP - MARGIN >= height,
+    above: box.top - GAP - MARGIN >= height,
+    left: box.left - GAP - MARGIN >= width,
+    right: viewport.width - right - GAP - MARGIN >= width,
+  };
+  const order: Exclude<CardSide, 'centre'>[] =
+    middleY < viewport.height * 0.15
+      ? ['below', 'left', 'right', 'above']
+      : middleX > viewport.width * 0.6
+        ? ['left', 'above', 'below', 'right']
+        : middleX < viewport.width * 0.25
+          ? ['right', 'below', 'above', 'left']
+          : ['below', 'above', 'left', 'right'];
+  const side = order.find((candidate) => fits[candidate]) ?? 'below';
+
+  if (side === 'left' || side === 'right') {
+    const top = clampTop(middleY - height / 2);
+    return {
+      top,
+      left: side === 'left' ? box.left - GAP - width : right + GAP,
+      width,
+      side,
+      arrow: clamp(middleY - top, ARROW_INSET, height - ARROW_INSET),
+    };
+  }
+  const left = clampLeft(middleX - width / 2);
+  return {
+    top: side === 'below' ? clampTop(bottom + GAP) : clampTop(box.top - GAP - height),
+    left,
+    width,
+    side,
+    arrow: clamp(middleX - left, ARROW_INSET, width - ARROW_INSET),
+  };
 }
 
 /**
- * The welcome in the editor: a card with the snail beside the control each step is about, which
- * a ring marks. A non-modal dialog (the editor stays usable): focus moves to it at each step and
- * the step is said; "Назад", "Напред" and "Пропусни"; Escape closes it and focus goes back to
- * where it was. With less motion nothing moves.
+ * The welcome in the editor: the snail in a speech bubble that points at the control each step
+ * is about, which a ring marks. A non-modal dialog (the editor stays usable): focus moves to it
+ * at each step and the step is said; "Назад", "Напред" and "Пропусни"; Escape closes it and focus
+ * goes back to where it was. With less motion nothing moves.
  */
 export function EditorTour() {
   const { t } = useTranslation();
@@ -56,6 +131,7 @@ export function EditorTour() {
   const { go, end } = useTour.getState();
   const [box, setBox] = useState<Box | null>(null);
   const [viewport, setViewport] = useState({ width: 1024, height: 768 });
+  const [cardHeight, setCardHeight] = useState(240);
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const returnRef = useRef<HTMLElement | null>(null);
@@ -84,6 +160,13 @@ export function EditorTour() {
       window.removeEventListener('scroll', measure, true);
     };
   }, [current]);
+
+  // The card's own height (it changes with the words and the width) decides which side has
+  // room for it.
+  useLayoutEffect(() => {
+    const height = cardRef.current?.offsetHeight ?? 0;
+    if (height > 0 && Math.abs(height - cardHeight) > 1) setCardHeight(height);
+  }, [current, viewport.width, cardHeight]);
 
   // Each step takes focus and is said; the first remembers where focus was.
   useEffect(() => {
@@ -125,11 +208,11 @@ export function EditorTour() {
 
   if (!current || step === null) return null;
   const last = step === tourSteps.length - 1;
-  const place = cardPlace(box, viewport);
+  const place = placeCard(box, viewport, cardHeight);
 
   return (
     <>
-      {box && (
+      {box ? (
         <div
           className="tour-ring"
           aria-hidden="true"
@@ -140,41 +223,75 @@ export function EditorTour() {
             height: box.height + 12,
           }}
         />
+      ) : (
+        <div className="tour-veil" aria-hidden="true" />
       )}
       <div
+        // A new step comes in afresh (and plays its small entrance).
+        key={current.id}
         ref={cardRef}
         role="dialog"
         aria-labelledby={titleId}
         aria-describedby={textId}
         className="tour-card"
-        style={{ top: place.top, left: place.left, width: place.width }}
+        data-side={place.side}
+        style={
+          {
+            top: place.top,
+            left: place.left,
+            width: place.width,
+            '--tour-arrow': `${place.arrow}px`,
+          } as CSSProperties
+        }
       >
-        <Snail className="tour-card__snail" {...stepSnail[current.id]} />
-        <p className="tour-card__count">
-          {t('editor.tour.count', { step: step + 1, count: tourSteps.length })}
-        </p>
-        <h2 ref={titleRef} id={titleId} className="tour-card__title" tabIndex={-1}>
-          {t(`editor.tour.steps.${current.id}.title`)}
-        </h2>
-        <p id={textId} className="tour-card__text">
-          {t(`editor.tour.steps.${current.id}.text`)}
-        </p>
-        <div className="tour-card__actions">
-          <button type="button" className="button button--ghost button--small" onClick={close}>
-            {t('editor.tour.skip')}
-          </button>
-          {step > 0 && (
-            <button type="button" className="button button--small" onClick={() => go(step - 1)}>
-              {t('editor.tour.back')}
+        {place.side !== 'centre' && <span className="tour-card__arrow" aria-hidden="true" />}
+        <span className="tour-card__spot" aria-hidden="true">
+          <Snail className="tour-card__snail" {...stepSnail[current.id]} />
+        </span>
+        <div className="tour-card__body">
+          <div className="tour-card__progress">
+            <p className="tour-card__count">
+              {t('editor.tour.count', { step: step + 1, count: tourSteps.length })}
+            </p>
+            <span className="tour-card__dots" aria-hidden="true">
+              {tourSteps.map((item, index) => (
+                <span
+                  key={item.id}
+                  className="tour-card__dot"
+                  data-state={index < step ? 'done' : index === step ? 'current' : 'next'}
+                />
+              ))}
+            </span>
+          </div>
+          <h2 ref={titleRef} id={titleId} className="tour-card__title" tabIndex={-1}>
+            {t(`editor.tour.steps.${current.id}.title`)}
+          </h2>
+          <p id={textId} className="tour-card__text">
+            {t(`editor.tour.steps.${current.id}.text`)}
+          </p>
+          <div className="tour-card__actions">
+            <button
+              type="button"
+              className="button button--ghost button--small tour-card__skip"
+              onClick={close}
+            >
+              {t('editor.tour.skip')}
             </button>
-          )}
-          <button
-            type="button"
-            className="button button--primary button--small"
-            onClick={() => (last ? close() : go(step + 1))}
-          >
-            {t(last ? 'editor.tour.done' : 'editor.tour.next')}
-          </button>
+            <span className="tour-card__moves">
+              {step > 0 && (
+                <button type="button" className="button button--small" onClick={() => go(step - 1)}>
+                  {t('editor.tour.back')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="button button--primary button--small"
+                onClick={() => (last ? close() : go(step + 1))}
+              >
+                {t(last ? 'editor.tour.done' : 'editor.tour.next')}
+              </button>
+            </span>
+          </div>
         </div>
       </div>
     </>

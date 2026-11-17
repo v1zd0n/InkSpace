@@ -3332,46 +3332,161 @@ ol.assistant__log {
   border-radius: var(--radius-sm);
 }
 
-/* The welcome: a ring around the control a step is about, and the card beside it. */
+/*
+ * The welcome: the snail in a speech bubble whose pointer aims at the control a step is about,
+ * a coral ring around that control with the rest of the editor dimmed, and a soft veil behind
+ * the first card, in the middle. Nothing moves with less motion; the ring pulses three times.
+ */
+.tour-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  pointer-events: none;
+  background: rgb(42 37 34 / 30%);
+}
+
 .tour-ring {
   position: fixed;
   z-index: 60;
   pointer-events: none;
-  border: 3px solid var(--color-primary);
-  border-radius: var(--radius-md);
+  border: 3px solid var(--at-coral);
+  border-radius: 14px;
   box-shadow:
-    0 0 0 4px rgb(255 255 255 / 85%),
-    0 0 0 9999px rgb(42 37 34 / 22%);
-  transition: all 200ms ease;
+    0 0 0 3px var(--color-surface),
+    0 0 0 9999px rgb(42 37 34 / 26%);
+  transition:
+    top 260ms var(--at-spring),
+    left 260ms var(--at-spring),
+    width 260ms var(--at-spring),
+    height 260ms var(--at-spring);
+}
+
+.tour-ring::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--at-coral);
+  border-radius: inherit;
+  opacity: 0;
 }
 
 .tour-card {
   position: fixed;
   z-index: 61;
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
   padding: var(--space-4);
+  color: var(--color-text);
   background: var(--color-surface);
   border: 2px solid var(--at-graphite);
-  border-radius: var(--radius-lg);
+  border-radius: 1.25rem;
   box-shadow:
     0 6px 0 var(--at-graphite),
-    var(--shadow-md);
+    0 18px 36px -18px rgb(42 37 34 / 55%);
+}
+
+/* The pointer of the bubble: a corner of the card that sticks out towards the control. */
+.tour-card__arrow {
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: var(--color-surface);
+  border: 2px solid var(--at-graphite);
+  rotate: 45deg;
+}
+
+.tour-card[data-side='below'] .tour-card__arrow {
+  top: calc(-0.55rem - 1px);
+  left: calc(var(--tour-arrow) - 0.55rem);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.tour-card[data-side='above'] .tour-card__arrow {
+  bottom: calc(-0.55rem - 1px);
+  left: calc(var(--tour-arrow) - 0.55rem);
+  border-top: 0;
+  border-left: 0;
+}
+
+.tour-card[data-side='left'] .tour-card__arrow {
+  top: calc(var(--tour-arrow) - 0.55rem);
+  right: calc(-0.55rem - 1px);
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.tour-card[data-side='right'] .tour-card__arrow {
+  top: calc(var(--tour-arrow) - 0.55rem);
+  left: calc(-0.55rem - 1px);
+  border-top: 0;
+  border-right: 0;
+}
+
+/* The snail, in a warm spot of its own beside the words. */
+.tour-card__spot {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  background: color-mix(in srgb, var(--at-coral) 16%, var(--color-surface));
+  border-radius: 50%;
 }
 
 .tour-card__snail {
-  width: 4.5rem;
+  width: 4.4rem;
+}
+
+.tour-card__body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tour-card__progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
 }
 
 .tour-card__count {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-subtle);
+  font: 700 1.3rem / 1 var(--at-hand);
+  color: var(--color-primary);
+}
+
+.tour-card__dots {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.tour-card__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--at-graphite);
+  border-radius: 999px;
+}
+
+.tour-card__dot[data-state='done'] {
+  background: var(--at-graphite);
+}
+
+.tour-card__dot[data-state='current'] {
+  width: 1.3rem;
+  background: var(--at-coral);
+  border-color: var(--at-coral);
 }
 
 .tour-card__title {
   margin: 0;
+  font-family: var(--at-display);
   font-size: var(--text-lg);
+  line-height: 1.25;
 }
 
 .tour-card__title:focus-visible {
@@ -3381,17 +3496,110 @@ ol.assistant__log {
 
 .tour-card__text {
   margin: 0;
+  line-height: 1.55;
 }
 
 .tour-card__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-1);
 }
 
-.editor-prefs__tour {
-  justify-self: start;
+.tour-card__moves {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* The welcome, in the middle: the snail above the words, waving. */
+.tour-card[data-side='centre'] {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  text-align: center;
+}
+
+.tour-card[data-side='centre'] .tour-card__spot {
+  width: 7rem;
+  height: 7rem;
+  margin-top: -3.75rem;
+  border: 2px solid var(--at-graphite);
+}
+
+.tour-card[data-side='centre'] .tour-card__snail {
+  width: 6rem;
+}
+
+.tour-card[data-side='centre'] .tour-card__progress {
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+
+.tour-card[data-side='centre'] .tour-card__title {
+  font-size: var(--text-xl);
+}
+
+.tour-card[data-side='centre'] .tour-card__actions {
+  justify-content: center;
+}
+
+@media (max-width: 30rem) {
+  .tour-card {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .tour-card__spot {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .tour-card__snail {
+    width: 3.1rem;
+  }
+}
+
+/* A step comes in with a small hop; the ring pulses a few times and then stays still. */
+@keyframes tour-hop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes tour-pulse {
+  0% {
+    opacity: 0.8;
+    scale: 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1.18;
+  }
+}
+
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .tour-card {
+    animation: tour-hop 280ms var(--at-spring) both;
+  }
+
+  :root:not([data-motion='reduced']) .tour-ring::after {
+    animation: tour-pulse 1.3s ease-out 300ms 3;
+  }
+
+  :root:not([data-motion='reduced']) .tour-veil {
+    animation: tour-fade 240ms ease-out both;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3402,6 +3610,32 @@ ol.assistant__log {
 
 :root[data-motion='reduced'] .tour-ring {
   transition: none;
+}
+
+:root[data-theme='dark'] .tour-veil {
+  background: rgb(0 0 0 / 45%);
+}
+
+:root[data-theme='dark'] .tour-ring {
+  box-shadow:
+    0 0 0 3px var(--color-surface),
+    0 0 0 9999px rgb(0 0 0 / 40%);
+}
+
+@media (forced-colors: active) {
+  .tour-ring,
+  .tour-ring::after {
+    border-color: Highlight;
+  }
+
+  .tour-card__dot[data-state='current'],
+  .tour-card__dot[data-state='done'] {
+    background: CanvasText;
+  }
+}
+
+.editor-prefs__tour {
+  justify-self: start;
 }
 
 /* "Готов ли е сайтът?": the important first, each with a mark and a word, not colour alone. */
