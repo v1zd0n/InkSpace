@@ -5,7 +5,7 @@
 //
 // Candidates go to .local/art/<manifest name>/<id>/ (1.png, 2.png, … and sheet.png to compare
 // them); --pick saves the chosen one as WebP where the manifest says. The key is never printed.
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,8 +42,8 @@ export function parseArgs(argv: readonly string[]): ArtArgs {
     else if (arg === '--only') args.only.push(...(argv[++index] ?? '').split(',').filter(Boolean));
     else if (arg === '--parallel') {
       const count = Number(argv[++index]);
-      if (!Number.isInteger(count) || count < 1 || count > 8)
-        throw new Error('--parallel takes a number from 1 to 8');
+      if (!Number.isInteger(count) || count < 1 || count > 16)
+        throw new Error('--parallel takes a number from 1 to 16');
       args.parallel = count;
     } else if (arg === '--pick') {
       const match = /^([a-z0-9-]+)=(\d)$/.exec(argv[++index] ?? '');
@@ -77,8 +77,16 @@ async function paint(manifest: ArtManifest, image: ArtImage, signal: AbortSignal
   await mkdir(folder, { recursive: true });
   const started = Date.now();
   let last = '';
+  // A job sent before a stop is followed again, never sent twice (it would cost kudos twice).
+  const ticket = join(folder, 'job.json');
+  const resume = await readFile(ticket, 'utf8')
+    .then((text) => (JSON.parse(text) as { id?: string }).id)
+    .catch(() => undefined);
+  if (resume) console.log(`${image.id}: following the job sent before`);
   const results = await runArtJob(job, settings, {
     signal,
+    ...(resume ? { resume } : {}),
+    onQueued: (id) => writeFile(ticket, JSON.stringify({ id })),
     onProgress: (progress) => {
       const line = `${image.id}: ${progress.phase}${progress.position != null ? `, #${progress.position} in the queue` : ''}${progress.seconds != null ? `, ~${progress.seconds}s` : ''}`;
       if (line !== last) console.log(line);
@@ -96,6 +104,7 @@ async function paint(manifest: ArtManifest, image: ArtImage, signal: AbortSignal
     pictures.push(bytes);
   }
   await writeFile(join(folder, 'sheet.png'), await contactSheet(pictures));
+  await rm(ticket, { force: true });
   await writeFile(
     join(folder, 'prompt.json'),
     JSON.stringify(

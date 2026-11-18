@@ -99,29 +99,39 @@ export async function runArtJob(
     send = fetch,
     pause = (ms: number, abort: AbortSignal) => sleep(ms, undefined, { signal: abort }),
     onProgress = () => undefined,
+    onQueued = () => undefined,
+    resume,
     waitMs = 45 * 60_000,
   }: {
     signal?: AbortSignal;
     send?: typeof fetch;
     pause?: (ms: number, signal: AbortSignal) => Promise<unknown>;
     onProgress?: (progress: ArtProgress) => void;
+    /** Told the id of the job once it is in the queue, to come back to it after a stop. */
+    onQueued?: (id: string) => void | Promise<void>;
+    /** The id of a job sent before: it is followed instead of sending the request again. */
+    resume?: string;
     waitMs?: number;
   } = {},
 ): Promise<ArtResult[]> {
   if (!settings.apiKey) throw new DrawingProviderError('drawing_image_key_missing', 503);
   const headers = headersOf(settings);
-  const queued = await send(`${hordeBase}/generate/async`, {
-    method: 'POST',
-    headers,
-    signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-    body: JSON.stringify(hordePayload(job)),
-  });
-  if (!queued.ok)
-    throw new DrawingProviderError(
-      queued.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
-      queued.status === 429 ? 429 : 503,
-    );
-  const { id } = z.object({ id: z.string().min(1) }).parse(await queued.json());
+  let id = resume;
+  if (!id) {
+    const queued = await send(`${hordeBase}/generate/async`, {
+      method: 'POST',
+      headers,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      body: JSON.stringify(hordePayload(job)),
+    });
+    if (!queued.ok)
+      throw new DrawingProviderError(
+        queued.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
+        queued.status === 429 ? 429 : 503,
+      );
+    id = z.object({ id: z.string().min(1) }).parse(await queued.json()).id;
+    await onQueued(id);
+  }
   const check = `/generate/check/${encodeURIComponent(id)}`;
   const deadline = Date.now() + waitMs;
   let done = false;

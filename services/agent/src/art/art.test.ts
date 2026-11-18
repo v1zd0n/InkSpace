@@ -141,6 +141,25 @@ describe('a request to AI Horde', () => {
     expect(send.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 
+  it('follows a job sent before a stop instead of sending it again', async () => {
+    const picture = (await png(64, 64)).toString('base64');
+    const queued: string[] = [];
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === 'POST') return Response.json({ id: 'new' }, { status: 202 });
+      if (String(url).includes('/generate/check/old')) return Response.json({ done: true });
+      return Response.json({ generations: [{ img: picture, model: 'Z-Image-Turbo' }] });
+    });
+    const results = await runArtJob(job(), settings, {
+      send: send as typeof fetch,
+      pause: async () => undefined,
+      resume: 'old',
+      onQueued: (id) => void queued.push(id),
+    });
+    expect(results).toHaveLength(1);
+    expect(send.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    expect(queued).toEqual([]);
+  });
+
   it('withdraws a job that fails, so no kudos go to pictures nobody waits for', async () => {
     const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       if (init?.method === 'POST') return Response.json({ id: 'job-2' }, { status: 202 });
@@ -221,6 +240,7 @@ describe('the art command', () => {
     });
     expect(parseArgs(['a.json', '--parallel', '5']).parallel).toBe(5);
     expect(() => parseArgs(['a.json', '--parallel', '20'])).toThrow('--parallel takes');
+    expect(parseArgs(['a.json', '--parallel', '16']).parallel).toBe(16);
     expect(parseArgs(['a.json', '--pick', 'event-scene=2']).picks).toEqual([
       { id: 'event-scene', candidate: 2 },
     ]);
