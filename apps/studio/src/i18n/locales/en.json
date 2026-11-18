@@ -1051,7 +1051,9 @@
           "words": "Writing page {{page}} of {{pages}}…",
           "taste": "Checking the words for clichés…",
           "build": "Putting the site together…"
-        }
+        },
+        "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
+        "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be."
       }
     },
     "publishing": {
@@ -2486,6 +2488,11 @@
       "deleted": "The template “{{name}}” is deleted.",
       "made": "A new site from “{{name}}” is ready.",
       "failed": "That did not work. Try again."
+    },
+    "snail": {
+      "title": "Tell the snail",
+      "text": "Describe your idea in words. The snail asks a few questions and makes the whole site – with pictures, effects and words.",
+      "name": "The snail’s site"
     }
   },
   "preview": {

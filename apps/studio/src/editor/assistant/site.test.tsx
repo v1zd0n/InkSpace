@@ -194,9 +194,9 @@ describe('painting the pictures of a site', () => {
         page: createPage({ id: 'home', title: 'Начало' }),
         version: 4,
       })),
-      saveOperations: vi.fn(async (...args: unknown[]) => {
+      saveOperations: vi.fn(async (...args: Parameters<PaintDeps['saveOperations']>) => {
         saved.push(args);
-        return { version: 5 };
+        return 5;
       }),
       animate: () => false,
     };

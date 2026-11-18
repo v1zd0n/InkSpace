@@ -497,6 +497,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
     useChat<AssistantMessage>({ chat });
   const drawingInProgress = usePaintBridge((state) => state.drawingInProgress);
   const siteProgress = useAssistantStore((state) => state.siteProgress);
+  const siteMode = useAssistantStore((state) => state.siteMode);
   const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
@@ -602,26 +603,32 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         {messages.length === 0 && (
           <div className="assistant__hello">
             <Snail className="assistant__hello-avatar" play={['arrive', 'wave']} />
-            <p className="assistant__hello-text">{t('editor.assistant.intro')}</p>
-            <p className="assistant__empty">{t('editor.assistant.empty')}</p>
+            <p className="assistant__hello-text">
+              {t(siteMode ? 'editor.assistant.site.hello' : 'editor.assistant.intro')}
+            </p>
+            <p className="assistant__empty">
+              {t(siteMode ? 'editor.assistant.site.helloHint' : 'editor.assistant.empty')}
+            </p>
             {/* Ideas to start with; they go once the conversation has begun. */}
-            <ul
-              aria-label={t('editor.assistant.suggestionsLabel')}
-              className="assistant__suggestions"
-            >
-              {suggestions.map((text) => (
-                <li key={text}>
-                  <button
-                    type="button"
-                    className="chip"
-                    disabled={!connected || busy}
-                    onClick={() => send(text)}
-                  >
-                    {text}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {!siteMode && (
+              <ul
+                aria-label={t('editor.assistant.suggestionsLabel')}
+                className="assistant__suggestions"
+              >
+                {suggestions.map((text) => (
+                  <li key={text}>
+                    <button
+                      type="button"
+                      className="chip"
+                      disabled={!connected || busy}
+                      onClick={() => send(text)}
+                    >
+                      {text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         <div role="log" aria-label={t('editor.assistant.log')} className="assistant__log">
