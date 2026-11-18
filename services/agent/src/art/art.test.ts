@@ -70,10 +70,13 @@ describe('the styles of the pictures', () => {
     expect(scene.preset).toBe(flux);
     expect(scene.negative).toBeUndefined();
     const cutout = artPrompt({ kit: 'cartoon', kind: 'cutout', subject: 'A friendly barn owl' });
-    expect(cutout.prompt).toContain('One single subject');
-    expect(cutout.preset).toBe(sdxl);
-    expect(cutout.negative).toContain('watermark');
-    expect(cutout.negative).toContain(kits.cartoon.avoid);
+    // An object is painted alone on white, without the place of a scene (its sky, its hills).
+    expect(cutout.prompt.startsWith(kits.cartoon.object)).toBe(true);
+    expect(cutout.prompt).toContain('One single object alone');
+    expect(cutout.prompt).toContain('plain flat white background');
+    expect(cutout.preset).toBe(flux);
+    for (const id of kitIds)
+      expect(kits[id].object).not.toMatch(/\b(sky|horizon|hills|landscape|clouds)\b/i);
   });
 });
 
@@ -87,11 +90,16 @@ describe('a request to AI Horde', () => {
   });
 
   it('asks for the size in multiples of 64, a few candidates, and never shares or downgrades them', () => {
-    const payload = hordePayload(job({ transparent: true, postProcessing: ['RealESRGAN_x2plus'] }));
-    expect(payload.params).toMatchObject({ width: 1024, height: 1024, n: 4, transparent: true });
+    const payload = hordePayload(job({ postProcessing: ['RealESRGAN_x2plus'] }));
+    expect(payload.params).toMatchObject({ width: 1024, height: 1024, n: 4 });
     expect(payload.params.post_processing).toEqual(['RealESRGAN_x2plus']);
     expect(payload).toMatchObject({ shared: false, allow_downgrade: true, nsfw: false });
-    expect(payload.prompt).toContain(' ### ');
+    // A model that reads a negative prompt gets it after "###", and paints on transparency.
+    const layered = hordePayload(
+      job({ preset: sdxl, negative: 'text, watermark', transparent: true }),
+    );
+    expect(layered.prompt).toContain(' ### text, watermark');
+    expect(layered.params).toMatchObject({ transparent: true });
     expect(payload).not.toHaveProperty('dry_run');
     expect(hordePayload(job(), true)).toMatchObject({ dry_run: true });
   });
@@ -158,6 +166,29 @@ describe('a request to AI Horde', () => {
     expect(results).toHaveLength(1);
     expect(send.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
     expect(queued).toEqual([]);
+  });
+
+  it('asks again after "too many requests", which means no job was made', async () => {
+    const picture = (await png(64, 64)).toString('base64');
+    let posts = 0;
+    const waits: number[] = [];
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === 'POST')
+        return posts++ < 2
+          ? new Response('{}', { status: 429, headers: { 'retry-after': '3' } })
+          : Response.json({ id: 'job-3' }, { status: 202 });
+      if (String(url).includes('/generate/check/')) return Response.json({ done: true });
+      return Response.json({
+        generations: [{ img: picture, model: 'Flux.1-Schnell fp8 (Compact)' }],
+      });
+    });
+    const results = await runArtJob(job(), settings, {
+      send: send as typeof fetch,
+      pause: async (ms) => void waits.push(ms),
+    });
+    expect(results).toHaveLength(1);
+    expect(posts).toBe(3);
+    expect(waits).toEqual([3000, 3000]);
   });
 
   it('withdraws a job that fails, so no kudos go to pictures nobody waits for', async () => {

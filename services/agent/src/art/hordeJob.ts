@@ -118,16 +118,26 @@ export async function runArtJob(
   const headers = headersOf(settings);
   let id = resume;
   if (!id) {
-    const queued = await send(`${hordeBase}/generate/async`, {
-      method: 'POST',
-      headers,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-      body: JSON.stringify(hordePayload(job)),
-    });
-    if (!queued.ok)
+    let queued: Response | undefined;
+    // "Too many requests" means the job was not made: waiting and asking again is safe.
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      queued = await send(`${hordeBase}/generate/async`, {
+        method: 'POST',
+        headers,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+        body: JSON.stringify(hordePayload(job)),
+      });
+      if (queued.status !== 429 || attempt === 5) break;
+      const retry = Number(queued.headers.get('retry-after'));
+      await pause(
+        Number.isFinite(retry) && retry > 0 ? retry * 1000 : 20_000 * (attempt + 1),
+        signal,
+      );
+    }
+    if (!queued?.ok)
       throw new DrawingProviderError(
-        queued.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
-        queued.status === 429 ? 429 : 503,
+        queued?.status === 429 ? 'drawing_quota' : 'drawing_image_unavailable',
+        queued?.status === 429 ? 429 : 503,
       );
     id = z.object({ id: z.string().min(1) }).parse(await queued.json()).id;
     await onQueued(id);

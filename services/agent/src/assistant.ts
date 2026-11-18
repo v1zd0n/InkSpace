@@ -24,7 +24,7 @@ export interface AssistantResult {
   proposal: Proposal | null;
   /** The model still called tools after `maxSteps` requests. */
   stoppedEarly: boolean;
-  task?: 'page' | 'chat' | 'drawing';
+  task?: 'page' | 'chat' | 'drawing' | 'site';
 }
 
 export const systemPrompt = [

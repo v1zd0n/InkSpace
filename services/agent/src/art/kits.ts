@@ -4,9 +4,10 @@
  * pictures – gouache, a paper cut-out, a risograph print – so the result looks made by hand, not
  * by a machine: one medium, one light, a limited palette and no text in the picture.
  *
- * Scenes (the painting across the opening of a site) come from a model that follows a long
- * description well; cut-outs (a character, an object) from one that can paint on a transparent
- * background. A site uses one style for all its pictures, so they belong together.
+ * Scenes (the painting across the opening of a site) and cut-outs (a character, an object)
+ * come from a model that follows a long description well; a cut-out is painted on plain white
+ * and its background is removed here (U-2-NetP). A site uses one style for all its pictures, so
+ * they belong together.
  */
 
 export const kitIds = [
@@ -60,8 +61,10 @@ export interface ArtKit {
   name: { bg: string; en: string };
   /** One line for the site maker: what the style feels like and what it suits. */
   look: string;
-  /** How every picture of the style starts: the medium, the light, the surface. */
+  /** How every scene of the style starts: the medium, the light, the surface. */
   medium: string;
+  /** How a cut-out starts: the medium alone, without a place (no sky, ground or horizon). */
+  object: string;
   /** What is unwanted, for the models that read it. */
   avoid: string;
   scene: ModelPreset;
@@ -79,9 +82,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'warm storybook gouache: cosy, crafted, calm; cafés, bakeries, crafts, children, books',
     medium:
       'A gouache painting in the style of a modern storybook: opaque matte paint with visible dry-brush strokes, soft painterly edges, simplified shapes, gentle warm light, muted harmonious colours, fine paper grain.',
+    object:
+      'A gouache illustration in the style of a modern storybook: opaque matte paint with visible dry-brush strokes, soft painterly edges, simplified shapes, gentle warm light and muted harmonious colours.',
     avoid: 'hard outlines, vector, flat colour fills, gradients',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   landscape: {
     id: 'landscape',
@@ -89,9 +94,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'a painted place in layers at golden hour: towns, schools, events, tourism, communities',
     medium:
       'A flat painted landscape illustration built from layered silhouettes, with atmospheric depth from a warm foreground to a hazy background, soft clouds with dry-brush edges, simplified buildings, a smooth gradient sky, gouache texture and golden-hour light.',
+    object:
+      'A flat painted illustration made of simple layered shapes with a soft gouache texture and warm golden-hour colours.',
     avoid: 'outlines, photographic detail, busy textures',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   cartoon: {
     id: 'cartoon',
@@ -99,9 +106,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'bold friendly cartoon with clean outlines: fairs, festivals, games, kids, hackathons',
     medium:
       'A hand-drawn cartoon illustration with bold clean dark-brown outlines of even weight, flat cel shading with one soft shadow tone, warm saturated but harmonious colours, rounded friendly shapes and subtle paper grain, like the background art of an animated series.',
+    object:
+      'A hand-drawn cartoon illustration with bold clean dark-brown outlines of even weight, flat cel shading with one soft shadow tone, warm saturated but harmonious colours and rounded friendly shapes.',
     avoid: 'realistic shading, sketchy lines, thin lines, gradients',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   ink: {
     id: 'ink',
@@ -109,9 +118,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'loose ink and watercolour sketchbook: editorial, studios, architects, writers, travel',
     medium:
       'A loose ink-and-watercolour illustration: confident fine pen lines, transparent watercolour washes that bleed softly, white paper showing through, a restrained palette and the feel of an editorial sketchbook.',
+    object:
+      'A loose ink-and-watercolour illustration: confident fine pen lines and transparent watercolour washes in a restrained palette.',
     avoid: 'heavy outlines, flat colour, digital painting, dark background',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   flat: {
     id: 'flat',
@@ -119,9 +130,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'modern flat shapes with grain: tech, services, startups, clean portfolios',
     medium:
       'A flat vector-style illustration with a soft grain texture, simple geometric shapes, a limited palette of four colours, subtle gradients and a clean modern editorial composition.',
+    object:
+      'A flat vector-style illustration with a soft grain texture, simple geometric shapes, a limited palette of four colours and subtle gradients.',
     avoid: 'outlines, realistic textures, clutter',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   papercut: {
     id: 'papercut',
@@ -129,9 +142,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'layered paper craft with soft shadows: organisations, nature, education, gentle brands',
     medium:
       'A layered paper-cut illustration made of matte coloured craft paper, each layer casting a soft shadow on the one behind it, handmade imperfect edges, gentle depth and the feeling of a diorama.',
+    object:
+      'A paper-cut illustration made of matte coloured craft paper layers with soft shadows between them and handmade imperfect edges.',
     avoid: 'outlines, glossy, digital gradients, realistic',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   riso: {
     id: 'riso',
@@ -139,9 +154,11 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'zine-like risograph print in spot colours: youth, music, art, clubs, bold events',
     medium:
       'A risograph print illustration in three spot colours with visible halftone grain, slight misregistration between the colour layers, bold simple shapes and overprinted colours mixing where they meet, in a zine aesthetic.',
+    object:
+      'A risograph print illustration in three spot colours with visible halftone grain, slight misregistration and bold simple shapes.',
     avoid: 'smooth gradients, realistic shading, glossy',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
   linocut: {
     id: 'linocut',
@@ -149,11 +166,17 @@ export const kits: Readonly<Record<KitId, ArtKit>> = {
     look: 'carved linocut print, two colours on cream paper: crafts, food, folk, farms, books',
     medium:
       'A linocut print with bold carved lines and visible gouge marks, high contrast, textured ink with uneven coverage, two colours on cream paper and a folk-art simplicity.',
+    object:
+      'A linocut print with bold carved lines, visible gouge marks, high contrast and textured ink in two colours.',
     avoid: 'smooth gradients, colour photo, glossy, thin lines',
     scene: flux,
-    cutout: sdxl,
+    cutout: flux,
   },
 };
+
+/** Unwanted around a cut-out: anything that makes it a scene instead of an object. */
+export const placeAvoid =
+  'scenery, landscape, sky, sun, clouds, horizon, ground, floor, grass field, room, background, frame, vignette, shadow on the ground';
 
 /** Where the calm part of a scene is, for the words of the plaque over it. */
 export type Space = 'left' | 'center' | 'right';
@@ -190,20 +213,24 @@ const spaceWords: Record<Space, string> = {
 export function artPrompt(request: ArtRequest): ArtPrompt {
   const kit = kits[request.kit];
   const preset = request.kind === 'scene' ? kit.scene : kit.cutout;
-  const parts = [kit.medium, request.subject.trim()];
+  const parts = [request.kind === 'scene' ? kit.medium : kit.object, request.subject.trim()];
   if (request.palette?.trim()) parts.push(`Colour palette: ${request.palette.trim()}.`);
   if (request.kind === 'scene') {
     parts.push('A wide establishing view with depth, seen from eye level or a little above.');
     if (request.space) parts.push(spaceWords[request.space]);
   } else {
     parts.push(
-      'One single subject, the whole of it visible with clear space around it, centred, on a plain light background.',
+      'One single object alone, the whole of it visible with clear space around it, centred on a plain flat white background.',
     );
   }
   const prompt = parts.map((part) => (/[.!?]$/.test(part) ? part : `${part}.`)).join(' ');
   return {
     prompt,
     preset,
-    ...(preset.negative ? { negative: `${commonAvoid}, ${kit.avoid}` } : {}),
+    ...(preset.negative
+      ? {
+          negative: `${commonAvoid}, ${kit.avoid}${request.kind === 'cutout' ? `, ${placeAvoid}` : ''}`,
+        }
+      : {}),
   };
 }

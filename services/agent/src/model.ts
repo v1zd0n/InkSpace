@@ -27,7 +27,7 @@ export interface ModelRequest {
 export interface ModelTurn {
   text?: string;
   toolCalls: ToolCall[];
-  task?: 'page' | 'chat' | 'drawing';
+  task?: 'page' | 'chat' | 'drawing' | 'site';
   done?: boolean;
 }
 
