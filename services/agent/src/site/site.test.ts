@@ -479,3 +479,36 @@ describe('an opening that the model could not write', () => {
     expect(opening).toContain('Хляб с квас всяка сутрин.');
   });
 });
+
+describe('a page the model fails to write', () => {
+  it('is asked again, and the site goes on without it rather than stopping', async () => {
+    let attempts = 0;
+    const answers: unknown[] = [
+      { ready: true, brief: { name: 'Зорница', kind: 'пекарна' } },
+      {
+        ...concept,
+        pages: [concept.pages[0]!, { title: 'Меню', sections: [{ key: 'menu', pattern: 'faq' }] }],
+      },
+    ];
+    const model: SiteModel = {
+      json: async ({ system }) => {
+        if (!system.startsWith('Write the words')) return answers.shift();
+        if (!system.includes('"Меню"')) return structuredClone(words);
+        attempts += 1;
+        throw Object.assign(new Error('cut off'), { code: 'drawing_invalid_art' });
+      },
+    };
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за пекарна' }],
+      language: 'bg',
+      model,
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(attempts).toBe(2);
+    expect(result.kind).toBe('site');
+    if (result.kind === 'site')
+      expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
+  });
+});

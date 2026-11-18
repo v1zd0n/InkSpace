@@ -212,7 +212,7 @@ export async function makeSite({
 
   onPhase('brief');
   const understanding: Understanding = understandingSchema.parse(
-    await model.json({ system: understandPrompt(lang), user: said, maxTokens: 900 }),
+    await model.json({ system: understandPrompt(lang), user: said, maxTokens: 1600 }),
   );
   // One round of questions at most: once the snail has asked, it makes the site with what it has.
   const askedBefore = conversation.some((line) => line.role === 'assistant');
@@ -230,7 +230,7 @@ export async function makeSite({
       await model.json({
         system: conceptPrompt(lang),
         user: JSON.stringify({ brief }),
-        maxTokens: 1400,
+        maxTokens: 2400,
         temperature: 0.7,
       }),
     ),
@@ -240,19 +240,34 @@ export async function makeSite({
   const pages: PlannedPage[] = [];
   for (const [index, page] of concept.pages.entries()) {
     onPhase('words', { page: index + 1, pages: concept.pages.length });
+    // The model thinks before it writes, within the same limit: the words get room for both.
+    // A page the model fails to write (cut off, not JSON) counts as words that broke the rules.
     const ask = (feedback?: readonly string[]) =>
-      model.json({
-        system: wordsPrompt(lang, direction.voice, page),
-        user: JSON.stringify({
-          brief,
-          world: concept.world,
-          ...(feedback
-            ? { fix: feedback, note: 'Your last words broke these rules; write the page again.' }
-            : {}),
-        }),
-        maxTokens: 2200,
-        temperature: 0.5,
-      });
+      model
+        .json({
+          system: wordsPrompt(lang, direction.voice, page),
+          user: JSON.stringify({
+            brief,
+            world: concept.world,
+            ...(feedback
+              ? { fix: feedback, note: 'Your last words broke these rules; write the page again.' }
+              : {}),
+          }),
+          maxTokens: 4000,
+          temperature: 0.5,
+        })
+        .catch((error: unknown) => {
+          if (
+            !!error &&
+            typeof error === 'object' &&
+            'code' in error &&
+            ['drawing_quota', 'assistant_model_unavailable', 'drawing_key_invalid'].includes(
+              String(error.code),
+            )
+          )
+            throw error;
+          return null;
+        });
     let checked = checkPageWords(page, await ask());
     // A page whose words broke the rules is written once more, with the problems named.
     if (checked.problems.length) {
