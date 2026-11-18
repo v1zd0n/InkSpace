@@ -153,12 +153,16 @@ export default defineBlock({
     ':where(.t-scene--on-dark) :where(.t-button--secondary) { color: #ffffff; border-color: #ffffff; }',
     ':where(.t-scene--on-dark) :where(:focus-visible) { outline-color: #ffffff; }',
     ':where(.t-scene--on-dark) :where(.t-heading__eyebrow) { color: inherit; }',
+    // The handwritten word in a light tint of the accent: the accent itself is made for light pages.
+    ':where(.t-scene--on-dark) :where(.t-heading__accent--script, .t-heading__accent--elegant) { color: color-mix(in srgb, var(--color-accent) 38%, #ffffff); }',
     // The character stands on the ground, on the other side of the title.
     ':where(.t-scene__character) { position: absolute; bottom: calc(var(--space-10) * -1); z-index: 2; width: clamp(9rem, 24vw, 21rem); max-width: none; height: auto; pointer-events: none; }',
-    ':where(.t-scene--left .t-scene__character, .t-scene--center .t-scene__character) { right: 0; }',
+    ':where(.t-scene--left .t-scene__character) { right: 0; }',
+    // In the middle the character stands behind the plaque and peeks out beside it.
+    ':where(.t-scene--center .t-scene__character) { right: max(0rem, calc(50% - 31rem)); z-index: 0; }',
     ':where(.t-scene--right .t-scene__character) { left: 0; }',
     // Phones: the plaque across the width, the character smaller in its corner.
-    '@media (max-width: 640px) { :where(.t-scene__stage) { justify-items: stretch; padding-bottom: 7rem; } :where(.t-scene__plaque) { width: 100%; padding: var(--space-6); rotate: none; } :where(.t-scene__character) { width: 8.5rem; } }',
+    '@media (max-width: 640px) { :where(.t-scene__stage) { justify-items: stretch; padding-bottom: 7rem; } :where(.t-scene__plaque) { width: 100%; padding: var(--space-6); rotate: none; } :where(.t-scene__character) { width: 8.5rem; } :where(.t-scene--plaque-marquee .t-scene__plaque) { width: calc(100% - 2.4rem); justify-self: center; } }',
     // Motion: only on screens, only for people who did not ask for less, never in the editor.
     '@media screen and (prefers-reduced-motion: no-preference) {',
     '@keyframes t-scene-peek { from { opacity: 0; translate: 0 35%; } to { opacity: 1; translate: 0 0; } }',

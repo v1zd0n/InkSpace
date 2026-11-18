@@ -148,8 +148,8 @@ export default defineBlock({
     // A surface under the content, over the section's colour (and its picture).
     ':where(.t-section[class*="t-section--texture-"]) { isolation: isolate; }',
     ':where(.t-section[class*="t-section--texture-"])::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }',
-    `:where(.t-section--texture-grain)::after { background-image: ${noise(0.85, 0.5)}; opacity: 0.35; mix-blend-mode: multiply; }`,
-    `:where(.t-section--texture-paper)::after { background-image: ${noise(0.035, 0.35)}, ${noise(0.6, 0.25)}; opacity: 0.45; mix-blend-mode: multiply; }`,
+    `:where(.t-section--texture-grain)::after { background-image: ${noise(0.95, 0.45)}; opacity: 0.3; mix-blend-mode: multiply; }`,
+    `:where(.t-section--texture-paper)::after { background-image: ${noise(0.75, 0.22)}; opacity: 0.55; mix-blend-mode: multiply; }`,
     ':where(.t-section--texture-dots)::after { background-image: radial-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 1.3px, transparent 1.8px); background-size: 18px 18px; }',
     ':where(.t-section--texture-grid)::after { background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, currentColor 9%, transparent) 1px, transparent 1px); background-size: 24px 24px; }',
     // With air in it, the content stays in front of the particles (see ../atmosphere.ts, whose

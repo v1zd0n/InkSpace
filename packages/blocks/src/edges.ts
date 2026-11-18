@@ -53,10 +53,24 @@ export function edgeClass(edge: Edge | undefined): string {
   return edge && edge !== 'none' ? `t-edge t-edge--${edge}` : '';
 }
 
-/** The CSS of every edge, and the room the next part leaves for the edge lapping over it. */
+/** How many parts with an edge in a row are stacked in the right order (see below). */
+const chain = 8;
+
+/**
+ * The CSS of every edge, and the room the next part leaves for the edge lapping over it. A part
+ * with an edge lies over the next one; when the next one has an edge too, the first must still
+ * lie over it, so each part is lifted by the number of edged parts that follow it.
+ */
 export const edgeCss = [
   `:where(.t-edge) { position: relative; z-index: 1; margin-bottom: -${depth}px; padding-bottom: calc(var(--space-8) + ${depth}px); }`,
-  `:where(.t-edge + .t-section, .t-edge + .t-scene) { padding-top: calc(var(--space-8) + ${depth}px); }`,
+  ...Array.from({ length: chain }, (_, index) => {
+    const following = Array.from({ length: index + 1 }, () => '+ .t-edge').join(' ');
+    return `:where(.t-edge:has(${following})) { z-index: ${index + 2}; }`;
+  }),
+  `:where(.t-edge + .t-section, .t-edge + .t-scene, .t-edge + .t-footer) { padding-top: calc(var(--space-8) + ${depth}px); }`,
+  ':where(.t-edge + .t-footer) { border-top-color: transparent; }',
+  // The last part of the main content keeps its edge to itself: the footer is outside it.
+  ':where(.t-page > .t-edge:last-child) { margin-bottom: 0; }',
   ...(Object.keys(shapes) as Exclude<Edge, 'none'>[]).map((edge) => {
     const { image, size } = shapes[edge];
     const mask = `linear-gradient(#000 0 0) top / 100% calc(100% - ${depth - 1}px) no-repeat, ${image} bottom left / ${size} repeat-x`;
