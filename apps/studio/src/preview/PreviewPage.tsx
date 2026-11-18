@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { registry, renderDocument } from '@ssb/blocks';
+import { registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { pageOfLink } from '@ssb/pages';
 import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -38,15 +38,16 @@ export function PreviewPage() {
   useDocumentTitle(t('preview.title', { name: project.name }));
   const [fonts, setFonts] = useState<string | null>(null);
 
+  const fontIds = siteFontIds(site.tokens, page ? [page] : [], registry).join(' ');
   useEffect(() => {
     let current = true;
-    void previewFontCss([site.tokens.fonts.heading, site.tokens.fonts.body]).then((css) => {
+    void previewFontCss(fontIds.split(' ')).then((css) => {
       if (current) setFonts(css);
     });
     return () => {
       current = false;
     };
-  }, [site.tokens.fonts.heading, site.tokens.fonts.body]);
+  }, [fontIds]);
 
   const html =
     page && fonts !== null

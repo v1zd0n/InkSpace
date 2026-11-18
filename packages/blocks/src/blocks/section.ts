@@ -104,8 +104,8 @@ export default defineBlock({
     ':where(.t-section--screen) { display: flex; flex-direction: column; justify-content: center; min-height: clamp(30rem, 100svh, 64rem); }',
     ':where(.t-section__inner) { width: 100%; }',
     // A large opening section speaks louder: a bigger title and a bigger first paragraph under it.
-    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading) { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.02em; }',
-    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
+    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading, .t-heading--group > h1) { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.02em; }',
+    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading + .t-text, .t-heading--group:has(> h1) + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
     ':where(.t-section--image) { isolation: isolate; overflow: hidden; }',
     ':where(.t-section--image > .t-section__image) { position: absolute; inset: 0; z-index: -2; width: 100%; max-width: none; height: 100%; object-fit: cover; }',
     ':where(.t-section--overlay-dark) { color: #ffffff; }',

@@ -16,7 +16,7 @@ import {
   walk,
 } from '@ssb/schema';
 
-import { fontById } from './fonts.js';
+import { fontById, headingWeight } from './fonts.js';
 import type { BlockRegistry } from './registry.js';
 
 /** Font sizes of the fontSize style values. */
@@ -51,6 +51,7 @@ export function tokenCss(input: DesignTokens): string {
     ...Object.entries(tokens.colors).map(([name, value]) => `--color-${name}: ${value};`),
     `--font-heading: ${fontById(tokens.fonts.heading).family};`,
     `--font-body: ${fontById(tokens.fonts.body).family};`,
+    `--font-heading-weight: ${headingWeight(tokens.fonts.heading)};`,
     ...steps.map((step) => `--space-${step}: ${spacingValue(tokens.spacing.unit, step)};`),
     ...Object.entries(tokens.radii).map(([name, value]) => `--radius-${name}: ${value}px;`),
     ...Object.entries(textSizes).map(([name, value]) => `--text-${name}: ${value};`),
@@ -64,7 +65,7 @@ export function tokenCss(input: DesignTokens): string {
  */
 export const baseCss = `*, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-body); font-size: var(--text-md); line-height: 1.6; color: var(--color-text); background: var(--color-background); }
-:where(h1, h2, h3, h4, h5, h6) { font-family: var(--font-heading); line-height: 1.2; margin: 0 0 var(--space-3); }
+:where(h1, h2, h3, h4, h5, h6) { font-family: var(--font-heading); font-weight: var(--font-heading-weight, 700); line-height: 1.2; margin: 0 0 var(--space-3); }
 :where(p) { margin: 0 0 var(--space-3); }
 :where(img) { display: block; max-width: 100%; height: auto; }
 :where(a) { color: var(--color-primary); }

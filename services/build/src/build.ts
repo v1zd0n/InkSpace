@@ -2,7 +2,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 
-import { type FontFile, fontFaceCss, fontFiles, registry, renderDocument } from '@ssb/blocks';
+import {
+  type FontFile,
+  fontFaceCss,
+  fontFiles,
+  registry,
+  renderDocument,
+  siteFontIds,
+} from '@ssb/blocks';
 import type { PublishedPost } from '@ssb/content';
 import { type Page, type Site, siteSchema, validate } from '@ssb/schema';
 
@@ -102,7 +109,8 @@ export async function buildSite(site: Site, options: BuildOptions = {}): Promise
   const files = new Map<string, string | Uint8Array>();
   const warnings: string[] = [];
 
-  const fontIds = [site.tokens.fonts.heading, site.tokens.fonts.body];
+  // The theme's fonts, and a handwriting font only when a heading has a handwritten word.
+  const fontIds = siteFontIds(site.tokens, site.pages, registry);
   const fontCss = fontFaceCss(fontIds, fontUrl);
   for (const file of fontFiles(fontIds)) {
     files.set(fontUrl(file).slice(1), await readFont(file.path));

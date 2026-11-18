@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { fonts } from '@ssb/blocks';
+import { textFonts } from '@ssb/blocks';
 import {
   type ColorTokenName,
   colorTokenNames,
@@ -26,8 +26,8 @@ import {
   spacingOptions,
 } from './themes';
 
-const systemFonts = fonts.filter((font) => !font.webFont);
-const webFonts = fonts.filter((font) => font.webFont);
+const systemFonts = textFonts.filter((font) => !font.webFont);
+const webFonts = textFonts.filter((font) => font.webFont);
 
 function PresetButton({
   id,

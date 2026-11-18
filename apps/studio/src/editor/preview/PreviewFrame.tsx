@@ -1,5 +1,5 @@
 import { findBlock, checkOp, type Page } from '@ssb/schema';
-import { registry } from '@ssb/blocks';
+import { registry, siteFontIds } from '@ssb/blocks';
 import { announce } from '@ssb/a11y';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -135,18 +135,19 @@ export function PreviewFrame({
     if (ready) post({ type: 'render', ...renderPayload(page, site) });
   }, [ready, page, site, post]);
 
-  // Web fonts load in the studio and go to the frame as data: URLs (it may not fetch them).
-  const { heading, body } = site.tokens.fonts;
+  // Web fonts load in the studio and go to the frame as data: URLs (it may not fetch them): the
+  // theme's two, and a handwriting font when a heading of the page has a handwritten word.
+  const fontIds = siteFontIds(site.tokens, [page], registry).join(' ');
   useEffect(() => {
     if (!ready) return;
     let current = true;
-    void previewFontCss([heading, body]).then((css) => {
+    void previewFontCss(fontIds.split(' ')).then((css) => {
       if (current) post({ type: 'fonts', css });
     });
     return () => {
       current = false;
     };
-  }, [ready, heading, body, post]);
+  }, [ready, fontIds, post]);
 
   // The page as one kind of visitor sees it (none: as it is).
   useEffect(() => {

@@ -226,14 +226,38 @@ importers:
       '@fontsource-variable/unbounded':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/alegreya':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/andika':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/caveat':
         specifier: 5.3.0
         version: 5.3.0
       '@fontsource/comfortaa':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/cormorant-garamond':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/dela-gothic-one':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/jost':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/literata':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/lora':
         specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/manrope':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/marck-script':
+        specifier: 5.3.0
         version: 5.3.0
       '@fontsource/montserrat':
         specifier: ^5.3.0
@@ -241,11 +265,35 @@ importers:
       '@fontsource/noto-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/onest':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/oswald':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/playfair-display':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/prata':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/pt-sans':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/pt-serif':
         specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/rubik':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/tenor-sans':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/unbounded':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/yeseva-one':
+        specifier: 5.3.0
         version: 5.3.0
       '@mediapipe/tasks-vision':
         specifier: 1.1.0
@@ -637,11 +685,35 @@ importers:
 
   services/build:
     dependencies:
+      '@fontsource/alegreya':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/caveat':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/comfortaa':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/cormorant-garamond':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/dela-gothic-one':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/jost':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/literata':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/lora':
         specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/manrope':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/marck-script':
+        specifier: 5.3.0
         version: 5.3.0
       '@fontsource/montserrat':
         specifier: ^5.3.0
@@ -649,11 +721,35 @@ importers:
       '@fontsource/noto-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/onest':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/oswald':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/playfair-display':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/prata':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/pt-sans':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/pt-serif':
         specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/rubik':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/tenor-sans':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/unbounded':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/yeseva-one':
+        specifier: 5.3.0
         version: 5.3.0
       '@ssb/blocks':
         specifier: workspace:*
@@ -1538,14 +1634,38 @@ packages:
   '@fontsource-variable/unbounded@5.3.0':
     resolution: {integrity: sha512-ea565Ncn4r7gPdBEHcmaF31V11hDfkL7b/JCklLobQbMfbu2ZZQrVWNgdeEFWFLqNh36yhieZWOgxdAnMTzrLg==}
 
+  '@fontsource/alegreya@5.3.0':
+    resolution: {integrity: sha512-YCsp9dHYfMNdggXxinMMS0nkGlZkzs2MvPL7qPVjSO4DM1uJ29hmKEdTC/fBP+2K4Aa+4Z44JuOQz05eDcvNJA==}
+
   '@fontsource/andika@5.3.0':
     resolution: {integrity: sha512-m15/VavWcrOhTJr4xXVKTKrJgI8Ny4fI52ZwcoYH3kH6IyLpAfuYUuFouI223WFbDP0kwvKsOOankklFNyMvNw==}
+
+  '@fontsource/caveat@5.3.0':
+    resolution: {integrity: sha512-eHTfzQxFSW9ABERRLNruHoNJmKed2J7pqTUc5lp4a4POMgXGKpxmWj3d9Hz10kmAg6iuTTLe6UagbA4bnsmfQw==}
 
   '@fontsource/comfortaa@5.3.0':
     resolution: {integrity: sha512-ab4DERH0q6ko8QCpEZzOV9ebK39LgQ2oM91AkLNqu0VIxxwT0nV2D3sOuI7iLirWWq4IMooaIN6/2llxrDN2JA==}
 
+  '@fontsource/cormorant-garamond@5.3.0':
+    resolution: {integrity: sha512-weuGsCirGVWBWqpt6YUp0yLThTe4G8YO45noq8wxeJCRvEpq5lFrxNMFSTxcyOyV5k5otzJ8guDzYegdYlcLMQ==}
+
+  '@fontsource/dela-gothic-one@5.3.0':
+    resolution: {integrity: sha512-4A26Qs7TqYFWegJfYHx7KKWy01YybW/e7uhFDM8A8e1neVPm721laLnh0en60wtKihfNdCbJt0VVcEMHC4pHjw==}
+
+  '@fontsource/jost@5.3.0':
+    resolution: {integrity: sha512-lORv5y49hSoLVxjGb0qNuBzXvnaNYI3B94200uGPGJFei8fao6d6LLz2ziWbOZubGfZnibzuT6GVNX8fBw8WQQ==}
+
+  '@fontsource/literata@5.3.0':
+    resolution: {integrity: sha512-9JGMT5+YfBK49thoMq9ASaMRJErHT4V4QuMhAEwKHRLreOsIMP2xP6ZRLhPJ0e6YlET+kjWTJuN7LAxt9/gWGQ==}
+
   '@fontsource/lora@5.3.0':
     resolution: {integrity: sha512-OK1g1z01rHVPqO5aw/FOIoDqc46KKYZdgL3NOLkxLWDk6QhDHhdr/h2BV1cke6gTvR1tzpDfdKyUkGsC+sQLeQ==}
+
+  '@fontsource/manrope@5.3.0':
+    resolution: {integrity: sha512-obJ1Dv3+uCA6HlHgW8u4BGYxJR9In2HW7gjJhlflEvkrj1X1iSEwu0fToL+JYGC/FEKFfIz1sBuPduvcL2gIAA==}
+
+  '@fontsource/marck-script@5.3.0':
+    resolution: {integrity: sha512-PLm3zCeXB7osgon3TC0bjBFPua3d5syocLWFpK5eZZGoaSsOw6bpHLdMoGB8PkAErf4RiRUEiszs+Y7JhDnB/w==}
 
   '@fontsource/montserrat@5.3.0':
     resolution: {integrity: sha512-iQPDtZOnmM5ih4JBGaMSXisRap0ixb9bAUw2hDtY7EjVfaqiiNlKtVuJl9XclxUwtwMMHNcWXfQR6zI9x05+Tg==}
@@ -1553,11 +1673,35 @@ packages:
   '@fontsource/noto-sans@5.3.0':
     resolution: {integrity: sha512-fBCog2PY7DiVVTEEqtI/Qdinx/knobHYfoGpjFXdfBX5RoJaBp1Prw2G75p0OIsdlMZg3cLo0c+YbIUYOxnQJw==}
 
+  '@fontsource/onest@5.3.1':
+    resolution: {integrity: sha512-2uA9HUzQHBB8H7T2R6inmrnqPofB6+svATHM/huIG640duJr4rm+uanmAIheTTlbZvRC0ujMtf2T4U4RX51oEQ==}
+
+  '@fontsource/oswald@5.3.0':
+    resolution: {integrity: sha512-16r2aHActe0pH+9FLdk/74/YxXM7HpGak05kAzx3RvSToiJwGvyhv6GvckPz+YuZmvL1nxWbEop2jAXRcXYPRg==}
+
+  '@fontsource/playfair-display@5.3.0':
+    resolution: {integrity: sha512-uJSABalvdWc10fEPppQjQocamT21LEyRfzzWfRfqbkPz+sRv+kKpYDKyluBUskvJREkJTos9epj1WjQROGu99Q==}
+
+  '@fontsource/prata@5.3.0':
+    resolution: {integrity: sha512-8f3WPCd930Cv1QoP1dSX/b86psNNIWd/8R7Dd1HmWn95Am5X795bqkEpinPJofcTBxPfleszkM5c0vc2amg2Ew==}
+
   '@fontsource/pt-sans@5.3.0':
     resolution: {integrity: sha512-qisFKuquwSWlELeuQHQldOa4oSxDAOFpak2hj3FjFcdo4eCUGV0trhIBk3qt+Py50L8JKWHKnnL7/JPxRH0TPw==}
 
   '@fontsource/pt-serif@5.3.0':
     resolution: {integrity: sha512-ST+j/byBGZw6H+TQMX78o6Qlngfj2Va/Q9fAJxq54Is1ZQk1/FhBIuqyJcLmnpi0trG8V/hWO9Bx6ZY09A0DBQ==}
+
+  '@fontsource/rubik@5.3.0':
+    resolution: {integrity: sha512-Nks2mn7vlE1jZVHuVgoKU2Ejqjvd+GJzLRdraCjo1xc79oo7O6vJ8pcvSfmKPGX3/Ln7nt09XWFzPeu2jWf0xQ==}
+
+  '@fontsource/tenor-sans@5.3.0':
+    resolution: {integrity: sha512-NsWBgS+0loYeptDAcQgMqApUJdlBCLAN8u89e7tY5ez4pnXnvCOQvIk2+QkQrykRBt9BCLTtmzuynIv/boPQnw==}
+
+  '@fontsource/unbounded@5.3.0':
+    resolution: {integrity: sha512-pPD6hsTnjoQRr6pCsqMHbHBfauB4LZygCNQEUJHu+CO2wzDFHqELEFSG7sTwo5Z5Gr4q3OK0fIILOXBJDv6lcw==}
+
+  '@fontsource/yeseva-one@5.3.0':
+    resolution: {integrity: sha512-9R6Rk4nInFQnnoghsjsGN+3EqE9Pb4OjfV9rUy20uqFGjs7r1Z/miSVvM0HMYK21y1RVIzALCtuHifCfzN/gSw==}
 
   '@html-validate/stylish@6.1.0':
     resolution: {integrity: sha512-ceNvF6/5hgvw/OrxXtdl2KurRVLN/Q/OkD/qminRRY/IIERmVaqJOpDF1nhRZMrOG/vyKKW0+Nxw6lSoHUP4Ow==}
@@ -5566,19 +5710,51 @@ snapshots:
 
   '@fontsource-variable/unbounded@5.3.0': {}
 
+  '@fontsource/alegreya@5.3.0': {}
+
   '@fontsource/andika@5.3.0': {}
+
+  '@fontsource/caveat@5.3.0': {}
 
   '@fontsource/comfortaa@5.3.0': {}
 
+  '@fontsource/cormorant-garamond@5.3.0': {}
+
+  '@fontsource/dela-gothic-one@5.3.0': {}
+
+  '@fontsource/jost@5.3.0': {}
+
+  '@fontsource/literata@5.3.0': {}
+
   '@fontsource/lora@5.3.0': {}
+
+  '@fontsource/manrope@5.3.0': {}
+
+  '@fontsource/marck-script@5.3.0': {}
 
   '@fontsource/montserrat@5.3.0': {}
 
   '@fontsource/noto-sans@5.3.0': {}
 
+  '@fontsource/onest@5.3.1': {}
+
+  '@fontsource/oswald@5.3.0': {}
+
+  '@fontsource/playfair-display@5.3.0': {}
+
+  '@fontsource/prata@5.3.0': {}
+
   '@fontsource/pt-sans@5.3.0': {}
 
   '@fontsource/pt-serif@5.3.0': {}
+
+  '@fontsource/rubik@5.3.0': {}
+
+  '@fontsource/tenor-sans@5.3.0': {}
+
+  '@fontsource/unbounded@5.3.0': {}
+
+  '@fontsource/yeseva-one@5.3.0': {}
 
   '@html-validate/stylish@6.1.0': {}
 

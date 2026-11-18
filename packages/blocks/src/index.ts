@@ -63,7 +63,10 @@ export {
   type FontSubset,
   fontSubsets,
   type FontWeight,
+  headingWeight,
+  textFonts,
 } from './fonts.js';
+export { siteFontIds } from './siteFonts.js';
 export { cardVariants } from './blocks/card.js';
 export { type FaqItem, parseFaq } from './blocks/faq.js';
 export { type GalleryPicture, parseGallery } from './blocks/gallery.js';
