@@ -244,7 +244,8 @@ export function WizardPage() {
     try {
       const blank = { ...defaultAnswers('blank'), name: t('wizard.snail.name') };
       const projectId = await createSite(blank, t('wizard.fallbackAbout'));
-      await navigate(`${paths.editor(projectId)}?snail=site`);
+      // The blocks, so the site the snail makes is in view beside its chat.
+      await navigate(`${paths.editor(projectId)}?mode=blocks&snail=site`);
     } catch {
       setState('failed');
     }

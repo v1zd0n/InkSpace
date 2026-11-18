@@ -110,6 +110,7 @@ describe('wizard', () => {
     const projectId = router.state.location.pathname.split('/')[2]!;
     const owner = mockDb.findUserByEmail('demo@primer.bg')!;
     expect(mockDb.findProject(owner.id, projectId)?.name).toBe('Сайтът от охлюва');
+    expect(router.state.location.search).toContain('mode=blocks');
     await waitFor(() => expect(useAssistantStore.getState().siteMode).toBe(true));
     expect(useAssistantStore.getState().open).toBe(true);
   }, 60_000);
