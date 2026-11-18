@@ -3,10 +3,16 @@ import { createPage, validate } from '@ssb/schema';
 import { describe, expect, it } from 'vitest';
 
 import { kits } from '../art/kits.js';
-import { buildSite, capabilitiesOf } from './build.js';
+import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
 import { directionIds, directions, pickFont } from './directions.js';
-import { makeSite, type SiteModel } from './maker.js';
-import { checkPageWords, type Concept, conceptSchema, understandingSchema } from './plan.js';
+import { makeSite, patient, type SiteModel, withOpening } from './maker.js';
+import {
+  checkPageWords,
+  type Concept,
+  conceptSchema,
+  understandingSchema,
+  withoutBlanks,
+} from './plan.js';
 import { applyRewrites, tasteIssues } from './taste.js';
 
 /** WCAG contrast of two colours #rrggbb. */
@@ -326,5 +332,97 @@ describe('making a site in conversation', () => {
     expect(result.text).toContain('„Нощният панаир“');
     expect(JSON.stringify(result.proposal.pages)).toContain('Две вечери под гирляндите на Капана.');
     expect(JSON.stringify(result.proposal.pages)).not.toContain('Добре дошли');
+  });
+});
+
+describe('a patient model', () => {
+  it('waits and asks again while the free tier is busy, and gives up on other errors', async () => {
+    const busy = Object.assign(new Error('drawing_quota'), { code: 'drawing_quota' });
+    let calls = 0;
+    const waits: number[] = [];
+    const model = patient(
+      {
+        json: async () => {
+          calls += 1;
+          if (calls < 3) throw busy;
+          return { ok: true };
+        },
+      },
+      async (ms) => void waits.push(ms),
+    );
+    expect(await model.json({ system: '', user: '', maxTokens: 10 })).toEqual({ ok: true });
+    expect(waits).toEqual([15_000, 25_000]);
+    const broken = patient(
+      { json: async () => Promise.reject(new Error('other')) },
+      async () => undefined,
+    );
+    await expect(broken.json({ system: '', user: '', maxTokens: 10 })).rejects.toThrow('other');
+  });
+});
+
+describe('what the model leaves blank or mixes up', () => {
+  it('leaves out empty texts, buttons and lists before the words are checked', () => {
+    expect(
+      withoutBlanks({
+        title: 'Хляб',
+        eyebrow: '',
+        cta2: { label: '', target: '' },
+        items: ['', ' '],
+      }),
+    ).toEqual({ title: 'Хляб' });
+    const page = { title: 'Начало', sections: [{ key: 'nachalo', pattern: 'hero' as const }] };
+    const checked = checkPageWords(page, {
+      sections: [
+        {
+          key: 'nachalo',
+          content: {
+            title: 'Хлябът на утрото',
+            lead: 'От 6:30 всяка сутрин.',
+            cta2: { label: '', target: '' },
+          },
+        },
+      ],
+    });
+    expect(checked.problems).toEqual([]);
+  });
+
+  it('takes the first picture a story names, even from a list of choices', () => {
+    const page = { title: 'X', sections: [{ key: 'story', pattern: 'story' as const }] };
+    const checked = checkPageWords(page, {
+      sections: [
+        {
+          key: 'story',
+          content: { title: 'Как започнахме', paragraphs: ['Текст.'], picture: 'prop1|none' },
+        },
+      ],
+    });
+    expect((checked.page.sections[0]!.content as { picture: string }).picture).toBe('prop1');
+  });
+
+  it('keeps only real contact details', () => {
+    expect(realEmail('Имейл')).toBeUndefined();
+    expect(realEmail('zornitsa@primer.bg')).toBe('zornitsa@primer.bg');
+    expect(realPhone('Телефон')).toBeUndefined();
+    expect(realPhone('0888 123 456')).toBe('0888 123 456');
+    expect(realAddress('Форма на сайта')).toBeUndefined();
+    expect(realAddress('ул. Абаджийска 12, Пловдив')).toBe('ул. Абаджийска 12, Пловдив');
+  });
+
+  it('gives the home page its opening and keeps it out of the other pages', () => {
+    const fixed = withOpening({
+      ...concept,
+      pages: [
+        { title: 'Начало', sections: [{ key: 'za-nas', pattern: 'story' }] },
+        {
+          title: 'Меню',
+          sections: [
+            { key: 'menu', pattern: 'menu' },
+            { key: 'x', pattern: 'hero' },
+          ],
+        },
+      ],
+    });
+    expect(fixed.pages[0]!.sections.map((section) => section.pattern)).toEqual(['hero', 'story']);
+    expect(fixed.pages[1]!.sections.map((section) => section.pattern)).toEqual(['menu']);
   });
 });

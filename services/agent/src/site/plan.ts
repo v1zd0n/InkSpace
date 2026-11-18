@@ -12,6 +12,16 @@ import { directionIds } from './directions.js';
  */
 
 const line = (max: number) => z.string().trim().min(1).max(max);
+
+/**
+ * A list as a model writes it: one longer than allowed is cut to its first `max` items (more
+ * ideas than room is no reason to lose them all); one shorter than `min` is refused.
+ */
+const list = <T extends z.ZodType>(item: T, min: number, max: number) =>
+  z.preprocess(
+    (value) => (Array.isArray(value) ? value.slice(0, max) : value),
+    z.array(item).min(min).max(max),
+  );
 const optionalLine = (max: number) => z.string().trim().max(max).optional();
 
 export const briefSchema = z.object({
@@ -106,25 +116,22 @@ export const conceptSchema = z.object({
   }),
   direction: z.enum(directionIds),
   kit: z.enum(kitIds).optional(),
-  pages: z
-    .array(
-      z.object({
-        title: line(40),
-        sections: z
-          .array(z.object({ key: sectionKey, pattern: z.enum(patternIds) }))
-          .min(2)
-          .max(9),
-      }),
-    )
-    .min(1)
-    .max(4),
+  pages: list(
+    z.object({
+      title: line(40),
+      // A page of its own may have one part (a contact page); the home page gets its opening.
+      sections: list(z.object({ key: sectionKey, pattern: z.enum(patternIds) }), 1, 9),
+    }),
+    1,
+    4,
+  ),
   /** The pictures, in English, without style words (the style comes from the kit). */
   art: z.object({
     scene: line(700),
     /** Where the words stand over the scene: the calm part of the painting. */
     space: z.enum(['left', 'center', 'right']).default('left'),
     character: optionalLine(400),
-    props: z.array(line(300)).max(2).default([]),
+    props: list(line(300), 0, 2).default([]),
   }),
 });
 export type Concept = z.infer<typeof conceptSchema>;
@@ -139,80 +146,71 @@ export const contentSchemas = {
     eyebrow,
     title,
     accent,
-    lead: line(260),
+    lead: line(400),
     cta: cta.optional(),
     cta2: cta.optional(),
   }),
-  band: z.object({ items: z.array(line(40)).min(3).max(6) }),
+  band: z.object({ items: list(line(40), 3, 6) }),
   story: z.object({
     eyebrow,
     title,
     accent,
-    paragraphs: z.array(line(700)).min(1).max(3),
-    picture: z.enum(['character', 'prop1', 'prop2', 'none']).default('none'),
+    paragraphs: list(line(700), 1, 3),
+    // A model may copy the list of choices ("character|none"): the first choice it names counts.
+    picture: z.preprocess(
+      (value) =>
+        typeof value === 'string'
+          ? (['character', 'prop1', 'prop2', 'none'].find((choice) => value.includes(choice)) ??
+            'none')
+          : value,
+      z.enum(['character', 'prop1', 'prop2', 'none']).default('none'),
+    ),
   }),
   services: z.object({
     eyebrow,
     title,
     accent,
     intro: optionalLine(300),
-    items: z
-      .array(z.object({ title: line(80), text: line(260), icon: optionalLine(20) }))
-      .min(2)
-      .max(6),
+    items: list(z.object({ title: line(80), text: line(260), icon: optionalLine(20) }), 2, 6),
   }),
   steps: z.object({
     eyebrow,
     title,
     accent,
-    items: z
-      .array(z.object({ title: line(80), text: line(260) }))
-      .min(2)
-      .max(5),
+    items: list(z.object({ title: line(80), text: line(260) }), 2, 5),
   }),
   numbers: z.object({
     eyebrow,
     title: optionalLine(90),
-    items: z
-      .array(z.object({ value: line(12), label: line(60) }))
-      .min(2)
-      .max(4),
+    items: list(z.object({ value: line(12), label: line(60) }), 2, 4),
   }),
   quote: z.object({ text: line(400), author: line(80), role: optionalLine(100) }),
   menu: z.object({
     eyebrow,
     title,
     accent,
-    items: z
-      .array(z.object({ name: line(80), price: optionalLine(30), note: optionalLine(160) }))
-      .min(2)
-      .max(12),
+    items: list(
+      z.object({ name: line(80), price: optionalLine(30), note: optionalLine(160) }),
+      2,
+      12,
+    ),
     note: optionalLine(240),
   }),
   schedule: z.object({
     eyebrow,
     title,
     accent,
-    items: z
-      .array(z.object({ time: line(40), title: line(80), text: optionalLine(200) }))
-      .min(2)
-      .max(8),
+    items: list(z.object({ time: line(40), title: line(80), text: optionalLine(200) }), 2, 8),
   }),
   faq: z.object({
     eyebrow,
     title,
-    items: z
-      .array(z.object({ q: line(160), a: line(500) }))
-      .min(2)
-      .max(6),
+    items: list(z.object({ q: line(160), a: line(500) }), 2, 6),
   }),
   team: z.object({
     eyebrow,
     title,
-    items: z
-      .array(z.object({ name: line(60), role: line(80), text: optionalLine(240) }))
-      .min(1)
-      .max(6),
+    items: list(z.object({ name: line(60), role: line(80), text: optionalLine(240) }), 1, 6),
   }),
   cta: z.object({ title, accent, text: line(260), cta }),
   contact: z.object({
@@ -252,6 +250,25 @@ export interface PlannedPage {
  * words, in the concept's order. A section the model left out or wrote wrongly is dropped (a
  * page with fewer sections is better than one with broken ones); the hero never is.
  */
+/**
+ * The words as the model wrote them, without what it left empty: empty texts, and buttons,
+ * items and lists with nothing in them (a model fills every field of a shape, often with "").
+ */
+export function withoutBlanks(value: unknown): unknown {
+  if (typeof value === 'string') return value.trim() ? value : undefined;
+  if (Array.isArray(value)) {
+    const items = value.map(withoutBlanks).filter((item) => item !== undefined);
+    return items.length ? items : undefined;
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .map(([key, item]) => [key, withoutBlanks(item)] as const)
+      .filter(([, item]) => item !== undefined);
+    return entries.length ? Object.fromEntries(entries) : undefined;
+  }
+  return value;
+}
+
 export function checkPageWords(
   page: Concept['pages'][number],
   words: unknown,
@@ -264,7 +281,7 @@ export function checkPageWords(
   if (!parsed.success) problems.push(`${page.title}: the words are not in the expected shape`);
   const sections: PlannedSection[] = [];
   for (const { key, pattern } of page.sections) {
-    const result = contentSchemas[pattern].safeParse(given.get(key) ?? {});
+    const result = contentSchemas[pattern].safeParse(withoutBlanks(given.get(key)) ?? {});
     if (result.success) sections.push({ key, pattern, content: result.data as Content });
     else
       problems.push(

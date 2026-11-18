@@ -63,6 +63,14 @@ export interface BuiltSite {
   problems: string[];
 }
 
+/** Contact details only when they are real: an email, a phone with digits, an address. */
+export const realEmail = (value: string | undefined) =>
+  value && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim()) ? value.trim() : undefined;
+export const realPhone = (value: string | undefined) =>
+  value && (value.match(/\d/g)?.length ?? 0) >= 6 ? value.trim() : undefined;
+export const realAddress = (value: string | undefined) =>
+  value && /\d|,/.test(value) && value.trim().length > 6 ? value.trim() : undefined;
+
 /** Text that goes into "a | b" lines must not break them. */
 const cell = (value: string) =>
   value
@@ -478,9 +486,9 @@ export function buildSite({
         case 'contact': {
           const words = content as Content<'contact'>;
           const details = [
-            words.email ?? brief.contact.email,
-            words.phone ?? brief.contact.phone,
-            words.address ?? brief.contact.address,
+            realEmail(words.email) ?? realEmail(brief.contact.email),
+            realPhone(words.phone) ?? realPhone(brief.contact.phone),
+            realAddress(words.address) ?? realAddress(brief.contact.address),
             words.hours,
           ].filter((value): value is string => Boolean(value?.trim()));
           const info = [
