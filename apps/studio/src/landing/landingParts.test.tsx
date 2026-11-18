@@ -654,6 +654,17 @@ describe('the templates on the line', () => {
     });
     expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '8px' });
   });
+
+  it('names a painted opening scene among the parts of a template', () => {
+    const withScene = {
+      ...templates.event,
+      blocks: [
+        { id: 'start', type: 'scene', props: { label: 'Начало' }, style: {}, children: [] },
+        ...templates.event.blocks.filter((block) => block.props.label !== 'Начало'),
+      ],
+    };
+    expect(templateSections(withScene)[0]).toBe('Начало');
+  });
 });
 
 describe('motion while scrolling', () => {

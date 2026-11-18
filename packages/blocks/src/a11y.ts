@@ -31,6 +31,9 @@ export const a11yMessages = {
     'faq-empty': 'Няма въпроси. Добавете по един на ред: въпрос | отговор.',
     'faq-answer': 'Въпроси без отговор: {{count}}. Напишете отговора след „|“.',
     'stats-label': 'Напишете след всяко число какво брои: число | какво.',
+    'scene-heading':
+      'Сложете заглавие в сцената, за да казва и с думи какво е сайтът, не само с картина.',
+    'sticker-alt': 'Опишете стикера с няколко думи или го отбележете като украса.',
   },
   en: {
     'page-one-h1': 'A page needs exactly one main heading (level 1). It has {{count}}.',
@@ -53,6 +56,9 @@ export const a11yMessages = {
     'faq-empty': 'There are no questions. Add one per line: question | answer.',
     'faq-answer': 'Questions without an answer: {{count}}. Write the answer after “|”.',
     'stats-label': 'Write after each number what it counts: number | what.',
+    'scene-heading':
+      'Put a heading in the scene, so it says in words what the site is, not only in a picture.',
+    'sticker-alt': 'Describe the sticker in a few words, or mark it as decoration.',
   },
 } as const;
 export type A11yRuleId = keyof (typeof a11yMessages)['bg'];

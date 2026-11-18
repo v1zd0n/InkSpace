@@ -11,7 +11,8 @@ import { numbered } from './chapters';
 export function templateSections(template: WizardTemplate): string[] {
   return template.blocks.flatMap((block) => {
     const label = block.props.label;
-    return block.type === 'section' && typeof label === 'string' && label ? [label] : [];
+    const part = block.type === 'section' || block.type === 'scene';
+    return part && typeof label === 'string' && label ? [label] : [];
   });
 }
 
@@ -51,6 +52,15 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
           {children}
         </span>
       );
+    case 'scene':
+      // A painted opening: a band in the main colour with its plaque of words in it.
+      return (
+        <span className="sheet__section" data-tone="brand">
+          {children}
+        </span>
+      );
+    case 'marquee':
+      return <span className="sheet__divider" />;
     case 'columns':
       return <span className="sheet__columns">{children}</span>;
     case 'column':
@@ -88,6 +98,7 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
     case 'divider':
       return <span className="sheet__divider" />;
     case 'illustration':
+    case 'sticker':
       // A hand-drawn picture: a loose outline with a patch of colour beside it.
       return (
         <span className="sheet__art">

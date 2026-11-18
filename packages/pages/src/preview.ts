@@ -38,7 +38,11 @@ function kindOf(block: Block, first: boolean): PreviewKind {
     (child) => child.type === 'heading' && child.props.level === 1,
   );
   if (first && (bigTitle || types.has('button'))) return 'hero';
-  if (['gallery', 'image', 'video', 'illustration'].some((type) => types.has(type))) {
+  if (
+    ['gallery', 'image', 'video', 'illustration', 'scene', 'sticker'].some((type) =>
+      types.has(type),
+    )
+  ) {
     return 'picture';
   }
   if (['columns', 'column', 'card', 'feature', 'stats'].some((type) => types.has(type))) {

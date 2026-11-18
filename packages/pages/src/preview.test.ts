@@ -55,6 +55,18 @@ describe('projectPreview', () => {
     expect(projectPreview(defaultTokens, home).blocks).toEqual(['text', 'picture']);
   });
 
+  it('sees a painted scene as the banner, and a cut-out beside words as a picture', () => {
+    const scene = createBlock('scene', {
+      children: [createBlock('heading', { props: { text: 'Панаирът', level: 1 } })],
+    });
+    const home = createPage({
+      id: 'home',
+      title: 'Начало',
+      children: [scene, section(createBlock('text'), createBlock('sticker'))],
+    });
+    expect(projectPreview(defaultTokens, home).blocks).toEqual(['hero', 'picture']);
+  });
+
   it('has no parts without a home page', () => {
     expect(projectPreview(defaultTokens, null).blocks).toEqual([]);
   });
