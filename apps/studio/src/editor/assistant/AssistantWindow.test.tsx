@@ -63,6 +63,8 @@ describe('messageContent', () => {
       text: 'Добре. Вижте прегледа.',
       proposal,
       drawing: null,
+      questions: null,
+      site: null,
     });
   });
 });

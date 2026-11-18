@@ -3682,3 +3682,144 @@ ol.assistant__log {
   font-size: var(--text-xs);
   color: var(--color-subtle);
 }
+
+/* The snail draws a picture of the site over its place in the preview (SiteSketchOverlay). */
+.site-sketch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.site-sketch {
+  position: absolute;
+}
+
+.site-sketch__picture {
+  display: block;
+  overflow: visible;
+}
+
+.site-sketch__lines path {
+  stroke: #3b342f;
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.site-sketch__snail {
+  position: absolute;
+  width: 5.5rem;
+  translate: -86% -90%;
+}
+
+.site-sketch__snail[data-left] {
+  translate: -14% -90%;
+}
+
+.site-sketch__snail .snail {
+  width: 100%;
+}
+
+/* The snail's questions about a site, and the site it proposes. */
+.site-questions__question {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.site-questions__text {
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.site-questions__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.site-questions__options .chip[aria-pressed='true'] {
+  color: var(--color-on-primary, #fff);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.site-proposal__idea {
+  margin: 0;
+}
+
+.site-proposal__preview {
+  position: relative;
+  height: 13.5rem;
+  overflow: hidden;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+/* The page at the width of a desktop, a quarter of its size: a picture of the site. */
+.site-proposal__preview iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 864px;
+  border: 0;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.site-proposal__facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.site-proposal__facts > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, auto) 1fr;
+  gap: var(--space-2);
+}
+
+.site-proposal__facts dt {
+  font-weight: 700;
+}
+
+.site-proposal__facts dd {
+  margin: 0;
+}
+
+.site-proposal__swatches {
+  display: inline-flex;
+  gap: 0.25rem;
+  vertical-align: middle;
+}
+
+.site-proposal__swatches span {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid rgb(0 0 0 / 25%);
+  border-radius: 50%;
+}
+
+.site-proposal__pages {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.site-proposal__made {
+  flex-wrap: wrap;
+}
+
+.site-proposal__painting {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
