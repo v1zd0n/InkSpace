@@ -261,8 +261,18 @@ export async function makeSite({
     }
     if (checked.page.sections.length) pages.push(checked.page);
   }
-  if (!pages.length || pages[0]!.sections[0]?.pattern !== 'hero')
-    throw new Error('site_plan_incomplete');
+  if (!pages.length) throw new Error('site_plan_incomplete: no page has valid words');
+  // The opening is never lost to one bad field: without valid words, it is made from the brief.
+  if (pages[0]!.sections[0]?.pattern !== 'hero')
+    pages[0]!.sections.unshift({
+      key: concept.pages[0]!.sections[0]?.key ?? 'nachalo',
+      pattern: 'hero',
+      content: {
+        ...(brief.place ? { eyebrow: brief.place.slice(0, 48) } : {}),
+        title: brief.name,
+        lead: (brief.offer ?? brief.kind).slice(0, 400),
+      },
+    });
 
   onPhase('taste');
   let planned = pages;

@@ -426,3 +426,56 @@ describe('what the model leaves blank or mixes up', () => {
     expect(fixed.pages[1]!.sections.map((section) => section.pattern)).toEqual(['menu']);
   });
 });
+
+describe('an opening that the model could not write', () => {
+  it('is made from the brief, so the site is still made', async () => {
+    const answers: unknown[] = [
+      {
+        ready: true,
+        brief: {
+          name: 'Зорница',
+          kind: 'пекарна',
+          place: 'Капана',
+          offer: 'Хляб с квас всяка сутрин.',
+        },
+      },
+      {
+        ...concept,
+        pages: [
+          {
+            title: 'Начало',
+            sections: [
+              { key: 'nachalo', pattern: 'hero' },
+              { key: 'vaprosi', pattern: 'faq' },
+            ],
+          },
+        ],
+      },
+      {
+        sections: [
+          { key: 'nachalo', content: { title: '' } },
+          { key: 'vaprosi', content: words.sections[4]!.content },
+        ],
+      },
+      {
+        sections: [
+          { key: 'nachalo', content: { lead: 'без заглавие' } },
+          { key: 'vaprosi', content: words.sections[4]!.content },
+        ],
+      },
+    ];
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за пекарна' }],
+      language: 'bg',
+      model: { json: async () => answers.shift() },
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(result.kind).toBe('site');
+    if (result.kind !== 'site') return;
+    const opening = JSON.stringify(result.proposal.pages[0]!.blocks[1]);
+    expect(opening).toContain('Зорница');
+    expect(opening).toContain('Хляб с квас всяка сутрин.');
+  });
+});

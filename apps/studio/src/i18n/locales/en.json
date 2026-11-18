@@ -1053,7 +1053,8 @@
           "build": "Putting the site together…"
         },
         "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
-        "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be."
+        "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be.",
+        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works."
       }
     },
     "publishing": {

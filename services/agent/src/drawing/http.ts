@@ -95,17 +95,24 @@ export function createDrawingHandler({
           .join('\n'),
       }))
       .filter((line) => line.text.trim());
-    return makeSite({
-      conversation,
-      language: request.language,
-      model,
-      registry,
-      capabilities: capabilitiesOf(
+    try {
+      return await makeSite({
+        conversation,
+        language: request.language,
+        model,
         registry,
-        fonts.map((font) => font.id),
-      ),
-      ...(onPhase ? { onPhase } : {}),
-    });
+        capabilities: capabilitiesOf(
+          registry,
+          fonts.map((font) => font.id),
+        ),
+        ...(onPhase ? { onPhase } : {}),
+      });
+    } catch (error) {
+      if (error instanceof DrawingProviderError || signal.aborted) throw error;
+      // What went wrong stays in the server's log (never the words of the request).
+      console.warn('site maker:', error instanceof Error ? error.message.slice(0, 300) : error);
+      throw new DrawingProviderError('site_failed', 502);
+    }
   }
 
   /** `POST …/art`: one picture of a site, painted, checked and with its sketch lines. */
