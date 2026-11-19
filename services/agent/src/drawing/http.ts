@@ -6,7 +6,13 @@ import { fonts, registry } from '@ssb/blocks';
 import { converse } from '../conversation.js';
 import { capabilitiesOf } from '../site/build.js';
 import { type ConversationLine, makeSite, type SiteModel } from '../site/maker.js';
-import { adaptSubject, paintSlot, siteArtRequestSchema, visionCheck } from '../site/paintSlot.js';
+import {
+  adaptSubject,
+  paintSlot,
+  type SiteArt,
+  siteArtRequestSchema,
+  visionCheck,
+} from '../site/paintSlot.js';
 import { groqJson } from './imagePlanner.js';
 
 import { drawingRequestSchema } from './protocol.js';
@@ -31,6 +37,8 @@ export interface DrawingServerOptions {
   /** Accept the hosting Studio's own origin, including its automatically chosen port. */
   sameOrigin?: boolean;
   heartbeatMs?: number;
+  /** How long a picture is painted without anyone asking about it. */
+  artJobPatienceMs?: number;
 }
 
 /** The same bounded handler for standalone use and Studio's server-side middleware. */
@@ -43,11 +51,9 @@ export function createDrawingHandler({
   prefix = '/assistant',
   sameOrigin = false,
   heartbeatMs = 10_000,
+  artJobPatienceMs = 2 * 60_000,
 }: DrawingServerOptions = {}) {
   let active = false;
-  // Pictures of a site wait long in the free queue: they have their own turn, so the
-  // conversation goes on meanwhile.
-  let painting = false;
   let lastFailure: string | null = null;
   let lastDiagnostic: {
     code: string;
@@ -55,6 +61,32 @@ export function createDrawingHandler({
     elapsedMs: number;
     errorName: string;
   } | null = null;
+  /**
+   * The pictures of a site, as jobs: `POST …/art` starts one (202 with its id), `GET …/art/<id>`
+   * tells where it is and gives the picture when it is done, `DELETE …/art/<id>` stops it. A
+   * picture waits many minutes in the free queue, longer than a browser keeps one request open
+   * (a service worker is stopped after five minutes), so the studio asks every few seconds
+   * instead. A job nobody asks about for a while is stopped, and a finished one is kept a while.
+   */
+  const artJobs = new Map<
+    string,
+    {
+      controller: AbortController;
+      asked: number;
+      progress: unknown;
+      result?: { art: SiteArt } | { code: string };
+    }
+  >();
+  const forgetJobs = () => {
+    const now = Date.now();
+    for (const [id, job] of artJobs) {
+      if (job.result ? now - job.asked > 10 * 60_000 : now - job.asked > artJobPatienceMs) {
+        job.controller.abort();
+        artJobs.delete(id);
+      }
+    }
+  };
+
   return (req: IncomingMessage, res: ServerResponse) => {
     void handle(req, res);
   };
@@ -115,66 +147,69 @@ export function createDrawingHandler({
     }
   }
 
-  /** `POST …/art`: one picture of a site, painted, checked and with its sketch lines. */
-  async function paintArt(
-    req: IncomingMessage,
-    res: ServerResponse,
-    json: (status: number, value: unknown) => void,
-  ) {
-    if (painting) return json(429, { code: 'assistant_busy' });
+  async function startArt(req: IncomingMessage, json: (status: number, value: unknown) => void) {
+    forgetJobs();
+    if ([...artJobs.values()].some((job) => !job.result))
+      return json(429, { code: 'assistant_busy' });
     if (!req.headers['content-type']?.startsWith('application/json'))
       return json(415, { code: 'json_required' });
     if (!imageSettings.apiKey) return json(503, { code: 'drawing_image_key_missing' });
-    painting = true;
-    const controller = new AbortController();
-    let heartbeat: ReturnType<typeof setInterval> | undefined;
-    const write = (part: unknown) => res.write(`data: ${JSON.stringify(part)}\n\n`);
-    res.on('close', () => {
-      clearInterval(heartbeat);
-      controller.abort();
-    });
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    let body: unknown = null;
     try {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(chunk as Buffer);
-      const parsed = siteArtRequestSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString()));
-      if (!parsed.success) return json(400, { code: 'invalid_drawing_request' });
-      res.writeHead(200, {
-        'content-type': 'text/event-stream',
-        'x-vercel-ai-ui-message-stream': 'v1',
-        'x-accel-buffering': 'no',
-      });
-      res.flushHeaders();
-      write({ type: 'start', messageId: crypto.randomUUID() });
-      heartbeat = setInterval(() => {
-        if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
-      }, heartbeatMs);
-      heartbeat.unref();
-      // A ready-made site's picture is first written for the site it is painted for.
-      const request = await adaptSubject(parsed.data, settings, controller.signal, send);
-      const art = await paintSlot(request, imageSettings, {
-        signal: controller.signal,
-        send,
-        check: visionCheck(settings, controller.signal, send),
-        onProgress: (progress) => {
-          if (progress.phase === 'done') return;
-          write({ type: 'data-generation-progress', data: progress, transient: true });
-        },
-      });
-      if (controller.signal.aborted) return;
-      write({ type: 'data-site-art', data: art });
-      write({ type: 'finish', finishReason: 'stop' });
-      res.end('data: [DONE]\n\n');
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      const code = error instanceof DrawingProviderError ? error.code : 'drawing_unavailable';
-      if (res.headersSent) {
-        write({ type: 'error', errorText: code });
-        res.end('data: [DONE]\n\n');
-      } else json(error instanceof DrawingProviderError ? error.status : 503, { code });
-    } finally {
-      clearInterval(heartbeat);
-      painting = false;
+      body = JSON.parse(Buffer.concat(chunks).toString());
+    } catch {
+      /* Refused below. */
     }
+    const parsed = siteArtRequestSchema.safeParse(body);
+    if (!parsed.success) return json(400, { code: 'invalid_drawing_request' });
+    const id = crypto.randomUUID();
+    const job: {
+      controller: AbortController;
+      asked: number;
+      progress: unknown;
+      result?: { art: SiteArt } | { code: string };
+    } = { controller: new AbortController(), asked: Date.now(), progress: { phase: 'queued' } };
+    artJobs.set(id, job);
+    const { signal } = job.controller;
+    void (async () => {
+      try {
+        // A ready-made site's picture is first written for the site it is painted for.
+        const request = await adaptSubject(parsed.data, settings, signal, send);
+        const art = await paintSlot(request, imageSettings, {
+          signal,
+          send,
+          check: visionCheck(settings, signal, send),
+          onProgress: (progress) => {
+            if (progress.phase !== 'done') job.progress = progress;
+          },
+        });
+        job.result = { art };
+      } catch (error) {
+        job.result = {
+          code: error instanceof DrawingProviderError ? error.code : 'drawing_unavailable',
+        };
+      }
+    })();
+    return json(202, { id });
+  }
+
+  function askArt(id: string, method: string, json: (status: number, value: unknown) => void) {
+    forgetJobs();
+    const job = artJobs.get(id);
+    if (!job) return json(404, { code: 'not_found' });
+    job.asked = Date.now();
+    if (method === 'DELETE') {
+      job.controller.abort();
+      artJobs.delete(id);
+      return json(200, { state: 'stopped' });
+    }
+    if (!job.result) return json(200, { state: 'waiting', progress: job.progress });
+    artJobs.delete(id);
+    return 'art' in job.result
+      ? json(200, { state: 'done', art: job.result.art })
+      : json(200, { state: 'failed', code: job.result.code });
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -216,7 +251,10 @@ export function createDrawingHandler({
         ...(lastDiagnostic ? { lastFailure: lastDiagnostic } : {}),
       });
     }
-    if (req.method === 'POST' && path === `${prefix}/art`) return paintArt(req, res, json);
+    if (req.method === 'POST' && path === `${prefix}/art`) return startArt(req, json);
+    const artJob = path?.startsWith(`${prefix}/art/`) ? path.slice(`${prefix}/art/`.length) : null;
+    if (artJob && (req.method === 'GET' || req.method === 'DELETE'))
+      return askArt(artJob, req.method, json);
     if (req.method !== 'POST' || path !== `${prefix}/chat`) return json(404, { code: 'not_found' });
     if (active) return json(429, { code: 'assistant_busy' });
     if (!req.headers['content-type']?.startsWith('application/json'))

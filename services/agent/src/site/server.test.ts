@@ -162,6 +162,29 @@ describe('the agent server and sites', () => {
     return { base, close };
   }
 
+  /** Starts a picture as a job and asks about it until it is no longer waiting. */
+  async function paintAsJob(base: string, body: unknown) {
+    const started = await fetch(`${base}/art`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(started.status).toBe(202);
+    const { id } = (await started.json()) as { id: string };
+    const seen: unknown[] = [];
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      const answer = (await (await fetch(`${base}/art/${id}`)).json()) as {
+        state: string;
+        progress?: unknown;
+        art?: { image: { dataUrl: string }; strokes: unknown[] };
+      };
+      if (answer.state !== 'waiting') return { answer, seen };
+      seen.push(answer.progress);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('the picture never came');
+  }
+
   const groqAnswer = (value: unknown) =>
     Response.json({
       choices: [{ message: { content: JSON.stringify(value) }, finish_reason: 'stop' }],
@@ -217,16 +240,13 @@ describe('the agent server and sites', () => {
         body: JSON.stringify({ slot: 'scene' }),
       });
       expect(refused.status).toBe(400);
-      const answer = await fetch(`${base}/art`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-      const stream = await answer.text();
-      expect(stream).toContain('data-generation-progress');
-      expect(stream).toContain('"type":"data-site-art"');
-      expect(stream).toContain('data:image/webp;base64,');
-      expect(stream).toContain('"strokes":[{');
+      const { answer, seen } = await paintAsJob(base, request);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(answer.state).toBe('done');
+      expect(answer.art!.image.dataUrl.startsWith('data:image/webp;base64,')).toBe(true);
+      expect(answer.art!.strokes.length).toBeGreaterThan(0);
+      // A finished picture is given once; an unknown job is not there.
+      expect((await fetch(`${base}/art/no-such-job`)).status).toBe(404);
     } finally {
       await close();
     }
@@ -252,15 +272,11 @@ describe('the agent server and sites', () => {
     });
     const { base, close } = await serve(send as unknown as typeof fetch);
     try {
-      const answer = await fetch(`${base}/art`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          ...request,
-          adapt: { name: 'Колелото', about: 'Велосипеден панаир' },
-        }),
+      const { answer } = await paintAsJob(base, {
+        ...request,
+        adapt: { name: 'Колелото', about: 'Велосипеден панаир' },
       });
-      expect(await answer.text()).toContain('"type":"data-site-art"');
+      expect(answer.state).toBe('done');
       expect(prompts.join()).toContain('A night fair of bicycles');
     } finally {
       await close();

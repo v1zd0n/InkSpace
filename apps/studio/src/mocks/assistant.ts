@@ -524,23 +524,30 @@ export function assistantHandlers(
         return createUIMessageStreamResponse({ stream });
       },
     ),
-    http.post<{ projectId: string }>(
-      apiUrl('/projects/:projectId/assistant/art'),
-      async ({ request }) => {
+    // A picture is a job on the snail's server: started here, then asked about every few
+    // seconds (short requests, so the browser never stops one in the middle).
+    http.all<{ projectId: string; job?: string }>(
+      apiUrl('/projects/:projectId/assistant/art/:job?'),
+      async ({ request, params }) => {
         if (!db.sessionUser()) return errorResponse(401, 'unauthorized');
         if (!agentUrl) return errorResponse(503, 'drawing_service_offline');
-        const body: unknown = await request.json().catch(() => null);
+        const post = request.method === 'POST';
+        const job = params.job ? `/${encodeURIComponent(params.job)}` : '';
         const answer = await fetch(
           bypass(
             new Request(
               new URL(
-                `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/art`,
+                `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/art${job}`,
                 globalThis.location?.origin ?? 'http://localhost',
               ),
               {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify(body),
+                method: request.method,
+                ...(post
+                  ? {
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify(await request.json().catch(() => null)),
+                    }
+                  : {}),
                 signal: request.signal,
               },
             ),
