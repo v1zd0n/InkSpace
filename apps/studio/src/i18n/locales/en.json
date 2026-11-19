@@ -4314,7 +4314,10 @@
         "download": "“Download the site (.zip)” to host it wherever you like.",
         "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu.",
         "siteStarters": "The ready-made sites are all new: each with its own layout, drawings and theme, with no question about colours.",
-        "drawings": "A new “Illustration” block: hand-drawn pictures in the colours of the theme that draw themselves in."
+        "drawings": "A new “Illustration” block: hand-drawn pictures in the colours of the theme that draw themselves in.",
+        "snailSite": "The snail makes a whole site: tell it your idea, it asks what is missing and offers the site with its theme, words and pictures.",
+        "snailDraws": "The snail paints the site’s pictures in front of you: a sketch first, then colour.",
+        "siteWorlds": "The ready-made sites are worlds: a painted scene at the top, a character, tickets, notes and bands, each with its own theme and fonts."
       }
     }
   }

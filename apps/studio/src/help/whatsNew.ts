@@ -5,16 +5,8 @@ import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
  * `help.whatsNew.items.<id>`. A new version (a new date) shows the card again, once.
  */
 export const whatsNew = {
-  version: '2026-11-16',
-  items: [
-    'siteStarters',
-    'drawings',
-    'projectsOrder',
-    'siteCheck',
-    'templates',
-    'download',
-    'help',
-  ],
+  version: '2026-11-19',
+  items: ['snailSite', 'snailDraws', 'siteWorlds', 'siteCheck', 'templates', 'download', 'help'],
 } as const;
 
 export type WhatsNewItem = (typeof whatsNew.items)[number];
