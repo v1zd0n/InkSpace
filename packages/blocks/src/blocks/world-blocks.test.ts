@@ -152,6 +152,17 @@ describe('section looks', () => {
     expect(section({ atmosphere: 'petals' }, 'editor')).not.toContain('t-motion');
   });
 
+  it('gives a plain part with an edge the page colour, so its edge is seen over the next part', () => {
+    const css = String(registry.get('section')?.css);
+    const plain = css.indexOf(
+      ':where(.t-section.t-edge) { background-color: var(--color-background); }',
+    );
+    expect(plain).toBeGreaterThan(-1);
+    // The tones come after it and keep their own colour.
+    expect(css.indexOf(':where(.t-section--soft)')).toBeGreaterThan(plain);
+    expect(css.indexOf(':where(.t-section--dark)')).toBeGreaterThan(plain);
+  });
+
   it('stays as it was without them', () => {
     expect(section({})).toBe(
       '<section class="t-section b-s"><h2 class="t-heading b-h">Програма</h2></section>',
@@ -162,6 +173,15 @@ describe('section looks', () => {
 describe('sticker block', () => {
   const sticker = (props: Record<string, unknown>, mode: 'editor' | 'publish' = 'publish') =>
     render(newBlock('sticker', { id: 'owl', props: { src: '/media/buhal.webp', ...props } }), mode);
+
+  it('lets the card it peeks over keep to its words instead of filling the column', () => {
+    expect(registry.get('sticker')?.css).toContain(
+      ':where(.t-sticker--peek + .t-card) { height: auto; }',
+    );
+    // Both rules weigh nothing, so the sticker's must come after the card's to win.
+    const order = registry.all().map((definition) => definition.type);
+    expect(order.indexOf('sticker')).toBeGreaterThan(order.indexOf('card'));
+  });
 
   it('shows a cut-out as decoration by default, in its pose, size and place', async () => {
     const html = sticker({ pose: 'peek', size: 'l', align: 'right', motion: 'pop' });

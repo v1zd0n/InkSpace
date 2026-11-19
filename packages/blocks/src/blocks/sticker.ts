@@ -61,6 +61,9 @@ export default defineBlock({
     // Peeking: it sits on the top edge of what comes after it, half hidden behind it.
     ':where(.t-sticker--peek) { position: relative; z-index: 0; margin-bottom: calc(var(--sticker-size, 12rem) * -0.42); }',
     ':where(.t-sticker--peek + *) { position: relative; z-index: 1; }',
+    // A card fills its column; under a peeking sticker it keeps to its words instead, or it
+    // would stretch by the sticker's height and run out of the column.
+    ':where(.t-sticker--peek + .t-card) { height: auto; }',
     ':where(.t-sticker--empty) { display: grid; place-items: center; min-height: 6rem; padding: var(--space-4); border: 2px dashed currentColor; border-radius: 50%; }',
     '@media screen and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {',
     '@keyframes t-sticker-pop { from { opacity: 0; scale: 0.6; translate: 0 1.5rem; } 70% { opacity: 1; scale: 1.06; } to { scale: 1; translate: 0 0; } }',

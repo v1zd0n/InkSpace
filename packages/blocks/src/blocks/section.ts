@@ -109,6 +109,9 @@ export default defineBlock({
   css: [
     ':where(.t-section) { position: relative; padding: var(--space-8) var(--space-4); }',
     ':where(.t-section > *) { max-width: 70rem; margin-inline: auto; }',
+    // An edge is cut out of the part's own colour, so a plain part with an edge needs one (the
+    // tones below give theirs).
+    ':where(.t-section.t-edge) { background-color: var(--color-background); }',
     ':where(.t-section--soft) { background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-background)); }',
     ':where(.t-section--brand) { color: var(--color-background); background-color: var(--color-primary); }',
     ':where(.t-section--dark) { color: var(--color-background); background-color: var(--color-text); }',
