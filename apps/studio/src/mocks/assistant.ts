@@ -385,6 +385,33 @@ export function assistantHandlers(
   pace: () => Promise<unknown>,
   { agentUrl = defaultAgentUrl(), send = toAgent }: AssistantMockOptions = {},
 ) {
+  /** Passes a request about a picture's job on to the snail's server, past the mock. */
+  const toArtJob = async (request: Request, job: string) => {
+    if (!db.sessionUser()) return errorResponse(401, 'unauthorized');
+    if (!agentUrl) return errorResponse(503, 'drawing_service_offline');
+    const post = request.method === 'POST';
+    const answer = await fetch(
+      bypass(
+        new Request(
+          new URL(
+            `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/art${job}`,
+            globalThis.location?.origin ?? 'http://localhost',
+          ),
+          {
+            method: request.method,
+            ...(post
+              ? {
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify(await request.json().catch(() => null)),
+                }
+              : {}),
+            signal: request.signal,
+          },
+        ),
+      ),
+    ).catch(() => null);
+    return answer ?? errorResponse(503, 'drawing_service_offline');
+  };
   return [
     http.post<{ projectId: string }>(
       apiUrl('/projects/:projectId/assistant/chat'),
@@ -526,35 +553,12 @@ export function assistantHandlers(
     ),
     // A picture is a job on the snail's server: started here, then asked about every few
     // seconds (short requests, so the browser never stops one in the middle).
-    http.all<{ projectId: string; job?: string }>(
-      apiUrl('/projects/:projectId/assistant/art/:job?'),
-      async ({ request, params }) => {
-        if (!db.sessionUser()) return errorResponse(401, 'unauthorized');
-        if (!agentUrl) return errorResponse(503, 'drawing_service_offline');
-        const post = request.method === 'POST';
-        const job = params.job ? `/${encodeURIComponent(params.job)}` : '';
-        const answer = await fetch(
-          bypass(
-            new Request(
-              new URL(
-                `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/art${job}`,
-                globalThis.location?.origin ?? 'http://localhost',
-              ),
-              {
-                method: request.method,
-                ...(post
-                  ? {
-                      headers: { 'content-type': 'application/json' },
-                      body: JSON.stringify(await request.json().catch(() => null)),
-                    }
-                  : {}),
-                signal: request.signal,
-              },
-            ),
-          ),
-        ).catch(() => null);
-        return answer ?? errorResponse(503, 'drawing_service_offline');
-      },
+    http.post<{ projectId: string }>(apiUrl('/projects/:projectId/assistant/art'), ({ request }) =>
+      toArtJob(request, ''),
+    ),
+    http.all<{ projectId: string; job: string }>(
+      apiUrl('/projects/:projectId/assistant/art/:job'),
+      ({ request, params }) => toArtJob(request, `/${encodeURIComponent(params.job)}`),
     ),
   ];
 }
