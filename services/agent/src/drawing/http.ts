@@ -6,7 +6,7 @@ import { fonts, registry } from '@ssb/blocks';
 import { converse } from '../conversation.js';
 import { capabilitiesOf } from '../site/build.js';
 import { type ConversationLine, makeSite, type SiteModel } from '../site/maker.js';
-import { paintSlot, siteArtRequestSchema, visionCheck } from '../site/paintSlot.js';
+import { adaptSubject, paintSlot, siteArtRequestSchema, visionCheck } from '../site/paintSlot.js';
 import { groqJson } from './imagePlanner.js';
 
 import { drawingRequestSchema } from './protocol.js';
@@ -149,7 +149,9 @@ export function createDrawingHandler({
         if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
       }, heartbeatMs);
       heartbeat.unref();
-      const art = await paintSlot(parsed.data, imageSettings, {
+      // A ready-made site's picture is first written for the site it is painted for.
+      const request = await adaptSubject(parsed.data, settings, controller.signal, send);
+      const art = await paintSlot(request, imageSettings, {
         signal: controller.signal,
         send,
         check: visionCheck(settings, controller.signal, send),

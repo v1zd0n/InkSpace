@@ -211,7 +211,7 @@ export function SiteProposalCard({
       useAssistantStore.getState().decide(proposal.id, 'accepted');
       useAssistantStore.getState().setSiteMode(false);
       announce(t('editor.assistant.site.applied', { count: applied.pageIds.length }));
-      if (proposal.art.length) void paintSite(projectId, proposal, applied);
+      if (proposal.art.length) void paintSite(projectId, proposal.art, applied.pageIds);
     } catch {
       runs.set(proposal.id, { state: 'failed' });
       announce(t('editor.assistant.site.applyFailed'));

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { asksForSite, mockSite } from '../../mocks/assistant';
 import { artFrame } from '../preview/SiteSketchOverlay';
 import { SiteQuestionsCard } from './SiteCards';
-import { type PaintDeps, paintSite, readParts, useSiteArt } from './siteArt';
+import { paintOne, type PaintDeps, paintSite, readParts, useSiteArt } from './siteArt';
 import {
   answersAsText,
   questionsAsText,
@@ -187,13 +187,18 @@ describe('painting the pictures of a site', () => {
 
   it('puts each picture into its block on its page, and counts the ones that fail', async () => {
     const saved: unknown[] = [];
+    const home = createPage({
+      id: 'home',
+      title: 'Начало',
+      children: [
+        createBlock('section', { id: 'scene', props: {} }),
+        createBlock('sticker', { id: 'owl', props: { src: '/media/owl.webp' } }),
+      ],
+    });
     const deps: PaintDeps = {
       paint: vi.fn().mockResolvedValueOnce(art),
       upload: vi.fn(async () => ({ url: '/media/scene.webp' })),
-      getPage: vi.fn(async () => ({
-        page: createPage({ id: 'home', title: 'Начало' }),
-        version: 4,
-      })),
+      getPage: vi.fn(async () => ({ page: structuredClone(home), version: 4 })),
       saveOperations: vi.fn(async (...args: Parameters<PaintDeps['saveOperations']>) => {
         saved.push(args);
         return 5;
@@ -203,17 +208,18 @@ describe('painting the pictures of a site', () => {
     globalThis.fetch = vi.fn(async () => new Response(new Blob(['x']))) as typeof fetch;
     const result = await paintSite(
       'p',
-      {
-        ...proposal,
-        art: [...proposal.art, { ...proposal.art[0]!, slot: 'prop1', prop: 'src', kind: 'cutout' }],
-      },
-      {
-        proposalId: 'site-1',
-        homeId: 'home',
-        pageIds: ['home', 'page-1'],
-        createdPageIds: ['page-1'],
-        before: { tokens: defaultTokens, home: [] },
-      },
+      [
+        // The same picture goes to a second place; a third place that is not there is skipped.
+        {
+          ...proposal.art[0]!,
+          more: [
+            { blockId: 'owl', prop: 'src' },
+            { blockId: 'gone', prop: 'src' },
+          ],
+        },
+        { ...proposal.art[0]!, slot: 'prop1', prop: 'src', kind: 'cutout' },
+      ],
+      ['home', 'page-1'],
       deps,
     );
     expect(result).toEqual({ painted: 1, failed: 1 });
@@ -221,13 +227,47 @@ describe('painting the pictures of a site', () => {
       'p',
       'home',
       4,
-      [{ type: 'updateProps', id: 'scene', patch: { image: '/media/scene.webp' } }],
+      [
+        { type: 'updateProps', id: 'scene', patch: { image: '/media/scene.webp' } },
+        { type: 'updateProps', id: 'owl', patch: { src: '/media/scene.webp' } },
+      ],
     ]);
     expect(useSiteArt.getState()).toMatchObject({
       waiting: null,
       showing: null,
       painted: 1,
       failed: 1,
+    });
+  });
+
+  it('fails a picture whose block is gone, and sends the site it is painted for', async () => {
+    const deps: PaintDeps = {
+      paint: vi.fn().mockResolvedValue(art),
+      upload: vi.fn(async () => ({ url: '/media/scene.webp' })),
+      getPage: vi.fn(async () => ({
+        page: createPage({ id: 'home', title: 'Начало' }),
+        version: 1,
+      })),
+      saveOperations: vi.fn(async () => 2),
+      animate: () => false,
+    };
+    globalThis.fetch = vi.fn(async () => new Response(new Blob(['x']))) as typeof fetch;
+    expect(await paintSite('p', proposal.art, ['home'], deps)).toEqual({ painted: 0, failed: 1 });
+    expect(deps.saveOperations).not.toHaveBeenCalled();
+
+    const bodies: string[] = [];
+    const send = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      bodies.push(String(init?.body));
+      return new Response('data: [DONE]\n\n');
+    });
+    const adapt = { name: 'Колелото', about: 'Поправяме велосипеди.' };
+    await expect(
+      paintOne('p', { ...proposal.art[0]!, adapt }, new AbortController().signal, () => {}, send),
+    ).rejects.toThrow('drawing_unavailable');
+    expect(JSON.parse(bodies[0]!)).toMatchObject({
+      slot: 'scene',
+      subject: 'A night fair',
+      adapt,
     });
   });
 

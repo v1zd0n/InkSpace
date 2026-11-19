@@ -1,4 +1,5 @@
 import { announce } from '@ssb/a11y';
+import { findBlock, type Operation } from '@ssb/schema';
 import { create } from 'zustand';
 
 import { uploadMedia } from '../../api/blog';
@@ -6,8 +7,13 @@ import { apiUrl } from '../../api/client';
 import { getPage, saveOperations } from '../../api/pages';
 import { i18n } from '../../i18n';
 import { useEditorStore } from '../editorStore';
-import type { AppliedSite } from './siteProposal';
-import { type ArtSlot, type SiteArt, siteArtSchema, type SiteProposal } from './siteParts';
+import { type ArtSlot, type SiteArt, siteArtSchema } from './siteParts';
+
+const updateProps = (id: string, prop: string, url: string): Operation => ({
+  type: 'updateProps',
+  id,
+  patch: { [prop]: url },
+});
 
 /**
  * The pictures of a site the snail made, painted one after another after the site is accepted:
@@ -109,6 +115,7 @@ export async function paintOne(
       subject: slot.subject,
       palette: slot.palette,
       ...(slot.space ? { space: slot.space } : {}),
+      ...(slot.adapt ? { adapt: slot.adapt } : {}),
     }),
   });
   if (!response.ok) {
@@ -165,21 +172,23 @@ const paintDeps: PaintDeps = {
 const nameOf = (slot: ArtSlot) => i18n.t(`editor.assistant.site.slots.${slot.slot}` as never);
 
 /**
- * Paints the pictures of an accepted site in their order (the opening scene first). Each one
- * is put into its block: through the editor (one step to undo) when its page is open, else
- * saved to its page. Returns how many were painted and how many failed.
+ * Paints the pictures of a site in their order (the opening scene first): those of a site the
+ * snail made, or a ready-made site's pictures painted again for it. Each one is put into its
+ * block (and the other places of the same picture): through the editor (one step to undo) when
+ * its page is open, else saved to its page (`pageIds`, by the slot's page). Returns how many
+ * were painted and how many failed.
  */
 export async function paintSite(
   projectId: string,
-  proposal: SiteProposal,
-  applied: AppliedSite,
+  art: readonly ArtSlot[],
+  pageIds: readonly string[],
   deps: PaintDeps = paintDeps,
 ): Promise<{ painted: number; failed: number }> {
   const controller = new AbortController();
   useSiteArt.setState({ controller, painted: 0, failed: 0 });
   let painted = 0;
   let failed = 0;
-  const slots = [...proposal.art];
+  const slots = [...art];
   for (const [index, slot] of slots.entries()) {
     if (controller.signal.aborted) break;
     const name = nameOf(slot);
@@ -194,7 +203,7 @@ export async function paintSite(
         await dataUrlBlob(art.image.dataUrl),
         `${slot.slot}.webp`,
       );
-      const pageId = applied.pageIds[slot.page];
+      const pageId = pageIds[slot.page];
       if (!pageId) throw new Error('page_missing');
       const editor = useEditorStore.getState();
       const open = editor.page?.id === pageId && !!editor.page;
@@ -205,16 +214,17 @@ export async function paintSite(
           useSiteArt.setState({ showing: { slot, art, name }, finished: resolve }),
         );
       useSiteArt.setState({ showing: null, finished: () => undefined });
-      const patch = { [slot.prop]: media.url };
-      const label = i18n.t('editor.assistant.site.paintedStep', { name });
-      if (open && useEditorStore.getState().page?.id === pageId) {
-        useEditorStore.getState().apply([{ type: 'updateProps', id: slot.blockId, patch }], label);
-      } else {
-        const loaded = await deps.getPage(projectId, pageId);
-        await deps.saveOperations(projectId, pageId, loaded.version, [
-          { type: 'updateProps', id: slot.blockId, patch },
-        ]);
-      }
+      const now = useEditorStore.getState();
+      const live = open && now.page?.id === pageId ? now.page : null;
+      const loaded = live ? null : await deps.getPage(projectId, pageId);
+      const page = live ?? loaded!.page;
+      if (!findBlock(page, slot.blockId)) throw new Error('block_missing');
+      // The other places of the picture only where they still are (a part left out has none).
+      const operations = [{ blockId: slot.blockId, prop: slot.prop }, ...(slot.more ?? [])]
+        .filter(({ blockId }) => findBlock(page, blockId))
+        .map(({ blockId, prop }) => updateProps(blockId, prop, media.url));
+      if (live) now.apply(operations, i18n.t('editor.assistant.site.paintedStep', { name }));
+      else await deps.saveOperations(projectId, pageId, loaded!.version, operations);
       painted += 1;
       useSiteArt.setState({ painted });
       announce(i18n.t('editor.assistant.site.painted', { name }));
