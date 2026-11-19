@@ -11,7 +11,19 @@ import { directionIds } from './directions.js';
  * model never writes HTML, CSS or a block tree.
  */
 
-const line = (max: number) => z.string().trim().min(1).max(max);
+/**
+ * A text as a model writes it: a list of phrases is one text ("сауна, личен треньор"), and a
+ * number is its digits; anything else is left for the check to refuse.
+ */
+const asText = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === 'string' || typeof item === 'number')
+    ? value.join(', ')
+    : typeof value === 'number'
+      ? String(value)
+      : value;
+
+const line = (max: number) => z.preprocess(asText, z.string().trim().min(1).max(max));
 
 /**
  * A list as a model writes it: one longer than allowed is cut to its first `max` items (more
@@ -22,7 +34,7 @@ const list = <T extends z.ZodType>(item: T, min: number, max: number) =>
     (value) => (Array.isArray(value) ? value.slice(0, max) : value),
     z.array(item).min(min).max(max),
   );
-const optionalLine = (max: number) => z.string().trim().max(max).optional();
+const optionalLine = (max: number) => z.preprocess(asText, z.string().trim().max(max).optional());
 
 export const briefSchema = z.object({
   /** The name of the site or of what it is about. */
@@ -54,15 +66,30 @@ export const questionSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
   text: line(200),
   /** Ready answers to press (the person may also write their own, or let the snail decide). */
-  options: z.array(line(60)).min(2).max(5),
+  options: list(line(60), 2, 5),
 });
 export type SiteQuestion = z.infer<typeof questionSchema>;
 
 /** The first step: the brief, and up to three questions when something essential is missing. */
 export const understandingSchema = z.object({
   ready: z.boolean(),
-  brief: briefSchema,
-  questions: z.array(questionSchema).max(3).default([]),
+  // Without a name yet (the snail asks for it), the site is called by what it is.
+  brief: z.preprocess((value) => {
+    if (!value || typeof value !== 'object') return value;
+    const brief = value as { name?: unknown; kind?: unknown };
+    const named = typeof brief.name === 'string' && brief.name.trim();
+    if (named || typeof brief.kind !== 'string' || !brief.kind.trim()) return value;
+    const kind = brief.kind.trim();
+    return { ...brief, name: kind.charAt(0).toUpperCase() + kind.slice(1) };
+  }, briefSchema),
+  // A question the model wrote in another shape is left out, not the brief.
+  questions: z.preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value.filter((question) => questionSchema.safeParse(question).success).slice(0, 3)
+        : value,
+    z.array(questionSchema).max(3).default([]),
+  ),
 });
 export type Understanding = z.infer<typeof understandingSchema>;
 
@@ -114,13 +141,27 @@ export const conceptSchema = z.object({
     /** One sentence in the language of the site: why this world fits. */
     idea: line(300),
   }),
-  direction: z.enum(directionIds),
-  kit: z.enum(kitIds).optional(),
+  // A direction the model got wrong becomes the warm, all-round one; a style of pictures it got
+  // wrong (often the direction's name written there) is left to the direction.
+  direction: z.enum(directionIds).catch('morning-street'),
+  kit: z.enum(kitIds).optional().catch(undefined),
   pages: list(
     z.object({
       title: line(40),
       // A page of its own may have one part (a contact page); the home page gets its opening.
-      sections: list(z.object({ key: sectionKey, pattern: z.enum(patternIds) }), 1, 9),
+      // A section of a kind that does not exist is left out, not the page.
+      sections: z.preprocess(
+        (value) =>
+          Array.isArray(value)
+            ? value.filter(
+                (section: unknown) =>
+                  !!section &&
+                  typeof section === 'object' &&
+                  patternIds.includes((section as { pattern?: never }).pattern as never),
+              )
+            : value,
+        list(z.object({ key: sectionKey, pattern: z.enum(patternIds) }), 1, 9),
+      ),
     }),
     1,
     4,
@@ -129,7 +170,7 @@ export const conceptSchema = z.object({
   art: z.object({
     scene: line(700),
     /** Where the words stand over the scene: the calm part of the painting. */
-    space: z.enum(['left', 'center', 'right']).default('left'),
+    space: z.enum(['left', 'center', 'right']).default('left').catch('left'),
     character: optionalLine(400),
     props: list(line(300), 0, 2).default([]),
   }),

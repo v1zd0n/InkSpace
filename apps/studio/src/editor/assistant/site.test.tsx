@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { asksForSite, mockSite } from '../../mocks/assistant';
 import { artFrame } from '../preview/SiteSketchOverlay';
 import { SiteQuestionsCard } from './SiteCards';
-import { paintOne, type PaintDeps, paintSite, readParts, useSiteArt } from './siteArt';
+import { paintOne, type PaintDeps, paintSite, useSiteArt } from './siteArt';
 import {
   answersAsText,
   questionsAsText,
@@ -171,18 +171,77 @@ describe('painting the pictures of a site', () => {
     model: 'Flux',
   };
 
-  it('reads the parts of the stream one by one', async () => {
-    const body = [
-      'data: {"type":"start"}',
-      'data: {"type":"data-generation-progress","data":{"phase":"queued","position":3}}',
-      ': keep-alive',
-      'data: {"type":"data-site-art","data":{}}',
-      'data: [DONE]',
-      '',
-    ].join('\n\n');
-    const parts: string[] = [];
-    for await (const part of readParts(new Response(body))) parts.push(part.type);
-    expect(parts).toEqual(['start', 'data-generation-progress', 'data-site-art']);
+  it('starts a picture as a job and asks about it until it comes, waiting out a lost moment', async () => {
+    const asked: string[] = [];
+    const answers = [
+      () => Response.json({ state: 'waiting', progress: { phase: 'queued', position: 3 } }),
+      () => {
+        throw new TypeError('Failed to fetch');
+      },
+      () => Response.json({ state: 'waiting', progress: { phase: 'painting', seconds: 40 } }),
+      () => Response.json({ state: 'done', art }),
+    ];
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      asked.push(`${init?.method ?? 'GET'} ${String(url).split('/assistant/')[1]}`);
+      if (init?.method === 'POST') return Response.json({ id: 'job-1' }, { status: 202 });
+      return answers.shift()!();
+    });
+    const waits: string[] = [];
+    const painted = await paintOne(
+      'p',
+      proposal.art[0]!,
+      new AbortController().signal,
+      (waiting) => waits.push(`${waiting.phase} ${waiting.position ?? waiting.seconds}`),
+      send as unknown as typeof fetch,
+      1,
+    );
+    expect(painted).toEqual(art);
+    expect(waits).toEqual(['queued 3', 'painting 40']);
+    expect(asked).toEqual([
+      'POST art',
+      'GET art/job-1',
+      'GET art/job-1',
+      'GET art/job-1',
+      'GET art/job-1',
+    ]);
+  });
+
+  it('stops the job when the painting is stopped, and says why a job failed', async () => {
+    const methods: string[] = [];
+    const controller = new AbortController();
+    const send = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      methods.push(init?.method ?? 'GET');
+      if (init?.method === 'POST') return Response.json({ id: 'job-2' }, { status: 202 });
+      controller.abort();
+      return Response.json({ state: 'waiting', progress: { phase: 'queued' } });
+    });
+    await expect(
+      paintOne(
+        'p',
+        proposal.art[0]!,
+        controller.signal,
+        () => {},
+        send as unknown as typeof fetch,
+        1,
+      ),
+    ).rejects.toThrow();
+    expect(methods).toContain('DELETE');
+
+    const failing = vi.fn(async (_url: string | URL | Request, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Response.json({ id: 'job-3' }, { status: 202 })
+        : Response.json({ state: 'failed', code: 'drawing_quality_rejected' }),
+    );
+    await expect(
+      paintOne(
+        'p',
+        proposal.art[0]!,
+        new AbortController().signal,
+        () => {},
+        failing as unknown as typeof fetch,
+        1,
+      ),
+    ).rejects.toThrow('drawing_quality_rejected');
   });
 
   it('puts each picture into its block on its page, and counts the ones that fail', async () => {
@@ -258,7 +317,7 @@ describe('painting the pictures of a site', () => {
     const bodies: string[] = [];
     const send = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       bodies.push(String(init?.body));
-      return new Response('data: [DONE]\n\n');
+      return Response.json({ code: 'drawing_unavailable' }, { status: 503 });
     });
     const adapt = { name: 'Колелото', about: 'Поправяме велосипеди.' };
     await expect(

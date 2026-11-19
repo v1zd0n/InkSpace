@@ -73,46 +73,37 @@ export const useSiteArt = create<SiteArtState>()((set, get) => ({
   },
 }));
 
-type StreamPart = { type: string; data?: unknown; errorText?: string };
+/** Waits, or stops waiting when the painting is stopped. */
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(new Error('stopped'));
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new Error('stopped'));
+      },
+      { once: true },
+    );
+  });
 
-/** The parts of a UI message stream (server-sent events), one by one. */
-export async function* readParts(response: Response): AsyncGenerator<StreamPart> {
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let buffer = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done });
-    let end = buffer.indexOf('\n\n');
-    while (end >= 0) {
-      const event = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      for (const line of event.split('\n')) {
-        if (!line.startsWith('data: ')) continue;
-        const payload = line.slice(6).trim();
-        if (payload === '[DONE]') return;
-        try {
-          yield JSON.parse(payload) as StreamPart;
-        } catch {
-          // A broken event is skipped; the next ones still come.
-        }
-      }
-      end = buffer.indexOf('\n\n');
-    }
-    if (done) return;
-  }
-}
-
-/** Paints one picture of a site on the snail's own route; its progress goes to `onWait`. */
+/**
+ * Paints one picture of a site on the snail's own route, as a job: it starts it, then asks
+ * every few seconds where it is (the place in the free queue goes to `onWait`) until the picture
+ * comes. A picture waits many minutes, longer than a browser keeps one request open; a moment
+ * without a connection is waited out. Stopped, the job is stopped too.
+ */
 export async function paintOne(
   projectId: string,
   slot: ArtSlot,
   signal: AbortSignal,
   onWait: (waiting: ArtWaiting) => void,
   send: typeof fetch = (input, init) => globalThis.fetch(input, init),
+  pollMs = 3000,
 ): Promise<SiteArt> {
-  const response = await send(apiUrl(`/projects/${encodeURIComponent(projectId)}/assistant/art`), {
+  const route = apiUrl(`/projects/${encodeURIComponent(projectId)}/assistant/art`);
+  const started = await send(route, {
     method: 'POST',
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
@@ -127,28 +118,50 @@ export async function paintOne(
       ...(slot.adapt ? { adapt: slot.adapt } : {}),
     }),
   });
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => ({}))) as { code?: string };
-    throw new Error(problem.code ?? 'drawing_unavailable');
-  }
-  for await (const part of readParts(response)) {
-    if (part.type === 'data-generation-progress') {
-      const data = part.data as Partial<ArtWaiting> | undefined;
-      const phase = data?.phase;
+  const problem = async (response: Response) =>
+    ((await response.json().catch(() => ({}))) as { code?: string }).code ?? 'drawing_unavailable';
+  if (!started.ok) throw new Error(await problem(started));
+  const { id } = (await started.json()) as { id: string };
+  const job = `${route}/${encodeURIComponent(id)}`;
+  let missed = 0;
+  try {
+    for (;;) {
+      await pause(pollMs, signal);
+      const answer = await send(job, { credentials: 'include', signal }).catch(() => null);
+      if (!answer?.ok) {
+        if (answer?.status === 404) throw new Error('drawing_unavailable');
+        // A moment without a connection: ask again, a few times.
+        if ((missed += 1) > 5)
+          throw new Error(answer ? await problem(answer) : 'drawing_unavailable');
+        continue;
+      }
+      missed = 0;
+      const state = (await answer.json()) as {
+        state: string;
+        progress?: Partial<ArtWaiting>;
+        art?: unknown;
+        code?: string;
+      };
+      if (state.state === 'done') return siteArtSchema.parse(state.art);
+      if (state.state !== 'waiting') throw new Error(state.code ?? 'drawing_unavailable');
+      const phase = state.progress?.phase;
       if (phase === 'queued' || phase === 'painting' || phase === 'checking' || phase === 'cutout')
         onWait({
           slot,
           phase,
-          ...(typeof data?.position === 'number' ? { position: data.position } : {}),
-          ...(typeof data?.seconds === 'number' ? { seconds: data.seconds } : {}),
+          ...(typeof state.progress?.position === 'number'
+            ? { position: state.progress.position }
+            : {}),
+          ...(typeof state.progress?.seconds === 'number'
+            ? { seconds: state.progress.seconds }
+            : {}),
         });
-    } else if (part.type === 'data-site-art') {
-      return siteArtSchema.parse(part.data);
-    } else if (part.type === 'error') {
-      throw new Error(part.errorText ?? 'drawing_unavailable');
     }
+  } catch (error) {
+    if (signal.aborted)
+      void send(job, { method: 'DELETE', credentials: 'include' }).catch(() => undefined);
+    throw error;
   }
-  throw new Error('drawing_unavailable');
 }
 
 /** A data: URL as a file to upload. */
