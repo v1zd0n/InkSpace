@@ -45,7 +45,11 @@ export interface Direction {
   /** Three words of its feeling. */
   mood: string;
   colors: { primary: string; secondary: string; background: string; text: string; accent: string };
-  /** Fonts in the order wanted; the first the studio has is used (later ones are plain ones). */
+  /**
+   * Fonts in the order wanted; the first the studio has is used (later ones are plain ones). The
+   * heading and the text agree on the Bulgarian forms of the letters (`bulgarianForms`), with
+   * every font and with only the plain ones.
+   */
   fonts: { heading: readonly string[]; body: readonly string[] };
   accent: Accent;
   radii: { sm: number; md: number; lg: number };
@@ -79,7 +83,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#1f1626',
       accent: '#a5480a',
     },
-    fonts: { heading: ['dela-gothic-one', 'montserrat'], body: ['onest', 'noto-sans'] },
+    fonts: { heading: ['dela-gothic-one', 'montserrat'], body: ['onest', 'montserrat'] },
     accent: 'script',
     radii: soft,
     spacing: 0.25,
@@ -105,7 +109,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#2a211c',
       accent: '#8a5a12',
     },
-    fonts: { heading: ['playfair-display', 'pt-serif'], body: ['manrope', 'noto-sans'] },
+    fonts: { heading: ['playfair-display', 'pt-serif'], body: ['jost', 'noto-sans'] },
     accent: 'script',
     radii: soft,
     spacing: 0.25,
@@ -131,7 +135,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#2b1a17',
       accent: '#a8402c',
     },
-    fonts: { heading: ['unbounded', 'montserrat'], body: ['rubik', 'pt-sans'] },
+    fonts: { heading: ['unbounded', 'montserrat'], body: ['manrope', 'montserrat'] },
     accent: 'elegant',
     radii: soft,
     spacing: 0.3,
@@ -157,7 +161,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#f6efe4',
       accent: '#ffb3a1',
     },
-    fonts: { heading: ['cormorant-garamond', 'lora'], body: ['literata', 'pt-serif'] },
+    fonts: { heading: ['cormorant-garamond', 'lora'], body: ['lora'] },
     accent: 'elegant',
     radii: soft,
     spacing: 0.3,
@@ -183,7 +187,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#161412',
       accent: '#6b4e16',
     },
-    fonts: { heading: ['cormorant-garamond', 'pt-serif'], body: ['jost', 'noto-sans'] },
+    fonts: { heading: ['cormorant-garamond', 'pt-serif'], body: ['manrope', 'noto-sans'] },
     accent: 'underline',
     radii: sharp,
     spacing: 0.3,
@@ -209,7 +213,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#111111',
       accent: '#a14a00',
     },
-    fonts: { heading: ['onest', 'montserrat'], body: ['onest', 'noto-sans'] },
+    fonts: { heading: ['onest', 'noto-sans'], body: ['onest', 'noto-sans'] },
     accent: 'highlight',
     radii: sharp,
     spacing: 0.25,
@@ -234,7 +238,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#1e1a2e',
       accent: '#8d5b00',
     },
-    fonts: { heading: ['dela-gothic-one', 'montserrat'], body: ['onest', 'noto-sans'] },
+    fonts: { heading: ['dela-gothic-one', 'montserrat'], body: ['onest', 'montserrat'] },
     accent: 'highlight',
     radii: sharp,
     spacing: 0.25,
@@ -260,7 +264,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#1f2a1f',
       accent: '#9c3d1a',
     },
-    fonts: { heading: ['alegreya', 'lora'], body: ['rubik', 'pt-sans'] },
+    fonts: { heading: ['alegreya', 'pt-serif'], body: ['rubik', 'pt-sans'] },
     accent: 'elegant',
     radii: round,
     spacing: 0.3,
@@ -285,7 +289,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#f3ece0',
       accent: '#e6a98f',
     },
-    fonts: { heading: ['cormorant-garamond', 'lora'], body: ['tenor-sans', 'pt-sans'] },
+    fonts: { heading: ['prata', 'pt-serif'], body: ['tenor-sans', 'pt-sans'] },
     accent: 'elegant',
     radii: sharp,
     spacing: 0.375,
@@ -336,7 +340,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#1b1b2f',
       accent: '#b4340a',
     },
-    fonts: { heading: ['unbounded', 'comfortaa'], body: ['rubik', 'noto-sans'] },
+    fonts: { heading: ['unbounded', 'comfortaa'], body: ['manrope', 'noto-sans'] },
     accent: 'script',
     radii: round,
     spacing: 0.3,
@@ -386,7 +390,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#10242e',
       accent: '#9a4a14',
     },
-    fonts: { heading: ['playfair-display', 'lora'], body: ['manrope', 'noto-sans'] },
+    fonts: { heading: ['playfair-display', 'pt-serif'], body: ['jost', 'noto-sans'] },
     accent: 'script',
     radii: round,
     spacing: 0.3,
@@ -461,7 +465,7 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
       text: '#f1ecff',
       accent: '#ff8fb1',
     },
-    fonts: { heading: ['unbounded', 'montserrat'], body: ['onest', 'noto-sans'] },
+    fonts: { heading: ['unbounded', 'montserrat'], body: ['manrope', 'montserrat'] },
     accent: 'highlight',
     radii: round,
     spacing: 0.25,
@@ -477,6 +481,19 @@ export const directions: Readonly<Record<DirectionId, Direction>> = {
 };
 
 /** The first of the wanted fonts the studio has (it always has the plain ones at the end). */
+/**
+ * Fonts that draw the Bulgarian forms of the letters on a Bulgarian page (д like g, т like m, в
+ * like b), found by drawing the letters with lang="bg" and with lang="ru". A page that mixes them
+ * with a font that does not looks wrong, so the two fonts of a direction agree.
+ */
+export const bulgarianForms: ReadonlySet<string> = new Set([
+  'montserrat',
+  'lora',
+  'unbounded',
+  'cormorant-garamond',
+  'manrope',
+]);
+
 export function pickFont(wanted: readonly string[], available: ReadonlySet<string>): string {
   return wanted.find((id) => available.has(id)) ?? wanted[wanted.length - 1] ?? 'system-sans';
 }
