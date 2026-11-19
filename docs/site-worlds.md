@@ -147,9 +147,11 @@ pnpm --filter @ssb/agent art <manifest.json> --pick id=2
 
 > A wooden easel holding a small canvas painted with bold abstract colour shapes, with a jar of brushes at its foot.
 
-**`portfolio-camera`** (предмет):
+**`portfolio-palette`** (предмет):
 
-> A vintage film camera resting on a closed sketchbook held shut by an elastic band.
+> A round wooden artist's palette with thick dabs of teal, coral, amber and violet paint, two brushes lying across it.
+
+Първата идея беше фотоапарат върху скицник, но моделът написа на фотоапарата измислена марка. Предметите, които в живота имат надписи (фотоапарати, книги с корици, опаковки), почти винаги излизат с букви, затова са сменени с предмети без надписи.
 
 ## Рисунките на сайт от охлюва
 
