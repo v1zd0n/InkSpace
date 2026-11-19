@@ -1,11 +1,13 @@
 import { findBlock } from '@ssb/schema';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useAssistantStore } from '../editor/assistant/assistantStore';
+import { useSiteArt } from '../editor/assistant/siteArt';
 import { presets } from '../editor/theme/themes';
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { mockDb } from '../test/server';
+import { mockDb, server } from '../test/server';
 import { defaultAnswers, templates, templateTokens } from './buildSite';
 import { createSite, siteApi } from './createSite';
 import { stepProblems } from './WizardPage';
@@ -239,6 +241,57 @@ describe('wizard', () => {
       'href',
       `/p/${projectId}/edit`,
     );
+  }, 60_000);
+
+  it('lets the snail paint the pictures for the site only, in the editor, when it can paint', async () => {
+    server.use(
+      http.get('*/__assistant/status', () =>
+        HttpResponse.json({
+          state: 'ready',
+          provider: 'groq',
+          model: 'openai/gpt-oss-120b',
+          image: 'configured',
+        }),
+      ),
+    );
+    loginAsDemo();
+    const { user, router } = renderApp('/new');
+    await question('За какво е сайтът?');
+    await user.click(screen.getByRole('radio', { name: /^Събитие/ }));
+    await next(user);
+    await question('Как се казва?');
+    await user.type(screen.getByRole('textbox', { name: 'Име на сайта' }), 'Колелото');
+    await next(user);
+    await question('Разкажете с няколко изречения');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Няколко изречения' }),
+      'Велосипеден панаир в Пловдив.',
+    );
+    for (const step of ['Искате ли снимка най-горе?', 'Какво да има в сайта?']) {
+      await next(user);
+      await question(step);
+    }
+    await next(user);
+    await question('Да има ли форма за контакт?');
+    await user.click(screen.getByRole('radio', { name: /^Не, без форма/ }));
+    await next(user);
+    await question('Всичко наред ли е?');
+    const paint = screen.getByRole('checkbox', {
+      name: /Охлювът да нарисува картините само за вашия сайт/,
+    });
+    expect(paint).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
+    expect(router.state.location.search).toContain('mode=blocks');
+    const card = await screen.findByRole('region', { name: 'Картините само за вашия сайт' });
+    // Without AI Horde in the tests no picture comes: the template's pictures stay.
+    expect(
+      await within(card).findByText(
+        'Този път не успях да нарисувам картините. Остават тези от темплейта.',
+      ),
+    ).toBeInTheDocument();
+    useSiteArt.setState({ source: null });
   }, 60_000);
 
   it('keeps the answers when the page is opened again in the same tab', async () => {

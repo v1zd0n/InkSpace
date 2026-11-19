@@ -14,8 +14,10 @@ import { useEditorRoom } from '../rooms/editorRoom';
 import { useRoom } from '../rooms/roomSession';
 import { TogetherCover } from '../rooms/TogetherCover';
 import { TogetherLauncher } from '../rooms/TogetherLauncher';
+import { takeTemplatePainting } from '../wizard/templatePictures';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
+import { paintSite, useSiteArt } from './assistant/siteArt';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -74,11 +76,13 @@ export function EditorPage() {
   useEffect(() => {
     if (assistantOpen) useRoom.getState().setPanelOpen(false);
   }, [assistantOpen]);
-  // Leaving the project forgets the assistant's conversation, proposals and drawing.
+  // Leaving the project forgets the assistant's conversation, proposals and drawing (pictures
+  // still being painted for it go on and are saved to it, without their card).
   useEffect(
     () => () => {
       useAssistantStore.getState().reset();
       resetDrawing();
+      useSiteArt.setState({ source: null });
     },
     [project.id],
   );
@@ -103,6 +107,25 @@ export function EditorPage() {
       { replace: true },
     );
   }, [fromSnail, setSearch]);
+  // From "Нов сайт" with a template: the snail paints the template's pictures again for this
+  // site, over their places in the preview (the address forgets it; the work is taken once).
+  const paintPictures = search.get('snail') === 'paint';
+  useEffect(() => {
+    if (!paintPictures) return;
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('snail');
+        return next;
+      },
+      { replace: true },
+    );
+    const slots = takeTemplatePainting(project.id);
+    if (!slots) return;
+    useAssistantStore.getState().setOpen(true);
+    useSiteArt.setState({ source: 'template' });
+    void paintSite(project.id, slots, [project.homePageId]);
+  }, [paintPictures, project.id, project.homePageId, setSearch]);
   // The welcome, once in this browser (not for tests and automated browsers).
   useEffect(() => {
     if (import.meta.env.MODE === 'test' || navigator.webdriver) return;

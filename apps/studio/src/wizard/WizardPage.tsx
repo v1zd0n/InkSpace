@@ -7,6 +7,7 @@ import {
   HeartHandshake,
   Newspaper,
   type LucideIcon,
+  Paintbrush,
   Sparkles,
   Store,
   UserRound,
@@ -17,10 +18,12 @@ import { Link, useNavigate } from 'react-router';
 
 import { Snail } from '../art/snail/Snail';
 import { PageHeading } from '../components/PageHeading';
+import { readDrawingConnection } from '../editor/assistant/drawingAgent';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
 import { readStorage, safeSessionStorage, writeStorage } from '../utils/storage';
 import {
+  buildBlocks,
   defaultAnswers,
   isEmail,
   type Purpose,
@@ -31,6 +34,7 @@ import {
 } from './buildSite';
 import { createSite } from './createSite';
 import { MyTemplates } from './MyTemplates';
+import { keepTemplatePainting, templateArtSlots } from './templatePictures';
 
 export const wizardSteps = [
   'purpose',
@@ -205,6 +209,26 @@ export function WizardPage() {
   const id = (name: string) => `${ids}-${name}`;
   const step = wizardSteps[stepIndex]!;
   const template = templateFor(answers.purpose);
+  // Whether the snail can paint (a text model and AI Horde): then it offers to paint the
+  // template's pictures again, for this site only, once it is made.
+  const [snailPaints, setSnailPaints] = useState(false);
+  const [paintForSite, setPaintForSite] = useState(true);
+  const offerPainting = snailPaints && template.blocks.length > 0 && !!answers.about.trim();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    void readDrawingConnection(controller.signal)
+      .then((connection) =>
+        setSnailPaints(connection.state === 'ready' && connection.image === 'configured'),
+      )
+      .catch(() => setSnailPaints(false))
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     writeStorage(safeSessionStorage(), draftKey, JSON.stringify(answers));
@@ -229,7 +253,16 @@ export function WizardPage() {
     try {
       const projectId = await createSite(answers, t('wizard.fallbackAbout'));
       writeStorage(safeSessionStorage(), draftKey, '');
-      await navigate(paths.wizardReady(projectId));
+      const slots =
+        offerPainting && paintForSite
+          ? templateArtSlots(buildBlocks(answers, t('wizard.fallbackAbout')), answers)
+          : [];
+      if (slots.length) {
+        // The site is made with the template's pictures; the snail paints them again in the
+        // editor, in front of people, one by one.
+        keepTemplatePainting(projectId, slots);
+        await navigate(`${paths.editor(projectId)}?mode=blocks&snail=paint`);
+      } else await navigate(paths.wizardReady(projectId));
     } catch {
       setState('failed');
     }
@@ -518,6 +551,19 @@ export function WizardPage() {
                 </div>
               ))}
             </dl>
+          )}
+          {step === 'review' && offerPainting && (
+            <div className="choice-grid">
+              <ChoiceCard
+                type="checkbox"
+                name={id('paint')}
+                checked={paintForSite}
+                onChange={() => setPaintForSite((value) => !value)}
+                icon={<Paintbrush className="icon" aria-hidden="true" />}
+                title={t('wizard.paint.title')}
+                text={t('wizard.paint.text')}
+              />
+            </div>
           )}
 
           {state === 'creating' && (

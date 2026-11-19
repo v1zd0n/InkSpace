@@ -209,17 +209,24 @@ export function pageOperations(page: Page, blocks: readonly Block[]): Operation[
 /** A picture of a template in a block's props: {{art:<id>}}. */
 const artToken = /^\{\{art:([a-z0-9-]+)\}\}$/;
 
-/** The template pictures the blocks use, each once, in the order they come. */
-export function artIds(blocks: readonly Block[]): string[] {
-  const ids = new Set<string>();
+/** Where the blocks use a template picture: the picture, the block and its prop, in order. */
+export function artPlaces(
+  blocks: readonly Block[],
+): { id: string; blockId: string; prop: string }[] {
+  const places: { id: string; blockId: string; prop: string }[] = [];
   for (const block of blocks)
     walk(block, (child) => {
-      for (const value of Object.values(child.props)) {
+      for (const [prop, value] of Object.entries(child.props)) {
         const match = typeof value === 'string' ? artToken.exec(value) : null;
-        if (match) ids.add(match[1]!);
+        if (match) places.push({ id: match[1]!, blockId: child.id, prop });
       }
     });
-  return [...ids];
+  return places;
+}
+
+/** The template pictures the blocks use, each once, in the order they come. */
+export function artIds(blocks: readonly Block[]): string[] {
+  return [...new Set(artPlaces(blocks).map((place) => place.id))];
 }
 
 /**

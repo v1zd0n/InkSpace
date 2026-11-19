@@ -1054,7 +1054,15 @@
         },
         "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
         "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be.",
-        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works."
+        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works.",
+        "template": {
+          "title": "Pictures for your site only",
+          "intro": "I am painting the site’s pictures again, from your description. Until then the template’s stay.",
+          "done": "Done: the site’s pictures are its own.",
+          "partly": "I painted {{painted}} of {{total}}. The others are the template’s.",
+          "none": "This time I could not paint the pictures. The template’s stay.",
+          "stopped": "I stopped. The other pictures are the template’s."
+        }
       }
     },
     "publishing": {
@@ -2497,6 +2505,10 @@
       "title": "Tell the snail",
       "text": "Describe your idea in words. The snail asks a few questions and makes the whole site – with pictures, effects and words.",
       "name": "The snail’s site"
+    },
+    "paint": {
+      "title": "Let the snail paint the pictures for your site only",
+      "text": "The site is ready at once, with the template’s pictures. Then the snail paints them again from your description, one by one, in front of you. Each takes a few minutes."
     }
   },
   "preview": {

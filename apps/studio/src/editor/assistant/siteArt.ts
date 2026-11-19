@@ -38,6 +38,12 @@ export interface ArtShowing {
 }
 
 interface SiteArtState {
+  /** Whose pictures these are: a site the snail made, or a ready-made site's painted again. */
+  source: 'site' | 'template' | null;
+  /** How many pictures the run paints. */
+  total: number;
+  /** Whether people stopped the run. */
+  stopped: boolean;
   waiting: ArtWaiting | null;
   /** How many pictures are still to come after this one. */
   left: number;
@@ -50,6 +56,9 @@ interface SiteArtState {
 }
 
 export const useSiteArt = create<SiteArtState>()((set, get) => ({
+  source: null,
+  total: 0,
+  stopped: false,
   waiting: null,
   left: 0,
   showing: null,
@@ -60,7 +69,7 @@ export const useSiteArt = create<SiteArtState>()((set, get) => ({
   stop: () => {
     get().controller?.abort();
     get().finished();
-    set({ waiting: null, left: 0, showing: null, controller: null });
+    set({ waiting: null, left: 0, showing: null, controller: null, stopped: true });
   },
 }));
 
@@ -185,7 +194,7 @@ export async function paintSite(
   deps: PaintDeps = paintDeps,
 ): Promise<{ painted: number; failed: number }> {
   const controller = new AbortController();
-  useSiteArt.setState({ controller, painted: 0, failed: 0 });
+  useSiteArt.setState({ controller, painted: 0, failed: 0, total: art.length, stopped: false });
   let painted = 0;
   let failed = 0;
   const slots = [...art];
