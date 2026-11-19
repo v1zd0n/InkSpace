@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ArtResult } from '../art/hordeJob.js';
 import { createDrawingServer } from '../drawing/http.js';
 import type { HordeSettings } from '../drawing/horde.js';
-import { paintSlot, type SiteArtRequest } from './paintSlot.js';
+import { adaptSubject, paintSlot, type SiteArtRequest } from './paintSlot.js';
 
 const horde: HordeSettings = {
   apiKey: 'test-key',
@@ -72,6 +72,71 @@ describe('painting one picture of a site', () => {
     await expect(
       paintSlot(request, horde, { signal: new AbortController().signal, check, run }),
     ).rejects.toThrow('drawing_quality_rejected');
+  });
+});
+
+describe('a ready-made picture painted again for one site', () => {
+  const groq = {
+    provider: 'groq' as const,
+    apiKey: 'groq-key',
+    model: 'openai/gpt-oss-120b',
+    timeoutMs: 1000,
+  };
+  const forSite: SiteArtRequest = {
+    ...request,
+    kind: 'scene',
+    subject: 'A quiet cobbled street with a small shop full of bread and flowers.',
+    adapt: { name: 'Колелото', about: 'Поправяме велосипеди в Пловдив.' },
+  };
+  const answers = (...subjects: string[]) => {
+    const asked: string[] = [];
+    const send = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      asked.push(String(init?.body));
+      return Response.json({
+        choices: [
+          {
+            message: { content: JSON.stringify({ subject: subjects[asked.length - 1] }) },
+            finish_reason: 'stop',
+          },
+        ],
+      });
+    });
+    return { send: send as unknown as typeof fetch, asked };
+  };
+
+  it('writes the subject for the site, keeping the rest of the request', async () => {
+    const { send, asked } = answers(
+      'A quiet cobbled street with a small bicycle workshop, wheels hanging in its window.',
+    );
+    const adapted = await adaptSubject(forSite, groq, new AbortController().signal, send);
+    expect(adapted).toMatchObject({ kind: 'scene', kit: 'cartoon', space: 'center' });
+    expect(adapted.subject).toContain('bicycle workshop');
+    expect(asked[0]).toContain('Поправяме велосипеди');
+    expect(asked[0]).toContain('bread and flowers');
+  });
+
+  it('asks again when the subject names something painted as letters, then gives up', async () => {
+    const twice = answers(
+      'A street with a shop sign saying BIKES.',
+      'A street with a small workshop, a bicycle by its door.',
+    );
+    const adapted = await adaptSubject(forSite, groq, new AbortController().signal, twice.send);
+    expect(adapted.subject).toBe('A street with a small workshop, a bicycle by its door.');
+    expect(twice.asked[1]).toContain('it names \\"sign\\"');
+
+    const never = answers('A big poster of a bike.', 'A logo on the wall.');
+    await expect(
+      adaptSubject(forSite, groq, new AbortController().signal, never.send),
+    ).rejects.toThrow('drawing_invalid_art');
+  });
+
+  it('leaves a picture that is not painted again as it is, and needs the text model for one that is', async () => {
+    const { send, asked } = answers('unused');
+    expect(await adaptSubject(request, groq, new AbortController().signal, send)).toBe(request);
+    expect(asked).toEqual([]);
+    await expect(
+      adaptSubject(forSite, { ...groq, apiKey: '' }, new AbortController().signal, send),
+    ).rejects.toThrow('assistant_unavailable');
   });
 });
 
@@ -162,6 +227,41 @@ describe('the agent server and sites', () => {
       expect(stream).toContain('"type":"data-site-art"');
       expect(stream).toContain('data:image/webp;base64,');
       expect(stream).toContain('"strokes":[{');
+    } finally {
+      await close();
+    }
+  });
+
+  it('writes a ready-made picture for the site first, when it is painted again for one', async () => {
+    const picture = (await painting(320, 192)).toString('base64');
+    const prompts: string[] = [];
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const address = String(url);
+      if (address.includes('api.groq.com'))
+        return String(init?.body).includes('art director of a website')
+          ? groqAnswer({ subject: 'A night fair of bicycles on a small town square.' })
+          : groqAnswer({ ok: true, issues: [] });
+      if (init?.method === 'POST') {
+        prompts.push(String(init.body));
+        return Response.json({ id: 'art-2' }, { status: 202 });
+      }
+      if (address.includes('/generate/check/')) return Response.json({ done: true });
+      return Response.json({
+        generations: [{ img: picture, model: 'Flux.1-Schnell fp8 (Compact)' }],
+      });
+    });
+    const { base, close } = await serve(send as unknown as typeof fetch);
+    try {
+      const answer = await fetch(`${base}/art`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...request,
+          adapt: { name: 'Колелото', about: 'Велосипеден панаир' },
+        }),
+      });
+      expect(await answer.text()).toContain('"type":"data-site-art"');
+      expect(prompts.join()).toContain('A night fair of bicycles');
     } finally {
       await close();
     }

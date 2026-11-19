@@ -18,6 +18,13 @@ export const siteArtRequestSchema = z.object({
   subject: z.string().min(5).max(800),
   palette: z.string().max(200).optional(),
   space: z.enum(['left', 'center', 'right']).optional(),
+  /**
+   * The site the picture is painted again for (a ready-made site's picture, made its own): the
+   * subject is first rewritten for it, keeping the world and the composition.
+   */
+  adapt: z
+    .object({ name: z.string().trim().max(80), about: z.string().trim().max(600) })
+    .optional(),
 });
 export type SiteArtRequest = z.infer<typeof siteArtRequestSchema>;
 
@@ -87,6 +94,64 @@ Return JSON {"ok":true or false,"issues":["short issue in English"]}. Set ok=fal
       return { ok: true, issues: [] };
     }
   };
+}
+
+/** Things that come out as letters in a picture, which a subject must not ask for. */
+const lettered =
+  /\b(signs?|signboards?|posters?|logos?|labels?|text|letters?|words?|writing|menu boards?|banners?|brands?|screens?)\b/i;
+
+/**
+ * Rewrites the subject of a ready-made site's picture for one site, as an art director would:
+ * the world, the composition, the light and the calm part for words stay, the place, the goods
+ * and the details become the site's. The answer is checked: one paragraph, nothing that comes
+ * out as letters; else it is asked again once, and then refused (the ready-made picture stays).
+ */
+export async function adaptSubject(
+  request: SiteArtRequest,
+  settings: ProviderSettings,
+  signal: AbortSignal,
+  send: typeof fetch = fetch,
+): Promise<SiteArtRequest> {
+  const site = request.adapt;
+  if (!site) return request;
+  if (!('provider' in settings) || settings.provider !== 'groq' || !settings.apiKey)
+    throw new DrawingProviderError('assistant_unavailable', 503);
+  const cutout = request.kind === 'cutout';
+  const ask = (problem?: string) => [
+    {
+      role: 'system',
+      content: `You are the art director of a website. A picture of the site's world was painted for a ready-made site; now it is painted again for one site only.
+Write the new subject in English: keep the world, the point of view, the composition, the light${cutout ? '' : ' and the calm open part for words'}; change the place, the goods, the objects and the small details so that the picture is clearly about this site.${cutout ? ' It stays one single object or character alone, with nothing around it.' : ''}
+Name only things that are drawn: never words, letters, numbers, signs, posters, labels, logos, brands or screens, and never a real person. Do not describe the style (it is added later).
+One paragraph, at most 70 words. Return JSON {"subject":"..."}.`,
+    },
+    {
+      role: 'user',
+      content: [
+        `Site name: ${JSON.stringify(site.name)}`,
+        `What the site is about (Bulgarian): ${JSON.stringify(site.about)}`,
+        `The ready-made picture: ${JSON.stringify(request.subject)}`,
+        ...(problem ? [`Your last answer was refused: ${problem}. Write it again.`] : []),
+      ].join('\n'),
+    },
+  ];
+  let problem: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const answer = z
+      .object({ subject: z.string().trim().min(10).max(800) })
+      .safeParse(await groqJson(settings, settings.model, ask(problem), signal, send, 500, 0.6));
+    if (!answer.success) {
+      problem = 'it was not {"subject":"..."} with one paragraph';
+      continue;
+    }
+    const word = lettered.exec(answer.data.subject)?.[0];
+    if (word) {
+      problem = `it names "${word}", which would be painted as letters`;
+      continue;
+    }
+    return { ...request, subject: answer.data.subject };
+  }
+  throw new DrawingProviderError('drawing_invalid_art', 502);
 }
 
 /**
