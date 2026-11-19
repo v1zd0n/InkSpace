@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { kits } from '../art/kits.js';
 import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
-import { directionIds, directions, pickFont } from './directions.js';
+import { bulgarianForms, directionIds, directions, pickFont } from './directions.js';
 import { makeSite, patient, type SiteModel, withOpening } from './maker.js';
 import {
   checkPageWords,
@@ -122,6 +122,27 @@ describe('the design directions', () => {
         expect(contrast(colors[name], colors.background), `${id} ${name}`).toBeGreaterThanOrEqual(
           4.5,
         );
+    }
+  });
+
+  it('gives a page two fonts that agree on the Bulgarian forms of the letters', () => {
+    const now = new Set(fonts.map((font) => font.id));
+    // Every font a direction names, as when the new fonts are in the studio.
+    const later = new Set([
+      ...now,
+      ...directionIds.flatMap((id) => [
+        ...directions[id].fonts.heading,
+        ...directions[id].fonts.body,
+      ]),
+    ]);
+    for (const id of directionIds) {
+      for (const available of [now, later]) {
+        const heading = pickFont(directions[id].fonts.heading, available);
+        const body = pickFont(directions[id].fonts.body, available);
+        expect(bulgarianForms.has(heading), `${id}: ${heading} and ${body}`).toBe(
+          bulgarianForms.has(body),
+        );
+      }
     }
   });
 
