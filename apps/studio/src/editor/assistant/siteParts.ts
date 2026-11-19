@@ -43,6 +43,18 @@ export const artSlotSchema = z.object({
   kit: z.string().min(1).max(20),
   palette: z.string().max(200),
   space: z.enum(['left', 'center', 'right']).optional(),
+  /** Other places on the same page the same picture goes into (the character seen again). */
+  more: z
+    .array(
+      z.object({
+        blockId: z.string().min(1).max(100),
+        prop: z.enum(['backdrop', 'character', 'image', 'src']),
+      }),
+    )
+    .max(4)
+    .optional(),
+  /** A ready-made site's picture painted again for this site: its subject is written for it. */
+  adapt: z.object({ name: z.string().max(80), about: z.string().max(600) }).optional(),
 });
 export type ArtSlot = z.infer<typeof artSlotSchema>;
 
