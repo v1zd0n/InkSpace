@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
@@ -109,7 +109,10 @@ export function EditorPage() {
   }, [fromSnail, setSearch]);
   // From "Нов сайт" with a template: the snail paints the template's pictures again for this
   // site, over their places in the preview (the address forgets it; the work is taken once).
+  // The work starts once; the chat and its card are opened again when the editor is mounted
+  // twice in a row (React's strict mode in development resets the assistant in between).
   const paintPictures = search.get('snail') === 'paint';
+  const paintingFor = useRef<string | null>(null);
   useEffect(() => {
     if (!paintPictures) return;
     setSearch(
@@ -120,11 +123,14 @@ export function EditorPage() {
       },
       { replace: true },
     );
-    const slots = takeTemplatePainting(project.id);
-    if (!slots) return;
+    if (paintingFor.current !== project.id) {
+      const slots = takeTemplatePainting(project.id);
+      if (!slots) return;
+      paintingFor.current = project.id;
+      void paintSite(project.id, slots, [project.homePageId]);
+    }
     useAssistantStore.getState().setOpen(true);
     useSiteArt.setState({ source: 'template' });
-    void paintSite(project.id, slots, [project.homePageId]);
   }, [paintPictures, project.id, project.homePageId, setSearch]);
   // The welcome, once in this browser (not for tests and automated browsers).
   useEffect(() => {
