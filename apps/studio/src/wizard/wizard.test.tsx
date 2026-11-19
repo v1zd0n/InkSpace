@@ -6,7 +6,7 @@ import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { presets } from '../editor/theme/themes';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { mockDb } from '../test/server';
-import { defaultAnswers, templates } from './buildSite';
+import { defaultAnswers, templates, templateTokens } from './buildSite';
 import { createSite, siteApi } from './createSite';
 import { stepProblems } from './WizardPage';
 
@@ -33,7 +33,7 @@ describe('stepProblems', () => {
 });
 
 describe('createSite', () => {
-  it('creates the project, fills its home page, sets the palette and the form address', async () => {
+  it('creates the project with its pictures, fills its home page, sets the theme and the form address', async () => {
     const calls: string[] = [];
     const fake: typeof siteApi = {
       createProject: vi.fn(async (name: string) => {
@@ -68,13 +68,35 @@ describe('createSite', () => {
         calls.push(`form ${settings.recipient}`);
         return settings;
       }),
+      templateArtFile: vi.fn(async (id: string) => {
+        // One picture does not load: the site is made without it.
+        if (id === 'event-tickets') throw new Error('offline');
+        return new Blob([id], { type: 'image/webp' });
+      }),
+      uploadMedia: vi.fn(async (_p, _file, name = '') => {
+        calls.push(`media ${name}`);
+        return { url: `/media/${name}` } as Awaited<ReturnType<typeof siteApi.uploadMedia>>;
+      }),
     };
     const answers = { ...defaultAnswers('event'), name: ' Фестивал ', email: 'fest@primer.bg' };
 
     expect(await createSite(answers, 'текст', fake)).toBe('new');
-    expect(calls[0]).toBe('create Фестивал');
-    expect(calls[1]).toMatch(/^page v7: \d+ ops$/);
-    expect(calls.slice(2)).toEqual(['site v3', 'form fest@primer.bg']);
+    expect(calls.slice(0, 3)).toEqual([
+      'create Фестивал',
+      'media event-scene.webp',
+      'media event-owl.webp',
+    ]);
+    expect(calls[3]).toMatch(/^page v7: \d+ ops$/);
+    expect(calls.slice(4)).toEqual(['site v3', 'form fest@primer.bg']);
+
+    const operations = JSON.stringify(vi.mocked(fake.saveOperations).mock.calls[0]![3]);
+    expect(operations).toContain('"backdrop":"/media/event-scene.webp"');
+    expect(operations).toContain('"src":"/media/event-owl.webp"');
+    expect(operations).not.toContain('{{art:');
+    expect(operations).not.toContain('programme-tickets');
+    expect(vi.mocked(fake.saveSiteOperations).mock.calls[0]![2]).toEqual([
+      { type: 'updateTokens', patch: templateTokens('event') },
+    ]);
   });
 });
 
@@ -183,19 +205,25 @@ describe('wizard', () => {
 
     const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
     const site = mockDb.getSite(user0.id, projectId)!;
-    expect(site.tokens).toEqual(presets[templates.business.palette]);
+    expect(site.tokens).toEqual(templateTokens('business'));
     expect(review).not.toHaveTextContent('Цветове');
     const home = mockDb.getPage(user0.id, projectId, site.pages[0]!.id)!.page;
     expect(home.root.children.map((block) => block.id)).toEqual([
       'menu',
       'hero',
       'services',
+      'band',
       'about',
       'faq',
       'contact',
       'footer',
     ]);
     expect(findBlock(home, 'hero-title')?.block.props.text).toBe('Пекарна „Слънце“');
+    // The pictures of the template are the project's own, in its media.
+    const hero = findBlock(home, 'hero')?.block;
+    expect(hero?.props.backdrop).toMatch(/^(\/media\/|data:image\/webp)/);
+    expect(hero?.props.character).toMatch(/^(\/media\/|data:image\/webp)/);
+
     expect(mockDb.getFormSettings(user0.id, projectId)).toEqual({ recipient: 'hlyab@primer.bg' });
 
     await user.click(screen.getByRole('button', { name: 'Публикувай' }));

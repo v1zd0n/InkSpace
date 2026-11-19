@@ -16,9 +16,9 @@ export function templateSections(template: WizardTemplate): string[] {
   });
 }
 
-/** The colours and corners of a template's own palette, for its little page. */
+/** The colours and corners of a template's own theme, for its little page. */
 export function sheetStyle(template: WizardTemplate): CSSProperties {
-  const { colors, radii } = presets[template.palette];
+  const { colors, radii } = template.theme ?? presets[template.palette];
   return {
     '--sheet-bg': colors.background,
     '--sheet-text': colors.text,
@@ -31,8 +31,6 @@ export function sheetStyle(template: WizardTemplate): CSSProperties {
 
 /** One block of the template as a flat shape: bars for text, a field for a picture, a button. */
 function SheetBlock({ block }: { block: Block }): ReactNode {
-  // A new site has the drawing at the top; the photo takes its place only when one is given.
-  if (block.id === 'photo') return null;
   const children = block.children.map((child) => <SheetBlock key={child.id} block={child} />);
   switch (block.type) {
     case 'navigation':

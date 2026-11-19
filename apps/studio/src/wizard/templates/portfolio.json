@@ -1,6 +1,27 @@
 {
   "id": "portfolio",
-  "palette": "night",
+  "palette": "elegant",
+  "theme": {
+    "colors": {
+      "primary": "#5b2a86",
+      "secondary": "#0f6b66",
+      "background": "#fbf7f4",
+      "text": "#231a30",
+      "accent": "#b03a2e"
+    },
+    "fonts": {
+      "heading": "unbounded",
+      "body": "manrope"
+    },
+    "spacing": {
+      "unit": 0.3
+    },
+    "radii": {
+      "sm": 4,
+      "md": 10,
+      "lg": 18
+    }
+  },
   "sections": ["works", "skills", "reviews"],
   "blocks": [
     {
@@ -15,11 +36,85 @@
     },
     {
       "id": "hero",
-      "type": "section",
+      "type": "scene",
       "props": {
         "label": "Начало",
+        "backdrop": "{{art:portfolio-scene}}",
+        "composition": "right",
+        "plaque": "paper",
+        "atmosphere": "none",
+        "focus": "left",
+        "height": "screen",
+        "depth": "parallax"
+      },
+      "style": {},
+      "children": [
+        {
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1,
+            "eyebrow": "Портфолио · {{year}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Вижте проектите",
+            "href": "#proekti",
+            "variant": "primary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-more",
+          "type": "button",
+          "props": {
+            "label": "Да работим заедно",
+            "href": "#kontakti",
+            "variant": "secondary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "band",
+      "type": "marquee",
+      "props": {
+        "text": "Визуална идентичност\nИлюстрация\nУеб дизайн\nФотография\nОпаковки",
+        "tone": "brand",
+        "tilt": true
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "works",
+      "type": "section",
+      "props": {
+        "label": "Проекти",
+        "anchor": "proekti",
         "tone": "plain",
-        "height": "tall"
+        "motion": "rise",
+        "edge": "zigzag"
       },
       "style": {
         "base": {
@@ -33,7 +128,7 @@
       },
       "children": [
         {
-          "id": "hero-layout",
+          "id": "works-head",
           "type": "columns",
           "props": {},
           "style": {
@@ -49,12 +144,12 @@
           },
           "children": [
             {
-              "id": "hero-intro",
+              "id": "works-words",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
-                  "span": 7
+                  "span": 8
                 },
                 "tablet": {
                   "span": 12
@@ -62,62 +157,23 @@
               },
               "children": [
                 {
-                  "id": "hero-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ИДЕИ. ДИЗАЙН. ИЗПЪЛНЕНИЕ."
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-title",
+                  "id": "works-title",
                   "type": "heading",
                   "props": {
-                    "text": "{{name}}",
-                    "level": 1
+                    "text": "Избрани проекти",
+                    "level": 2,
+                    "eyebrow": "01 · Проекти",
+                    "accent": "проекти",
+                    "accentStyle": "highlight"
                   },
                   "style": {},
                   "children": []
                 },
                 {
-                  "id": "hero-text",
+                  "id": "works-intro",
                   "type": "text",
                   "props": {
-                    "text": "{{about}}"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "lg"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-button",
-                  "type": "button",
-                  "props": {
-                    "label": "Разгледайте проектите",
-                    "href": "#proekti",
-                    "variant": "primary",
-                    "newTab": false
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "hero-more",
-                  "type": "button",
-                  "props": {
-                    "label": "Да създадем нещо заедно",
-                    "href": "#kontakti",
-                    "variant": "secondary",
-                    "newTab": false
+                    "text": "Различни задачи и един и същ въпрос в началото: какво трябва да усети човекът отсреща?"
                   },
                   "style": {},
                   "children": []
@@ -125,103 +181,36 @@
               ]
             },
             {
-              "id": "hero-aside",
+              "id": "works-picture",
               "type": "column",
               "props": {},
               "style": {
                 "base": {
-                  "span": 5
+                  "span": 4
                 },
                 "tablet": {
-                  "span": 12
+                  "span": 6
                 }
               },
               "children": [
                 {
-                  "id": "hero-art",
-                  "type": "illustration",
+                  "id": "works-palette",
+                  "type": "sticker",
                   "props": {
-                    "art": "easel",
-                    "motion": "appear",
+                    "src": "{{art:portfolio-palette}}",
+                    "alt": "",
                     "decorative": true,
-                    "alt": ""
+                    "pose": "tilt",
+                    "size": "m",
+                    "align": "right",
+                    "motion": "pop"
                   },
                   "style": {},
-                  "children": []
-                },
-                {
-                  "id": "photo",
-                  "type": "image",
-                  "props": {
-                    "src": "",
-                    "alt": "",
-                    "decorative": false
-                  },
-                  "style": {
-                    "base": {
-                      "borderRadius": "token:radius-md"
-                    }
-                  },
                   "children": []
                 }
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "works",
-      "type": "section",
-      "props": {
-        "label": "Проекти",
-        "anchor": "proekti",
-        "tone": "plain",
-        "motion": "rise"
-      },
-      "style": {
-        "base": {
-          "paddingBlock": "token:space-9",
-          "paddingInline": "token:space-7"
-        },
-        "mobile": {
-          "paddingBlock": "token:space-7",
-          "paddingInline": "token:space-4"
-        }
-      },
-      "children": [
-        {
-          "id": "works-eyebrow",
-          "type": "text",
-          "props": {
-            "text": "ИЗБРАНА РАБОТА"
-          },
-          "style": {
-            "base": {
-              "fontSize": "sm",
-              "fontWeight": "bold"
-            }
-          },
-          "children": []
-        },
-        {
-          "id": "works-title",
-          "type": "heading",
-          "props": {
-            "text": "Проекти с идея и характер",
-            "level": 2
-          },
-          "style": {},
-          "children": []
-        },
-        {
-          "id": "works-intro",
-          "type": "text",
-          "props": {
-            "text": "Различни задачи. Един и същ стремеж към смислен резултат."
-          },
-          "style": {},
-          "children": []
         },
         {
           "id": "works-space",
@@ -265,7 +254,8 @@
                   "id": "work-1",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -289,7 +279,7 @@
                       "props": {
                         "icon": "palette",
                         "title": "Студио „Форма“",
-                        "text": "Отличим визуален език, който свързва марката, нейната история и хората зад нея.",
+                        "text": "Отличим визуален език, който свързва марката, историята ѝ и хората зад нея.",
                         "level": 3,
                         "layout": "stacked"
                       },
@@ -339,7 +329,8 @@
                   "id": "work-2",
                   "type": "card",
                   "props": {
-                    "variant": "tinted"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -347,7 +338,7 @@
                       "id": "work-2-category",
                       "type": "text",
                       "props": {
-                        "text": "02 / ДИГИТАЛНО ПРЕЖИВЯВАНЕ"
+                        "text": "02 / ДИГИТАЛЕН ДИЗАЙН"
                       },
                       "style": {
                         "base": {
@@ -363,7 +354,7 @@
                       "props": {
                         "icon": "globe",
                         "title": "Журнал „Бавно“",
-                        "text": "Спокойно и подредено място за истории, създадено с мисъл за удобното четене.",
+                        "text": "Спокойно място за дълги текстове, подредено за удобно четене.",
                         "level": 3,
                         "layout": "stacked"
                       },
@@ -413,7 +404,8 @@
                   "id": "work-3",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -421,7 +413,7 @@
                       "id": "work-3-category",
                       "type": "text",
                       "props": {
-                        "text": "03 / КРЕАТИВНА КОНЦЕПЦИЯ"
+                        "text": "03 / ФОТОГРАФИЯ"
                       },
                       "style": {
                         "base": {
@@ -437,7 +429,7 @@
                       "props": {
                         "icon": "camera",
                         "title": "Градски истории",
-                        "text": "Фотографска поредица, която открива любопитното в познатите места.",
+                        "text": "Поредица снимки, която открива любопитното в познатите улици.",
                         "level": 3,
                         "layout": "stacked"
                       },
@@ -481,7 +473,9 @@
         "label": "Умения",
         "anchor": "umenia",
         "tone": "soft",
-        "motion": "rise"
+        "motion": "rise",
+        "edge": "zigzag",
+        "texture": "grid"
       },
       "style": {
         "base": {
@@ -495,25 +489,14 @@
       },
       "children": [
         {
-          "id": "skills-eyebrow",
-          "type": "text",
-          "props": {
-            "text": "КАК РАБОТЯ"
-          },
-          "style": {
-            "base": {
-              "fontSize": "sm",
-              "fontWeight": "bold"
-            }
-          },
-          "children": []
-        },
-        {
           "id": "skills-title",
           "type": "heading",
           "props": {
-            "text": "Мисъл преди форма. Детайл след детайл.",
-            "level": 2
+            "text": "Мисъл преди форма.",
+            "level": 2,
+            "eyebrow": "02 · Как работя",
+            "accent": "форма",
+            "accentStyle": "highlight"
           },
           "style": {},
           "children": []
@@ -660,7 +643,7 @@
               "props": {},
               "style": {
                 "base": {
-                  "span": 12
+                  "span": 8
                 },
                 "tablet": {
                   "span": 12
@@ -677,6 +660,36 @@
                   "children": []
                 }
               ]
+            },
+            {
+              "id": "skills-picture",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 4
+                },
+                "tablet": {
+                  "span": 6
+                }
+              },
+              "children": [
+                {
+                  "id": "skills-easel",
+                  "type": "sticker",
+                  "props": {
+                    "src": "{{art:portfolio-easel}}",
+                    "alt": "",
+                    "decorative": true,
+                    "pose": "stand",
+                    "size": "m",
+                    "align": "center",
+                    "motion": "pop"
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
             }
           ]
         }
@@ -688,8 +701,9 @@
       "props": {
         "label": "Отзиви",
         "anchor": "otzivi",
-        "tone": "plain",
-        "motion": "rise"
+        "tone": "dark",
+        "motion": "rise",
+        "edge": "zigzag"
       },
       "style": {
         "base": {
@@ -703,93 +717,26 @@
       },
       "children": [
         {
-          "id": "reviews-layout",
-          "type": "columns",
-          "props": {},
-          "style": {
-            "base": {
-              "gap": "token:space-6"
-            },
-            "tablet": {
-              "gap": "token:space-4"
-            },
-            "mobile": {
-              "gap": "token:space-4"
-            }
+          "id": "reviews-title",
+          "type": "heading",
+          "props": {
+            "text": "Какво казват след работата",
+            "level": 2,
+            "eyebrow": "03 · Отзиви"
           },
-          "children": [
-            {
-              "id": "reviews-words",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 8
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
-                  "id": "reviews-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "КАКВО КАЗВАТ ЗА РАБОТАТА"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "reviews-quote",
-                  "type": "quote",
-                  "props": {
-                    "text": "Работата вървеше леко, а резултатът се оказа по-добър, отколкото си го представяхме.",
-                    "author": "Мария Петрова",
-                    "role": "Студио „Форма“"
-                  },
-                  "style": {},
-                  "children": []
-                }
-              ]
-            },
-            {
-              "id": "reviews-picture",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 4
-                },
-                "tablet": {
-                  "span": 6
-                }
-              },
-              "children": [
-                {
-                  "id": "reviews-art",
-                  "type": "illustration",
-                  "props": {
-                    "art": "sparkles",
-                    "motion": "scroll",
-                    "decorative": true,
-                    "alt": ""
-                  },
-                  "style": {
-                    "base": {
-                      "maxWidth": "narrow"
-                    }
-                  },
-                  "children": []
-                }
-              ]
-            }
-          ]
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "reviews-quote",
+          "type": "quote",
+          "props": {
+            "text": "Работата вървеше леко, а резултатът се оказа по-добър, отколкото си го представяхме.",
+            "author": "Мария Петрова",
+            "role": "Студио „Форма“"
+          },
+          "style": {},
+          "children": []
         }
       ]
     },
@@ -843,25 +790,14 @@
               },
               "children": [
                 {
-                  "id": "contact-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ДА ПОГОВОРИМ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "contact-title",
                   "type": "heading",
                   "props": {
                     "text": "Следващият проект може да е вашият.",
-                    "level": 2
+                    "level": 2,
+                    "eyebrow": "04 · Контакти",
+                    "accent": "вашият",
+                    "accentStyle": "highlight"
                   },
                   "style": {},
                   "children": []
@@ -870,25 +806,9 @@
                   "id": "contact-text",
                   "type": "text",
                   "props": {
-                    "text": "Разкажете ми какво искате да създадете, за кого е и каква промяна искате да постигнете."
+                    "text": "Разкажете ми какво искате да създадете, за кого е и какво трябва да промени."
                   },
                   "style": {},
-                  "children": []
-                },
-                {
-                  "id": "contact-art",
-                  "type": "illustration",
-                  "props": {
-                    "art": "envelope",
-                    "motion": "scroll",
-                    "decorative": true,
-                    "alt": ""
-                  },
-                  "style": {
-                    "base": {
-                      "maxWidth": "narrow"
-                    }
-                  },
                   "children": []
                 }
               ]

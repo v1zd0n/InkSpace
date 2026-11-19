@@ -1,6 +1,27 @@
 {
   "id": "blog",
-  "palette": "elegant",
+  "palette": "night",
+  "theme": {
+    "colors": {
+      "primary": "#ffc46b",
+      "secondary": "#9fd3c7",
+      "background": "#161d29",
+      "text": "#f4ede1",
+      "accent": "#f2a48c"
+    },
+    "fonts": {
+      "heading": "cormorant-garamond",
+      "body": "lora"
+    },
+    "spacing": {
+      "unit": 0.3
+    },
+    "radii": {
+      "sm": 4,
+      "md": 10,
+      "lg": 18
+    }
+  },
   "sections": ["posts", "about"],
   "blocks": [
     {
@@ -15,158 +36,62 @@
     },
     {
       "id": "hero",
-      "type": "section",
+      "type": "scene",
       "props": {
         "label": "Начало",
-        "tone": "soft",
-        "height": "tall"
+        "backdrop": "{{art:blog-scene}}",
+        "composition": "left",
+        "plaque": "glass",
+        "atmosphere": "none",
+        "focus": "center",
+        "height": "screen",
+        "depth": "parallax"
       },
-      "style": {
-        "base": {
-          "paddingBlock": "token:space-9",
-          "paddingInline": "token:space-7"
-        },
-        "mobile": {
-          "paddingBlock": "token:space-7",
-          "paddingInline": "token:space-4"
-        }
-      },
+      "style": {},
       "children": [
         {
-          "id": "hero-layout",
-          "type": "columns",
-          "props": {},
-          "style": {
-            "base": {
-              "gap": "token:space-6"
-            },
-            "tablet": {
-              "gap": "token:space-4"
-            },
-            "mobile": {
-              "gap": "token:space-4"
-            }
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1,
+            "eyebrow": "Записки, писани вечер"
           },
-          "children": [
-            {
-              "id": "hero-intro",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 7
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
-                  "id": "hero-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ЛИЧЕН ЖУРНАЛ / ИСТОРИИ И ИДЕИ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-title",
-                  "type": "heading",
-                  "props": {
-                    "text": "{{name}}",
-                    "level": 1
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "hero-text",
-                  "type": "text",
-                  "props": {
-                    "text": "{{about}}"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "lg"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-button",
-                  "type": "button",
-                  "props": {
-                    "label": "Към статиите",
-                    "href": "#statii",
-                    "variant": "primary",
-                    "newTab": false
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "hero-more",
-                  "type": "button",
-                  "props": {
-                    "label": "Кой пише тук",
-                    "href": "#za-men",
-                    "variant": "secondary",
-                    "newTab": false
-                  },
-                  "style": {},
-                  "children": []
-                }
-              ]
-            },
-            {
-              "id": "hero-aside",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 5
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
-                  "id": "hero-art",
-                  "type": "illustration",
-                  "props": {
-                    "art": "notebook",
-                    "motion": "appear",
-                    "decorative": true,
-                    "alt": ""
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "photo",
-                  "type": "image",
-                  "props": {
-                    "src": "",
-                    "alt": "",
-                    "decorative": false
-                  },
-                  "style": {
-                    "base": {
-                      "borderRadius": "token:radius-md"
-                    }
-                  },
-                  "children": []
-                }
-              ]
-            }
-          ]
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Към статиите",
+            "href": "#statii",
+            "variant": "primary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-more",
+          "type": "button",
+          "props": {
+            "label": "Кой пише тук",
+            "href": "#za-men",
+            "variant": "secondary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
         }
       ]
     },
@@ -177,7 +102,8 @@
         "label": "Статии",
         "anchor": "statii",
         "tone": "plain",
-        "motion": "rise"
+        "motion": "rise",
+        "edge": "torn"
       },
       "style": {
         "base": {
@@ -191,25 +117,14 @@
       },
       "children": [
         {
-          "id": "posts-eyebrow",
-          "type": "text",
-          "props": {
-            "text": "ОТ ЖУРНАЛА"
-          },
-          "style": {
-            "base": {
-              "fontSize": "sm",
-              "fontWeight": "bold"
-            }
-          },
-          "children": []
-        },
-        {
           "id": "posts-title",
           "type": "heading",
           "props": {
-            "text": "Истории за свободното време",
-            "level": 2
+            "text": "Последно от бележника",
+            "level": 2,
+            "eyebrow": "01 · Статии",
+            "accent": "бележника",
+            "accentStyle": "elegant"
           },
           "style": {},
           "children": []
@@ -218,7 +133,7 @@
           "id": "posts-intro",
           "type": "text",
           "props": {
-            "text": "Малко любопитство. Нова гледна точка. Нещо за размисъл."
+            "text": "Малко любопитство, нова гледна точка и по нещо, за което да мислите после."
           },
           "style": {},
           "children": []
@@ -265,7 +180,8 @@
                   "id": "post-1",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -297,7 +213,7 @@
                       "id": "post-1-text",
                       "type": "text",
                       "props": {
-                        "text": "Една разходка без посока, разговор на прага и светлината в края на деня. Понякога най-добрите истории са точно до нас."
+                        "text": "Разходка без посока, разговор на прага и светлината в края на деня. Най-хубавите истории често са точно до нас."
                       },
                       "style": {},
                       "children": []
@@ -323,7 +239,8 @@
                   "id": "post-2",
                   "type": "card",
                   "props": {
-                    "variant": "tinted"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -355,7 +272,7 @@
                       "id": "post-2-text",
                       "type": "text",
                       "props": {
-                        "text": "За малките промени, които ни помагат да виждаме познатото по различен начин, и смелостта да опитаме нещо за първи път."
+                        "text": "За малките промени, които ни карат да видим познатото различно, и за смелостта да опитаме нещо за първи път."
                       },
                       "style": {},
                       "children": []
@@ -381,7 +298,8 @@
                   "id": "post-3",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "polaroid"
                   },
                   "style": {},
                   "children": [
@@ -431,8 +349,9 @@
       "type": "section",
       "props": {
         "label": "Мисъл",
-        "tone": "brand",
-        "motion": "rise"
+        "tone": "dark",
+        "motion": "rise",
+        "edge": "torn"
       },
       "style": {
         "base": {
@@ -464,7 +383,9 @@
         "label": "За мен",
         "anchor": "za-men",
         "tone": "soft",
-        "motion": "rise"
+        "motion": "rise",
+        "edge": "torn",
+        "texture": "grain"
       },
       "style": {
         "base": {
@@ -507,13 +428,16 @@
               },
               "children": [
                 {
-                  "id": "about-art",
-                  "type": "illustration",
+                  "id": "about-cat",
+                  "type": "sticker",
                   "props": {
-                    "art": "coffee",
-                    "motion": "scroll",
+                    "src": "{{art:blog-cat}}",
+                    "alt": "",
                     "decorative": true,
-                    "alt": ""
+                    "pose": "stand",
+                    "size": "l",
+                    "align": "center",
+                    "motion": "pop"
                   },
                   "style": {},
                   "children": []
@@ -534,25 +458,14 @@
               },
               "children": [
                 {
-                  "id": "about-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ЧОВЕКЪТ ЗАД ДУМИТЕ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "about-title",
                   "type": "heading",
                   "props": {
                     "text": "Здравейте. Радвам се, че сте тук.",
-                    "level": 2
+                    "level": 2,
+                    "eyebrow": "02 · За мен",
+                    "accent": "тук",
+                    "accentStyle": "elegant"
                   },
                   "style": {},
                   "children": []
@@ -626,25 +539,14 @@
               },
               "children": [
                 {
-                  "id": "contact-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ДА ПОГОВОРИМ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "contact-title",
                   "type": "heading",
                   "props": {
                     "text": "Всяка добра история започва с разговор.",
-                    "level": 2
+                    "level": 2,
+                    "eyebrow": "03 · Пишете ми",
+                    "accent": "разговор",
+                    "accentStyle": "elegant"
                   },
                   "style": {},
                   "children": []
@@ -653,25 +555,24 @@
                   "id": "contact-text",
                   "type": "text",
                   "props": {
-                    "text": "Имате въпрос, идея за тема или просто искате да кажете здравей? Пишете ми."
+                    "text": "Въпрос, идея за тема или просто едно „здравей“? Пишете ми."
                   },
                   "style": {},
                   "children": []
                 },
                 {
-                  "id": "contact-art",
-                  "type": "illustration",
+                  "id": "contact-sticker",
+                  "type": "sticker",
                   "props": {
-                    "art": "paper-plane",
-                    "motion": "scroll",
+                    "src": "{{art:blog-notebook}}",
+                    "alt": "",
                     "decorative": true,
-                    "alt": ""
+                    "pose": "tilt",
+                    "size": "m",
+                    "align": "left",
+                    "motion": "pop"
                   },
-                  "style": {
-                    "base": {
-                      "maxWidth": "narrow"
-                    }
-                  },
+                  "style": {},
                   "children": []
                 }
               ]

@@ -3,10 +3,12 @@ import { replaceOperations } from '@ssb/sketch';
 import {
   type Block,
   blockSchema,
+  type DesignTokens,
   type Operation,
   type Page,
   type SiteOperation,
   type TokensPatch,
+  tokensSchema,
   walk,
 } from '@ssb/schema';
 import { z } from 'zod';
@@ -38,8 +40,10 @@ export type TemplateId = (typeof templateIds)[number];
 
 const templateSchema = z.object({
   id: z.enum(templateIds),
-  /** The palette suggested for this kind of site. */
+  /** The ready-made palette closest to the template's theme. */
   palette: z.enum(presetIds),
+  /** The template's own theme (colours, fonts, spacing, corners); the palette when there is none. */
+  theme: tokensSchema.optional(),
   /** Sections people may leave out (ids of top-level sections). */
   sections: z.array(z.string()),
   blocks: z.array(blockSchema),
@@ -58,7 +62,8 @@ export const blankTemplate: WizardTemplate = {
 
 /**
  * The five templates: pages in the page format with {{name}}, {{about}} and {{year}} in their
- * texts. Checked when loaded, so a broken template fails the tests, not the people using it.
+ * texts and {{art:<id>}} for their pictures. Checked when loaded, so a broken template fails the
+ * tests, not the people using it.
  */
 export const templates: Readonly<Record<TemplateId, WizardTemplate>> = {
   blog: templateSchema.parse(blog),
@@ -112,13 +117,6 @@ export function withPurpose(answers: WizardAnswers, purpose: Purpose): WizardAns
   return { ...answers, purpose, palette: template.palette, sections: [...template.sections] };
 }
 
-/** Without the block with this id (anywhere in the tree). */
-function withoutBlock(blocks: Block[], id: string): Block[] {
-  return blocks
-    .filter((block) => block.id !== id)
-    .map((block) => ({ ...block, children: withoutBlock(block.children, id) }));
-}
-
 /** Optional sections must not leave calls to action pointing to missing anchors. */
 function withoutLinks(blocks: Block[], targets: ReadonlySet<string>): Block[] {
   return blocks
@@ -126,11 +124,15 @@ function withoutLinks(blocks: Block[], targets: ReadonlySet<string>): Block[] {
     .map((block) => ({ ...block, children: withoutLinks(block.children, targets) }));
 }
 
+/** A chapter line over a heading: "01 · Програма". */
+const chapterLine = /^\d{2} · (.+)$/;
+
 /**
  * The page's blocks for the answers, the same every time for the same answers: the template's
- * blocks without the sections left out (and their menu links), the name, the text about the
- * site and the year filled in, and the photo with its description in the place of the drawing at
- * the top (or the drawing and no photo block).
+ * blocks without the sections left out (and their menu links), the chapters counted again, the
+ * name, the text about the site and the year filled in, and the photo with its description in
+ * the place of the painting at the top (without the painted character, which belongs to the
+ * painting). The pictures stay {{art:<id>}} until `withArt` gives them their addresses.
  */
 export function buildBlocks(
   answers: WizardAnswers,
@@ -151,9 +153,8 @@ export function buildBlocks(
 
   let blocks = structuredClone(template.blocks).filter((block) => !left.has(block.id));
   blocks = withoutLinks(blocks, goneAnchors);
-  // The photo from the wizard takes the place of the drawing at the top; without one, the
-  // drawing stays.
-  blocks = withoutBlock(blocks, answers.photo?.src.trim() ? 'hero-art' : 'photo');
+  const photo = answers.photo?.src.trim() ? answers.photo : null;
+  let chapter = 0;
 
   const about = answers.about.trim() || fallbackAbout;
   const fill = (value: string) =>
@@ -170,11 +171,22 @@ export function buildBlocks(
           typeof value === 'string' ? fill(value) : value,
         ]),
       );
-      if (child.id === 'photo' && answers.photo) {
+      if (child.id === 'hero' && child.type === 'scene' && photo) {
+        const props: Record<string, unknown> = {
+          ...child.props,
+          backdrop: photo.src.trim(),
+          backdropAlt: photo.alt.trim(),
+        };
+        delete props.character;
+        child.props = props;
+      }
+      const chapterOf =
+        typeof child.props.eyebrow === 'string' ? chapterLine.exec(child.props.eyebrow) : null;
+      if (child.type === 'heading' && chapterOf) {
+        chapter += 1;
         child.props = {
           ...child.props,
-          src: answers.photo.src.trim(),
-          alt: answers.photo.alt.trim(),
+          eyebrow: `${String(chapter).padStart(2, '0')} · ${chapterOf[1]}`,
         };
       }
       if (child.type === 'navigation') {
@@ -194,9 +206,58 @@ export function pageOperations(page: Page, blocks: readonly Block[]): Operation[
   return replaceOperations(page, blocks);
 }
 
-/** The site operation that sets the chosen palette's tokens. */
-export function paletteOperation(palette: PresetId): SiteOperation {
-  const { colors, fonts, spacing, radii } = presets[palette];
+/** A picture of a template in a block's props: {{art:<id>}}. */
+const artToken = /^\{\{art:([a-z0-9-]+)\}\}$/;
+
+/** The template pictures the blocks use, each once, in the order they come. */
+export function artIds(blocks: readonly Block[]): string[] {
+  const ids = new Set<string>();
+  for (const block of blocks)
+    walk(block, (child) => {
+      for (const value of Object.values(child.props)) {
+        const match = typeof value === 'string' ? artToken.exec(value) : null;
+        if (match) ids.add(match[1]!);
+      }
+    });
+  return [...ids];
+}
+
+/**
+ * The blocks with every template picture at its address (`url`). A picture without one is left
+ * out: its sticker goes, and a scene without its painting shows a sky in the colours of the theme.
+ */
+export function withArt(
+  blocks: readonly Block[],
+  url: (id: string) => string | undefined,
+): Block[] {
+  const place = (block: Block): Block | null => {
+    const props: Record<string, unknown> = {};
+    let missing = false;
+    for (const [key, value] of Object.entries(block.props)) {
+      const match = typeof value === 'string' ? artToken.exec(value) : null;
+      const address = match ? url(match[1]!) : undefined;
+      if (!match) props[key] = value;
+      else if (address) props[key] = address;
+      else missing = true;
+    }
+    if (missing && block.type === 'sticker') return null;
+    return { ...block, props, children: placeAll(block.children) };
+  };
+  const placeAll = (list: readonly Block[]) =>
+    list.map(place).filter((block): block is Block => block !== null);
+  return placeAll(blocks);
+}
+
+/** The theme a site of this purpose starts with: its template's own, or else its palette. */
+export function templateTokens(purpose: Purpose): DesignTokens {
+  const template = templateFor(purpose);
+  return template.theme ?? presets[template.palette];
+}
+
+/** The site operation that sets the theme of the answers' template (or the chosen palette). */
+export function themeOperation(answers: WizardAnswers): SiteOperation {
+  const { colors, fonts, spacing, radii } =
+    templateFor(answers.purpose).theme ?? presets[answers.palette];
   const patch: TokensPatch = { colors, fonts, spacing, radii };
   return { type: 'updateTokens', patch };
 }

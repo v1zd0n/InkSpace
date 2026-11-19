@@ -1,13 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { fontFaceCss, registry, renderDocument } from '@ssb/blocks';
+import { fontFaceCss, registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { createPage } from '@ssb/schema';
 import { expect, test } from '@playwright/test';
 
-import { presets } from '../src/editor/theme/themes';
-import { buildBlocks, defaultAnswers, templateIds } from '../src/wizard/buildSite';
+import {
+  buildBlocks,
+  defaultAnswers,
+  templateIds,
+  templateTokens,
+  withArt,
+} from '../src/wizard/buildSite';
 import { expectNoAxeViolations } from './helpers';
+
+/** The pictures of the templates, served from their folder at a made-up address. */
+const artHost = 'https://art.test';
+const artFolder = new URL('../src/wizard/templates/art/', import.meta.url);
 
 const resolveFont = createRequire(new URL('../package.json', import.meta.url));
 const examples = {
@@ -47,15 +56,28 @@ for (const id of templateIds)
   test(`${id}: desktop and phone, navigation, form and accessibility`, async ({ page }) => {
     test.setTimeout(60_000);
     const answers = { ...defaultAnswers(id), ...examples[id] };
-    const tokens = presets[answers.palette];
-    const head = `<style>${fontFaceCss([tokens.fonts.heading, tokens.fonts.body], (file) => `data:font/woff2;base64,${readFileSync(resolveFont.resolve(file.path)).toString('base64')}`)}</style>`;
-    const document = renderDocument(
-      createPage({
-        id: 'home',
-        title: answers.name,
-        children: buildBlocks(answers, answers.about, 2026),
+    const tokens = templateTokens(id);
+    const home = createPage({
+      id: 'home',
+      title: answers.name,
+      children: withArt(
+        buildBlocks(answers, answers.about, 2026),
+        (picture) => `${artHost}/${picture}.webp`,
+      ),
+    });
+    // Every font of the site, the handwritten one of the headings too.
+    const head = `<style>${fontFaceCss(siteFontIds(tokens, [home], registry), (file) => `data:font/woff2;base64,${readFileSync(resolveFont.resolve(file.path)).toString('base64')}`)}</style>`;
+    const document = renderDocument(home, {
+      registry,
+      tokens,
+      settings: { name: answers.name, language: 'bg' },
+      head,
+    });
+    await page.route(`${artHost}/*`, (route) =>
+      route.fulfill({
+        contentType: 'image/webp',
+        body: readFileSync(new URL(new URL(route.request().url()).pathname.slice(1), artFolder)),
       }),
-      { registry, tokens, settings: { name: answers.name, language: 'bg' }, head },
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
     // Still pictures and contrast are checked without motion: content rising into view is
@@ -64,6 +86,16 @@ for (const id of templateIds)
     await page.setContent(document);
     await page.evaluate(() => globalThis.document.fonts.ready);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(answers.name);
+    // The painting of the world and every cut-out loaded.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...globalThis.document.images].every(
+            (image) => image.complete && image.naturalWidth > 0,
+          ),
+        ),
+      )
+      .toBe(true);
     await expect(page.getByRole('navigation')).toBeVisible();
     await expectNoAxeViolations(page);
     await page.screenshot({ path: `../../.local/site-template-${id}-desktop.png`, fullPage: true });
@@ -81,12 +113,21 @@ for (const id of templateIds)
     await expect(page.getByRole('textbox', { name: /^Имейл/ })).toBeInViewport();
     await page.getByRole('textbox', { name: /^Имейл/ }).fill('reader@example.com');
 
-    // With motion: the drawings draw themselves and every part rises fully into view.
+    // With motion: the plaque and the character come in once, and every part rises fully into view.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.t-illustration--appear').first()).toBeVisible();
+    await expect(page.locator('.t-scene__plaque')).toBeVisible();
     await page.waitForTimeout(5000);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...globalThis.document.querySelectorAll('.t-scene__plaque, .t-scene__character')].every(
+            (part) => getComputedStyle(part).opacity === '1',
+          ),
+        ),
+      )
+      .toBe(true);
     await page.screenshot({ path: `../../.local/site-template-${id}-moving.png` });
     for (let y = 0; y < 20; y += 1) await page.mouse.wheel(0, 600);
     await expect
