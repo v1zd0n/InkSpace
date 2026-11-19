@@ -1,0 +1,169 @@
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
+import sharp from 'sharp';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { ArtResult } from '../art/hordeJob.js';
+import { createDrawingServer } from '../drawing/http.js';
+import type { HordeSettings } from '../drawing/horde.js';
+import { paintSlot, type SiteArtRequest } from './paintSlot.js';
+
+const horde: HordeSettings = {
+  apiKey: 'test-key',
+  anonymous: false,
+  models: [],
+  editModel: '',
+  waitMs: 60_000,
+  pollMs: 1,
+  imageSize: 512,
+};
+
+/** A small painting: a red sun over a green hill, on a light sky. */
+const painting = (width = 1344, height = 768) =>
+  sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#fde3c4"/><circle cx="${width * 0.7}" cy="${height * 0.35}" r="${height * 0.15}" fill="#d9483b"/><path d="M0 ${height * 0.7} Q ${width / 2} ${height * 0.45} ${width} ${height * 0.7} V ${height} H 0 Z" fill="#2f6b3a"/></svg>`,
+    ),
+  )
+    .png()
+    .toBuffer();
+
+const request: SiteArtRequest = {
+  slot: 'scene',
+  kind: 'scene',
+  kit: 'cartoon',
+  subject: 'A night fair in a small town square',
+  palette: 'navy and gold',
+  space: 'center',
+};
+
+describe('painting one picture of a site', () => {
+  it('keeps the first candidate the check accepts, as WebP with its sketch lines', async () => {
+    const [first, second] = [await painting(), await painting()];
+    const run = vi.fn(async (): Promise<ArtResult[]> => [
+      { bytes: first, model: 'Flux.1-Schnell fp8 (Compact)' },
+      { bytes: second, model: 'Flux.1-Schnell fp8 (Compact)', seed: '2' },
+    ]);
+    const check = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, issues: ['letters in the picture'] })
+      .mockResolvedValueOnce({ ok: true, issues: [] });
+    const art = await paintSlot(request, horde, {
+      signal: new AbortController().signal,
+      check,
+      run,
+    });
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(art.slot).toBe('scene');
+    expect(art.image.dataUrl.startsWith('data:image/webp;base64,')).toBe(true);
+    expect(art.image.width).toBe(1920);
+    expect(art.strokes.length).toBeGreaterThan(0);
+    // Two candidates, painted wide, in the style of the site.
+    const [job] = run.mock.calls[0] as unknown as [
+      { width: number; count: number; prompt: string },
+    ];
+    expect(job).toMatchObject({ width: 1344, count: 2 });
+    expect(job.prompt).toContain('A night fair in a small town square');
+  });
+
+  it('shows no picture when none passes: the place stays empty instead', async () => {
+    const run = vi.fn(async (): Promise<ArtResult[]> => [{ bytes: await painting(), model: 'x' }]);
+    const check = vi.fn().mockResolvedValue({ ok: false, issues: ['a melted face'] });
+    await expect(
+      paintSlot(request, horde, { signal: new AbortController().signal, check, run }),
+    ).rejects.toThrow('drawing_quality_rejected');
+  });
+});
+
+describe('the agent server and sites', () => {
+  async function serve(send: typeof fetch) {
+    const server = createDrawingServer({
+      settings: {
+        provider: 'groq',
+        apiKey: 'groq-key',
+        model: 'openai/gpt-oss-120b',
+        timeoutMs: 1000,
+      },
+      imageSettings: horde,
+      send,
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/assistant`;
+    const close = async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    };
+    return { base, close };
+  }
+
+  const groqAnswer = (value: unknown) =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(value) }, finish_reason: 'stop' }],
+    });
+
+  it('asks the questions of a site in conversation, as their own part', async () => {
+    const send = vi.fn(async () =>
+      groqAnswer({
+        ready: false,
+        brief: { name: 'Панаир', kind: 'събитие' },
+        questions: [{ id: 'kade', text: 'Къде ще е?', options: ['В Капана', 'На площада'] }],
+      }),
+    );
+    const { base, close } = await serve(send as unknown as typeof fetch);
+    try {
+      const answer = await fetch(`${base}/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          language: 'bg',
+          site: true,
+          messages: [{ role: 'user', parts: [{ type: 'text', text: 'Сайт за панаир' }] }],
+        }),
+      });
+      const stream = await answer.text();
+      expect(stream).toContain('data-site-progress');
+      expect(stream).toContain('"type":"data-site-questions"');
+      expect(stream).toContain('Къде ще е?');
+      expect(stream).toContain('[DONE]');
+    } finally {
+      await close();
+    }
+  });
+
+  it('paints a picture of a site on its own route, with the sketch lines', async () => {
+    const picture = (await painting(320, 192)).toString('base64');
+    let checks = 0;
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const address = String(url);
+      if (address.includes('api.groq.com')) return groqAnswer({ ok: true, issues: [] });
+      if (init?.method === 'POST') return Response.json({ id: 'art-1' }, { status: 202 });
+      if (address.includes('/generate/check/'))
+        return Response.json(checks++ ? { done: true } : { done: false, queue_position: 4 });
+      return Response.json({
+        generations: [{ img: picture, model: 'Flux.1-Schnell fp8 (Compact)' }],
+      });
+    });
+    const { base, close } = await serve(send as unknown as typeof fetch);
+    try {
+      const refused = await fetch(`${base}/art`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slot: 'scene' }),
+      });
+      expect(refused.status).toBe(400);
+      const answer = await fetch(`${base}/art`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      const stream = await answer.text();
+      expect(stream).toContain('data-generation-progress');
+      expect(stream).toContain('"type":"data-site-art"');
+      expect(stream).toContain('data:image/webp;base64,');
+      expect(stream).toContain('"strokes":[{');
+    } finally {
+      await close();
+    }
+  });
+});

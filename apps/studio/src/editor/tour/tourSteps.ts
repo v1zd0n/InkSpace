@@ -19,7 +19,8 @@ export const tourSteps: readonly TourStep[] = [
   { id: 'sketch', target: '.dock-button[data-section="sketch"]' },
   { id: 'blocks', target: '.dock-button[data-section="blocks"]' },
   { id: 'pages', target: '.pages-menu__button' },
-  { id: 'assistant', target: '.chat-launcher' },
+  // The snail's own button: the one for drawing together looks the same.
+  { id: 'assistant', target: '[data-tour="assistant"]' },
   { id: 'publish', target: '[data-tour="publish"]' },
 ];
 

@@ -1,7 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { clearInterval, setInterval } from 'node:timers';
 
+import { fonts, registry } from '@ssb/blocks';
+
 import { converse } from '../conversation.js';
+import { capabilitiesOf } from '../site/build.js';
+import { type ConversationLine, makeSite, type SiteModel } from '../site/maker.js';
+import { paintSlot, siteArtRequestSchema, visionCheck } from '../site/paintSlot.js';
+import { groqJson } from './imagePlanner.js';
 
 import { drawingRequestSchema } from './protocol.js';
 import { hordeSettings, type HordeSettings } from './horde.js';
@@ -39,6 +45,9 @@ export function createDrawingHandler({
   heartbeatMs = 10_000,
 }: DrawingServerOptions = {}) {
   let active = false;
+  // Pictures of a site wait long in the free queue: they have their own turn, so the
+  // conversation goes on meanwhile.
+  let painting = false;
   let lastFailure: string | null = null;
   let lastDiagnostic: {
     code: string;
@@ -49,6 +58,122 @@ export function createDrawingHandler({
   return (req: IncomingMessage, res: ServerResponse) => {
     void handle(req, res);
   };
+
+  /** The site the conversation asks for, or the snail's questions about it (site/maker.ts). */
+  async function siteFromConversation(
+    request: ReturnType<typeof drawingRequestSchema.parse>,
+    signal: AbortSignal,
+    onPhase: Parameters<typeof makeSite>[0]['onPhase'],
+  ) {
+    if (!('provider' in settings) || settings.provider !== 'groq' || !settings.apiKey)
+      throw new DrawingProviderError('assistant_model_unavailable', 503);
+    const groq = settings;
+    // A whole site is several requests; the free tier may make it wait a minute between them.
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(6 * 60_000)]);
+    const model: SiteModel = {
+      json: ({ system, user, maxTokens, temperature }) =>
+        groqJson(
+          groq,
+          groq.model,
+          [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          deadline,
+          send,
+          maxTokens,
+          temperature,
+        ),
+    };
+    const conversation: ConversationLine[] = request.messages
+      .filter((message) => message.role !== 'system')
+      .map((message) => ({
+        role: message.role as 'user' | 'assistant',
+        text: message.parts
+          .filter((part) => part.type === 'text')
+          .map((part) => part.text ?? '')
+          .join('\n'),
+      }))
+      .filter((line) => line.text.trim());
+    try {
+      return await makeSite({
+        conversation,
+        language: request.language,
+        model,
+        registry,
+        capabilities: capabilitiesOf(
+          registry,
+          fonts.map((font) => font.id),
+        ),
+        ...(onPhase ? { onPhase } : {}),
+      });
+    } catch (error) {
+      if (error instanceof DrawingProviderError || signal.aborted) throw error;
+      // What went wrong stays in the server's log (never the words of the request).
+      console.warn('site maker:', error instanceof Error ? error.message.slice(0, 300) : error);
+      throw new DrawingProviderError('site_failed', 502);
+    }
+  }
+
+  /** `POST …/art`: one picture of a site, painted, checked and with its sketch lines. */
+  async function paintArt(
+    req: IncomingMessage,
+    res: ServerResponse,
+    json: (status: number, value: unknown) => void,
+  ) {
+    if (painting) return json(429, { code: 'assistant_busy' });
+    if (!req.headers['content-type']?.startsWith('application/json'))
+      return json(415, { code: 'json_required' });
+    if (!imageSettings.apiKey) return json(503, { code: 'drawing_image_key_missing' });
+    painting = true;
+    const controller = new AbortController();
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    const write = (part: unknown) => res.write(`data: ${JSON.stringify(part)}\n\n`);
+    res.on('close', () => {
+      clearInterval(heartbeat);
+      controller.abort();
+    });
+    try {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const parsed = siteArtRequestSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString()));
+      if (!parsed.success) return json(400, { code: 'invalid_drawing_request' });
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'x-vercel-ai-ui-message-stream': 'v1',
+        'x-accel-buffering': 'no',
+      });
+      res.flushHeaders();
+      write({ type: 'start', messageId: crypto.randomUUID() });
+      heartbeat = setInterval(() => {
+        if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
+      }, heartbeatMs);
+      heartbeat.unref();
+      const art = await paintSlot(parsed.data, imageSettings, {
+        signal: controller.signal,
+        send,
+        check: visionCheck(settings, controller.signal, send),
+        onProgress: (progress) => {
+          if (progress.phase === 'done') return;
+          write({ type: 'data-generation-progress', data: progress, transient: true });
+        },
+      });
+      if (controller.signal.aborted) return;
+      write({ type: 'data-site-art', data: art });
+      write({ type: 'finish', finishReason: 'stop' });
+      res.end('data: [DONE]\n\n');
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const code = error instanceof DrawingProviderError ? error.code : 'drawing_unavailable';
+      if (res.headersSent) {
+        write({ type: 'error', errorText: code });
+        res.end('data: [DONE]\n\n');
+      } else json(error instanceof DrawingProviderError ? error.status : 503, { code });
+    } finally {
+      clearInterval(heartbeat);
+      painting = false;
+    }
+  }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const json = (status: number, value: unknown) => {
@@ -89,6 +214,7 @@ export function createDrawingHandler({
         ...(lastDiagnostic ? { lastFailure: lastDiagnostic } : {}),
       });
     }
+    if (req.method === 'POST' && path === `${prefix}/art`) return paintArt(req, res, json);
     if (req.method !== 'POST' || path !== `${prefix}/chat`) return json(404, { code: 'not_found' });
     if (active) return json(429, { code: 'assistant_busy' });
     if (!req.headers['content-type']?.startsWith('application/json'))
@@ -133,7 +259,28 @@ export function createDrawingHandler({
         return;
       }
       if (parsed.data.page) begin();
-      const conversation = await converse(parsed.data, settings, controller.signal, send);
+      const conversation = parsed.data.site
+        ? null
+        : await converse(parsed.data, settings, controller.signal, send);
+      if (parsed.data.site || conversation?.task === 'site') {
+        if (!res.headersSent) begin();
+        const made = await siteFromConversation(parsed.data, controller.signal, (step, detail) => {
+          phase = step;
+          write({ type: 'data-site-progress', data: { phase: step, ...detail }, transient: true });
+        });
+        if (controller.signal.aborted) return;
+        lastFailure = null;
+        lastDiagnostic = null;
+        write({ type: 'text-start', id: 'answer' });
+        write({ type: 'text-delta', id: 'answer', delta: made.text });
+        write({ type: 'text-end', id: 'answer' });
+        if (made.kind === 'questions')
+          write({ type: 'data-site-questions', data: { questions: made.questions } });
+        else write({ type: 'data-site-proposal', id: made.proposal.id, data: made.proposal });
+        write({ type: 'finish', finishReason: 'stop' });
+        res.end('data: [DONE]\n\n');
+        return;
+      }
       const painted =
         parsed.data.rendering === 'image' && (!conversation || conversation.task === 'drawing');
       if (painted && !imageSettings.apiKey)

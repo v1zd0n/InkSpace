@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { useProjectData } from '../projects/loaders';
@@ -86,10 +87,26 @@ export function EditorPage() {
     usePaintBridge.getState().setOpenPaint(() => setMode('paint'));
     return () => usePaintBridge.getState().setOpenPaint(null);
   }, [setMode]);
+  // From "Разкажи на охлюва": the snail's chat opens, making a site (the address forgets it).
+  const [search, setSearch] = useSearchParams();
+  const fromSnail = search.get('snail') === 'site';
+  useEffect(() => {
+    if (!fromSnail) return;
+    useAssistantStore.getState().setSiteMode(true);
+    useAssistantStore.getState().setOpen(true);
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('snail');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [fromSnail, setSearch]);
   // The welcome, once in this browser (not for tests and automated browsers).
   useEffect(() => {
     if (import.meta.env.MODE === 'test' || navigator.webdriver) return;
-    if (!tourSeen()) useTour.getState().start();
+    if (!tourSeen() && !useAssistantStore.getState().siteMode) useTour.getState().start();
   }, []);
   useHistoryShortcuts(mode === 'blocks');
   useReviewShortcut();

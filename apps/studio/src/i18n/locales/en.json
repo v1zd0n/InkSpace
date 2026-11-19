@@ -992,6 +992,69 @@
         "correcting": "Correcting the detected issues with one more attempt…",
         "queued": "Waiting for an available artist. Position: {{position}}, approximately {{seconds}} sec.",
         "painting": "Painting the illustration — textures, colours and light…"
+      },
+      "site": {
+        "questionsTitle": "A few questions about the site",
+        "decide": "You decide",
+        "ownAnswer": "Your answer to “{{question}}”",
+        "ownPlaceholder": "Or write your own answer",
+        "sendAnswers": "Send the answers",
+        "proposalTitle": "Site: {{name}}",
+        "previewTitle": "The home page of “{{name}}”",
+        "direction": "Direction",
+        "colours": "Colours",
+        "fonts": "Fonts",
+        "pages": "Pages",
+        "pageLine_one": "{{title}} – {{count}} part",
+        "pageLine_other": "{{title}} – {{count}} parts",
+        "pictures": "Pictures ({{style}})",
+        "slots": {
+          "scene": "the opening scene",
+          "character": "the character",
+          "prop1": "the first object",
+          "prop2": "the second object"
+        },
+        "accept": "Accept and make the site",
+        "applying": "Making the site…",
+        "progress": "Making the site… {{step}} of {{total}}",
+        "applied_one": "The site is ready: {{count}} page. Now I will paint its pictures.",
+        "applied_other": "The site is ready: {{count}} pages. Now I will paint its pictures.",
+        "appliedState": "The site is made.",
+        "applyFailed": "I could not make the site. Nothing has changed. Try again.",
+        "undo": "Put it back as it was",
+        "restoring": "Putting the site back as it was…",
+        "restored": "The site is back as it was.",
+        "restoredState": "Put back as it was.",
+        "restoreFailed": "I could not put the site back. Try again.",
+        "drawingNow": "Drawing {{name}} in front of you…",
+        "wait": {
+          "queued": "Painting {{name}}: in the free queue, number {{position}} (about {{minutes}} min)",
+          "painting": "Painting {{name}}…",
+          "checking": "Checking the picture ({{name}})…",
+          "cutout": "Cutting out {{name}}…"
+        },
+        "left_one": "Then {{count}} more picture.",
+        "left_other": "Then {{count}} more pictures.",
+        "stopPainting": "Stop painting",
+        "paintingStarts": "I am starting to paint {{name}}.",
+        "painted": "I painted {{name}}.",
+        "paintedStep": "The snail painted {{name}}",
+        "paintFailed": "I could not paint {{name}}: {{reason}} Its place stays as it is.",
+        "paintReasons": {
+          "busy": "the free queue is full.",
+          "quality": "the picture did not pass the check.",
+          "other": "the service did not answer."
+        },
+        "phases": {
+          "brief": "Reading your idea…",
+          "concept": "Looking for the world of the site…",
+          "words": "Writing page {{page}} of {{pages}}…",
+          "taste": "Checking the words for clichés…",
+          "build": "Putting the site together…"
+        },
+        "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
+        "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be.",
+        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works."
       }
     },
     "publishing": {
@@ -2429,6 +2492,11 @@
       "deleted": "The template “{{name}}” is deleted.",
       "made": "A new site from “{{name}}” is ready.",
       "failed": "That did not work. Try again."
+    },
+    "snail": {
+      "title": "Tell the snail",
+      "text": "Describe your idea in words. The snail asks a few questions and makes the whole site – with pictures, effects and words.",
+      "name": "The snail’s site"
     }
   },
   "preview": {

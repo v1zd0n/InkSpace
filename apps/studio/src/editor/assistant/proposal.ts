@@ -21,6 +21,7 @@ import type {
   StrokePart,
 } from './drawingParts';
 import { layerLabel } from '../layers/layerRows';
+import type { SiteProgress, SiteProposal, SiteQuestions } from './siteParts';
 import { scopedOperations, type SelectionScope } from '../../workspace/selection';
 
 /**
@@ -47,6 +48,9 @@ export type AssistantMessage = UIMessage<
     'drawing-candidate': DrawingPart;
     'drawing-change': DrawingChange;
     'generation-progress': GenerationProgress;
+    'site-questions': SiteQuestions;
+    'site-progress': SiteProgress;
+    'site-proposal': SiteProposal;
   }
 >;
 
@@ -55,17 +59,23 @@ export function messageContent(message: AssistantMessage): {
   text: string;
   proposal: Proposal | null;
   drawing: DrawingPart | null;
+  questions: SiteQuestions | null;
+  site: SiteProposal | null;
 } {
   let text = '';
   let proposal: Proposal | null = null;
   let drawing: DrawingPart | null = null;
+  let questions: SiteQuestions | null = null;
+  let site: SiteProposal | null = null;
   for (const part of message.parts) {
     if (part.type === 'text') text += part.text;
     else if (part.type === 'data-proposal') proposal = part.data;
     else if (part.type === 'data-drawing' || part.type === 'data-drawing-candidate')
       drawing = part.data;
+    else if (part.type === 'data-site-questions') questions = part.data;
+    else if (part.type === 'data-site-proposal') site = part.data;
   }
-  return { text: text.trim(), proposal, drawing };
+  return { text: text.trim(), proposal, drawing, questions, site };
 }
 
 /** The proposal applied to a copy of the page, and the blocks it adds or changes. */

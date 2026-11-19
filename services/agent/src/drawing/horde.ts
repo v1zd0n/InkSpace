@@ -37,9 +37,11 @@ export function hordeSettings(env: NodeJS.ProcessEnv = process.env): HordeSettin
 }
 
 const base = 'https://aihorde.net/api/v2';
+/** The AI Horde API, for the other clients of it (the art of the sites, src/art). */
+export const hordeBase = base;
 
 /** Retry only reads of the same job; never submit a duplicate image on a lost connection. */
-async function readJob(
+export async function readJob(
   path: string,
   headers: Record<string, string>,
   signal: AbortSignal,
@@ -94,7 +96,7 @@ async function readJob(
 
 const negative =
   'low quality, blurry, deformed anatomy, extra limbs, duplicate legs, fused paws, missing limbs, extra heads, distorted face, asymmetrical eyes, plastic texture, glossy airbrush, oversaturated, ugly, text, watermark, logo, diagram, icon, flat vector, clipart, geometric shapes, cropped, cut off, close-up, out of frame, collage, multiple panels, contact sheet';
-const resultSchema = z.object({
+export const resultSchema = z.object({
   shared: z.boolean().optional(),
   generations: z.array(
     z.object({

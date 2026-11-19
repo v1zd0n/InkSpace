@@ -745,6 +745,19 @@ h3 {
   opacity: 0.7;
 }
 
+/* "Разкажи на охлюва": the snail itself in the circle, and the way in marked in coral. */
+.wizard__snail {
+  border-color: var(--at-coral, #ff5a5a);
+}
+
+.wizard__snail-icon {
+  overflow: hidden;
+}
+
+.wizard__snail-icon .snail {
+  width: 2.9rem;
+}
+
 .wizard__blank-icon {
   display: grid;
   flex: none;

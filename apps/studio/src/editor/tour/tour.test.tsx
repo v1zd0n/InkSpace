@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../../test/renderApp';
+import { placeCard } from './EditorTour';
 import { tourSeen, tourSteps, tourTarget, useTour } from './tourSteps';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
@@ -22,6 +23,9 @@ describe('the welcome in the editor', () => {
     for (const step of tourSteps.slice(1)) {
       expect(tourTarget(step), step.id).not.toBeNull();
     }
+    // The snail's own button, not the one for drawing together that looks like it.
+    const assistant = tourTarget(tourSteps.find((step) => step.id === 'assistant')!);
+    expect(assistant).toHaveAccessibleName('Попитай асистента');
   });
 
   it('goes step by step, each said, and is not shown again once ended', async () => {
@@ -70,5 +74,53 @@ describe('the welcome in the editor', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Здравейте! Аз съм охлювчето.' }),
     ).toBeVisible();
+  });
+});
+
+describe('where the card of a step goes', () => {
+  const viewport = { width: 1440, height: 900 };
+  const box = (left: number, top: number, width = 60, height = 40) => ({
+    left,
+    top,
+    width,
+    height,
+  });
+
+  it('puts the welcome in the middle of the window', () => {
+    expect(placeCard(null, viewport, 300)).toEqual({
+      top: 300,
+      left: 500,
+      width: 440,
+      side: 'centre',
+      arrow: 0,
+    });
+  });
+
+  it('goes under a control in the top bar, its pointer at the control, inside the window', () => {
+    const place = placeCard(box(1300, 44, 128, 40), viewport, 200);
+    expect(place).toMatchObject({ side: 'below', top: 44 + 40 + 18, width: 380 });
+    expect(place.left + place.width).toBe(1440 - 16);
+    expect(place.left + place.arrow).toBe(1300 + 64);
+  });
+
+  it('goes beside a control at the side of the window, so it never covers it', () => {
+    const dock = placeCard(box(1366, 160, 68, 60), viewport, 200);
+    expect(dock).toMatchObject({ side: 'left', left: 1366 - 18 - 380, top: 90, arrow: 100 });
+    // At the bottom the card stays inside the window; its pointer still aims at the control.
+    const snail = placeCard(box(1378, 840, 44, 44), viewport, 200);
+    expect(snail).toMatchObject({ side: 'left', top: 900 - 16 - 200 });
+    expect(snail.top + snail.arrow).toBeGreaterThanOrEqual(840);
+    expect(snail.top + snail.arrow).toBeLessThanOrEqual(884);
+  });
+
+  it('keeps its pointer clear of the rounded corners', () => {
+    const corner = placeCard(box(1420, 30, 16, 16), viewport, 200);
+    expect(corner.arrow).toBeLessThanOrEqual(corner.width - 28);
+  });
+
+  it('takes the whole width but the margins on a phone', () => {
+    const phone = placeCard(box(90, 650, 70, 50), { width: 390, height: 800 }, 220);
+    expect(phone).toMatchObject({ side: 'above', width: 358, left: 16 });
+    expect(phone.top + 220 + 18).toBe(650);
   });
 });

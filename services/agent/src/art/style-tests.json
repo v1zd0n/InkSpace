@@ -1,0 +1,134 @@
+{
+  "name": "style-tests",
+  "out": ".local/art-picks/style-tests",
+  "images": [
+    {
+      "id": "gouache-scene",
+      "kit": "gouache",
+      "kind": "scene",
+      "subject": "A small bakery on a cobbled street at dawn, warm light glowing in the shop window, a bicycle with a basket of bread leaning on the wall, flower pots by the door.",
+      "palette": "cream, terracotta, sage green and warm gold",
+      "space": "left",
+      "candidates": 2
+    },
+    {
+      "id": "gouache-cutout",
+      "kit": "gouache",
+      "kind": "cutout",
+      "subject": "A friendly ginger cat sitting upright with its tail curled around its paws.",
+      "candidates": 2
+    },
+    {
+      "id": "landscape-scene",
+      "kit": "landscape",
+      "kind": "scene",
+      "subject": "Rolling hills around a small hilltop town with a clock tower, a river winding through the valley, soft clouds in a sunset sky.",
+      "palette": "warm orange, deep red, peach and dusty pink",
+      "space": "right",
+      "candidates": 2
+    },
+    {
+      "id": "landscape-cutout",
+      "kit": "landscape",
+      "kind": "cutout",
+      "subject": "A small round tree with a wooden bench beneath it on a patch of grass.",
+      "candidates": 2
+    },
+    {
+      "id": "cartoon-scene",
+      "kit": "cartoon",
+      "kind": "scene",
+      "subject": "A night fair in a small town square: a red-and-cream striped circus tent, wooden market stalls with awnings, warm festoon lights zigzagging overhead, paper lanterns, a deep navy sky with a few stars, golden glow on the cobblestones.",
+      "palette": "deep navy, coral red, warm gold and cream",
+      "space": "center",
+      "candidates": 2
+    },
+    {
+      "id": "cartoon-cutout",
+      "kit": "cartoon",
+      "kind": "cutout",
+      "subject": "A friendly barn owl ticket-taker standing upright, wearing a small red usher cap and holding a paper ticket in one wing.",
+      "candidates": 2
+    },
+    {
+      "id": "ink-scene",
+      "kit": "ink",
+      "kind": "scene",
+      "subject": "A bright architect's studio with a tall window over old rooftops, a drawing table with rolled plans, a lamp and a plant.",
+      "palette": "warm grey, sepia ink, pale blue and ochre",
+      "space": "right",
+      "candidates": 2
+    },
+    {
+      "id": "ink-cutout",
+      "kit": "ink",
+      "kind": "cutout",
+      "subject": "A vintage film camera with a leather strap.",
+      "candidates": 2
+    },
+    {
+      "id": "flat-scene",
+      "kit": "flat",
+      "kind": "scene",
+      "subject": "A calm modern workspace by a large window with a city skyline, a desk with a laptop, plants and a cup of coffee.",
+      "palette": "navy, soft teal, sand and coral",
+      "space": "left",
+      "candidates": 2
+    },
+    {
+      "id": "flat-cutout",
+      "kit": "flat",
+      "kind": "cutout",
+      "subject": "A potted monstera plant in a terracotta pot.",
+      "candidates": 2
+    },
+    {
+      "id": "papercut-scene",
+      "kit": "papercut",
+      "kind": "scene",
+      "subject": "A community garden with raised vegetable beds, a small greenhouse, sunflowers and a wooden fence, rolling hills behind.",
+      "palette": "leaf green, sun yellow, clay and sky blue",
+      "space": "center",
+      "candidates": 2
+    },
+    {
+      "id": "papercut-cutout",
+      "kit": "papercut",
+      "kind": "cutout",
+      "subject": "A small hedgehog holding a watering can.",
+      "candidates": 2
+    },
+    {
+      "id": "riso-scene",
+      "kit": "riso",
+      "kind": "scene",
+      "subject": "A small outdoor music stage at dusk with speakers, a crowd silhouette in the distance and string lights between trees.",
+      "palette": "fluorescent pink, teal and yellow",
+      "space": "left",
+      "candidates": 2
+    },
+    {
+      "id": "riso-cutout",
+      "kit": "riso",
+      "kind": "cutout",
+      "subject": "A retro boombox radio.",
+      "candidates": 2
+    },
+    {
+      "id": "linocut-scene",
+      "kit": "linocut",
+      "kind": "scene",
+      "subject": "A farm in the hills with a barn, a vineyard in rows and a big round sun.",
+      "palette": "deep red and black ink on cream paper",
+      "space": "right",
+      "candidates": 2
+    },
+    {
+      "id": "linocut-cutout",
+      "kit": "linocut",
+      "kind": "cutout",
+      "subject": "A loaf of rustic bread with a sprig of wheat.",
+      "candidates": 2
+    }
+  ]
+}

@@ -268,6 +268,8 @@ export async function groqJson(
   signal: AbortSignal,
   send: typeof fetch,
   maxTokens = 750,
+  /** 0 for exact answers; a little more where ideas should differ (the world of a site). */
+  temperature = 0,
 ): Promise<unknown> {
   let rateRetries = 0;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -281,7 +283,7 @@ export async function groqJson(
           messages,
           max_completion_tokens: maxTokens,
           stream: false,
-          temperature: 0,
+          temperature,
           reasoning_effort: model.startsWith('qwen/') ? 'none' : 'low',
           ...(model.startsWith('openai/gpt-oss-') ? { include_reasoning: false } : {}),
           response_format: { type: 'json_object' },

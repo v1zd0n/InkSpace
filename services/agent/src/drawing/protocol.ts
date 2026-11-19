@@ -2,6 +2,8 @@ import { drawingPlaces, drawingStyleKinds } from '@ssb/paint/drawing-vocabulary'
 import { pageSchema } from '@ssb/schema';
 import { z } from 'zod';
 
+import { siteArtRequestSchema } from '../site/paintSlot.js';
+
 const hex = z.string().regex(/^#[\da-fA-F]{6}$/);
 export const illustrationImageSchema = z.object({
   sourceDataUrl: z
@@ -98,6 +100,10 @@ export const drawingRequestSchema = z.object({
         .optional(),
     })
     .optional(),
+  /** The conversation is making a whole site (after the snail asked its questions). */
+  site: z.boolean().optional(),
+  /** Paint one picture of a site the snail made (no conversation). */
+  siteArt: siteArtRequestSchema.optional(),
 });
 export type DrawingRequest = z.infer<typeof drawingRequestSchema>;
 

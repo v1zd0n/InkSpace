@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import type { HistoryEntry } from '../editorStore';
 import type { AssistantMessage, Proposal } from './proposal';
+import type { SiteProgress } from './siteParts';
 
 export type Decision = 'accepted' | 'discarded' | 'undone';
 
@@ -21,6 +22,15 @@ interface AssistantState {
   open: boolean;
   /** The conversation, kept here so it stays when the chat moves to the other side. */
   chat: Chat<AssistantMessage> | null;
+  /**
+   * The conversation is making a whole site: from "Разкажи на охлюва", or after the snail asked
+   * its questions about a site, until it proposes the site. Each message then goes to the site.
+   */
+  siteMode: boolean;
+  setSiteMode(on: boolean): void;
+  /** Where the snail is while it makes a site (the status says it). */
+  siteProgress: SiteProgress | null;
+  setSiteProgress(progress: SiteProgress | null): void;
   ask(text: string | null): void;
   keepChat(chat: Chat<AssistantMessage>): void;
   setOpen(open: boolean): void;
@@ -39,6 +49,10 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   localReady: false,
   open: false,
   chat: null,
+  siteMode: false,
+  setSiteMode: (siteMode) => set({ siteMode }),
+  siteProgress: null,
+  setSiteProgress: (siteProgress) => set({ siteProgress }),
   ask: (request) =>
     set((state) =>
       request === null
@@ -69,5 +83,7 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       localReady: false,
       open: false,
       chat: null,
+      siteMode: false,
+      siteProgress: null,
     }),
 }));

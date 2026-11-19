@@ -17,6 +17,7 @@ import {
   studioSource,
 } from './bridge';
 import { PreviewDropLayer } from './PreviewDropLayer';
+import { SiteSketchOverlay } from './SiteSketchOverlay';
 import { previewDocument, renderPayload } from './previewDocument';
 import { previewFontCss } from './previewFonts';
 
@@ -204,6 +205,10 @@ export function PreviewFrame({
       />
       {/* No dragging while a proposal is shown: the blocks in view are not the page's yet. */}
       <PreviewDropLayer boxes={ready && !proposed?.length ? boxes : []} />
+      {/* The snail draws a picture of the site over its place before it goes in. */}
+      <div className="site-sketch-layer">
+        <SiteSketchOverlay boxes={ready ? boxes : []} />
+      </div>
     </div>
   );
 }

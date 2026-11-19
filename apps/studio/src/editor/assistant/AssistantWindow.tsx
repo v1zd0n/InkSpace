@@ -46,6 +46,8 @@ import {
   proposalSchema,
 } from './proposal';
 import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
+import { SiteProposalCard, SiteQuestionsCard } from './SiteCards';
+import { questionsAsText, siteDataSchemas } from './siteParts';
 
 /** Requests for beginners, sent with one click. */
 export const suggestionKeys = ['biggerText', 'contactForm', 'image', 'about'] as const;
@@ -299,14 +301,22 @@ function Message({
   message,
   onDone,
   sequence = 1,
+  projectId,
+  onAnswer,
+  last = false,
 }: {
   message: AssistantMessage;
   /** Puts focus back in the message field after a proposal is settled. */
   onDone?: () => void;
   sequence?: number;
+  projectId?: string;
+  /** Sends the answers to the snail's questions about a site. */
+  onAnswer?: (text: string) => void;
+  /** The last message: only its questions can still be answered. */
+  last?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const { text, proposal, drawing } = messageContent(message);
+  const { text, proposal, drawing, questions, site } = messageContent(message);
   const mine = message.role === 'user';
   return (
     <li className={`assistant-message assistant-message--${mine ? 'user' : 'assistant'}`}>
@@ -330,6 +340,10 @@ function Message({
           <ProposalCard proposal={proposal} onDone={onDone} sequence={sequence} />
         )}
         {drawing && onDone && <DrawingCard drawing={drawing} sequence={sequence} />}
+        {questions && onAnswer && (
+          <SiteQuestionsCard questions={questions.questions} active={last} onAnswer={onAnswer} />
+        )}
+        {site && projectId && <SiteProposalCard proposal={site} projectId={projectId} />}
         {!mine && text && onDone && (
           <button
             type="button"
@@ -404,11 +418,18 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               pageVersion,
               selectedBlockId: capture.page?.id ?? selectedBlockId,
               language: i18n.language,
+              ...(useAssistantStore.getState().siteMode ? { site: true } : {}),
               ...(capture.art ? { editRegion: capture.art.region } : {}),
               ...(canvas ? { canvas: { ...canvas, ...(image ? { image } : {}) } } : {}),
               messages: messages.map((message, index) => ({
                 ...message,
                 parts: message.parts
+                  // The snail's questions about a site go as words, so it knows what it asked.
+                  .map((part) =>
+                    part.type === 'data-site-questions'
+                      ? { type: 'text' as const, text: questionsAsText(part.data.questions) }
+                      : part,
+                  )
                   .filter((part) => part.type === 'text')
                   .map((part) =>
                     index === messages.length - 1 && message.role === 'user' && capture.page
@@ -428,9 +449,21 @@ export function AssistantChat({ projectId }: { projectId: string }) {
           };
         },
       }),
-      dataPartSchemas: { proposal: proposalSchema, ...drawingDataSchemas },
+      dataPartSchemas: { proposal: proposalSchema, ...drawingDataSchemas, ...siteDataSchemas },
       // What the assistant draws goes onto the painting as it comes.
       onData: (part) => {
+        if (part.type === 'data-site-progress') {
+          useAssistantStore.getState().setSiteProgress(part.data);
+          return;
+        }
+        if (part.type === 'data-site-questions') {
+          useAssistantStore.getState().setSiteMode(true);
+          return;
+        }
+        if (part.type === 'data-site-proposal') {
+          useAssistantStore.getState().setSiteMode(false);
+          return;
+        }
         if (part.type === 'data-proposal') {
           if (capture.art) throw new Error('Artwork edits cannot change the website');
           // This annotation comes from our captured selection, never from model output.
@@ -463,6 +496,8 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const { messages, sendMessage, status, error, regenerate, stop, clearError } =
     useChat<AssistantMessage>({ chat });
   const drawingInProgress = usePaintBridge((state) => state.drawingInProgress);
+  const siteProgress = useAssistantStore((state) => state.siteProgress);
+  const siteMode = useAssistantStore((state) => state.siteMode);
   const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
@@ -491,6 +526,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
     if (!networkBusy) {
       stopDrawing();
       usePaintBridge.getState().setGenerationProgress(null);
+      useAssistantStore.getState().setSiteProgress(null);
     }
   }, [networkBusy]);
 
@@ -567,36 +603,45 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         {messages.length === 0 && (
           <div className="assistant__hello">
             <Snail className="assistant__hello-avatar" play={['arrive', 'wave']} />
-            <p className="assistant__hello-text">{t('editor.assistant.intro')}</p>
-            <p className="assistant__empty">{t('editor.assistant.empty')}</p>
+            <p className="assistant__hello-text">
+              {t(siteMode ? 'editor.assistant.site.hello' : 'editor.assistant.intro')}
+            </p>
+            <p className="assistant__empty">
+              {t(siteMode ? 'editor.assistant.site.helloHint' : 'editor.assistant.empty')}
+            </p>
             {/* Ideas to start with; they go once the conversation has begun. */}
-            <ul
-              aria-label={t('editor.assistant.suggestionsLabel')}
-              className="assistant__suggestions"
-            >
-              {suggestions.map((text) => (
-                <li key={text}>
-                  <button
-                    type="button"
-                    className="chip"
-                    disabled={!connected || busy}
-                    onClick={() => send(text)}
-                  >
-                    {text}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {!siteMode && (
+              <ul
+                aria-label={t('editor.assistant.suggestionsLabel')}
+                className="assistant__suggestions"
+              >
+                {suggestions.map((text) => (
+                  <li key={text}>
+                    <button
+                      type="button"
+                      className="chip"
+                      disabled={!connected || busy}
+                      onClick={() => send(text)}
+                    >
+                      {text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         <div role="log" aria-label={t('editor.assistant.log')} className="assistant__log">
           <ol>
-            {finished.map((message) => (
+            {finished.map((message, index) => (
               <Message
                 key={message.id}
                 message={message}
                 onDone={focusInput}
                 sequence={cards.indexOf(message.id) + 1}
+                projectId={projectId}
+                onAnswer={send}
+                last={index === finished.length - 1 && status === 'ready'}
               />
             ))}
           </ol>
@@ -620,14 +665,19 @@ export function AssistantChat({ projectId }: { projectId: string }) {
       </div>
 
       <p role="status" className="assistant__status">
-        {busy
-          ? progress
-            ? t(`editor.assistant.generation.${progress.phase}`, {
-                position: progress.position ?? 0,
-                seconds: Math.ceil(progress.seconds ?? 0),
-              })
-            : t('editor.assistant.thinking')
-          : ''}
+        {busy && siteProgress
+          ? t(`editor.assistant.site.phases.${siteProgress.phase}`, {
+              page: siteProgress.page ?? 1,
+              pages: siteProgress.pages ?? 1,
+            })
+          : busy
+            ? progress
+              ? t(`editor.assistant.generation.${progress.phase}`, {
+                  position: progress.position ?? 0,
+                  seconds: Math.ceil(progress.seconds ?? 0),
+                })
+              : t('editor.assistant.thinking')
+            : ''}
       </p>
       {!connected && (
         <p role="alert" className="assistant__problem">
@@ -638,40 +688,42 @@ export function AssistantChat({ projectId }: { projectId: string }) {
         <div role="alert" className="assistant__problem">
           <p>
             {t(
-              error.name === 'TimeoutError' ||
-                /drawing_network_error|Failed to fetch|fetch failed|Load failed|Network ?Error|Network request failed|terminated/i.test(
-                  error.message,
-                )
-                ? 'editor.assistant.networkError'
-                : error.message.includes('drawing_review_unavailable')
-                  ? 'editor.assistant.reviewError'
-                  : error.message.includes('assistant_busy')
-                    ? 'editor.assistant.busyError'
-                    : error.message.includes('drawing_quality_rejected')
-                      ? 'editor.assistant.qualityError'
-                      : error.message.includes('drawing_transparency_unavailable')
-                        ? 'editor.assistant.transparencyError'
-                        : error.message.includes('drawing_image_key_missing')
-                          ? 'editor.assistant.imageKeyError'
-                          : error.message.includes('drawing_image_timeout')
-                            ? 'editor.assistant.imageTimeoutError'
-                            : error.message.includes('drawing_image_')
-                              ? 'editor.assistant.imageError'
-                              : error.message.includes('drawing_quota')
-                                ? 'editor.assistant.quotaError'
-                                : error.message.includes('drawing_service_offline')
-                                  ? 'editor.assistant.serviceError'
-                                  : /drawing_key_(invalid|missing)/.test(error.message)
-                                    ? 'editor.assistant.keyError'
-                                    : error.message.includes('drawing_model_missing')
-                                      ? 'editor.assistant.modelError'
-                                      : error.message.includes('drawing_invalid_art')
-                                        ? 'editor.assistant.artError'
-                                        : error.message.includes('drawing_free_unavailable')
-                                          ? 'editor.assistant.freeError'
-                                          : error.message.includes('drawing_')
-                                            ? 'editor.assistant.imageError'
-                                            : 'editor.assistant.error',
+              error.message.includes('site_failed')
+                ? 'editor.assistant.site.failed'
+                : error.name === 'TimeoutError' ||
+                    /drawing_network_error|Failed to fetch|fetch failed|Load failed|Network ?Error|Network request failed|terminated/i.test(
+                      error.message,
+                    )
+                  ? 'editor.assistant.networkError'
+                  : error.message.includes('drawing_review_unavailable')
+                    ? 'editor.assistant.reviewError'
+                    : error.message.includes('assistant_busy')
+                      ? 'editor.assistant.busyError'
+                      : error.message.includes('drawing_quality_rejected')
+                        ? 'editor.assistant.qualityError'
+                        : error.message.includes('drawing_transparency_unavailable')
+                          ? 'editor.assistant.transparencyError'
+                          : error.message.includes('drawing_image_key_missing')
+                            ? 'editor.assistant.imageKeyError'
+                            : error.message.includes('drawing_image_timeout')
+                              ? 'editor.assistant.imageTimeoutError'
+                              : error.message.includes('drawing_image_')
+                                ? 'editor.assistant.imageError'
+                                : error.message.includes('drawing_quota')
+                                  ? 'editor.assistant.quotaError'
+                                  : error.message.includes('drawing_service_offline')
+                                    ? 'editor.assistant.serviceError'
+                                    : /drawing_key_(invalid|missing)/.test(error.message)
+                                      ? 'editor.assistant.keyError'
+                                      : error.message.includes('drawing_model_missing')
+                                        ? 'editor.assistant.modelError'
+                                        : error.message.includes('drawing_invalid_art')
+                                          ? 'editor.assistant.artError'
+                                          : error.message.includes('drawing_free_unavailable')
+                                            ? 'editor.assistant.freeError'
+                                            : error.message.includes('drawing_')
+                                              ? 'editor.assistant.imageError'
+                                              : 'editor.assistant.error',
             )}
           </p>
           <button
@@ -824,6 +876,7 @@ export function AssistantLauncher() {
       id={launcherId}
       type="button"
       className="chat-launcher"
+      data-tour="assistant"
       data-open={open}
       aria-label={t('editor.assistant.open')}
       title={t('editor.assistant.open')}

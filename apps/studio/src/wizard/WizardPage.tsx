@@ -15,6 +15,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
+import { Snail } from '../art/snail/Snail';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 import { paths } from '../paths';
@@ -234,6 +235,22 @@ export function WizardPage() {
     }
   };
 
+  /**
+   * A site told to the snail: an empty project, opened in the editor with the snail's chat
+   * making a site – it asks its questions there and makes the whole site.
+   */
+  const createWithSnail = async () => {
+    setState('creating');
+    try {
+      const blank = { ...defaultAnswers('blank'), name: t('wizard.snail.name') };
+      const projectId = await createSite(blank, t('wizard.fallbackAbout'));
+      // The blocks, so the site the snail makes is in view beside its chat.
+      await navigate(`${paths.editor(projectId)}?mode=blocks&snail=site`);
+    } catch {
+      setState('failed');
+    }
+  };
+
   /** A blank site: no template and no questions – an empty page, straight in the editor. */
   const createBlank = async () => {
     setState('creating');
@@ -301,6 +318,20 @@ export function WizardPage() {
 
         {stepIndex === 0 && (
           <>
+            <button
+              type="button"
+              className="wizard__blank wizard__snail"
+              disabled={state === 'creating'}
+              onClick={() => void createWithSnail()}
+            >
+              <span className="wizard__blank-icon wizard__snail-icon" aria-hidden="true">
+                <Snail feeling="happy" />
+              </span>
+              <span className="wizard__blank-words">
+                <span className="wizard__blank-title">{t('wizard.snail.title')}</span>
+                <span className="wizard__blank-text">{t('wizard.snail.text')}</span>
+              </span>
+            </button>
             <button
               type="button"
               className="wizard__blank"

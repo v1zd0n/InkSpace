@@ -10,7 +10,7 @@ import type { AiModel, ChatMessage } from './model.js';
 import { pageOutline } from './outline.js';
 
 const turnSchema = z.object({
-  task: z.enum(['page', 'chat', 'drawing']),
+  task: z.enum(['page', 'chat', 'drawing', 'site']),
   text: z.string().max(4000).default(''),
   done: z.boolean().default(false),
   toolCalls: z
@@ -58,6 +58,7 @@ Use done=false only when another tool result is needed (a new parent id, unknown
 Include requested props directly in insert_block; no extra round to set the button label.
 For a website change use tools, then return task=page with a short truthful explanation of the proposal.
 For a question or ordinary conversation return task=chat, no tools and a helpful answer.
+For a request to make or remake a whole website from an idea ("направи ми сайт за…", "искам сайт за моята пекарна", "make me a website for…") return task=site, no tools and a one-sentence reply.
 For new artwork or detailed changes to an existing painting return task=drawing, no tools.
 Do NOT choose drawing for a website header colour, text, layout, moving a block, adding sections,
 buttons, pictures, forms, navigation, or for ordinary conversation. A painting being open does
@@ -93,6 +94,7 @@ Existing drawings (not website blocks): ${JSON.stringify(request.canvas?.drawing
       );
       const turn = turnSchema.parse(value);
       if (turn.task !== 'page') turn.toolCalls = [];
+      if (turn.task === 'site') turn.done = true;
       return turn;
     },
   };

@@ -1,5 +1,12 @@
 import { newBlock } from '@ssb/blocks';
-import { type Block, createBlockId, type Operation, type Page, walk } from '@ssb/schema';
+import {
+  type Block,
+  createBlock,
+  createBlockId,
+  type Operation,
+  type Page,
+  walk,
+} from '@ssb/schema';
 import { createUIMessageStream, createUIMessageStreamResponse } from 'ai';
 import { bypass, http, HttpResponse } from 'msw';
 import { z } from 'zod';
@@ -177,7 +184,104 @@ const requestSchema = z.object({
     .object({ drawings: z.array(z.object({ id: z.string(), name: z.string() }).loose()) })
     .loose()
     .optional(),
+  /** The conversation is making a whole site (see services/agent/src/site). */
+  site: z.boolean().optional(),
 });
+
+/** Asks for a whole site, in Bulgarian or English. */
+export const asksForSite = (said: string) =>
+  /(направи|създай|искам|трябва ми)[^.?!]{0,40}сайт|\b(make|build|create)\b[^.?!]{0,40}\b(web ?site|site)\b/i.test(
+    said,
+  );
+
+/**
+ * What the mock answers for a whole site when the snail's server is not running (tests): its
+ * questions first, then a small site of one page made of plain blocks, with no pictures.
+ */
+export function mockSite(said: string, answered: boolean, language: Language) {
+  if (!answered)
+    return {
+      text: language === 'en' ? 'Tell me a little more:' : 'Кажете ми още малко:',
+      questions: {
+        questions: [
+          {
+            id: 'name',
+            text: language === 'en' ? 'What is it called?' : 'Как се казва?',
+            options:
+              language === 'en' ? ['The Night Fair', 'You decide'] : ['Нощният панаир', 'Реши ти'],
+          },
+        ],
+      },
+    };
+  const name =
+    said.split('—')[1]?.trim().split('\n')[0] || (language === 'en' ? 'The site' : 'Сайтът');
+  const heading = (text: string, level: number) =>
+    createBlock('heading', { props: { text, level } });
+  const text = (value: string) => createBlock('text', { props: { text: value } });
+  return {
+    text:
+      language === 'en'
+        ? `I imagined the site as “${name}”. Look at it and accept it if you like it.`
+        : `Измислих сайта като „${name}“. Вижте го и го приемете, ако ви харесва.`,
+    proposal: {
+      id: createBlockId(),
+      world: {
+        name,
+        idea: language === 'en' ? 'A first sketch of the site.' : 'Първа скица на сайта.',
+      },
+      direction: { id: 'night-fair', name: language === 'en' ? 'Night fair' : 'Нощен панаир' },
+      kit: { id: 'cartoon', name: language === 'en' ? 'Cartoon' : 'Анимационен' },
+      tokens: {
+        colors: {
+          primary: '#c2352b',
+          secondary: '#1f5f7a',
+          background: '#fff8ef',
+          text: '#1f1626',
+          accent: '#a5480a',
+        },
+      },
+      pages: [
+        {
+          title: language === 'en' ? 'Home' : 'Начало',
+          blocks: [
+            createBlock('navigation', {
+              props: {
+                brand: name,
+                links: `${language === 'en' ? 'Contact' : 'Контакти'} | #kontakti`,
+              },
+            }),
+            createBlock('section', {
+              props: { label: name, tone: 'dark', height: 'tall' },
+              children: [
+                heading(name, 1),
+                text(
+                  language === 'en'
+                    ? 'Two evenings of music and crafts.'
+                    : 'Две вечери с музика и занаяти.',
+                ),
+              ],
+            }),
+            createBlock('section', {
+              props: {
+                label: language === 'en' ? 'Contact' : 'Контакти',
+                anchor: 'kontakti',
+                tone: 'soft',
+              },
+              children: [
+                heading(language === 'en' ? 'Write to us' : 'Пишете ни', 2),
+                createBlock('contact-form', {
+                  props: { submitLabel: language === 'en' ? 'Send' : 'Изпрати' },
+                }),
+              ],
+            }),
+            createBlock('footer', { props: { text: `© ${name}` } }),
+          ],
+        },
+      ],
+      art: [],
+    },
+  };
+}
 
 type Writer = Parameters<
   Parameters<typeof createUIMessageStream<AssistantMessage>>[0]['execute']
@@ -329,6 +433,7 @@ export function assistantHandlers(
               pageVersion: stored.version,
               selectedBlockId: parsed.data.selectedBlockId,
               editRegion: parsed.data.editRegion,
+              ...(parsed.data.site ? { site: true } : {}),
             },
             request.signal,
           ).catch(() => null);
@@ -347,6 +452,29 @@ export function assistantHandlers(
             if (problem?.code !== 'drawing_key_missing') return answer;
           }
           if (rendering === 'image') return errorResponse(503, 'drawing_service_offline');
+        }
+        if (parsed.data.site || asksForSite(said)) {
+          const answered =
+            parsed.data.messages.filter((message) => message.role === 'user').length > 1;
+          const made = mockSite(said, answered, language);
+          const stream = createUIMessageStream<AssistantMessage>({
+            execute: async ({ writer }) => {
+              writer.write({ type: 'start' });
+              writer.write({ type: 'text-start', id: 'answer' });
+              writer.write({ type: 'text-delta', id: 'answer', delta: made.text });
+              writer.write({ type: 'text-end', id: 'answer' });
+              if ('questions' in made && made.questions)
+                writer.write({ type: 'data-site-questions', data: made.questions });
+              if ('proposal' in made && made.proposal)
+                writer.write({
+                  type: 'data-site-proposal',
+                  id: made.proposal.id,
+                  data: made.proposal,
+                });
+              writer.write({ type: 'finish' });
+            },
+          });
+          return createUIMessageStreamResponse({ stream });
         }
         if (change || asksToDraw(said)) {
           const stream = createUIMessageStream<AssistantMessage>({
@@ -394,6 +522,31 @@ export function assistantHandlers(
           },
         });
         return createUIMessageStreamResponse({ stream });
+      },
+    ),
+    http.post<{ projectId: string }>(
+      apiUrl('/projects/:projectId/assistant/art'),
+      async ({ request }) => {
+        if (!db.sessionUser()) return errorResponse(401, 'unauthorized');
+        if (!agentUrl) return errorResponse(503, 'drawing_service_offline');
+        const body: unknown = await request.json().catch(() => null);
+        const answer = await fetch(
+          bypass(
+            new Request(
+              new URL(
+                `${agentUrl}${agentUrl.startsWith('http') ? '/assistant' : ''}/art`,
+                globalThis.location?.origin ?? 'http://localhost',
+              ),
+              {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(body),
+                signal: request.signal,
+              },
+            ),
+          ),
+        ).catch(() => null);
+        return answer ?? errorResponse(503, 'drawing_service_offline');
       },
     ),
   ];

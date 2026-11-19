@@ -2,6 +2,7 @@ import { findBlock } from '@ssb/schema';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { useAssistantStore } from '../editor/assistant/assistantStore';
 import { presets } from '../editor/theme/themes';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { mockDb } from '../test/server';
@@ -96,6 +97,22 @@ describe('wizard', () => {
     const home = mockDb.getPage(owner.id, projectId, site.pages[0]!.id)!.page;
     expect(home.root.children).toEqual([]);
     expect(mockDb.getFormSettings(owner.id, projectId)?.recipient ?? null).toBeNull();
+  }, 60_000);
+
+  it('hands a site told in words to the snail, whose chat opens in the editor', async () => {
+    loginAsDemo();
+    const { user, router } = renderApp('/new');
+    await question('За какво е сайтът?');
+
+    await user.click(screen.getByRole('button', { name: /^Разкажи на охлюва/ }));
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
+    const projectId = router.state.location.pathname.split('/')[2]!;
+    const owner = mockDb.findUserByEmail('demo@primer.bg')!;
+    expect(mockDb.findProject(owner.id, projectId)?.name).toBe('Сайтът от охлюва');
+    expect(router.state.location.search).toContain('mode=blocks');
+    await waitFor(() => expect(useAssistantStore.getState().siteMode).toBe(true));
+    expect(useAssistantStore.getState().open).toBe(true);
   }, 60_000);
 
   it('builds a site from a few answers, one question at a time', async () => {
