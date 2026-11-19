@@ -222,7 +222,7 @@ describe('LayersTree', () => {
     expect(useEditorStore.getState().history.past).toHaveLength(0);
     await waitFor(() =>
       expect(liveText()).toBe(
-        '„Заглавие“ не може да е в „Страница“. Може да е само в: Карта, Колона, Долна част или Секция.',
+        '„Заглавие“ не може да е в „Страница“. Може да е само в: Карта, Колона, Долна част, Сцена или Секция.',
       ),
     );
   });

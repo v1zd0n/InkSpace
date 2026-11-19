@@ -150,7 +150,13 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       Object.fromEntries(
         fieldSpecs(registry.get(type)!.props).map((spec) => [spec.name, spec.kind]),
       );
-    expect(kinds('heading')).toEqual({ text: 'text', level: 'number' });
+    expect(kinds('heading')).toEqual({
+      text: 'text',
+      level: 'number',
+      eyebrow: 'text',
+      accent: 'text',
+      accentStyle: 'select',
+    });
     expect(kinds('text')).toEqual({ text: 'textarea' });
     // An image description may be a few sentences long.
     expect(kinds('image')).toEqual({
@@ -172,6 +178,9 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       overlay: 'select',
       height: 'select',
       motion: 'select',
+      edge: 'select',
+      texture: 'select',
+      atmosphere: 'select',
       drawing: 'image',
       anchor: 'text',
     });
