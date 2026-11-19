@@ -12,9 +12,12 @@ import {
   checkPageWords,
   type Concept,
   conceptSchema,
+  type Content,
+  contentSchemas,
   type PatternId,
   patternUses,
   type PlannedPage,
+  type PlannedSection,
   type SiteQuestion,
   type Understanding,
   understandingSchema,
@@ -124,16 +127,83 @@ const shapes: Readonly<Record<PatternId, string>> = {
     '{"eyebrow":"","title":"","accent":"","text":"","email":"","phone":"","address":"","hours":"","form":true}',
 };
 
-function wordsPrompt(language: string, voice: string, page: Concept['pages'][number]): string {
+function wordsPrompt(
+  language: string,
+  voice: string,
+  page: Concept['pages'][number],
+  keys: readonly string[] = page.sections.map((section) => section.key),
+): string {
   const used = [...new Set(page.sections.map((section) => section.pattern))];
   return `Write the words of the page "${page.title}" of the site, in ${language}. Voice: ${voice}.
 Write like a person who knows this place, not like an advertisement: concrete nouns from the world of the site and the facts of the brief, short sentences, headlines a person would say. ${noFakes} When a fact is missing, leave that optional field out instead (an empty field is left out, never written as ""). The brief's feeling sets the tone; never copy it onto the page as a sentence.
 Never use: "добре дошли на нашия сайт", "индивидуален подход", "качество и професионализъм", "иновативни решения", "не се колебайте", "на ваше разположение", "дългогодишен опит", "екип от професионалисти", "уникално изживяване", "пътешествие", "unlock", "elevate", "seamless", "journey". No emoji. At most one exclamation mark on the whole page.
 Write Bulgarian as a native copywriter does: correct grammar ("във витрината", "със сирене"), everyday words, no Russian or English words. The opening title names the place, the thing made or the moment, never a slogan about "you"; it may borrow the world's image. Good: "Хлябът е топъл от 6:30", "Две вечери под гирляндите на Капана", "Снимки, които помнят светлината". Weak: "Вашият вкусен старт", "Качество, на което можете да разчитате", "Открийте нашия свят". These only show the level; never copy them.
-Eyebrows are 1–3 words. Titles have at most 8 words. "accent" is 1–3 words copied exactly from the title: the words that carry the feeling. Buttons say what happens ("Виж програмата", "Запази маса"), never "Научете повече"; a button's target is the key of a section on this page.
+Eyebrows are 1–3 words. Titles have at most 8 words. "accent" is 1–3 words copied exactly from the title: the words that carry the feeling. Buttons say what happens ("Виж програмата", "Запази маса"), never "Научете повече"; a button's target is the key of a section on this page (${keys.join(', ')}).
 The sections, in order: ${JSON.stringify(page.sections)}.
 Shapes: ${used.map((pattern) => `${pattern}: ${shapes[pattern]}`).join('\n')}
 Return JSON {"sections":[{"key":"","content":{}}]} with every section of the list, in order.`;
+}
+
+/** How many sections of a page are written in one answer. */
+const wordsAtOnce = 3;
+
+const fallbackTitles = {
+  bg: { story: 'За нас', services: 'Какво предлагаме', contact: 'Контакти', write: 'Пишете ни' },
+  en: { story: 'About us', services: 'What we offer', contact: 'Contact', write: 'Write to us' },
+};
+
+/**
+ * A section made in code from the brief, for words the model could not write: only from what
+ * the person said (never invented), and only for the kinds a brief can fill. Null for the rest.
+ */
+export function fallbackSection(
+  key: string,
+  pattern: PatternId,
+  brief: Brief,
+  language: 'bg' | 'en',
+): PlannedSection | null {
+  const words = fallbackTitles[language];
+  const content = (() => {
+    switch (pattern) {
+      case 'hero':
+        return {
+          ...(brief.place ? { eyebrow: brief.place.slice(0, 48) } : {}),
+          title: brief.name,
+          lead: (brief.offer ?? brief.kind).slice(0, 400),
+        };
+      case 'story': {
+        const paragraphs = [brief.offer, brief.facts.join('. ')].filter(
+          (text): text is string => !!text?.trim(),
+        );
+        return paragraphs.length
+          ? { title: words.story, paragraphs: paragraphs.map((text) => text.slice(0, 700)) }
+          : null;
+      }
+      case 'services': {
+        const items = (brief.offer ?? '')
+          .split(/[,;]| и | and /)
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        return items.length >= 2
+          ? {
+              title: words.services,
+              items: items.map((item) => ({
+                title: item.charAt(0).toUpperCase() + item.slice(1),
+                text: brief.name,
+              })),
+            }
+          : null;
+      }
+      case 'contact':
+        return { title: words.contact, text: words.write, form: true };
+      default:
+        return null;
+    }
+  })();
+  if (!content) return null;
+  const parsed = contentSchemas[pattern].safeParse(content);
+  return parsed.success ? { key, pattern, content: parsed.data as Content } : null;
 }
 
 const rewriteSchema = z.object({ rewrites: z.record(z.string(), z.string()) });
@@ -210,10 +280,37 @@ export async function makeSite({
   const lang = language === 'en' ? 'English' : 'Bulgarian';
   const said = JSON.stringify({ conversation: conversation.slice(-12) });
 
+  /**
+   * An answer of the model in its shape: what does not fit is asked once more, with what was
+   * wrong (the free model is right the second time far more often than not).
+   */
+  const shaped = async <T>(
+    schema: z.ZodType<T>,
+    request: Parameters<SiteModel['json']>[0],
+    check: (value: T) => string | null = () => null,
+  ): Promise<T> => {
+    const first = schema.safeParse(await model.json(request));
+    const problem = first.success ? check(first.data) : null;
+    if (first.success && !problem) return first.data;
+    const wrong = first.success
+      ? [problem]
+      : first.error.issues.slice(0, 4).map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    const second = schema.parse(
+      await model.json({
+        ...request,
+        user: `${request.user}\nYour last answer did not fit (${wrong.join('; ')}). Answer again in the asked shape.`,
+      }),
+    );
+    // A second answer with the same small fault is still better than no site.
+    return second;
+  };
+
   onPhase('brief');
-  const understanding: Understanding = understandingSchema.parse(
-    await model.json({ system: understandPrompt(lang), user: said, maxTokens: 1600 }),
-  );
+  const understanding: Understanding = await shaped(understandingSchema, {
+    system: understandPrompt(lang),
+    user: said,
+    maxTokens: 1600,
+  });
   // One round of questions at most: once the snail has asked, it makes the site with what it has.
   const askedBefore = conversation.some((line) => line.role === 'assistant');
   if (!understanding.ready && understanding.questions.length && !askedBefore)
@@ -226,55 +323,78 @@ export async function makeSite({
 
   onPhase('concept');
   const concept: Concept = withOpening(
-    conceptSchema.parse(
-      await model.json({
+    await shaped(
+      conceptSchema,
+      {
         system: conceptPrompt(lang),
         user: JSON.stringify({ brief }),
         maxTokens: 2400,
         temperature: 0.7,
-      }),
+      },
+      // The world is named for the people of the site, in their language.
+      (value) =>
+        language === 'bg' && !/[\u0400-\u04FF]/.test(value.world.name + value.world.idea)
+          ? 'world.name and world.idea must be in Bulgarian'
+          : null,
     ),
   );
   const direction = directions[concept.direction];
 
   const pages: PlannedPage[] = [];
-  for (const [index, page] of concept.pages.entries()) {
+  for (const [index, wholePage] of concept.pages.entries()) {
     onPhase('words', { page: index + 1, pages: concept.pages.length });
-    // The model thinks before it writes, within the same limit: the words get room for both.
-    // A page the model fails to write (cut off, not JSON) counts as words that broke the rules.
-    const ask = (feedback?: readonly string[]) =>
-      model
-        .json({
-          system: wordsPrompt(lang, direction.voice, page),
-          user: JSON.stringify({
-            brief,
-            world: concept.world,
-            ...(feedback
-              ? { fix: feedback, note: 'Your last words broke these rules; write the page again.' }
-              : {}),
-          }),
-          maxTokens: 4000,
-          temperature: 0.5,
-        })
-        .catch((error: unknown) => {
-          if (
-            !!error &&
-            typeof error === 'object' &&
-            'code' in error &&
-            ['drawing_quota', 'assistant_model_unavailable', 'drawing_key_invalid'].includes(
-              String(error.code),
+    const keys = wholePage.sections.map((section) => section.key);
+    const written = new Map<string, PlannedSection>();
+    // A page is written a few sections at a time: a whole page of Bulgarian is too long for one
+    // answer of the free model (it was cut off and was no JSON).
+    for (let start = 0; start < wholePage.sections.length; start += wordsAtOnce) {
+      const page = { ...wholePage, sections: wholePage.sections.slice(start, start + wordsAtOnce) };
+      // The model thinks before it writes, within the same limit: the words get room for both.
+      // A part the model fails to write (cut off, not JSON) counts as words that broke the rules.
+      const ask = (feedback?: readonly string[]) =>
+        model
+          .json({
+            system: wordsPrompt(lang, direction.voice, page, keys),
+            user: JSON.stringify({
+              brief,
+              world: concept.world,
+              ...(feedback
+                ? {
+                    fix: feedback,
+                    note: 'Your last words broke these rules; write the page again.',
+                  }
+                : {}),
+            }),
+            maxTokens: 3000,
+            temperature: 0.5,
+          })
+          .catch((error: unknown) => {
+            if (
+              !!error &&
+              typeof error === 'object' &&
+              'code' in error &&
+              ['drawing_quota', 'assistant_model_unavailable', 'drawing_key_invalid'].includes(
+                String(error.code),
+              )
             )
-          )
-            throw error;
-          return null;
-        });
-    let checked = checkPageWords(page, await ask());
-    // A page whose words broke the rules is written once more, with the problems named.
-    if (checked.problems.length) {
-      const again = checkPageWords(page, await ask(checked.problems.slice(0, 8)));
-      if (again.page.sections.length >= checked.page.sections.length) checked = again;
+              throw error;
+            return null;
+          });
+      let checked = checkPageWords(page, await ask());
+      // Words that broke the rules are written once more, with the problems named.
+      if (checked.problems.length) {
+        const again = checkPageWords(page, await ask(checked.problems.slice(0, 8)));
+        if (again.page.sections.length >= checked.page.sections.length) checked = again;
+      }
+      for (const section of checked.page.sections) written.set(section.key, section);
     }
-    if (checked.page.sections.length) pages.push(checked.page);
+    // What the model could not write is made from what the person said, so a site is never lost
+    // to the free model: the opening, the story, the offer and the contact; the rest is left out.
+    const sections = wholePage.sections.flatMap(({ key, pattern }) => {
+      const section = written.get(key) ?? fallbackSection(key, pattern, brief, language);
+      return section ? [section] : [];
+    });
+    if (sections.length) pages.push({ title: wholePage.title, sections });
   }
   if (!pages.length) throw new Error('site_plan_incomplete: no page has valid words');
   // The opening is never lost to one bad field: without valid words, it is made from the brief.

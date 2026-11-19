@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { kits } from '../art/kits.js';
 import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
 import { bulgarianForms, directionIds, directions, pickFont } from './directions.js';
-import { makeSite, patient, type SiteModel, withOpening } from './maker.js';
+import { fallbackSection, makeSite, patient, type SiteModel, withOpening } from './maker.js';
 import {
   checkPageWords,
   type Concept,
@@ -327,6 +327,8 @@ describe('making a site in conversation', () => {
     const model = scripted([
       { ready: true, brief: { name: 'Нощен панаир', kind: 'събитие', place: 'Капана' } },
       concept,
+      // Six sections are written three at a time: two answers for the page.
+      tasteless,
       tasteless,
       { rewrites: { 'page 0/nachalo/lead': 'Две вечери под гирляндите на Капана.' } },
     ]);
@@ -341,6 +343,10 @@ describe('making a site in conversation', () => {
       id: () => 'site-1',
     });
     expect(phases).toEqual(['brief', 'concept', 'words', 'taste', 'build']);
+    const wordCalls = model.calls.filter((call) => call.system.startsWith('Write the words'));
+    expect(wordCalls).toHaveLength(2);
+    expect(wordCalls[1]!.system).toContain('"key":"za-panaira"');
+    expect(wordCalls[1]!.system).not.toContain('"key":"nachalo"');
     expect(model.calls[1]!.temperature).toBeGreaterThan(0);
     expect(result.kind).toBe('site');
     if (result.kind !== 'site') return;
@@ -531,5 +537,152 @@ describe('a page the model fails to write', () => {
     expect(result.kind).toBe('site');
     if (result.kind === 'site')
       expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
+  });
+});
+
+describe('what the free model gets wrong', () => {
+  it('mends a concept with a wrong style of pictures, direction or kind of section', () => {
+    const mended = conceptSchema.parse({
+      ...concept,
+      direction: 'no-such-direction',
+      kit: 'morning-street',
+      pages: [
+        {
+          title: 'Начало',
+          sections: [
+            { key: 'nachalo', pattern: 'hero' },
+            { key: 'galeria', pattern: 'gallery' },
+            { key: 'kontakti', pattern: 'contact' },
+          ],
+        },
+      ],
+      art: { ...concept.art, space: 'top' },
+    });
+    expect(mended.direction).toBe('morning-street');
+    expect(mended.kit).toBeUndefined();
+    expect(mended.pages[0]!.sections.map((section) => section.key)).toEqual([
+      'nachalo',
+      'kontakti',
+    ]);
+    expect(mended.art.space).toBe('left');
+  });
+
+  it('makes from the brief what it could not write, so the site is still made', async () => {
+    const answers: unknown[] = [
+      {
+        ready: true,
+        brief: {
+          name: 'Сила',
+          kind: 'фитнес зала',
+          place: 'София',
+          offer: 'групови тренировки, личен треньор, сауна',
+          facts: ['Отворено от 7:00'],
+        },
+      },
+      {
+        ...concept,
+        pages: [
+          {
+            title: 'Начало',
+            sections: [
+              { key: 'nachalo', pattern: 'hero' },
+              { key: 'za-nas', pattern: 'story' },
+              { key: 'uslugi', pattern: 'services' },
+              { key: 'vaprosi', pattern: 'faq' },
+              { key: 'kontakti', pattern: 'contact' },
+            ],
+          },
+        ],
+      },
+    ];
+    const model: SiteModel = {
+      json: async ({ system }) => {
+        if (system.startsWith('Write the words'))
+          throw Object.assign(new Error('cut off'), { code: 'drawing_invalid_art' });
+        if (system.startsWith('Read the words') || answers.length === 0) return { rewrites: {} };
+        return answers.shift();
+      },
+    };
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за фитнес зала' }],
+      language: 'bg',
+      model,
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(result.kind).toBe('site');
+    if (result.kind !== 'site') return;
+    const page = JSON.stringify(result.proposal.pages[0]!.blocks);
+    expect(page).toContain('Сила');
+    expect(page).toContain('Групови тренировки');
+    expect(page).toContain('Отворено от 7:00');
+    expect(page).toContain('contact-form');
+    // Questions cannot be made up from a brief: that part is left out.
+    expect(page).not.toContain('"vaprosi"');
+  });
+
+  it('never makes up a part the brief has nothing for', () => {
+    const brief = { name: 'Сила', kind: 'фитнес зала', facts: [], contact: {} };
+    expect(fallbackSection('vaprosi', 'faq', brief, 'bg')).toBeNull();
+    expect(fallbackSection('uslugi', 'services', brief, 'bg')).toBeNull();
+    expect(fallbackSection('kontakti', 'contact', brief, 'en')?.content).toMatchObject({
+      title: 'Contact',
+      form: true,
+    });
+  });
+});
+
+describe('a brief and a concept in another shape', () => {
+  it('reads lists as one text and leaves out questions it cannot use', () => {
+    const understanding = understandingSchema.parse({
+      ready: false,
+      brief: { name: 'Сила', kind: 'фитнес зала', offer: ['сауна', 'личен треньор'], time: 7 },
+      questions: [
+        { id: 'kade', text: 'Къде сте?', options: ['София', 'Пловдив'] },
+        { id: 'Bad Id', text: 'Кога?' },
+      ],
+    });
+    expect(understanding.brief.offer).toBe('сауна, личен треньор');
+    expect(understanding.brief.time).toBe('7');
+    expect(understanding.questions.map((question) => question.id)).toEqual(['kade']);
+  });
+
+  it('asks once more, saying what did not fit, before it gives up', async () => {
+    const users: string[] = [];
+    const answers: unknown[] = [
+      { ready: true, brief: { name: 'Зорница', kind: 'пекарна' } },
+      { world: { name: 'Утринна фурна' } },
+      concept,
+    ];
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за пекарна' }],
+      language: 'bg',
+      model: {
+        json: async ({ system, user }) => {
+          users.push(user);
+          if (system.startsWith('Write the words')) return structuredClone(words);
+          if (answers.length === 0) return { rewrites: {} };
+          return answers.shift();
+        },
+      },
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(result.kind).toBe('site');
+    expect(users[2]).toContain('Your last answer did not fit');
+  });
+});
+
+describe('a brief without a name yet', () => {
+  it('calls the site by what it is, while the snail asks for the name', () => {
+    const understanding = understandingSchema.parse({
+      ready: false,
+      brief: { kind: 'ветеринарен кабинет', place: 'Бургас' },
+      questions: [{ id: 'ime', text: 'Как се казва кабинетът?', options: ['Лапа', 'Вет+'] }],
+    });
+    expect(understanding.brief.name).toBe('Ветеринарен кабинет');
+    expect(understanding.questions).toHaveLength(1);
   });
 });
