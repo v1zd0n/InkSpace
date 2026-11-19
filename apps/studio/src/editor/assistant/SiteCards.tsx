@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { fontById, registry, renderDocument } from '@ssb/blocks';
+import { fontById, registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { createPage, tokensSchema } from '@ssb/schema';
 import { CircleCheck, CircleSlash, Paintbrush, Undo2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -142,8 +142,8 @@ function SitePreview({ proposal, title }: { proposal: SiteProposal; title: strin
     title: proposal.pages[0]!.title,
     children: proposal.pages[0]!.blocks,
   });
-  // The theme's two fonts (a handwritten accent word shows in its fallback here).
-  const fontIds = tokens ? [tokens.fonts.heading, tokens.fonts.body].join(' ') : '';
+  // The theme's two fonts, and the handwritten one when a heading has a word in it.
+  const fontIds = tokens ? siteFontIds(tokens, [page], registry).join(' ') : '';
   useEffect(() => {
     if (!fontIds) return;
     let current = true;
