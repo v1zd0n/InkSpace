@@ -70,6 +70,17 @@ two cut-outs (with a transparent background) per template, WebP.
   project's media (`uploadMedia`). The published site has them, and they are
   changed or removed like any other picture. A picture that fails to upload is left
   out: its sticker goes, and the scene shows a sky in the theme's colours.
+- **Painted again for the site:** when the snail can paint (a text model and AI Horde
+  are connected) and the site has a description, the last step of the wizard offers
+  "Охлювът да нарисува картините само за вашия сайт" (checked). The site is made at once
+  with the template's pictures; then the editor opens and the snail paints the scene, the
+  character and the object again, one by one (`templatePictures.ts`):
+  - the agent first writes each subject for the site (`adaptSubject`): the world, the
+    composition and the calm part for words stay, the place and the goods become the
+    site's, and nothing that would be painted as letters is asked for;
+  - each picture is painted in AI Horde, checked, sketched and coloured over its place, and
+    goes into every place it stands (the owl of the opening and the one by the questions);
+  - a picture that fails leaves the template's.
 - **A photo from the wizard** takes the place of the painting at the top, with its
   description. The painted character goes with the painting.
 - **Accessibility:** the paintings and cut-outs are decoration (`alt=""`); the
