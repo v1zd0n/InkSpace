@@ -157,12 +157,14 @@ function Section({
   open,
   ids,
   slotRef,
+  onMove,
   children,
 }: {
   section: DockSection;
   open: boolean;
   ids: { panel: string; title: string };
   slotRef?: ((element: HTMLElement | null) => void) | undefined;
+  onMove?: ((side: DockSide) => void) | undefined;
   /** The content, given the id of the section's title (for the tabs inside it). */
   children?: ((titleId: string) => ReactNode) | undefined;
 }) {
@@ -193,6 +195,7 @@ function Section({
           title={t(`editor.dock.move.${other}`, { name })}
           onClick={() => {
             move(section);
+            onMove?.(other);
             announce(t(`editor.dock.moved.${other}`, { name }));
           }}
         >
@@ -249,6 +252,14 @@ export function Dock({
   const widths = useDock((state) => state.widths);
   const collapsed = useDock((state) => state.collapsed);
   const setCollapsed = useDock((state) => state.setCollapsed);
+  const [compact, setCompact] = useState(
+    () =>
+      typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 68rem)').matches,
+  );
+  const [compactChoice, setCompactChoice] = useState<{ mode: EditorMode; side: DockSide } | null>(
+    null,
+  );
+  const compactPanel = compactChoice?.mode === mode ? compactChoice.side : sides[mode];
   const workspace = useRef<HTMLDivElement>(null);
   const base = useId();
   const idsOf = (section: DockSection) => ({
@@ -270,6 +281,14 @@ export function Dock({
   useEffect(() => {
     follow(mode);
   }, [mode, follow]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 68rem)');
+    const update = () => setCompact(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   // A folded column shows its buttons alone, unless the cover opened it for a while.
   const folded = (side: DockSide) => collapsed[side] && !(covered && cornerSide(sides) === side);
@@ -307,7 +326,8 @@ export function Dock({
             {here.map((section) => {
               const Icon = icons[section];
               const name = t(`editor.dock.sections.${section}`);
-              const isOpen = section === openHere && !isFolded;
+              const isOpen =
+                section === openHere && !isFolded && (!compact || compactPanel === side);
               return (
                 <button
                   key={section}
@@ -323,6 +343,7 @@ export function Dock({
                       announce(t(`editor.mode.announce.${section}`));
                     }
                     show(section);
+                    setCompactChoice({ mode: isTool(section) ? section : mode, side });
                     if (collapsed[side]) setCollapsed(side, false);
                   }}
                 >
@@ -352,6 +373,7 @@ export function Dock({
               title={moveAllLabel}
               onClick={() => {
                 moveAll(other);
+                setCompactChoice({ mode, side: other });
                 announce(t(`editor.dock.movedAll.${other}`));
               }}
             >
@@ -367,12 +389,15 @@ export function Dock({
         )}
         {/* Folded, the sections stay in the page (hidden), so the camera and what is typed in
             them go on. */}
-        <div className="dock__sections" hidden={isFolded || coveredHere}>
+        <div
+          className="dock__sections"
+          hidden={isFolded || coveredHere || (compact && compactPanel !== side)}
+        >
           {here.map((section) => (
             <Section
               key={section}
               section={section}
-              open={section === openHere}
+              open={section === openHere && (!compact || compactPanel === side)}
               ids={idsOf(section)}
               slotRef={
                 section === 'sketch'
@@ -381,6 +406,7 @@ export function Dock({
                     ? setPaintSlot
                     : undefined
               }
+              onMove={(nextSide) => setCompactChoice({ mode, side: nextSide })}
             >
               {section === 'blocks' ? blocks : section === 'settings' ? settings : undefined}
             </Section>

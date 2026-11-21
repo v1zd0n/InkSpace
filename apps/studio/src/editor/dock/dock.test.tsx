@@ -11,10 +11,10 @@ const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?
 let uninstall: () => void = () => undefined;
 beforeEach(() => {
   uninstall = installFakeCanvas();
+  act(() => useDock.getState().reset());
 });
 afterEach(() => {
   uninstall();
-  act(() => useDock.getState().moveAll('right'));
 });
 
 describe('cornerSide', () => {
@@ -47,11 +47,11 @@ describe('shownSection', () => {
 });
 
 describe('the sections beside the site', () => {
-  it('reads the layout kept in the browser, and anything broken as everything on the right', () => {
+  it('reads the layout kept in the browser, and fills broken values with the atelier layout', () => {
     expect(readLayout(null).sides).toEqual({
-      blocks: 'right',
-      sketch: 'right',
-      paint: 'right',
+      blocks: 'left',
+      sketch: 'left',
+      paint: 'left',
       settings: 'right',
     });
     // Painting is open to start with.
@@ -59,12 +59,12 @@ describe('the sections beside the site', () => {
     expect(
       readLayout('{"sides":{"paint":"left","blocks":"up"},"open":{"right":"settings","left":"x"}}'),
     ).toEqual({
-      sides: { blocks: 'right', sketch: 'right', paint: 'left', settings: 'right' },
+      sides: { blocks: 'left', sketch: 'left', paint: 'left', settings: 'right' },
       open: { left: 'paint', right: 'settings' },
-      widths: { left: 50, right: 50 },
+      widths: { left: 24, right: 24 },
       collapsed: { left: false, right: false },
     });
-    expect(readLayout('not json').sides.paint).toBe('right');
+    expect(readLayout('not json').sides.paint).toBe('left');
     // Widths are kept within 15–80 % of the screen.
     expect(readLayout('{"widths":{"left":5,"right":95.4}}').widths).toEqual({
       left: 15,
@@ -72,7 +72,7 @@ describe('the sections beside the site', () => {
     });
   });
 
-  it('starts the columns at half the screen, and leaves the site its share when both are there', () => {
+  it('scales wide saved columns so the site retains its share', () => {
     expect(shownWidths({ left: 50, right: 50 }, { left: false, right: true })).toEqual({
       left: 0,
       right: 50,
@@ -91,16 +91,10 @@ describe('the sections beside the site', () => {
     loginAsDemo();
     renderApp('/p/demo-blog/edit');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
-    const buttons = [...document.querySelectorAll('.dock--right .dock-button')];
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      'Рисунка',
-      'Скица',
-      'Блокове',
-      'Настройки',
-    ]);
+    const buttons = [...document.querySelectorAll('.dock--left .dock-button')];
+    expect(buttons.map((button) => button.textContent)).toEqual(['Рисунка', 'Скица', 'Блокове']);
     expect(buttons.map((button) => button.getAttribute('aria-expanded'))).toEqual([
       'true',
-      'false',
       'false',
       'false',
     ]);
@@ -109,6 +103,7 @@ describe('the sections beside the site', () => {
       'aria-controls',
       screen.getByRole('complementary', { name: 'Рисунка' }).id,
     );
+    // The test browser has a compact viewport, where only the chosen panel is open.
     expect(screen.getAllByRole('complementary')).toHaveLength(1);
   });
 
@@ -128,10 +123,10 @@ describe('the sections beside the site', () => {
     expect(await within(paint).findByRole('radio', { name: 'Четка' })).toBeInTheDocument();
     expect(blocks).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(screen.getByRole('button', { name: 'Премести „Рисунка“ вляво' }));
-    await waitFor(() => expect(liveText()).toBe('„Рисунка“ е вляво.'));
-    expect(document.querySelector('.dock--left [data-section="paint"]')).not.toBeNull();
-    expect(JSON.parse(window.localStorage.getItem('ssb.editor.dock')!).sides.paint).toBe('left');
+    await user.click(screen.getByRole('button', { name: 'Премести „Рисунка“ вдясно' }));
+    await waitFor(() => expect(liveText()).toBe('„Рисунка“ е вдясно.'));
+    expect(document.querySelector('.dock--right [data-section="paint"]')).not.toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('ssb.editor.dock')!).sides.paint).toBe('right');
 
     await user.click(screen.getByRole('button', { name: 'Всичко вляво' }));
     expect(document.querySelector('.dock--right')).toBeNull();
@@ -154,8 +149,8 @@ describe('the sections beside the site', () => {
     const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const width = screen.getByRole('slider', { name: 'Ширина на дясната лента' });
-    expect(width).toHaveValue('50');
-    expect(width).toHaveAttribute('aria-valuetext', '50 % от екрана');
+    expect(width).toHaveValue('24');
+    expect(width).toHaveAttribute('aria-valuetext', '24 % от екрана');
 
     // A native slider (the arrow keys, Home and End are the browser's own).
     fireEvent.change(width, { target: { value: '30' } });
@@ -170,14 +165,14 @@ describe('the sections beside the site', () => {
       screen.queryByRole('slider', { name: 'Ширина на дясната лента' }),
     ).not.toBeInTheDocument();
     // Folded, the buttons stay; one of them opens the column on its section.
-    expect(screen.getByRole('button', { name: 'Блокове' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Настройки' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    await user.click(screen.getByRole('button', { name: 'Рисунка' }));
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
     expect(useDock.getState().collapsed.right).toBe(false);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Рисунка' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Настройки' })).toHaveAttribute(
         'aria-expanded',
         'true',
       ),

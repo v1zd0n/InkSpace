@@ -16,8 +16,8 @@ export const minWidth = 15;
 export const maxWidth = 80;
 /** The site in the middle keeps at least this much of the width. */
 export const minSite = 20;
-/** A column starts at half the screen. */
-export const startWidth = 50;
+/** Keep the canvas prominent while leaving room for a rail and its tools. */
+export const startWidth = 24;
 
 export interface DockLayout {
   /** Which side of the site each section is on. */
@@ -35,7 +35,7 @@ const storageKey = 'ssb.editor.dock';
 const clampWidth = (value: number) => Math.min(maxWidth, Math.max(minWidth, Math.round(value)));
 
 const startLayout: DockLayout = {
-  sides: { paint: 'right', sketch: 'right', blocks: 'right', settings: 'right' },
+  sides: { paint: 'left', sketch: 'left', blocks: 'left', settings: 'right' },
   open: { left: 'paint', right: 'paint' },
   widths: { left: startWidth, right: startWidth },
   collapsed: { left: false, right: false },
