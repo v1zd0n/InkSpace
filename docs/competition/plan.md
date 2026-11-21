@@ -92,6 +92,9 @@ not published yet; check the host school's site for changes.
 
 ## The defence (15 minutes)
 
+The script with timings, the shot list of the demo video and the jury's likely questions with
+short answers: [defence.md](defence.md).
+
 1. The problem (1 min): who cannot make an accessible site today, and why it matters now.
 2. Live demo (6 min): draw a page → blocks → texts and a photo → theme → publish → open the
    site on a phone; switch on high contrast and use the keyboard only for one step.
