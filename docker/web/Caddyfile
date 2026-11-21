@@ -32,6 +32,12 @@
 	handle /media/* {
 		reverse_proxy api:3000
 	}
+	# Whether the snail is connected (no key, no cost): the studio asks before it shows the chat.
+	# Everything else of the snail goes through the API, which checks who asks.
+	handle /__assistant/status {
+		rewrite * /assistant/status
+		reverse_proxy agent:8100
+	}
 	handle {
 		root * /srv/studio
 		# The studio is one page: every route of the app gets index.html.

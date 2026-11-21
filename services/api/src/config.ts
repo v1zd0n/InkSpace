@@ -34,6 +34,8 @@ export interface Config {
   };
   /** The service that reads photos of paper sketches (services/vision). */
   visionUrl: string;
+  /** The snail's server (services/agent); none: the assistant's chat and pictures answer 503. */
+  agentUrl: string | null;
   /** Published sites: `<root>/<name>/` is the site at `<scheme>://<name>.<baseDomain>/`. */
   sites: {
     root: string;
@@ -105,6 +107,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
       /\/+$/,
       '',
     ),
+    agentUrl: env.AGENT_URL?.trim().replace(/\/+$/, '') || null,
     sites: {
       root: env.SITES_ROOT || defaultSitesRoot,
       baseDomain,

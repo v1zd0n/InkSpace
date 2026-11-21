@@ -172,6 +172,14 @@ describe('loadConfig', () => {
     ).toBe('https://v.example');
   });
 
+  it("knows the snail's server only when it is told where it is", () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' }).agentUrl).toBeNull();
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', AGENT_URL: ' http://agent:8100/ ' })
+        .agentUrl,
+    ).toBe('http://agent:8100');
+  });
+
   it('uses port 3000 and plain cookies in development', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://localhost/ssb' });
     expect(config.port).toBe(3000);

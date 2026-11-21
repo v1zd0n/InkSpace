@@ -1,6 +1,7 @@
 import { consoleMailer, createRateLimiter, smtpMailer } from '@ssb/runtime';
 
 import { buildApp } from './app.js';
+import { httpAgent } from './assistant/agent.js';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { s3Storage } from './media/storage.js';
@@ -41,6 +42,10 @@ const app = await buildApp({
     ipv4: config.sites.ipv4,
   },
   vision: httpVision({ url: config.visionUrl }),
+  agent: config.agentUrl ? httpAgent({ url: config.agentUrl }) : null,
+  // 40 requests to the snail per account in 10 minutes: a conversation, not someone using up
+  // the free keys.
+  assistantLimit: createRateLimiter({ limit: 40, windowMs: 10 * 60_000 }),
 });
 
 // Scheduled blog posts go online by themselves when their time comes.

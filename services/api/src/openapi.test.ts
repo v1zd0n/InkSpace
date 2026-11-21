@@ -11,10 +11,7 @@ const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
  * Endpoints of the contract that a later task builds. Remove a line when its endpoint exists;
  * a test below fails if a line names an endpoint the contract no longer has.
  */
-const notBuiltYet = [
-  // Assistant and sketch helpers (services/agent, services/vision)
-  'post /projects/{projectId}/assistant/chat',
-];
+const notBuiltYet: string[] = [];
 
 interface OpenApiDocument {
   paths: Record<string, Partial<Record<(typeof methods)[number], unknown>>>;

@@ -88,6 +88,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       FEEDBACK_EMAIL: ${FEEDBACK_EMAIL:-}
       VISION_URL: http://vision:8000
+      # The snail's server below; without it the assistant's chat and pictures answer 503.
+      AGENT_URL: http://agent:8100
     volumes:
       - sites-data:/srv/sites
     healthcheck:
@@ -128,6 +130,32 @@ services:
       - caddy-config:/config
     restart: unless-stopped
 
+  # The snail: the assistant's chat, a whole site from an idea and the pictures of a site. Not
+  # reachable from outside: the API checks who asks and passes the requests on, so the free keys
+  # cannot be used by strangers. Without GROQ_API_KEY it answers that it is not connected.
+  agent:
+    build:
+      context: .
+      dockerfile: docker/agent/Dockerfile
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      HORDE_API_KEY: ${HORDE_API_KEY:-}
+      STUDIO_URL: https://${STUDIO_DOMAIN}
+    volumes:
+      # The cut-out model (about 5 MB), downloaded on its first use.
+      - agent-cache:/root/.cache
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8100/assistant/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+
   # Reads photos of paper sketches. Optional: docker compose ... --profile vision up -d
   vision:
     build: ./services/vision
@@ -142,3 +170,4 @@ volumes:
   sites-data:
   caddy-data:
   caddy-config:
+  agent-cache:

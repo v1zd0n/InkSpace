@@ -22,6 +22,8 @@ import { fieldErrors, HttpError } from './errors.js';
 import { feedbackRoutes } from './feedback/routes.js';
 import { formRoutes } from './forms/routes.js';
 import { aiRoutes } from './ai/routes.js';
+import type { AgentClient } from './assistant/agent.js';
+import { assistantRoutes } from './assistant/routes.js';
 import { type AiHelper, standInHelper } from './ai/standIn.js';
 import { analyticsRoutes } from './analytics/routes.js';
 import { type DomainDns, systemDns } from './domains/domains.js';
@@ -90,6 +92,10 @@ export interface AppOptions {
   publishing?: PublishingOptions | null;
   /** The service that reads photos of paper sketches; without it that endpoint answers 503. */
   vision?: VisionClient | null;
+  /** The snail's server (services/agent); without it the assistant's chat and pictures answer 503. */
+  agent?: AgentClient | null;
+  /** Counts requests to the snail per account; none: no limit (tests). */
+  assistantLimit?: RateLimiter | null;
   /** How long the list of active own domains is kept before it is read again (30 s). */
   ownDomainsMaxAgeMs?: number;
   /**
@@ -134,6 +140,8 @@ export async function buildApp({
   studioUrl = 'http://localhost:5173',
   feedbackEmail = null,
   vision = null,
+  agent = null,
+  assistantLimit = null,
   ownDomainsMaxAgeMs = 30_000,
   trustProxy = false,
   authAttempts = null,
@@ -359,6 +367,7 @@ export async function buildApp({
       });
       await api.register(sketchRoutes, { db, vision });
       await api.register(aiRoutes, { db, ai });
+      await api.register(assistantRoutes, { db, agent, limit: assistantLimit });
       await api.register(publishingRoutes, {
         db,
         storage,
