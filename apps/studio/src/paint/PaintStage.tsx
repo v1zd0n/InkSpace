@@ -53,6 +53,10 @@ interface PaintStageProps {
   busy?: boolean;
   /** Makes the painting taller ("+" at its end); none where it cannot grow (over the site). */
   onExtend?: (() => void) | undefined;
+  /** Label for extending the site with a section instead of a standalone picture. */
+  extendLabel?: string | undefined;
+  /** A save or page update is in progress. */
+  extendBusy?: boolean | undefined;
   /** The painting is as tall as it may be. */
   extendLimit?: boolean;
 }
@@ -92,6 +96,8 @@ export function PaintStage({
   placeOf,
   busy = false,
   onExtend,
+  extendLabel,
+  extendBusy = false,
   extendLimit = false,
 }: PaintStageProps) {
   const { t } = useTranslation();
@@ -349,11 +355,13 @@ export function PaintStage({
           <button
             type="button"
             className="extend-below__button"
-            disabled={extendLimit || busy}
+            disabled={extendLimit || extendBusy || busy}
             onClick={onExtend}
           >
             <Plus className="icon" aria-hidden="true" />
-            <span>{t(extendLimit ? 'paint.extend.limit' : 'paint.extend.button')}</span>
+            <span>
+              {extendLimit ? t('paint.extend.limit') : (extendLabel ?? t('paint.extend.button'))}
+            </span>
           </button>
         </div>
       )}

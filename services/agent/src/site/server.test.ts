@@ -6,7 +6,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ArtResult } from '../art/hordeJob.js';
 import { createDrawingServer } from '../drawing/http.js';
 import type { HordeSettings } from '../drawing/horde.js';
-import { adaptSubject, paintSlot, type SiteArtRequest } from './paintSlot.js';
+import {
+  adaptSubject,
+  checkPrompt,
+  creatureOf,
+  judged,
+  onePiece,
+  paintSlot,
+  type SiteArtRequest,
+} from './paintSlot.js';
 
 const horde: HordeSettings = {
   apiKey: 'test-key',
@@ -75,6 +83,63 @@ describe('painting one picture of a site', () => {
   });
 });
 
+describe('the check of a painted picture', () => {
+  const none = { letters: false, anatomy: false, panels: false, photo: false, wrongSubject: false };
+
+  it('refuses a picture only for a clear defect, never for a missing detail or another mood', () => {
+    expect(judged({ defects: none, issues: ['missing wrench', 'missing warm light'] })).toEqual({
+      ok: true,
+      issues: [],
+    });
+    expect(judged({ defects: { ...none, letters: true }, issues: ['text on the frame'] })).toEqual({
+      ok: false,
+      issues: ['letters', 'text on the frame'],
+    });
+  });
+
+  it('counts whether a cut-out is one piece itself, instead of asking the model', async () => {
+    const cutout = (shapes: string) =>
+      sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">${shapes}</svg>`,
+        ),
+      )
+        .png()
+        .toBuffer();
+    expect(await onePiece(await cutout('<circle cx="200" cy="200" r="120" fill="#e8873a"/>'))).toBe(
+      true,
+    );
+    // A cat with a small loose chain link beside it.
+    expect(
+      await onePiece(
+        await cutout(
+          '<circle cx="180" cy="200" r="120" fill="#e8873a"/><rect x="340" y="190" width="14" height="30" fill="#555"/>',
+        ),
+      ),
+    ).toBe(true);
+    // Two figures side by side: several panels.
+    expect(
+      await onePiece(
+        await cutout(
+          '<circle cx="100" cy="200" r="80" fill="#e8873a"/><circle cx="300" cy="200" r="80" fill="#e8873a"/>',
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      judged({ defects: { ...none, panels: true }, issues: ['several panels'] }, 'cutout'),
+    ).toEqual({ ok: true, issues: [] });
+    expect(judged({ defects: { ...none, panels: true }, issues: [] }, 'scene').ok).toBe(false);
+  });
+
+  it('tells the checker that a cut-out stands alone on white', () => {
+    expect(checkPrompt({ ...request, kind: 'cutout' })).toContain(
+      'The white around it is not a panel',
+    );
+    expect(checkPrompt(request)).not.toContain('cut-out');
+    expect(checkPrompt(request)).toContain('is NOT wrongSubject');
+  });
+});
+
 describe('a ready-made picture painted again for one site', () => {
   const groq = {
     provider: 'groq' as const,
@@ -128,6 +193,25 @@ describe('a ready-made picture painted again for one site', () => {
     await expect(
       adaptSubject(forSite, groq, new AbortController().signal, never.send),
     ).rejects.toThrow('drawing_invalid_art');
+  });
+
+  it("keeps a character the same animal: only what is around it becomes the site's", async () => {
+    const cat: SiteArtRequest = {
+      ...forSite,
+      slot: 'character',
+      kind: 'cutout',
+      subject: 'A ginger cat sitting upright, its tail curled around its paws.',
+    };
+    const twice = answers(
+      'A polished bicycle stands upright, its rear wheel curled like a tail.',
+      'A ginger cat sitting upright beside a small wrench, its tail curled around its paws.',
+    );
+    const adapted = await adaptSubject(cat, groq, new AbortController().signal, twice.send);
+    expect(adapted.subject).toContain('ginger cat');
+    expect(twice.asked[0]).toContain('The character stays a cat');
+    expect(twice.asked[1]).toContain('the character must stay a cat');
+    expect(creatureOf('An owl usher with a ticket')).toBe('owl');
+    expect(creatureOf('A basket of vegetables')).toBeNull();
   });
 
   it('leaves a picture that is not painted again as it is, and needs the text model for one that is', async () => {

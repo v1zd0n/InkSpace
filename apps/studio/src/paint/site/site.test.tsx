@@ -234,6 +234,28 @@ describe('painting over the site', () => {
     };
   }
 
+  it('adds a drawable section before the footer as one undoable page step', async () => {
+    const { user } = await openSite();
+    const before = useEditorStore.getState().page!;
+    const count = drawableSections(before).length;
+    const steps = useEditorStore.getState().history.past.length;
+
+    await user.click(screen.getByRole('button', { name: 'Добави място за рисуване' }));
+    await waitFor(() =>
+      expect(drawableSections(useEditorStore.getState().page!)).toHaveLength(count + 1),
+    );
+    const state = useEditorStore.getState();
+    const added = drawableSections(state.page!).at(-1)!;
+    expect(added.props.height).toBe('tall');
+    expect(state.selectedBlockId).toBe(added.id);
+    expect(state.page!.root.children.indexOf(added)).toBeLessThan(
+      state.page!.root.children.findIndex((child) => child.type === 'footer'),
+    );
+    expect(state.history.past).toHaveLength(steps + 1);
+    state.undo();
+    expect(drawableSections(useEditorStore.getState().page!)).toHaveLength(count);
+  });
+
   it('paints over a section with the keyboard, and keeps it in that section in one step', async () => {
     const { user, cursor, sections } = await openSite();
     expect(sections).toHaveLength(2);

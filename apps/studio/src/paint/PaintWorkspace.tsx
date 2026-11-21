@@ -136,6 +136,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const [removing, setRemoving] = useState<PaintingEntry | null>(null);
   const [placeRound, setPlaceRound] = useState(0);
   const [placeOpen, setPlaceOpen] = useState(false);
+  const [addingSection, setAddingSection] = useState(false);
   // The surface painted on last time; else the site, when the page has sections to paint over.
   const [surface, setSurface] = useState<Surface>(() => {
     const current = useEditorStore.getState().page;
@@ -500,6 +501,39 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
       announce(t('paint.side.started'));
     });
 
+  const extendSite = async () => {
+    if (!site.ready || addingSection) return;
+    setAddingSection(true);
+    try {
+      // Upload the current bands before changing their measured layout. A failed upload leaves
+      // the painting and the page in place, ready to retry.
+      if (site.dirty && !(await site.save())) return;
+      const editor = useEditorStore.getState();
+      const current = editor.page;
+      if (!current) return;
+      const footer = current.root.children.findIndex((child) => child.type === 'footer');
+      const section = newBlock('section', { props: { height: 'tall' } });
+      editor.apply(
+        [
+          {
+            type: 'insert',
+            parentId: current.root.id,
+            index: footer < 0 ? current.root.children.length : footer,
+            block: section,
+          },
+        ],
+        t('paint.extend.siteHistory'),
+      );
+      // SiteBackdrop reveals a newly selected block after it has been measured in the iframe.
+      editor.selectBlock(section.id);
+      announce(t('paint.extend.siteDone'));
+    } catch {
+      announce(t('paint.extend.siteFailed'));
+    } finally {
+      setAddingSection(false);
+    }
+  };
+
   const place = (choice: PlaceChoice) => {
     const { page: current, apply, selectBlock } = useEditorStore.getState();
     if (!current || !meta) return;
@@ -688,16 +722,20 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           // A picture of its own grows downwards with "+" at its end; over the site the painting
           // is as tall as the site.
           onExtend={
-            !onSite && meta && engine
-              ? () => {
-                  const next = extendedHeight(height);
-                  engine.resize(width, next);
-                  setMeta({ ...meta, width, height: next });
-                  announce(t('paint.extend.done', { height: next }));
-                }
-              : undefined
+            onSite
+              ? () => void extendSite()
+              : meta && engine
+                ? () => {
+                    const next = extendedHeight(height);
+                    engine.resize(width, next);
+                    setMeta({ ...meta, width, height: next });
+                    announce(t('paint.extend.done', { height: next }));
+                  }
+                : undefined
           }
-          extendLimit={height >= maxSide}
+          extendLabel={onSite ? t('paint.extend.siteButton') : undefined}
+          extendBusy={addingSection}
+          extendLimit={!onSite && height >= maxSide}
           overlay={
             together && onSite
               ? (scale) => (
