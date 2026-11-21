@@ -1,24 +1,68 @@
-/* The working atelier. These rules belong only to the editor; published sites keep their own theme. */
+/*
+ * The editor as a modern creative studio (after Figma UI3, Framer and tldraw): a light
+ * frame, floating panels, a stage with a dot grid and the site lifted on it, and the brand's
+ * solid coral only where something is chosen or about to happen. These rules belong to
+ * the editor alone; the landing page and the published sites keep their own look.
+ *
+ * The frame is light: ink #1c1410 on white is 18:1 and the muted #574a43 9:1; the ink #2a1205 on
+ * the solid coral #ff5a5a 5.8:1. The panels use the theme's own tokens, and the dark theme
+ * (bottom of this file) turns the frame dark, so every checked contrast holds (WCAG 1.4.3, 1.4.11).
+ */
 .editor {
-  --editor-ink: #252b27;
-  --editor-mat: #194b3c;
-  --editor-mat-light: #28634e;
-  --editor-paper: #fffaf0;
-  --editor-border: rgb(42 37 34 / 20%);
-  background: var(--editor-mat);
-  color: var(--at-graphite);
+  --ed-chrome: #ffffff;
+  --ed-chrome-2: #f6f2ee;
+  --ed-chrome-3: #ece5df;
+  --ed-chrome-line: rgb(42 18 5 / 11%);
+  --ed-chrome-text: #1c1410;
+  --ed-chrome-muted: #574a43;
+  --ed-glass: #f6f2ee;
+  --ed-glass-hover: #ede6e0;
+  --ed-stage: #ebe5df;
+  --ed-stage-dot: rgb(42 18 5 / 16%);
+  --ed-panel: var(--color-surface);
+  --ed-panel-2: var(--color-surface-2);
+  --ed-panel-line: var(--color-border-soft);
+  --ed-tile: var(--gray-100);
+  --ed-tile-hover: var(--gray-150);
+  --ed-ink: var(--color-text);
+  --ed-accent: #ff5a5a;
+  --ed-accent-ink: #2a1205;
+  --ed-accent-text: var(--color-primary);
+  --ed-focus: var(--color-focus);
+  --ed-glow: 0 10px 24px -10px rgb(255 90 90 / 65%);
+  --ed-lift: 0 16px 36px -20px rgb(42 18 5 / 35%), 0 1px 3px rgb(42 18 5 / 10%);
+  --ed-radius: 1rem;
+  --ed-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--ed-chrome);
+  color: var(--ed-ink);
 }
 
+/* ---------------------------------------------------------------- The top bar */
+
 .editor .editor-topbar {
+  position: relative;
+  z-index: 3;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'project actions' 'navigation navigation';
-  align-items: center;
-  gap: 0.45rem 1.5rem;
-  padding: 0.65rem 1.25rem 0.55rem;
-  background: var(--editor-ink);
-  border-bottom: 3px solid var(--at-coral);
-  box-shadow: 0 8px 20px rgb(19 48 37 / 22%);
+  /* Like a document app: the project on its own row, then its tabs with the tools beside them. */
+  grid-template-areas: 'project project' 'navigation actions';
+  align-items: end;
+  gap: 0.35rem 1.25rem;
+  padding: 0.55rem 1rem 0;
+  color: var(--ed-chrome-text);
+  background: var(--ed-chrome);
+  border: 0;
+  box-shadow: none;
+}
+
+/* A thin line of the brand under the bar: the studio's signature. */
+.editor .editor-topbar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--ed-accent);
+  opacity: 0.85;
 }
 
 .editor-topbar__start {
@@ -32,215 +76,421 @@
 }
 
 .editor .editor-topbar__title,
-.editor .editor-topbar__eyebrow,
 .editor .editor-topbar__back,
 .editor .editor-topbar .project-nav .nav-link {
-  color: var(--at-paper);
+  color: var(--ed-chrome-text);
 }
 
 .editor .editor-topbar__eyebrow {
-  color: #b8d4c3;
-  letter-spacing: 0.11em;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--color-primary);
 }
 
 .editor .editor-topbar__title {
-  font: 750 clamp(1.1rem, 1.5vw, 1.55rem) / 1.2 var(--at-display);
-  letter-spacing: -0.03em;
+  font: 750 clamp(1.02rem, 1.35vw, 1.35rem) / 1.2 var(--at-display);
+  letter-spacing: -0.025em;
 }
 
-.editor .editor-topbar__back:hover,
-.editor .editor-topbar .project-nav .nav-link:hover {
-  color: #fff;
-  background: var(--editor-mat-light);
+.editor .editor-topbar__back {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--ed-glass);
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: 0.75rem;
+  transition:
+    background-color var(--duration-fast) ease-out,
+    transform var(--duration-fast) ease-out;
 }
 
+.editor .editor-topbar__back:hover {
+  background: var(--ed-glass-hover);
+  transform: translateX(-2px);
+}
+
+/* The project's tabs sit on the bar's edge like the tabs of a browser. */
 .editor .editor-topbar > .project-nav {
   justify-self: start;
-  padding: 0.15rem 0 0;
+  padding: 0.1rem 0 0;
+}
+
+.editor .editor-topbar .project-nav .nav-link {
+  min-height: 2.35rem;
+  padding: 0 1rem;
+  color: var(--ed-chrome-muted);
+  font-weight: 700;
+  background: transparent;
+  border-radius: 0.7rem 0.7rem 0 0;
+  box-shadow: none;
+}
+
+.editor .editor-topbar .project-nav .nav-link:hover {
+  color: var(--ed-chrome-text);
+  background: var(--ed-glass);
 }
 
 .editor .editor-topbar .project-nav .nav-link[aria-current='page'] {
-  color: var(--editor-ink);
-  background: var(--at-paper);
-  box-shadow: inset 0 -3px 0 var(--at-coral);
+  color: var(--ed-chrome-text);
+  background: var(--ed-chrome-2);
+  box-shadow: inset 0 3px 0 #ff8b5a;
 }
 
+/* Every control on the bar is a glass pill on the dark. */
 .editor .pages-menu__button,
-.editor .save-status {
-  background: var(--editor-paper);
-  border-color: rgb(255 248 236 / 45%);
-  box-shadow: 0 2px 0 rgb(0 0 0 / 22%);
+.editor .save-status,
+.editor .editor-topbar__tools .button,
+.editor .editor-topbar__tools .segmented__label,
+.editor .editor-topbar__tools > button:not(.button--primary),
+.editor .editor-topbar__tools > * > button:not(.button--primary) {
+  color: var(--ed-chrome-text);
+  background: var(--ed-glass);
+  border: 1px solid var(--ed-chrome-line);
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast) ease-out,
+    border-color var(--duration-fast) ease-out,
+    transform var(--duration-fast) var(--ed-spring);
+}
+
+.editor .pages-menu__button *,
+.editor .save-status *,
+.editor .editor-topbar__tools .button:not(.button--primary) *,
+.editor .editor-topbar__tools .segmented__label * {
+  color: inherit;
+}
+
+.editor .pages-menu__button:hover,
+.editor .editor-topbar__tools .button:not(.button--primary):hover,
+.editor .editor-topbar__tools .segmented__label:hover,
+.editor .editor-topbar__tools > button:not(.button--primary):hover,
+.editor .editor-topbar__tools > * > button:not(.button--primary):hover {
+  background: var(--ed-glass-hover);
+  border-color: rgb(42 18 5 / 22%);
+  transform: translateY(-1px);
+}
+
+.editor .editor-topbar__tools .segmented__input:checked + .segmented__label {
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border-color: transparent;
 }
 
 .editor .editor-topbar__tools {
   justify-content: flex-end;
-  gap: 0.4rem;
+  gap: 0.35rem;
   margin: 0;
+  padding-bottom: 0.4rem;
 }
 
-.editor .editor-topbar__tools .button,
-.editor .editor-topbar__tools .segmented__label {
-  border-color: rgb(255 248 236 / 45%);
-  box-shadow: none;
+/* The one call to action: publishing, in solid coral with a soft glow. */
+.editor .editor-topbar__tools .button--primary {
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border: 0;
+  box-shadow: var(--ed-glow);
+  transition:
+    transform var(--duration-fast) var(--ed-spring),
+    box-shadow var(--duration-fast) ease-out;
 }
 
-.editor .editor-topbar__tools > button:not(.button--primary),
-.editor .editor-topbar__tools > * > button:not(.button--primary) {
-  color: var(--editor-ink);
-  background: var(--editor-paper);
-  border-color: rgb(255 248 236 / 45%);
-}
-
-.editor .editor-topbar__tools .button:hover,
-.editor .editor-topbar__tools .segmented__label:hover {
+.editor .editor-topbar__tools .button--primary:hover {
   transform: translateY(-2px);
+  box-shadow: 0 14px 30px -10px rgb(255 90 90 / 85%);
 }
+
+.editor .editor-topbar :focus-visible {
+  outline: 3px solid var(--ed-focus);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- The frame and the docks */
 
 .editor .editor__workspace--dock {
   gap: 0;
   min-height: 0;
-  background: var(--editor-mat);
+  background: var(--ed-chrome-2);
 }
 
-.editor .dock-center {
-  position: relative;
-  isolation: isolate;
-  box-shadow: 0 0 0 1px rgb(255 248 236 / 18%);
-}
-
-.editor .dock-center > main {
-  background-color: var(--editor-mat);
-  background-image:
-    linear-gradient(rgb(255 212 90 / 9%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 212 90 / 9%) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
+/* The docks are part of the dark frame; their open section floats on it as a card. */
 .editor .dock {
-  gap: 0.6rem;
-  padding: 0.65rem;
-  background: var(--editor-paper);
-  border-color: var(--editor-border);
+  gap: 0.55rem;
+  padding: 0.6rem;
+  background: var(--ed-chrome-2);
+  border: 0;
 }
 
+.editor .dock--left {
+  border-right: 1px solid var(--ed-chrome-line);
+}
+.editor .dock--right {
+  border-left: 1px solid var(--ed-chrome-line);
+}
+
+/* The rail of sections: like an app's activity bar, an icon tile over its name. */
 .editor .dock-buttons {
   width: 5.4rem;
-  gap: 0.45rem;
-  padding: 0.2rem;
-  background: #efe7d8;
-  border: 1px solid var(--editor-border);
-  border-radius: 1rem;
+  gap: 0.35rem;
+  padding: 0.35rem 0.2rem;
+  background: var(--ed-chrome);
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: 1.1rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(42 18 5 / 22%) transparent;
 }
 
 .editor .dock-buttons__sections {
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 
 .editor .dock-button {
-  min-height: 4.65rem;
-  padding: 0.5rem 0.2rem;
-  color: var(--editor-ink);
+  gap: 0.35rem;
+  min-height: 4.5rem;
+  padding: 0.45rem 0.15rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--ed-chrome-muted);
   background: transparent;
-  border: 1.5px solid transparent;
-  border-radius: 0.75rem;
+  border: 0;
+  border-radius: 0.85rem;
   box-shadow: none;
   transition:
-    transform 160ms ease-out,
-    background-color 160ms ease-out,
-    box-shadow 160ms ease-out;
+    color var(--duration-fast) ease-out,
+    background-color var(--duration-fast) ease-out;
+}
+
+.editor .dock-button > .drawn-icon,
+.editor .dock-button > .icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.6rem;
+  color: var(--ed-chrome-text);
+  background: var(--ed-glass);
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: 0.8rem;
+  transition:
+    transform var(--duration-fast) var(--ed-spring),
+    background-color var(--duration-fast) ease-out,
+    box-shadow var(--duration-fast) ease-out;
+}
+
+.editor .dock-button > .drawn-icon .icon,
+.editor .dock-button > .drawn-icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .editor .dock-button:hover {
-  transform: translateY(-2px);
-  background: #fffaf0;
-  border-color: var(--editor-border);
+  color: var(--ed-chrome-text);
+  background: var(--ed-glass);
+  border: 0;
+  transform: none;
 }
 
+.editor .dock-button:hover > .drawn-icon,
+.editor .dock-button:hover > .icon {
+  transform: translateY(-2px) scale(1.04);
+  background: var(--ed-glass-hover);
+}
+
+/* The open section: its tile in the brand, its name in full white. */
 .editor .dock-button[aria-expanded='true'] {
-  color: var(--editor-ink);
-  background: #fffaf0;
-  border: 1.5px solid var(--editor-ink);
-  box-shadow: 0 3px 0 var(--editor-ink);
+  color: var(--ed-chrome-text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
+.editor .dock-button[aria-expanded='true'] > .drawn-icon,
+.editor .dock-button[aria-expanded='true'] > .icon {
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border-color: transparent;
+  box-shadow: var(--ed-glow);
+}
+
+/* The way of working the site shows: a solid coral bar at the rail's edge (never colour alone:
+   the section's name also reads in white and the tile is filled). */
 .editor .dock-button[data-active='true']::before {
-  background: var(--at-coral-ink);
+  top: 0.9rem;
+  bottom: auto;
+  left: -0.3rem;
+  height: 2.1rem;
+  width: 4px;
+  background: var(--ed-accent);
 }
 
-.editor .dock-section {
-  background: var(--editor-paper);
-  border: 1px solid var(--editor-border);
-  border-radius: 0.8rem;
-  box-shadow: 0 6px 18px rgb(42 37 34 / 8%);
+.editor .dock--right .dock-button[data-active='true']::before {
+  right: -0.3rem;
+  left: auto;
 }
 
-.editor .dock-section__head {
-  min-height: 3.4rem;
-  padding: 0.35rem 0.45rem;
-  background: #f4ecdf;
-  border-radius: 0.75rem 0.75rem 0 0;
-}
-
-.editor .dock-section__title {
-  font: 750 1rem / 1.2 var(--at-display);
-  letter-spacing: -0.02em;
-}
-
-.editor .dock-section__body {
-  padding: 0.8rem;
-  border-top: 1px solid var(--editor-border);
+.editor .dock-button:focus-visible {
+  outline: 3px solid var(--ed-focus);
+  outline-offset: 1px;
 }
 
 .editor .dock-buttons__small,
-.editor .dock-section__move {
-  background: #fffaf0;
-  border: 1px solid var(--editor-border);
+.editor .dock__corner button {
+  color: var(--ed-chrome-text);
+  background: var(--ed-glass);
+  border: 1px solid var(--ed-chrome-line);
+  box-shadow: none;
 }
 
 .editor .dock-buttons__small:hover,
+.editor .dock__corner button:hover {
+  background: var(--ed-glass-hover);
+  border-color: rgb(42 18 5 / 22%);
+}
+
+/* The open section: a floating card. */
+.editor .dock-section {
+  overflow: hidden;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: var(--ed-radius);
+  box-shadow: var(--ed-lift);
+  animation: ed-panel-in var(--duration-slow) var(--ed-spring) both;
+}
+
+.editor .dock-section__head {
+  min-height: 3.1rem;
+  padding: 0.35rem 0.45rem 0.35rem 0.85rem;
+  background: var(--ed-panel);
+  border-bottom: 1px solid var(--ed-panel-line);
+  border-radius: 0;
+}
+
+.editor .dock-section__title {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  font: 750 0.98rem / 1.2 var(--at-display);
+  letter-spacing: -0.02em;
+  color: var(--ed-ink);
+}
+
+/* A small solid coral mark before the title, so the open card reads as "active". */
+.editor .dock-section__title::before {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--ed-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(255 139 90 / 22%);
+}
+
+.editor .dock-section__title .drawn-icon {
+  display: none;
+}
+
+.editor .dock-section__body {
+  padding: 0.85rem;
+  border-top: 0;
+  scrollbar-width: thin;
+}
+
+.editor .dock-section__move {
+  color: var(--ed-ink);
+  background: var(--ed-tile);
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+}
+
 .editor .dock-section__move:hover {
-  background: #ffe8df;
-  border-color: var(--at-coral-ink);
+  background: var(--ed-tile-hover);
+  border-color: var(--ed-panel-line);
+}
+
+.editor .dock-splitter__grip {
+  background: var(--ed-chrome-3);
+  border-color: var(--ed-chrome-line);
+  color: var(--ed-chrome-text);
 }
 
 .editor .editor-panel__title,
 .editor .paint-side__title {
-  color: var(--editor-ink);
+  color: var(--ed-ink);
 }
 
-.editor .extend-below__button {
-  min-height: 3.5rem;
-  padding: 0.45rem 1.15rem 0.45rem 0.5rem;
-  font-weight: 800;
-  color: var(--editor-ink);
-  background: #fffaf0;
-  border: 2px solid var(--editor-ink);
-  box-shadow: 0 4px 0 var(--editor-ink);
-  transition:
-    transform 160ms ease-out,
-    box-shadow 160ms ease-out;
+@keyframes ed-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.editor .extend-below__button .icon {
-  color: var(--editor-ink);
-  background: var(--at-coral);
+/* ---------------------------------------------------------------- The stage */
+
+.editor .dock-center {
+  position: relative;
+  isolation: isolate;
+  margin: 0.6rem 0;
+  overflow: hidden;
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: 1.1rem;
+  box-shadow: inset 0 1px 3px rgb(42 18 5 / 8%);
 }
 
-.editor .extend-below__button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--editor-ink);
+.editor .dock-center > main,
+.editor .editor-preview,
+.editor .sketch-desk,
+.editor .paint-desk {
+  background-color: var(--ed-stage);
+  background-image: radial-gradient(circle at 1px 1px, var(--ed-stage-dot) 1.2px, transparent 0);
+  background-size: 22px 22px;
 }
 
-.editor .extend-below__button:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--editor-ink);
+/* The site on the stage: lifted, with a soft rim of light. */
+.editor .sketch-board__sheet,
+.editor .paint-stage__surface,
+.editor .editor-preview__viewport {
+  border-radius: 0.5rem;
+  box-shadow:
+    0 0 0 1px rgb(42 18 5 / 8%),
+    0 30px 60px -28px rgb(42 18 5 / 45%),
+    0 6px 16px -10px rgb(42 18 5 / 25%);
 }
+
+/* What the drawing says and whether it is kept: a glass pill at the stage's foot. */
+.editor .sketch-desk .sketch-summary,
+.editor .paint-desk .sketch-summary,
+.editor .sketch-desk .sketch-saved,
+.editor .paint-desk .sketch-saved,
+.editor .editor-preview__size {
+  color: var(--ed-chrome-text);
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid var(--ed-chrome-line);
+  border-radius: 0.8rem;
+  box-shadow: 0 8px 24px -14px rgb(42 18 5 / 35%);
+  backdrop-filter: blur(10px);
+}
+
+.editor .sketch-saved[data-saved='true'] {
+  color: var(--color-success);
+}
+
+.editor .dock-center :is(.sketch-board, .paint-stage) {
+  scrollbar-color: rgb(42 18 5 / 25%) transparent;
+}
+
+/* ---------------------------------------------------------------- Smaller screens */
 
 @media (max-width: 72rem) {
   .editor .editor-topbar {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'project' 'navigation' 'actions';
+    grid-template-areas: 'project' 'actions' 'navigation';
   }
   .editor .editor-topbar__tools {
     justify-content: flex-start;
@@ -259,6 +509,7 @@
   .editor .dock-center {
     order: 0;
     min-height: min(68dvh, 48rem);
+    margin: 0.5rem;
   }
   .editor .dock--left {
     order: 1;
@@ -269,6 +520,7 @@
   .editor .dock {
     flex-direction: column;
     overflow: visible;
+    border: 0;
   }
   .editor .dock-buttons {
     flex-direction: row;
@@ -282,7 +534,14 @@
   }
   .editor .dock-button {
     flex: none;
-    width: 5.4rem;
+    width: 5rem;
+  }
+  .editor .dock-button[data-active='true']::before {
+    top: auto;
+    bottom: -0.3rem;
+    left: 1.4rem;
+    width: 2.1rem;
+    height: 4px;
   }
   .editor .dock-buttons__end {
     display: flex;
@@ -298,7 +557,7 @@
 
 @media (max-width: 40rem) {
   .editor .editor-topbar {
-    padding: 0.6rem;
+    padding: 0.5rem 0.6rem 0;
   }
   .editor .editor-topbar__start {
     flex-wrap: wrap;
@@ -317,19 +576,65 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor .dock-button,
-  .editor .extend-below__button {
-    transition: none;
+  .editor .dock-section {
+    animation: none;
+  }
+  .editor *,
+  .editor *::before {
+    transition: none !important;
   }
 }
 
-:root[data-contrast='high'] .editor {
-  --editor-ink: #111;
-  --editor-mat: #fff;
-  --editor-paper: #fff;
-  --editor-border: #111;
+/* ---------------------------------------------------------------- The dark theme */
+
+:root[data-theme='dark']:not(:has(.public-layout)) .editor {
+  --ed-chrome: #17120f;
+  --ed-chrome-2: #211915;
+  --ed-chrome-3: #2c221d;
+  --ed-chrome-line: rgb(255 255 255 / 10%);
+  --ed-chrome-text: #f6efe9;
+  --ed-chrome-muted: rgb(246 239 233 / 72%);
+  --ed-glass: rgb(255 255 255 / 7%);
+  --ed-glass-hover: rgb(255 255 255 / 14%);
+  --ed-stage: #241c18;
+  --ed-stage-dot: rgb(255 212 170 / 13%);
+  --ed-focus: #ffd45a;
 }
 
-:root[data-contrast='high'] .editor .dock-center > main {
+/* ---------------------------------------------------------------- High contrast */
+
+:root[data-contrast='high'] .editor {
+  --ed-chrome: #ffffff;
+  --ed-chrome-2: #ffffff;
+  --ed-chrome-3: #ffffff;
+  --ed-chrome-line: #111111;
+  --ed-chrome-text: #111111;
+  --ed-chrome-muted: #111111;
+  --ed-glass: #ffffff;
+  --ed-glass-hover: #eeeeee;
+  --ed-stage: #ffffff;
+  --ed-accent: #111111;
+  --ed-accent-ink: #ffffff;
+  --ed-glow: none;
+  --ed-lift: none;
+}
+
+:root[data-contrast='high'] .editor .editor-topbar::after {
+  background: #111111;
+}
+
+:root[data-contrast='high'] .editor .editor-topbar__eyebrow {
+  color: #111111;
+  background: none;
+}
+
+:root[data-contrast='high'] .editor .dock-center > main,
+:root[data-contrast='high'] .editor .editor-preview,
+:root[data-contrast='high'] .editor .sketch-desk,
+:root[data-contrast='high'] .editor .paint-desk {
   background-image: none;
+}
+
+:root[data-contrast='high'] .editor .dock-section__body .field__switch-input:checked {
+  background: #111111;
 }
