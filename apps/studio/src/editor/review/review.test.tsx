@@ -4,6 +4,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { loginAsDemo, renderApp } from '../../test/renderApp';
+import { useDock } from '../dock/dockStore';
 import { useEditorStore } from '../editorStore';
 import {
   confirmOperation,
@@ -86,6 +87,8 @@ describe('unsure blocks', () => {
 describe('"Did you mean…?" in the editor', () => {
   async function openWithUnsureBlocks() {
     loginAsDemo();
+    // Every section on the right of the site (the layout before the sections were split).
+    useDock.getState().moveAll('right');
     const result = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     await screen.findByRole('treeitem', { name: 'Секция: Начало' });

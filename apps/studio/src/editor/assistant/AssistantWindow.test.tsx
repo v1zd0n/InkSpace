@@ -98,6 +98,8 @@ describe('the chat window', () => {
 
   it('sits in the corner of the strip and opens the chat in place of its sections', async () => {
     loginAsDemo();
+    // Every section on the right of the site (the layout before the sections were split).
+    useDock.getState().moveAll('right');
     const { user } = renderApp('/p/demo-blog/edit?mode=blocks');
     await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
     const right = screen.getByRole('region', { name: 'Дясна лента' });

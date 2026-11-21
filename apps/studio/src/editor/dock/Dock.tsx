@@ -259,7 +259,12 @@ export function Dock({
   const [compactChoice, setCompactChoice] = useState<{ mode: EditorMode; side: DockSide } | null>(
     null,
   );
-  const compactPanel = compactChoice?.mode === mode ? compactChoice.side : sides[mode];
+  // On a narrow screen one column shows at a time: the one chosen last, while it still has a
+  // section (moving them all to the other side from the settings leaves it empty).
+  const compactPanel =
+    compactChoice?.mode === mode && Object.values(sides).includes(compactChoice.side)
+      ? compactChoice.side
+      : sides[mode];
   const workspace = useRef<HTMLDivElement>(null);
   const base = useId();
   const idsOf = (section: DockSection) => ({
