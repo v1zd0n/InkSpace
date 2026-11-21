@@ -585,6 +585,79 @@
   scrollbar-color: rgb(42 18 5 / 25%) transparent;
 }
 
+/* ---------------------------------------------------------------- "+" at the end of the sheet */
+
+/*
+ * At the bottom of the sheet: a wide, dashed place with a big round "+", so reaching the end of
+ * the page always shows how to get more room. The button is the whole strip (a large target).
+ */
+.editor .extend-below {
+  justify-self: stretch;
+  padding: 1rem 0 2rem;
+}
+
+.editor .extend-below--board {
+  display: flex;
+  justify-content: center;
+}
+
+.editor .extend-below__button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: center;
+  gap: 0.45rem;
+  width: min(100%, 44rem);
+  min-height: 6.5rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.25rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 750;
+  color: var(--ed-chrome-text);
+  background: rgb(255 255 255 / 55%);
+  border: 2px dashed rgb(192 54 44 / 40%);
+  border-radius: 1.1rem;
+  box-shadow: none;
+  transition:
+    background-color var(--duration) ease-out,
+    border-color var(--duration) ease-out,
+    transform var(--duration) var(--ed-spring);
+}
+
+.editor .extend-below__button .icon {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.7rem;
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border-radius: 50%;
+  box-shadow: var(--ed-glow);
+  transition: transform var(--duration) var(--ed-spring);
+}
+
+.editor .extend-below__button:hover:not(:disabled) {
+  background: rgb(255 139 90 / 12%);
+  border-color: #e2483f;
+  border-style: dashed;
+}
+
+.editor .extend-below__button:hover:not(:disabled) .icon {
+  transform: rotate(90deg) scale(1.08);
+}
+
+.editor .extend-below__button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.editor .extend-below__button:focus-visible {
+  outline: 3px solid var(--ed-focus);
+  outline-offset: 3px;
+}
+
+.editor .extend-below__button:disabled {
+  opacity: 0.55;
+}
+
 /* ---------------------------------------------------------------- Smaller screens */
 
 @media (max-width: 72rem) {
