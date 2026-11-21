@@ -9,6 +9,7 @@ import { installFakeCanvas } from '../test/fakeCanvas';
 import { loginAsDemo, renderApp } from '../test/renderApp';
 import { paintingStorage } from './paintingStorage';
 import { extendedHeight, extendStep } from './PaintWorkspace';
+import { sketchStorage } from '../sketch/sketchStorage';
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -32,7 +33,8 @@ describe('"+" at the end of the painting and of the sketch sheet', () => {
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
-    // Over the site the painting is as tall as the site: no "+".
+    // Over the site "+" creates a section; a separate picture grows its own pixels.
+    expect(screen.getByRole('button', { name: 'Добави място за рисуване' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Удължи платното надолу' })).toBeNull();
 
     await user.click(screen.getByRole('radio', { name: 'Отделна снимка' }));
@@ -55,5 +57,7 @@ describe('"+" at the end of the painting and of the sketch sheet', () => {
     expect(plus.closest('.sketch-board')).not.toBeNull();
     await user.click(plus);
     await waitFor(() => expect(liveText()).toMatch(/Листът е удължен надолу/));
+    const height = Number(/вече е (\d+) точки/.exec(liveText())?.[1]);
+    await waitFor(async () => expect((await sketchStorage.load('demo-blog')).height).toBe(height));
   });
 });

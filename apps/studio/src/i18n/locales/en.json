@@ -3695,7 +3695,11 @@
     "extend": {
       "button": "Make the painting longer",
       "limit": "The painting is as tall as it can be",
-      "done": "The painting is longer: it is {{height}} pixels tall now. Ctrl+Z takes it back."
+      "done": "The painting is longer: it is {{height}} pixels tall now. Ctrl+Z takes it back.",
+      "siteButton": "Add room to draw",
+      "siteHistory": "Added a section for drawing",
+      "siteDone": "A new section is ready to draw on. Ctrl+Z takes it back.",
+      "siteFailed": "The section could not be added. Your drawing remains on the canvas."
     }
   },
   "mockApi": {

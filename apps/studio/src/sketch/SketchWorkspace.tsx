@@ -139,8 +139,6 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const [history, setHistory] = useState<SketchHistory | null>(null);
   const [live, setLive] = useState(() => readStorage(safeLocalStorage(), liveKey) === 'on');
-  // Room asked for under the drawing ("Още място отдолу"), on top of what grows by itself.
-  const [extraRoom, setExtraRoom] = useState(0);
   // The drawing turning into its block: where the lines were, and the block it became.
   const [morph, setMorph] = useState<{ from: Box; label: string; targetId: string } | null>(null);
   const endMorph = useCallback(() => setMorph(null), []);
@@ -222,16 +220,12 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
         : [],
     [page],
   );
-  // The sheet lies over the whole page and goes on below it: it grows by itself as people draw
-  // further down, and by more when asked.
+  // The sheet lies over the whole page and grows with the drawing. Its requested height is part
+  // of the saved sketch, so a new blank stretch is still there after reloading.
   const sheet = useMemo(
-    () => shown && { ...shown, height: sheetHeight(shown, layout?.height ?? 0, extraRoom) },
-    [shown, layout, extraRoom],
+    () => shown && { ...shown, height: sheetHeight(shown, layout?.height ?? 0) },
+    [shown, layout],
   );
-  const addRoom = () => {
-    setExtraRoom((room) => room + moreRoom);
-    announce(t('sketch.moreRoom.done', { height: (sheet?.height ?? 0) + moreRoom }));
-  };
 
   const summary = useMemo(() => (shown ? sketchSummary(shown) : null), [shown]);
   const recognizer = useMemo(() => recognizerWithSamples(), []);
@@ -273,6 +267,13 @@ export function SketchWorkspace({ projectId }: { projectId: string }) {
     gestureStep.current = null;
     setHistory((current) => current && commit(current, next, group));
   }, []);
+
+  const addRoom = () => {
+    if (!present || !sheet) return;
+    const height = sheet.height + moreRoom;
+    change({ ...present, height });
+    announce(t('sketch.moreRoom.done', { height }));
+  };
 
   const step = useCallback(
     (direction: 'undo' | 'redo') => {
