@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.15.0-draft
+  version: 0.25.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -1407,12 +1407,115 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          description: The assistant is not available right now (`assistant_unavailable`).
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Too many requests to the snail (`assistant_busy`, 40 in 10 minutes).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '503':
+          description: >-
+            The snail's server is not running or cannot be reached (`drawing_service_offline`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/assistant/art:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assistant]
+      operationId: startSiteArt
+      summary: Start painting one picture of a site
+      description: |
+        Editors and the owner. A picture waits minutes in the free queue of AI Horde, longer
+        than a browser keeps one request open, so this only starts a job; the studio asks
+        about it every few seconds (`siteArtState`). One picture at a time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteArtRequest'
+      responses:
+        '202':
+          description: The job started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteArtJob'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: A picture is already being painted, or too many requests (`assistant_busy`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: >-
+            The snail's server is not running or cannot be reached (`drawing_service_offline`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/assistant/art/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [assistant]
+      operationId: siteArtState
+      summary: Where a picture of a site is
+      description: |
+        `waiting` with `progress` (its phase and place in the queue), `done` with the `art`
+        (the picture as a data: URL and its sketch lines), or `failed` with a `code`. Only the
+        person who started the job, in its project.
+      responses:
+        '200':
+          description: The job's state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteArtState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: >-
+            The snail's server is not running or cannot be reached (`drawing_service_offline`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [assistant]
+      operationId: stopSiteArt
+      summary: Stop painting a picture of a site
+      responses:
+        '204':
+          description: Stopped.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{projectId}/assistant/describe:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -2733,6 +2836,57 @@ components:
         receivedAt:
           type: string
           format: date-time
+    SiteArtRequest:
+      type: object
+      required: [slot, kind, subject]
+      description: >-
+        One picture of a site (`ArtSlot` of the studio): its place, cut-out or scene, the kit of
+        styles, what it shows, the palette, and for a ready-made site's picture the site's name
+        and words to adapt it to.
+      properties:
+        slot:
+          type: string
+        kind:
+          type: string
+        kit:
+          type: string
+        subject:
+          type: string
+          maxLength: 2000
+        palette:
+          type: string
+        space:
+          type: string
+        adapt:
+          type: object
+          properties:
+            name:
+              type: string
+            about:
+              type: string
+      additionalProperties: true
+    SiteArtJob:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    SiteArtState:
+      type: object
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [waiting, done, failed]
+        progress:
+          type: object
+          additionalProperties: true
+        art:
+          type: object
+          additionalProperties: true
+        code:
+          type: string
+      additionalProperties: true
     AssistantChatRequest:
       type: object
       required: [messages, pageId]

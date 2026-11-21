@@ -4,6 +4,18 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.25.0-draft (the snail on the server) - by A
+
+- `POST /projects/{projectId}/assistant/chat` is built: the API checks the session and the
+  role (editors and the owner), adds the open page and its version from the database, and
+  passes the request on to the snail's server (`AGENT_URL`, services/agent), streaming its
+  answer back. New answers `403`, `429` `assistant_busy` (40 requests per account in 10
+  minutes) and `503` `drawing_service_offline`.
+- New: `POST /projects/{projectId}/assistant/art` (`startSiteArt`, body `SiteArtRequest`)
+  answers `202` `SiteArtJob`; `GET /projects/{projectId}/assistant/art/{jobId}`
+  (`siteArtState`, `SiteArtState`) and `DELETE` (`stopSiteArt`, `204`). Only the person who
+  started a job may ask about it or stop it.
+
 ## 0.24.0-draft (the check of the published site) - by A
 
 - New: `POST /projects/{projectId}/site-check` (`runSiteCheck`) answers `200` `SiteCheck`: the

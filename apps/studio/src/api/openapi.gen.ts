@@ -908,6 +908,56 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/assistant/art': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start painting one picture of a site
+     * @description Editors and the owner. A picture waits minutes in the free queue of AI Horde, longer
+     *     than a browser keeps one request open, so this only starts a job; the studio asks
+     *     about it every few seconds (`siteArtState`). One picture at a time.
+     */
+    post: operations['startSiteArt'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{projectId}/assistant/art/{jobId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        jobId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * Where a picture of a site is
+     * @description `waiting` with `progress` (its phase and place in the queue), `done` with the `art`
+     *     (the picture as a data: URL and its sketch lines), or `failed` with a `code`. Only the
+     *     person who started the job, in its project.
+     */
+    get: operations['siteArtState'];
+    put?: never;
+    post?: never;
+    /** Stop painting a picture of a site */
+    delete: operations['stopSiteArt'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/assistant/describe': {
     parameters: {
       query?: never;
@@ -1563,6 +1613,37 @@ export interface components {
       id: string;
       /** Format: date-time */
       receivedAt: string;
+    };
+    /** @description One picture of a site (`ArtSlot` of the studio): its place, cut-out or scene, the kit of styles, what it shows, the palette, and for a ready-made site's picture the site's name and words to adapt it to. */
+    SiteArtRequest: {
+      slot: string;
+      kind: string;
+      kit?: string;
+      subject: string;
+      palette?: string;
+      space?: string;
+      adapt?: {
+        name?: string;
+        about?: string;
+      };
+    } & {
+      [key: string]: unknown;
+    };
+    SiteArtJob: {
+      id: string;
+    };
+    SiteArtState: {
+      /** @enum {string} */
+      state: 'waiting' | 'done' | 'failed';
+      progress?: {
+        [key: string]: unknown;
+      };
+      art?: {
+        [key: string]: unknown;
+      };
+      code?: string;
+    } & {
+      [key: string]: unknown;
     };
     AssistantChatRequest: {
       /** @description The conversation's id, made by the studio. */
@@ -3476,8 +3557,18 @@ export interface operations {
       };
       400: components['responses']['ValidationFailed'];
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      /** @description The assistant is not available right now (`assistant_unavailable`). */
+      /** @description Too many requests to the snail (`assistant_busy`, 40 in 10 minutes). */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The snail's server is not running or cannot be reached (`drawing_service_offline`). */
       503: {
         headers: {
           [name: string]: unknown;
@@ -3486,6 +3577,113 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+    };
+  };
+  startSiteArt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SiteArtRequest'];
+      };
+    };
+    responses: {
+      /** @description The job started. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteArtJob'];
+        };
+      };
+      400: components['responses']['ValidationFailed'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description A picture is already being painted, or too many requests (`assistant_busy`). */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The snail's server is not running or cannot be reached (`drawing_service_offline`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  siteArtState: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        jobId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The job's state. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteArtState'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description The snail's server is not running or cannot be reached (`drawing_service_offline`). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  stopSiteArt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+        jobId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Stopped. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   rewriteDescription: {
