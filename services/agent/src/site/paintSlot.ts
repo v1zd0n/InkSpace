@@ -85,7 +85,7 @@ export function visionCheck(
           400,
         ),
       );
-      return judged(answer);
+      return judged(answer, request.kind);
     } catch (error) {
       if (signal.aborted) throw error;
       return { ok: true, issues: [] };
@@ -109,11 +109,64 @@ export const verdictSchema = z.object({
 /**
  * The verdict from what the model saw: only a clear defect refuses a picture. A missing small
  * detail, another light or mood is the painter's freedom, never a reason (the model used to say
- * "missing wrench" and refuse good pictures).
+ * "missing wrench" and refuse good pictures). Whether a cut-out is one piece is counted from its
+ * transparency instead (`onePiece`): the model called a clean cut-out "several panels".
  */
-export function judged(verdict: z.infer<typeof verdictSchema>): { ok: boolean; issues: string[] } {
-  const found = defectNames.filter((name) => verdict.defects[name]);
+export function judged(
+  verdict: z.infer<typeof verdictSchema>,
+  kind: SiteArtRequest['kind'] = 'scene',
+): { ok: boolean; issues: string[] } {
+  const found = defectNames.filter(
+    (name) => verdict.defects[name] && !(kind === 'cutout' && name === 'panels'),
+  );
   return { ok: found.length === 0, issues: found.length ? [...found, ...verdict.issues] : [] };
+}
+
+/**
+ * Whether a cut-out is one piece: of what is not transparent, the biggest connected part is
+ * most of it (a small loose detail, like a chain link beside a cat, is allowed; several
+ * separate figures or a grid of them are not). Counted on a small copy of its transparency.
+ */
+export async function onePiece(picture: Buffer, size = 128, share = 0.8): Promise<boolean> {
+  const { data, info } = await sharp(picture)
+    .ensureAlpha()
+    .extractChannel('alpha')
+    .resize(size, size, { fit: 'inside' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const seen = new Uint8Array(width * height);
+  let total = 0;
+  let biggest = 0;
+  for (let start = 0; start < width * height; start += 1) {
+    if (seen[start] || data[start]! <= 32) continue;
+    let count = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const at = stack.pop()!;
+      count += 1;
+      const x = at % width;
+      const y = (at - x) / width;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const next = ny * width + nx;
+        if (seen[next] || data[next]! <= 32) continue;
+        seen[next] = 1;
+        stack.push(next);
+      }
+    }
+    total += count;
+    biggest = Math.max(biggest, count);
+  }
+  return total > 0 && biggest >= total * share;
 }
 
 /** What the vision model is asked about one picture. */
@@ -250,6 +303,10 @@ export async function paintSlot(
       onProgress({ phase: 'cutout' });
       picture = await removeBackground(picture, signal).catch(() => picture);
       if (!(await hasCutoutAlpha(picture))) continue;
+    }
+    if (!scene && !(await onePiece(picture))) {
+      problems.push('panels');
+      continue;
     }
     onProgress({ phase: 'checking' });
     const verdict = await check(picture, request);

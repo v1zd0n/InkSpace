@@ -11,6 +11,7 @@ import {
   checkPrompt,
   creatureOf,
   judged,
+  onePiece,
   paintSlot,
   type SiteArtRequest,
 } from './paintSlot.js';
@@ -94,6 +95,40 @@ describe('the check of a painted picture', () => {
       ok: false,
       issues: ['letters', 'text on the frame'],
     });
+  });
+
+  it('counts whether a cut-out is one piece itself, instead of asking the model', async () => {
+    const cutout = (shapes: string) =>
+      sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">${shapes}</svg>`,
+        ),
+      )
+        .png()
+        .toBuffer();
+    expect(await onePiece(await cutout('<circle cx="200" cy="200" r="120" fill="#e8873a"/>'))).toBe(
+      true,
+    );
+    // A cat with a small loose chain link beside it.
+    expect(
+      await onePiece(
+        await cutout(
+          '<circle cx="180" cy="200" r="120" fill="#e8873a"/><rect x="340" y="190" width="14" height="30" fill="#555"/>',
+        ),
+      ),
+    ).toBe(true);
+    // Two figures side by side: several panels.
+    expect(
+      await onePiece(
+        await cutout(
+          '<circle cx="100" cy="200" r="80" fill="#e8873a"/><circle cx="300" cy="200" r="80" fill="#e8873a"/>',
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      judged({ defects: { ...none, panels: true }, issues: ['several panels'] }, 'cutout'),
+    ).toEqual({ ok: true, issues: [] });
+    expect(judged({ defects: { ...none, panels: true }, issues: [] }, 'scene').ok).toBe(false);
   });
 
   it('tells the checker that a cut-out stands alone on white', () => {
