@@ -190,6 +190,14 @@ export function createDrawingHandler({
         job.result = {
           code: error instanceof DrawingProviderError ? error.code : 'drawing_unavailable',
         };
+        // Why a picture failed stays in the server's log (never the words of the request).
+        if (!signal.aborted)
+          console.warn(
+            'site art:',
+            parsed.data.slot,
+            job.result.code,
+            error instanceof DrawingProviderError ? '' : String(error).slice(0, 300),
+          );
       }
     })();
     return json(202, { id });

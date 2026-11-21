@@ -252,6 +252,8 @@ export async function paintSite(
       announce(i18n.t('editor.assistant.site.painted', { name }));
     } catch (error) {
       useSiteArt.setState({ waiting: null, showing: null });
+      // While the studio is developed, why a picture failed is in the browser's console.
+      if (import.meta.env.DEV) console.warn('site art failed:', slot.slot, String(error));
       if (controller.signal.aborted) break;
       failed += 1;
       useSiteArt.setState({ failed });
