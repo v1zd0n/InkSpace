@@ -6,7 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ArtResult } from '../art/hordeJob.js';
 import { createDrawingServer } from '../drawing/http.js';
 import type { HordeSettings } from '../drawing/horde.js';
-import { adaptSubject, paintSlot, type SiteArtRequest } from './paintSlot.js';
+import {
+  adaptSubject,
+  checkPrompt,
+  creatureOf,
+  judged,
+  paintSlot,
+  type SiteArtRequest,
+} from './paintSlot.js';
 
 const horde: HordeSettings = {
   apiKey: 'test-key',
@@ -75,6 +82,29 @@ describe('painting one picture of a site', () => {
   });
 });
 
+describe('the check of a painted picture', () => {
+  const none = { letters: false, anatomy: false, panels: false, photo: false, wrongSubject: false };
+
+  it('refuses a picture only for a clear defect, never for a missing detail or another mood', () => {
+    expect(judged({ defects: none, issues: ['missing wrench', 'missing warm light'] })).toEqual({
+      ok: true,
+      issues: [],
+    });
+    expect(judged({ defects: { ...none, letters: true }, issues: ['text on the frame'] })).toEqual({
+      ok: false,
+      issues: ['letters', 'text on the frame'],
+    });
+  });
+
+  it('tells the checker that a cut-out stands alone on white', () => {
+    expect(checkPrompt({ ...request, kind: 'cutout' })).toContain(
+      'The white around it is not a panel',
+    );
+    expect(checkPrompt(request)).not.toContain('cut-out');
+    expect(checkPrompt(request)).toContain('is NOT wrongSubject');
+  });
+});
+
 describe('a ready-made picture painted again for one site', () => {
   const groq = {
     provider: 'groq' as const,
@@ -128,6 +158,25 @@ describe('a ready-made picture painted again for one site', () => {
     await expect(
       adaptSubject(forSite, groq, new AbortController().signal, never.send),
     ).rejects.toThrow('drawing_invalid_art');
+  });
+
+  it("keeps a character the same animal: only what is around it becomes the site's", async () => {
+    const cat: SiteArtRequest = {
+      ...forSite,
+      slot: 'character',
+      kind: 'cutout',
+      subject: 'A ginger cat sitting upright, its tail curled around its paws.',
+    };
+    const twice = answers(
+      'A polished bicycle stands upright, its rear wheel curled like a tail.',
+      'A ginger cat sitting upright beside a small wrench, its tail curled around its paws.',
+    );
+    const adapted = await adaptSubject(cat, groq, new AbortController().signal, twice.send);
+    expect(adapted.subject).toContain('ginger cat');
+    expect(twice.asked[0]).toContain('The character stays a cat');
+    expect(twice.asked[1]).toContain('the character must stay a cat');
+    expect(creatureOf('An owl usher with a ticket')).toBe('owl');
+    expect(creatureOf('A basket of vegetables')).toBeNull();
   });
 
   it('leaves a picture that is not painted again as it is, and needs the text model for one that is', async () => {
