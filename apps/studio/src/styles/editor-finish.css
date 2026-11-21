@@ -431,6 +431,106 @@
   }
 }
 
+/* ---------------------------------------------------------------- Icons */
+
+/*
+ * One family of icons in the editor: the clean line icons, sized and tinted by their tile. The
+ * drawn stationery pictures belong to the illustrated landing desk and come back here only as the
+ * new sprite sheets (src/art/icons/SPRITES.md).
+ */
+.editor .drawn-icon__picture {
+  display: none;
+}
+
+.editor .drawn-icon__line {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- Tools in the panels */
+
+.editor .paint-choice__label,
+.editor .dock-tools .segmented__label {
+  color: var(--color-muted);
+  background: var(--ed-tile);
+  border: 1.5px solid transparent;
+  border-radius: 0.8rem;
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out,
+    transform var(--duration-fast) var(--ed-spring),
+    box-shadow var(--duration-fast) ease-out;
+}
+
+.editor .paint-choice__label .icon,
+.editor .dock-tools .segmented__label .icon {
+  color: var(--ed-ink);
+}
+
+.editor .paint-choice__input:hover + .paint-choice__label,
+.editor .dock-tools .segmented__input:hover + .segmented__label {
+  color: var(--ed-ink);
+  background: var(--ed-tile-hover);
+  transform: translateY(-1px);
+}
+
+/* The chosen tool: lifted, outlined in coral, its icon on a solid coral chip. */
+.editor .paint-choice__input:checked + .paint-choice__label,
+.editor .dock-tools .segmented__input:checked + .segmented__label {
+  color: var(--ed-ink);
+  background: var(--ed-panel);
+  border-color: #ff7a5a;
+  box-shadow:
+    0 0 0 3px rgb(255 122 90 / 18%),
+    0 6px 14px -8px rgb(255 90 90 / 60%);
+}
+
+.editor .paint-choice__input:checked + .paint-choice__label .icon,
+.editor .dock-tools .segmented__input:checked + .segmented__label .icon {
+  box-sizing: content-box;
+  padding: 0.3rem;
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border-radius: 0.5rem;
+}
+
+.editor .paint-choice__input:focus-visible + .paint-choice__label,
+.editor .dock-tools .segmented__input:focus-visible + .segmented__label {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The quieter buttons in a panel: solid tiles instead of dashed paper. */
+.editor .dock-section__body .button:not(.button--primary, .button--danger) {
+  color: var(--ed-ink);
+  background: var(--ed-tile);
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  box-shadow: none;
+}
+
+.editor .dock-section__body .button:not(.button--primary, .button--danger):hover:not(:disabled) {
+  background: var(--ed-tile-hover);
+  border-color: var(--ed-panel-line);
+  transform: translateY(-1px);
+}
+
+.editor .dock-section__body .button--primary {
+  color: var(--ed-accent-ink);
+  background: var(--ed-accent);
+  border-color: transparent;
+  box-shadow: var(--ed-glow);
+}
+
+.editor .dock-section__body .button--primary:hover {
+  transform: translateY(-1px);
+}
+
+.editor .dock-section__body .field__switch-input:checked {
+  background: #e2483f;
+  border-color: #c0362c;
+}
+
 /* ---------------------------------------------------------------- The stage */
 
 .editor .dock-center {
