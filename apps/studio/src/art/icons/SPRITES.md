@@ -3,8 +3,9 @@
 The editor is a bright, colourful workshop (`src/styles/editor-finish.css`): a plain white frame,
 every section in its own colour – "Рисунка" coral red like the publish button, "Скица" blue, "Блокове"
 green, "Настройки" teal – and the tools running through seven colours, each once. Flat
-on purpose: no gradients, glows or sparkles. Until the new sheets below arrive, the editor shows
-the line icons and hides the older stationery pictures (`.editor .drawn-icon__picture`).
+on purpose: no gradients, glows or sparkles. The icons in `src/art/icons` were cut from these
+sheets (cyan key and drop shadows removed); regenerate a sheet with the same prompt to replace
+its icons.
 
 Every prompt below is complete on its own: copy one block, generate, and hand over the original
 PNG. The background is pure chroma cyan (#00FFFF): the icons use green, pink and coral, which
@@ -19,8 +20,6 @@ would bleed into a green or a magenta key.
 4. Check each icon at 24 px on white (#FFFFFF), on a light tile (#F1F0EB) and on a solid
    coloured chip (#D9412F). Regenerate a sheet with a merged, cropped or unclear cell rather than mixing in
    another style.
-5. When every sheet is in, remove the two "Icons" rules in `editor-finish.css` so the editor uses
-   the pictures again (the line icon stays for high contrast).
 
 ## 01 Modes (2 × 2)
 
