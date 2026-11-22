@@ -763,6 +763,129 @@
   opacity: 0.55;
 }
 
+/* ---------------------------------------------------------------- Order on the stage and in the panels */
+
+/* The size of the preview: a straight label, centred over the page. */
+.editor .editor-preview__size {
+  rotate: none;
+  align-self: center;
+  justify-self: center;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/*
+ * The actions on the chosen block: one compact white toolbar, centred over the page, instead of
+ * a wide cream bar of large pills. Its buttons stay 36 px high (WCAG 2.5.8 asks for 24).
+ */
+.editor .selection-tools {
+  gap: 0.3rem;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  margin: 0.6rem auto 0.75rem;
+  padding: 0.35rem;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius);
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 45%);
+}
+
+.editor .selection-tools .button {
+  min-height: 2.25rem;
+  padding: 0 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--ed-text);
+  background: var(--ed-bar);
+  border: 1px solid transparent;
+  border-radius: var(--ed-radius-sm);
+  box-shadow: none;
+}
+
+.editor .selection-tools .button:hover:not(:disabled) {
+  background: var(--ed-tile);
+  border-color: var(--ed-line);
+  transform: none;
+}
+
+.editor .selection-tools .button:disabled {
+  color: var(--ed-muted);
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+}
+
+/* The colours: a small swatch with its word, set apart by a thin rule. */
+.editor .selection-tools label {
+  gap: 0.4rem;
+  padding: 0 0.55rem 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--ed-muted);
+  border-right: 1px solid var(--ed-line);
+}
+
+.editor .selection-tools input[type='color'] {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0.15rem;
+  cursor: pointer;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
+}
+
+/* Removing the block: the last button, in red words, so it is not pressed by habit. */
+.editor .selection-tools > button:last-of-type {
+  color: var(--ed-red-ink);
+}
+
+/* Moving the chosen layer: three equal buttons in one row. */
+.editor .move-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.editor .move-controls .button {
+  justify-content: center;
+  width: 100%;
+  min-height: 2.25rem;
+  font-size: 0.8rem;
+}
+
+/* The painting's colours: even small swatches in a tidy grid, not a wall of large discs. */
+.editor .paint-swatches {
+  grid-template-columns: repeat(auto-fill, 2rem);
+  gap: 0.4rem;
+}
+
+.editor .paint-swatch {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  border: 1px solid rgb(0 0 0 / 25%);
+}
+
+.editor .paint-swatch[aria-pressed='true'] {
+  border: 2px solid var(--ed-text);
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+/* The painting's "+" sits centred under the picture, as wide as it. */
+.editor .paint-stage > .extend-below {
+  justify-self: center;
+}
+
+.editor .paint-stage > .extend-below .extend-below__button {
+  width: 100%;
+}
+
 /* ---------------------------------------------------------------- Smaller screens */
 
 @media (max-width: 72rem) {
