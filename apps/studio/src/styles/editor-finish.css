@@ -1,8 +1,8 @@
 /*
  * The editor as a bright, colourful workshop: a plain white frame, a light stage, and colour used
- * the way a designer's marker set is – every section and every tool has its own. "Скица" red,
- * "Рисунка" purple, "Блокове" green, "Настройки" blue; the tools run through all eight colours,
- * each once. Flat and quiet on purpose: thin rules, small radii, solid
+ * the way a designer's marker set is – every section and every tool has its own. "Рисунка" in
+ * the coral of the publish button, "Скица" blue, "Блокове" green, "Настройки" teal; the tools
+ * run through seven colours, each once. Flat and quiet on purpose: thin rules, small radii, solid
  * fills, no gradients, no glows and no bouncing. These rules belong to the editor alone; the
  * landing page and the published sites keep their own look.
  *
@@ -47,14 +47,14 @@
   --ed-blue: #2f62c9;
   --ed-blue-ink: #2650a6;
   --ed-blue-tint: #e3ebfa;
-  --ed-purple: #7446c9;
-  --ed-purple-ink: #5f37a8;
-  --ed-purple-tint: #eee7fa;
   --ed-pink: #c93c7d;
   --ed-pink-ink: #a62f66;
   --ed-pink-tint: #fae4ee;
   --ed-coral: #ff5a5a;
-  --ed-coral-ink: #2a1205;
+  --ed-coral-ink: #c0362c;
+  --ed-coral-tint: #ffe8e4;
+  /* On the coral the warm ink, never white (5.8:1, as on the publish button). */
+  --ed-on-coral: #2a1205;
 
   /* The colour of the way of working that is open now (the sheet's "+"). */
   --ed-mode: var(--ed-green);
@@ -65,26 +65,28 @@
 }
 
 .editor[data-mode='paint'] {
-  --ed-mode: var(--ed-purple);
-  --ed-mode-ink: var(--ed-purple-ink);
-  --ed-mode-tint: var(--ed-purple-tint);
+  --ed-mode: var(--ed-coral);
+  --ed-mode-ink: var(--ed-coral-ink);
+  --ed-mode-tint: var(--ed-coral-tint);
+  --ed-mode-on: var(--ed-on-coral);
 }
 .editor[data-mode='sketch'] {
-  --ed-mode: var(--ed-red);
-  --ed-mode-ink: var(--ed-red-ink);
-  --ed-mode-tint: var(--ed-red-tint);
+  --ed-mode: var(--ed-blue);
+  --ed-mode-ink: var(--ed-blue-ink);
+  --ed-mode-tint: var(--ed-blue-tint);
 }
 
 /* Each section's colour, on its rail button and its panel. */
 .editor [data-section='sketch'] {
-  --sec: var(--ed-red);
-  --sec-ink: var(--ed-red-ink);
-  --sec-tint: var(--ed-red-tint);
+  --sec: var(--ed-blue);
+  --sec-ink: var(--ed-blue-ink);
+  --sec-tint: var(--ed-blue-tint);
 }
 .editor [data-section='paint'] {
-  --sec: var(--ed-purple);
-  --sec-ink: var(--ed-purple-ink);
-  --sec-tint: var(--ed-purple-tint);
+  --sec: var(--ed-coral);
+  --sec-ink: var(--ed-coral-ink);
+  --sec-tint: var(--ed-coral-tint);
+  --sec-on: var(--ed-on-coral);
 }
 .editor [data-section='blocks'] {
   --sec: var(--ed-green);
@@ -92,9 +94,9 @@
   --sec-tint: var(--ed-green-tint);
 }
 .editor [data-section='settings'] {
-  --sec: var(--ed-blue);
-  --sec-ink: var(--ed-blue-ink);
-  --sec-tint: var(--ed-blue-tint);
+  --sec: var(--ed-teal);
+  --sec-ink: var(--ed-teal-ink);
+  --sec-tint: var(--ed-teal-tint);
 }
 
 /* ---------------------------------------------------------------- The top bar */
@@ -180,11 +182,11 @@
   box-shadow: inset 0 -2px 0 var(--ed-line-strong);
 }
 
-/* The current tab: dark text on a red underline. */
+/* The current tab: dark text on a coral underline. */
 .editor .editor-topbar .project-nav .nav-link[aria-current='page'] {
   color: var(--ed-text);
   background: transparent;
-  box-shadow: inset 0 -3px 0 var(--ed-red);
+  box-shadow: inset 0 -3px 0 var(--ed-coral);
 }
 
 /* The controls on the bar: plain outlined buttons. */
@@ -241,7 +243,7 @@
 
 /* The one call to action: publishing, in the brand's coral, flat. */
 .editor .editor-topbar__tools .button--primary {
-  color: var(--ed-coral-ink);
+  color: var(--ed-on-coral);
   background: var(--ed-coral);
   border: 1px solid #e2483f;
   border-radius: var(--ed-radius-sm);
@@ -345,7 +347,7 @@
 
 .editor .dock-button[aria-expanded='true'] > .drawn-icon,
 .editor .dock-button[aria-expanded='true'] > .icon {
-  color: #ffffff;
+  color: var(--sec-on, #ffffff);
   background: var(--sec, var(--ed-text));
   border-color: var(--sec, var(--ed-text));
   box-shadow: none;
@@ -493,56 +495,50 @@
 /* ---------------------------------------------------------------- Tools in the panels */
 
 /*
- * Each tool has its own colour from a repeating run of all eight, each once, so no colour takes
+ * Each tool has its own colour from a repeating run of seven, each once, so no colour takes
  * over; neighbours always differ.
  */
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 1),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 1) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 1),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 1) {
   --tool: var(--ed-red);
   --tool-ink: var(--ed-red-ink);
   --tool-tint: var(--ed-red-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 2),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 2) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 2),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 2) {
   --tool: var(--ed-blue);
   --tool-ink: var(--ed-blue-ink);
   --tool-tint: var(--ed-blue-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 3),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 3) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 3),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 3) {
   --tool: var(--ed-yellow);
   --tool-ink: var(--ed-yellow-ink);
   --tool-tint: var(--ed-yellow-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 4),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 4) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 4),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 4) {
   --tool: var(--ed-green);
   --tool-ink: var(--ed-green-ink);
   --tool-tint: var(--ed-green-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 5),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 5) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 5),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 5) {
   --tool: var(--ed-orange);
   --tool-ink: var(--ed-orange-ink);
   --tool-tint: var(--ed-orange-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 6),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 6) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n + 6),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n + 6) {
   --tool: var(--ed-teal);
   --tool-ink: var(--ed-teal-ink);
   --tool-tint: var(--ed-teal-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n + 7),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n + 7) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(7n),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(7n) {
   --tool: var(--ed-pink);
   --tool-ink: var(--ed-pink-ink);
   --tool-tint: var(--ed-pink-tint);
-}
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(8n),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(8n) {
-  --tool: var(--ed-purple);
-  --tool-ink: var(--ed-purple-ink);
-  --tool-tint: var(--ed-purple-tint);
 }
 
 .editor .paint-choice__label,
@@ -586,7 +582,7 @@
 
 .editor .paint-choice__input:checked + .paint-choice__label .icon,
 .editor .dock-tools .segmented__input:checked + .segmented__label .icon {
-  color: #ffffff;
+  color: var(--tool-on, var(--sec-on, #ffffff));
   background: var(--tool, var(--sec, var(--ed-text)));
 }
 
@@ -718,7 +714,7 @@
   width: 2.75rem;
   height: 2.75rem;
   padding: 0.65rem;
-  color: #ffffff;
+  color: var(--ed-mode-on, #ffffff);
   background: var(--ed-mode);
   border-radius: 50%;
   box-shadow: none;
@@ -862,10 +858,10 @@
   --ed-teal-tint: #153535;
   --ed-blue-ink: #a3bdf2;
   --ed-blue-tint: #1d2a45;
-  --ed-purple-ink: #c7b0f0;
-  --ed-purple-tint: #2d2245;
   --ed-pink-ink: #f2a5c8;
   --ed-pink-tint: #42192d;
+  --ed-coral-ink: #ff9d8f;
+  --ed-coral-tint: #45201a;
 }
 
 :root[data-theme='dark']:not(:has(.public-layout)) .editor .dock-section__body .button--primary,
@@ -873,6 +869,7 @@
   .editor
   .dock-section__body
   .field__switch-input:checked {
+  color: var(--sec-on, #ffffff);
   background: var(--sec, var(--ed-tile));
   border-color: var(--sec, var(--ed-tile));
 }
@@ -893,6 +890,7 @@
   --ed-mode: #111111;
   --ed-mode-ink: #111111;
   --ed-mode-tint: #eeeeee;
+  --ed-mode-on: #ffffff;
 }
 
 :root[data-contrast='high'] .editor [data-section],
@@ -901,6 +899,7 @@
   --sec: #111111;
   --sec-ink: #111111;
   --sec-tint: #ffffff;
+  --sec-on: #ffffff;
   --tool: #111111;
   --tool-ink: #111111;
   --tool-tint: #ffffff;
