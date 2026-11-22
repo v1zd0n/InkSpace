@@ -1,5 +1,6 @@
 /*
- * The editor as a bright, colourful workshop: a plain white frame, a light stage, and colour used
+ * The editor as a bright, colourful workshop: a plain white frame, the landing page's green
+ * cutting mat as the stage, sticker icons, and colour used
  * the way a designer's marker set is – every section and every tool has its own. "Рисунка" in
  * the coral of the publish button, "Скица" blue, "Блокове" green, "Настройки" teal; the tools
  * run through seven colours, each once. Flat and quiet on purpose: thin rules, small radii, solid
@@ -19,8 +20,10 @@
   --ed-muted: #57534b;
   --ed-tile: #f1f0eb;
   --ed-tile-hover: #e8e6df;
-  --ed-stage: #e9e8e2;
-  --ed-stage-dot: #cfcdc3;
+  /* The stage is the landing page's cutting mat: deep green with a gold grid. */
+  --ed-stage: #1e5a46;
+  --ed-stage-line: rgb(255 212 90 / 14%);
+  --ed-stage-line-major: rgb(255 212 90 / 30%);
   --ed-panel: #ffffff;
   --ed-panel-line: var(--ed-line);
   --ed-ink: var(--color-text);
@@ -310,12 +313,12 @@
 .editor .dock-button > .icon {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  padding: 0.6rem;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0.3rem;
   color: var(--sec, var(--ed-text));
-  background: var(--sec-tint, var(--ed-tile));
-  border: 1px solid transparent;
+  background: transparent;
+  border: 2px solid transparent;
   border-radius: var(--ed-radius-sm);
 }
 
@@ -334,10 +337,10 @@
 
 .editor .dock-button:hover > .drawn-icon,
 .editor .dock-button:hover > .icon {
-  border-color: var(--sec, var(--ed-line-strong));
+  background: var(--sec-tint, var(--ed-tile));
 }
 
-/* The open section: its tile filled with its colour, its name in its ink. */
+/* The open section: its sticker on its tint inside a border of its colour, its name in its ink. */
 .editor .dock-button[aria-expanded='true'] {
   color: var(--sec-ink, var(--ed-text));
   background: transparent;
@@ -347,8 +350,8 @@
 
 .editor .dock-button[aria-expanded='true'] > .drawn-icon,
 .editor .dock-button[aria-expanded='true'] > .icon {
-  color: var(--sec-on, #ffffff);
-  background: var(--sec, var(--ed-text));
+  color: var(--sec, var(--ed-text));
+  background: var(--sec-tint, var(--ed-tile));
   border-color: var(--sec, var(--ed-text));
   box-shadow: none;
 }
@@ -437,9 +440,9 @@
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  padding: 0.32rem;
+  padding: 0.15rem;
   color: var(--sec, var(--ed-text));
-  background: var(--sec-tint, var(--ed-tile));
+  background: transparent;
   border-radius: var(--ed-radius-sm);
 }
 
@@ -480,16 +483,33 @@
 /* ---------------------------------------------------------------- Icons */
 
 /*
- * One family of icons in the editor: the clean line icons, coloured by their tile. The drawn
- * stationery pictures belong to the illustrated landing desk and come back here only as the new
- * sprite sheets (src/art/icons/SPRITES.md).
+ * The editor's own sticker icons (src/art/icons, cut from the sheets in SPRITES.md): one per
+ * tool and section, each in its colour with a white keyline, so they read on white, on the tints
+ * and on the green mat. High contrast still swaps them for the line icons (editor.css).
  */
-.editor .drawn-icon__picture {
-  display: none;
+.editor .dock-button > .drawn-icon .drawn-icon__picture {
+  width: 2.15rem;
+  height: 2.15rem;
 }
 
-.editor .drawn-icon__line {
-  display: block;
+.editor .paint-choice__label .drawn-icon__picture,
+.editor .dock-tools .segmented__label .drawn-icon__picture {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.editor .dock-section__title .drawn-icon__picture {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.editor .drawn-icon__picture {
+  transition: transform var(--duration-fast) ease-out;
+}
+
+/* A small, quick tilt when a tool is pointed at: the stickers feel picked up, not animated. */
+.editor :is(.dock-button, .paint-choice, .segmented__option):hover .drawn-icon__picture {
+  transform: rotate(-6deg);
 }
 
 /* ---------------------------------------------------------------- Tools in the panels */
@@ -633,8 +653,9 @@
   isolation: isolate;
   margin: 0.5rem 0;
   overflow: hidden;
-  border: 1px solid var(--ed-line);
+  border: 1px solid #174836;
   border-radius: var(--ed-radius);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 12%);
 }
 
 .editor .dock-center > main,
@@ -642,8 +663,16 @@
 .editor .sketch-desk,
 .editor .paint-desk {
   background-color: var(--ed-stage);
-  background-image: radial-gradient(circle at 1px 1px, var(--ed-stage-dot) 1px, transparent 0);
-  background-size: 20px 20px;
+  background-image:
+    linear-gradient(var(--ed-stage-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ed-stage-line) 1px, transparent 1px),
+    linear-gradient(var(--ed-stage-line-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ed-stage-line-major) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
 }
 
 /* The site on the stage: a page with a thin edge and a short, neutral shadow. */
@@ -652,8 +681,8 @@
 .editor .editor-preview__viewport {
   border-radius: 2px;
   box-shadow:
-    0 0 0 1px rgb(31 29 26 / 12%),
-    0 2px 6px rgb(31 29 26 / 10%);
+    0 0 0 1px rgb(0 0 0 / 18%),
+    0 14px 30px -16px rgb(0 0 0 / 55%);
 }
 
 /* What the drawing says and whether it is kept: plain notes at the stage's foot. */
@@ -842,8 +871,7 @@
   --ed-muted: #bdb7ab;
   --ed-tile: #2a2824;
   --ed-tile-hover: #34312c;
-  --ed-stage: #1b1a17;
-  --ed-stage-dot: #36332d;
+  --ed-stage: #143d30;
   --ed-panel: var(--color-surface);
   --ed-focus: #ffd45a;
   --ed-red-ink: #ff9d8f;
