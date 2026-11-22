@@ -1,83 +1,90 @@
 /*
- * The editor as a bright, playful studio (after Canva): a clean white frame and a cool light
- * stage, so colour comes from the work itself. Every section has its own colour – "Рисунка"
- * purple, "Скица" blue, "Блокове" green, "Настройки" amber – carried by its rail tile, its panel
- * and the "+" of its sheet; the tools wear a rotating set of colours, so each is easy to find.
- * Solid colours only, no gradients. These rules belong to the editor alone; the landing page and
- * the published sites keep their own look.
+ * The editor as a bright, colourful workshop: a plain white frame, a light stage, and colour used
+ * the way a designer's marker set is – every section and every tool has its own. "Скица" red,
+ * "Рисунка" orange, "Блокове" green, "Настройки" blue; the tools run through all eight colours,
+ * red and orange a little more often. Flat and quiet on purpose: thin rules, small radii, solid
+ * fills, no gradients, no glows and no bouncing. These rules belong to the editor alone; the
+ * landing page and the published sites keep their own look.
  *
- * Contrast: white on every section colour at least 3.2:1 (icons, WCAG 1.4.11); section text uses
- * the deeper "-ink" shade, at least 4.6:1 on white and on the tints (1.4.3). Panels use the
- * theme's own tokens; the dark theme and high contrast override the frame at the end.
+ * Contrast: every colour is at least 3.2:1 on white and on its own tint (icons and borders,
+ * WCAG 1.4.11); text in a colour uses its deeper "-ink" shade, at least 4.6:1 (1.4.3). Panels use
+ * the theme's own tokens; the dark theme and high contrast override the frame at the end.
  */
 .editor {
-  --ed-frame: #f5f6fa;
+  --ed-frame: #f4f4f1;
   --ed-bar: #ffffff;
-  --ed-line: #e3e5ee;
-  --ed-text: #1d2030;
-  --ed-muted: #545a70;
-  --ed-tile: #f1f2f7;
-  --ed-tile-hover: #e7e9f2;
-  --ed-stage: #eceef5;
-  --ed-stage-dot: #c9cddc;
+  --ed-line: #deddd6;
+  --ed-line-strong: #c9c7bd;
+  --ed-text: #1f1d1a;
+  --ed-muted: #57534b;
+  --ed-tile: #f1f0eb;
+  --ed-tile-hover: #e8e6df;
+  --ed-stage: #e9e8e2;
+  --ed-stage-dot: #cfcdc3;
   --ed-panel: #ffffff;
-  --ed-panel-line: var(--color-border-soft);
+  --ed-panel-line: var(--ed-line);
   --ed-ink: var(--color-text);
-  --ed-focus: #1d2030;
-  --ed-lift: 0 14px 34px -20px rgb(29 32 48 / 35%), 0 1px 3px rgb(29 32 48 / 8%);
+  --ed-focus: #1f1d1a;
+  --ed-radius: 0.625rem;
+  --ed-radius-sm: 0.45rem;
 
-  /* The sections' colours: strong (fills, icons), ink (text) and tint (soft backgrounds). */
-  --ed-purple: #7c3aed;
-  --ed-purple-ink: #6d28d9;
-  --ed-purple-tint: #f1eaff;
-  --ed-blue: #2563eb;
-  --ed-blue-ink: #1d4ed8;
-  --ed-blue-tint: #e6efff;
-  --ed-green: #059669;
-  --ed-green-ink: #047857;
-  --ed-green-tint: #dff7ee;
-  --ed-amber: #d97706;
-  --ed-amber-ink: #b45309;
-  --ed-amber-tint: #fff1d6;
-  --ed-pink: #db2777;
-  --ed-pink-ink: #be185d;
-  --ed-pink-tint: #fde6f1;
-  --ed-teal: #0d9488;
-  --ed-teal-ink: #0f766e;
-  --ed-teal-tint: #dcf6f2;
+  /* The marker set: strong (fills, icons), ink (text) and tint (soft backgrounds). */
+  --ed-red: #d9412f;
+  --ed-red-ink: #b2321f;
+  --ed-red-tint: #fde8e4;
+  --ed-orange: #d2621a;
+  --ed-orange-ink: #a84a0f;
+  --ed-orange-tint: #fdebdc;
+  --ed-yellow: #b07d00;
+  --ed-yellow-ink: #855e00;
+  --ed-yellow-tint: #fbf1d2;
+  --ed-green: #2e8b57;
+  --ed-green-ink: #23704a;
+  --ed-green-tint: #e1f2e7;
+  --ed-teal: #0f8282;
+  --ed-teal-ink: #0b6767;
+  --ed-teal-tint: #dcf0ef;
+  --ed-blue: #2f62c9;
+  --ed-blue-ink: #2650a6;
+  --ed-blue-tint: #e3ebfa;
+  --ed-purple: #7446c9;
+  --ed-purple-ink: #5f37a8;
+  --ed-purple-tint: #eee7fa;
+  --ed-pink: #c93c7d;
+  --ed-pink-ink: #a62f66;
+  --ed-pink-tint: #fae4ee;
   --ed-coral: #ff5a5a;
   --ed-coral-ink: #2a1205;
 
-  /* The colour of the way of working that is open now (the stage's "+" and focus marks). */
+  /* The colour of the way of working that is open now (the sheet's "+"). */
   --ed-mode: var(--ed-green);
   --ed-mode-ink: var(--ed-green-ink);
   --ed-mode-tint: var(--ed-green-tint);
-  --ed-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   background: var(--ed-frame);
   color: var(--ed-ink);
 }
 
 .editor[data-mode='paint'] {
-  --ed-mode: var(--ed-purple);
-  --ed-mode-ink: var(--ed-purple-ink);
-  --ed-mode-tint: var(--ed-purple-tint);
+  --ed-mode: var(--ed-orange);
+  --ed-mode-ink: var(--ed-orange-ink);
+  --ed-mode-tint: var(--ed-orange-tint);
 }
 .editor[data-mode='sketch'] {
-  --ed-mode: var(--ed-blue);
-  --ed-mode-ink: var(--ed-blue-ink);
-  --ed-mode-tint: var(--ed-blue-tint);
+  --ed-mode: var(--ed-red);
+  --ed-mode-ink: var(--ed-red-ink);
+  --ed-mode-tint: var(--ed-red-tint);
 }
 
 /* Each section's colour, on its rail button and its panel. */
-.editor [data-section='paint'] {
-  --sec: var(--ed-purple);
-  --sec-ink: var(--ed-purple-ink);
-  --sec-tint: var(--ed-purple-tint);
-}
 .editor [data-section='sketch'] {
-  --sec: var(--ed-blue);
-  --sec-ink: var(--ed-blue-ink);
-  --sec-tint: var(--ed-blue-tint);
+  --sec: var(--ed-red);
+  --sec-ink: var(--ed-red-ink);
+  --sec-tint: var(--ed-red-tint);
+}
+.editor [data-section='paint'] {
+  --sec: var(--ed-orange);
+  --sec-ink: var(--ed-orange-ink);
+  --sec-tint: var(--ed-orange-tint);
 }
 .editor [data-section='blocks'] {
   --sec: var(--ed-green);
@@ -85,9 +92,9 @@
   --sec-tint: var(--ed-green-tint);
 }
 .editor [data-section='settings'] {
-  --sec: var(--ed-amber);
-  --sec-ink: var(--ed-amber-ink);
-  --sec-tint: var(--ed-amber-tint);
+  --sec: var(--ed-blue);
+  --sec-ink: var(--ed-blue-ink);
+  --sec-tint: var(--ed-blue-tint);
 }
 
 /* ---------------------------------------------------------------- The top bar */
@@ -128,14 +135,14 @@
 .editor .editor-topbar__eyebrow {
   font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ed-purple-ink);
+  color: var(--ed-red-ink);
 }
 
 .editor .editor-topbar__title {
   font: 800 clamp(1.02rem, 1.35vw, 1.35rem) / 1.2 var(--at-display);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .editor .editor-topbar__back {
@@ -143,17 +150,13 @@
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  background: var(--ed-tile);
-  border: 0;
-  border-radius: 0.75rem;
-  transition:
-    background-color var(--duration-fast) ease-out,
-    transform var(--duration-fast) ease-out;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
 }
 
 .editor .editor-topbar__back:hover {
-  background: var(--ed-tile-hover);
-  transform: translateX(-2px);
+  background: var(--ed-tile);
 }
 
 .editor .editor-topbar > .project-nav {
@@ -163,27 +166,28 @@
 
 .editor .editor-topbar .project-nav .nav-link {
   min-height: 2.35rem;
-  padding: 0 1rem;
+  padding: 0 0.9rem;
   color: var(--ed-muted);
   font-weight: 700;
   background: transparent;
-  border-radius: 0.6rem 0.6rem 0 0;
+  border-radius: 0;
   box-shadow: none;
 }
 
 .editor .editor-topbar .project-nav .nav-link:hover {
   color: var(--ed-text);
-  background: var(--ed-tile);
-}
-
-/* The current tab: underlined in purple, like a tab in a design app. */
-.editor .editor-topbar .project-nav .nav-link[aria-current='page'] {
-  color: var(--ed-purple-ink);
   background: transparent;
-  box-shadow: inset 0 -3px 0 var(--ed-purple);
+  box-shadow: inset 0 -2px 0 var(--ed-line-strong);
 }
 
-/* The controls on the bar: soft grey pills. */
+/* The current tab: dark text on a red underline. */
+.editor .editor-topbar .project-nav .nav-link[aria-current='page'] {
+  color: var(--ed-text);
+  background: transparent;
+  box-shadow: inset 0 -3px 0 var(--ed-red);
+}
+
+/* The controls on the bar: plain outlined buttons. */
 .editor .pages-menu__button,
 .editor .save-status,
 .editor .editor-topbar__tools .button,
@@ -191,12 +195,11 @@
 .editor .editor-topbar__tools > button:not(.button--primary),
 .editor .editor-topbar__tools > * > button:not(.button--primary) {
   color: var(--ed-text);
-  background: var(--ed-tile);
-  border: 1px solid transparent;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
   box-shadow: none;
-  transition:
-    background-color var(--duration-fast) ease-out,
-    transform var(--duration-fast) var(--ed-spring);
+  transform: none;
 }
 
 .editor .pages-menu__button *,
@@ -211,19 +214,22 @@
 .editor .editor-topbar__tools .segmented__label:hover,
 .editor .editor-topbar__tools > button:not(.button--primary):hover,
 .editor .editor-topbar__tools > * > button:not(.button--primary):hover {
-  background: var(--ed-tile-hover);
-  transform: translateY(-1px);
+  background: var(--ed-tile);
+  border-color: var(--ed-line-strong);
+  transform: none;
 }
 
 .editor .editor-topbar__tools .segmented__input:checked + .segmented__label {
   color: #ffffff;
-  background: var(--ed-purple);
+  background: var(--ed-text);
+  border-color: var(--ed-text);
 }
 
-/* "Записано": a small green chip, so saving is visible at a glance (with its words). */
+/* "Записано": green words on a green tint, so saving is visible at a glance. */
 .editor .save-status {
   color: var(--ed-green-ink);
   background: var(--ed-green-tint);
+  border-color: transparent;
 }
 
 .editor .editor-topbar__tools {
@@ -233,20 +239,19 @@
   padding-bottom: 0.45rem;
 }
 
-/* The one call to action: publishing, in the brand's coral. */
+/* The one call to action: publishing, in the brand's coral, flat. */
 .editor .editor-topbar__tools .button--primary {
   color: var(--ed-coral-ink);
   background: var(--ed-coral);
-  border: 0;
-  box-shadow: 0 6px 16px -8px rgb(255 90 90 / 80%);
-  transition:
-    transform var(--duration-fast) var(--ed-spring),
-    box-shadow var(--duration-fast) ease-out;
+  border: 1px solid #e2483f;
+  border-radius: var(--ed-radius-sm);
+  box-shadow: none;
+  transform: none;
 }
 
 .editor .editor-topbar__tools .button--primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -8px rgb(255 90 90 / 85%);
+  background: #f04c4c;
+  transform: none;
 }
 
 .editor .editor-topbar :focus-visible {
@@ -263,83 +268,74 @@
 }
 
 .editor .dock {
-  gap: 0.55rem;
-  padding: 0.6rem;
+  gap: 0.5rem;
+  padding: 0.5rem;
   background: var(--ed-frame);
   border: 0;
 }
 
-/* The rail of sections: a white strip of colourful tiles. */
+/* The rail of sections: a white strip of coloured tiles. */
 .editor .dock-buttons {
-  width: 5.4rem;
-  gap: 0.35rem;
-  padding: 0.4rem 0.2rem;
+  width: 5.2rem;
+  gap: 0.25rem;
+  padding: 0.35rem 0.2rem;
   background: var(--ed-bar);
   border: 1px solid var(--ed-line);
-  border-radius: 1.1rem;
-  box-shadow: 0 1px 3px rgb(29 32 48 / 6%);
+  border-radius: var(--ed-radius);
+  box-shadow: none;
   scrollbar-width: thin;
 }
 
 .editor .dock-buttons__sections {
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .editor .dock-button {
-  gap: 0.35rem;
-  min-height: 4.6rem;
+  gap: 0.3rem;
+  min-height: 4.4rem;
   padding: 0.45rem 0.15rem 0.4rem;
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ed-muted);
   background: transparent;
   border: 0;
-  border-radius: 0.85rem;
+  border-radius: var(--ed-radius-sm);
   box-shadow: none;
-  transition:
-    color var(--duration-fast) ease-out,
-    background-color var(--duration-fast) ease-out;
 }
 
-/* The tile: the section's colour, soft until it is open. */
+/* The tile: the section's colour on its tint until the section is open. */
 .editor .dock-button > .drawn-icon,
 .editor .dock-button > .icon {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0.65rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.6rem;
   color: var(--sec, var(--ed-text));
   background: var(--sec-tint, var(--ed-tile));
-  border: 0;
-  border-radius: 0.85rem;
-  transition:
-    transform var(--duration-fast) var(--ed-spring),
-    background-color var(--duration-fast) ease-out,
-    color var(--duration-fast) ease-out,
-    box-shadow var(--duration-fast) ease-out;
+  border: 1px solid transparent;
+  border-radius: var(--ed-radius-sm);
 }
 
 .editor .dock-button > .drawn-icon .icon,
 .editor .dock-button > .drawn-icon svg {
-  width: 1.4rem;
-  height: 1.4rem;
-  stroke-width: 2.25;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .editor .dock-button:hover {
   color: var(--ed-text);
-  background: transparent;
+  background: var(--ed-tile);
   border: 0;
   transform: none;
 }
 
 .editor .dock-button:hover > .drawn-icon,
 .editor .dock-button:hover > .icon {
-  transform: translateY(-2px) rotate(-4deg) scale(1.05);
+  border-color: var(--sec, var(--ed-line-strong));
 }
 
-/* The open section: its tile filled with its colour, its name in its colour. */
+/* The open section: its tile filled with its colour, its name in its ink. */
 .editor .dock-button[aria-expanded='true'] {
   color: var(--sec-ink, var(--ed-text));
   background: transparent;
@@ -351,23 +347,26 @@
 .editor .dock-button[aria-expanded='true'] > .icon {
   color: #ffffff;
   background: var(--sec, var(--ed-text));
-  box-shadow: 0 8px 16px -8px var(--sec, rgb(0 0 0 / 40%));
+  border-color: var(--sec, var(--ed-text));
+  box-shadow: none;
 }
 
-/* The way of working the site shows: a bar in its colour at the rail's edge (and the filled tile
-   and coloured name, so never by colour alone). */
+/* The way of working the site shows: a bar in its colour at the rail's edge (with the filled
+   tile and the coloured name, so never by colour alone). */
 .editor .dock-button[data-active='true']::before {
-  top: 0.95rem;
+  top: 0.9rem;
   bottom: auto;
-  left: -0.25rem;
-  width: 4px;
-  height: 2.2rem;
+  left: -0.2rem;
+  width: 3px;
+  height: 2.1rem;
   background: var(--sec, var(--ed-text));
+  border-radius: 0 2px 2px 0;
 }
 
 .editor .dock--right .dock-button[data-active='true']::before {
-  right: -0.25rem;
+  right: -0.2rem;
   left: auto;
+  border-radius: 2px 0 0 2px;
 }
 
 .editor .dock-button:focus-visible {
@@ -377,47 +376,43 @@
 
 .editor .dock-buttons__small {
   color: var(--ed-muted);
-  background: var(--ed-tile);
-  border: 0;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
   box-shadow: none;
 }
 
 .editor .dock-buttons__small:hover {
   color: var(--ed-text);
-  background: var(--ed-tile-hover);
+  background: var(--ed-tile);
 }
 
-/* The corner: "Заедно" in teal, the assistant in pink. */
+/* The corner: "Заедно" in teal, the assistant in pink, as plain outlined circles. */
 .editor .dock__corner .chat-launcher {
   background: var(--ed-pink-tint);
   border: 2px solid var(--ed-pink);
-  box-shadow: 0 6px 14px -8px var(--ed-pink);
+  box-shadow: none;
 }
 
 .editor .dock__corner .together-launcher {
   color: var(--ed-teal-ink);
   background: var(--ed-teal-tint);
   border-color: var(--ed-teal);
-  box-shadow: 0 6px 14px -8px var(--ed-teal);
 }
 
-.editor .dock__corner .chat-launcher:hover {
-  transform: translateY(-2px);
-}
-
-/* The open section: a white card with its colour along the top. */
+/* The open section: a white sheet with a band of its colour along the top. */
 .editor .dock-section {
   overflow: hidden;
   background: var(--ed-panel);
   border: 1px solid var(--ed-line);
-  border-top: 4px solid var(--sec, var(--ed-line));
-  border-radius: 1rem;
-  box-shadow: var(--ed-lift);
-  animation: ed-panel-in var(--duration-slow) var(--ed-spring) both;
+  border-top: 3px solid var(--sec, var(--ed-line));
+  border-radius: var(--ed-radius);
+  box-shadow: none;
+  animation: none;
 }
 
 .editor .dock-section__head {
-  min-height: 3.1rem;
+  min-height: 3rem;
   padding: 0.35rem 0.45rem 0.35rem 0.75rem;
   background: var(--ed-panel);
   border-bottom: 1px solid var(--ed-panel-line);
@@ -426,47 +421,47 @@
 
 .editor .dock-section__title {
   display: flex;
-  gap: 0.55rem;
+  gap: 0.5rem;
   align-items: center;
-  font: 800 1rem / 1.2 var(--at-display);
-  letter-spacing: -0.02em;
+  font: 800 0.98rem / 1.2 var(--at-display);
+  letter-spacing: -0.015em;
   color: var(--ed-ink);
 }
 
-/* The section's icon on a small chip of its colour beside the title. */
+/* The section's icon in its colour beside the title. */
 .editor .dock-section__title .drawn-icon,
 .editor .dock-section__title > .icon {
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  padding: 0.38rem;
-  color: #ffffff;
-  background: var(--sec, var(--ed-text));
-  border-radius: 0.55rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.32rem;
+  color: var(--sec, var(--ed-text));
+  background: var(--sec-tint, var(--ed-tile));
+  border-radius: var(--ed-radius-sm);
 }
 
 .editor .dock-section__title .drawn-icon svg {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .editor .dock-section__body {
-  padding: 0.85rem;
+  padding: 0.8rem;
   border-top: 0;
   scrollbar-width: thin;
 }
 
 .editor .dock-section__move {
   color: var(--ed-muted);
-  background: var(--ed-tile);
-  border: 0;
-  border-radius: 0.6rem;
+  background: var(--ed-bar);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
 }
 
 .editor .dock-section__move:hover {
   color: var(--ed-text);
-  background: var(--ed-tile-hover);
+  background: var(--ed-tile);
 }
 
 .editor .dock-splitter__grip {
@@ -478,17 +473,6 @@
 .editor .editor-panel__title,
 .editor .paint-side__title {
   color: var(--ed-ink);
-}
-
-@keyframes ed-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* ---------------------------------------------------------------- Icons */
@@ -508,86 +492,108 @@
 
 /* ---------------------------------------------------------------- Tools in the panels */
 
-/* Each tool has its own colour, in a repeating set of six. */
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n + 1),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n + 1) {
-  --tool: var(--ed-blue);
-  --tool-ink: var(--ed-blue-ink);
-  --tool-tint: var(--ed-blue-tint);
+/*
+ * Each tool has its own colour from a repeating run of ten: all eight colours, with red and
+ * orange twice, so the warm brand colours lead without taking over.
+ */
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 1),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 1) {
+  --tool: var(--ed-red);
+  --tool-ink: var(--ed-red-ink);
+  --tool-tint: var(--ed-red-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n + 2),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n + 2) {
-  --tool: var(--ed-purple);
-  --tool-ink: var(--ed-purple-ink);
-  --tool-tint: var(--ed-purple-tint);
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 2),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 2) {
+  --tool: var(--ed-orange);
+  --tool-ink: var(--ed-orange-ink);
+  --tool-tint: var(--ed-orange-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n + 3),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n + 3) {
-  --tool: var(--ed-pink);
-  --tool-ink: var(--ed-pink-ink);
-  --tool-tint: var(--ed-pink-tint);
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 3),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 3) {
+  --tool: var(--ed-yellow);
+  --tool-ink: var(--ed-yellow-ink);
+  --tool-tint: var(--ed-yellow-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n + 4),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n + 4) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 4),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 4) {
   --tool: var(--ed-green);
   --tool-ink: var(--ed-green-ink);
   --tool-tint: var(--ed-green-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n + 5),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n + 5) {
-  --tool: var(--ed-amber);
-  --tool-ink: var(--ed-amber-ink);
-  --tool-tint: var(--ed-amber-tint);
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 5),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 5) {
+  --tool: var(--ed-red);
+  --tool-ink: var(--ed-red-ink);
+  --tool-tint: var(--ed-red-tint);
 }
-.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(6n),
-.editor .dock-tools .segmented > .segmented__option:nth-of-type(6n) {
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 6),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 6) {
   --tool: var(--ed-teal);
   --tool-ink: var(--ed-teal-ink);
   --tool-tint: var(--ed-teal-tint);
+}
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 7),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 7) {
+  --tool: var(--ed-blue);
+  --tool-ink: var(--ed-blue-ink);
+  --tool-tint: var(--ed-blue-tint);
+}
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 8),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 8) {
+  --tool: var(--ed-orange);
+  --tool-ink: var(--ed-orange-ink);
+  --tool-tint: var(--ed-orange-tint);
+}
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n + 9),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n + 9) {
+  --tool: var(--ed-pink);
+  --tool-ink: var(--ed-pink-ink);
+  --tool-tint: var(--ed-pink-tint);
+}
+.editor :is(.paint-choices--tools, .paint-choices--grid) > .paint-choice:nth-child(10n),
+.editor .dock-tools .segmented > .segmented__option:nth-of-type(10n) {
+  --tool: var(--ed-purple);
+  --tool-ink: var(--ed-purple-ink);
+  --tool-tint: var(--ed-purple-tint);
 }
 
 .editor .paint-choice__label,
 .editor .dock-tools .segmented__label {
   color: var(--color-muted);
   background: var(--ed-panel);
-  border: 1.5px solid var(--ed-panel-line);
-  border-radius: 0.85rem;
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
   box-shadow: none;
   transition:
     background-color var(--duration-fast) ease-out,
-    border-color var(--duration-fast) ease-out,
-    color var(--duration-fast) ease-out,
-    transform var(--duration-fast) var(--ed-spring),
-    box-shadow var(--duration-fast) ease-out;
+    border-color var(--duration-fast) ease-out;
 }
 
-/* The tool's icon on a soft chip of its colour. */
+/* The tool's icon in its colour on its tint. */
 .editor .paint-choice__label .icon,
 .editor .dock-tools .segmented__label .icon {
   box-sizing: content-box;
-  padding: 0.35rem;
+  padding: 0.3rem;
   color: var(--tool, var(--sec, var(--ed-text)));
   background: var(--tool-tint, var(--sec-tint, var(--ed-tile)));
-  border-radius: 0.55rem;
-  transition:
-    background-color var(--duration-fast) ease-out,
-    color var(--duration-fast) ease-out;
+  border-radius: 0.35rem;
 }
 
 .editor .paint-choice__input:hover + .paint-choice__label,
 .editor .dock-tools .segmented__input:hover + .segmented__label {
   color: var(--ed-ink);
-  border-color: var(--tool, var(--sec, var(--ed-line)));
-  transform: translateY(-2px);
+  background: var(--ed-panel);
+  border-color: var(--tool, var(--sec, var(--ed-line-strong)));
+  transform: none;
 }
 
-/* The chosen tool: its colour as the border, the soft tint behind, the icon chip filled. */
+/* The chosen tool: a 2 px border in its colour, its tint behind, the icon filled. */
 .editor .paint-choice__input:checked + .paint-choice__label,
 .editor .dock-tools .segmented__input:checked + .segmented__label {
   color: var(--tool-ink, var(--sec-ink, var(--ed-ink)));
   background: var(--tool-tint, var(--sec-tint, var(--ed-tile)));
   border-color: var(--tool, var(--sec, var(--ed-text)));
-  box-shadow: 0 6px 14px -10px var(--tool, var(--sec, rgb(0 0 0 / 40%)));
+  box-shadow: inset 0 0 0 1px var(--tool, var(--sec, var(--ed-text)));
 }
 
 .editor .paint-choice__input:checked + .paint-choice__label .icon,
@@ -602,31 +608,33 @@
   outline-offset: 2px;
 }
 
-/* The quieter buttons in a panel: soft grey tiles. */
+/* The quieter buttons in a panel: plain outlined buttons. */
 .editor .dock-section__body .button:not(.button--primary, .button--danger) {
   color: var(--ed-ink);
-  background: var(--ed-tile);
-  border: 1px solid transparent;
-  border-radius: 0.7rem;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
   box-shadow: none;
 }
 
 .editor .dock-section__body .button:not(.button--primary, .button--danger):hover:not(:disabled) {
-  background: var(--ed-tile-hover);
-  transform: translateY(-1px);
+  background: var(--ed-tile);
+  border-color: var(--ed-line-strong);
+  transform: none;
 }
 
-/* The panel's main action in the section's colour ("Превърни в блокове", "Запази върху сайта"). */
+/* The panel's main action in the section's ink ("Превърни в блокове", "Запази върху сайта"). */
 .editor .dock-section__body .button--primary {
   color: #ffffff;
   background: var(--sec-ink, var(--ed-text));
-  border-color: transparent;
-  box-shadow: 0 8px 18px -10px var(--sec, rgb(0 0 0 / 40%));
+  border: 1px solid var(--sec-ink, var(--ed-text));
+  border-radius: var(--ed-radius-sm);
+  box-shadow: none;
 }
 
 .editor .dock-section__body .button--primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
+  background: var(--sec, var(--ed-text));
+  transform: none;
 }
 
 .editor .dock-section__body .field__switch-input:checked {
@@ -639,10 +647,10 @@
 .editor .dock-center {
   position: relative;
   isolation: isolate;
-  margin: 0.6rem 0;
+  margin: 0.5rem 0;
   overflow: hidden;
   border: 1px solid var(--ed-line);
-  border-radius: 1.1rem;
+  border-radius: var(--ed-radius);
 }
 
 .editor .dock-center > main,
@@ -650,32 +658,31 @@
 .editor .sketch-desk,
 .editor .paint-desk {
   background-color: var(--ed-stage);
-  background-image: radial-gradient(circle at 1px 1px, var(--ed-stage-dot) 1.2px, transparent 0);
-  background-size: 22px 22px;
+  background-image: radial-gradient(circle at 1px 1px, var(--ed-stage-dot) 1px, transparent 0);
+  background-size: 20px 20px;
 }
 
-/* The site on the stage: lifted on a soft shadow. */
+/* The site on the stage: a page with a thin edge and a short, neutral shadow. */
 .editor .sketch-board__sheet,
 .editor .paint-stage__surface,
 .editor .editor-preview__viewport {
-  border-radius: 0.5rem;
+  border-radius: 2px;
   box-shadow:
-    0 0 0 1px rgb(29 32 48 / 6%),
-    0 26px 50px -28px rgb(29 32 48 / 40%),
-    0 6px 14px -10px rgb(29 32 48 / 20%);
+    0 0 0 1px rgb(31 29 26 / 12%),
+    0 2px 6px rgb(31 29 26 / 10%);
 }
 
-/* What the drawing says and whether it is kept: white pills at the stage's foot. */
+/* What the drawing says and whether it is kept: plain notes at the stage's foot. */
 .editor .sketch-desk .sketch-summary,
 .editor .paint-desk .sketch-summary,
 .editor .sketch-desk .sketch-saved,
 .editor .paint-desk .sketch-saved,
 .editor .editor-preview__size {
   color: var(--ed-text);
-  background: rgb(255 255 255 / 92%);
+  background: var(--ed-bar);
   border: 1px solid var(--ed-line);
-  border-radius: 0.8rem;
-  box-shadow: 0 8px 20px -14px rgb(29 32 48 / 35%);
+  border-radius: var(--ed-radius-sm);
+  box-shadow: none;
 }
 
 .editor .sketch-saved[data-saved='true'] {
@@ -685,7 +692,7 @@
 /* ---------------------------------------------------------------- "+" at the end of the sheet */
 
 /*
- * At the bottom of the sheet: a wide dashed strip with a big round "+" in the colour of the way of
+ * At the bottom of the sheet: a wide dashed strip with a round "+" in the colour of the way of
  * working, so reaching the end of the page always shows how to get more room. The whole strip is
  * the button (a large target).
  */
@@ -704,45 +711,34 @@
   display: grid;
   grid-template-columns: auto;
   justify-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   width: min(100%, 44rem);
-  min-height: 6.5rem;
+  min-height: 6rem;
   margin: 0 auto;
-  padding: 0.9rem 1.25rem 0.8rem;
+  padding: 0.85rem 1.25rem 0.75rem;
   font-size: 0.9rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ed-mode-ink);
-  background: rgb(255 255 255 / 65%);
+  background: var(--ed-bar);
   border: 2px dashed var(--ed-mode);
-  border-radius: 1.1rem;
+  border-radius: var(--ed-radius);
   box-shadow: none;
-  transition:
-    background-color var(--duration) ease-out,
-    transform var(--duration) var(--ed-spring);
+  transition: background-color var(--duration) ease-out;
 }
 
 .editor .extend-below__button .icon {
-  width: 3rem;
-  height: 3rem;
-  padding: 0.7rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.65rem;
   color: #ffffff;
   background: var(--ed-mode);
   border-radius: 50%;
-  box-shadow: 0 8px 18px -8px var(--ed-mode);
-  transition: transform var(--duration) var(--ed-spring);
+  box-shadow: none;
 }
 
 .editor .extend-below__button:hover:not(:disabled) {
   background: var(--ed-mode-tint);
   border-style: dashed;
-}
-
-.editor .extend-below__button:hover:not(:disabled) .icon {
-  transform: rotate(90deg) scale(1.08);
-}
-
-.editor .extend-below__button:active:not(:disabled) {
-  transform: scale(0.985);
 }
 
 .editor .extend-below__button:focus-visible {
@@ -806,10 +802,10 @@
   }
   .editor .dock-button[data-active='true']::before {
     top: auto;
-    bottom: -0.3rem;
+    bottom: -0.25rem;
     left: 1.45rem;
     width: 2.1rem;
-    height: 4px;
+    height: 3px;
   }
   .editor .dock-buttons__end {
     display: flex;
@@ -844,9 +840,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor .dock-section {
-    animation: none;
-  }
   .editor *,
   .editor *::before {
     transition: none !important;
@@ -855,31 +848,36 @@
 
 /* ---------------------------------------------------------------- The dark theme */
 
-/* The frame turns dark; the section colours stay, the tints become deep versions of them. */
+/* The frame turns dark; the colours stay, their inks lighten and their tints deepen. */
 :root[data-theme='dark']:not(:has(.public-layout)) .editor {
-  --ed-frame: #15161d;
-  --ed-bar: #1d1f29;
-  --ed-line: #2e3140;
-  --ed-text: #eef0f7;
-  --ed-muted: #b6bacb;
-  --ed-tile: #262937;
-  --ed-tile-hover: #303446;
-  --ed-stage: #191b24;
-  --ed-stage-dot: #343849;
+  --ed-frame: #171614;
+  --ed-bar: #1f1d1a;
+  --ed-line: #35322d;
+  --ed-line-strong: #4a463f;
+  --ed-text: #f2efe9;
+  --ed-muted: #bdb7ab;
+  --ed-tile: #2a2824;
+  --ed-tile-hover: #34312c;
+  --ed-stage: #1b1a17;
+  --ed-stage-dot: #36332d;
   --ed-panel: var(--color-surface);
   --ed-focus: #ffd45a;
-  --ed-purple-ink: #c4b5fd;
-  --ed-purple-tint: #2e2450;
-  --ed-blue-ink: #93b4ff;
-  --ed-blue-tint: #1c2b52;
-  --ed-green-ink: #6ee7b7;
-  --ed-green-tint: #173a32;
-  --ed-amber-ink: #fcd34d;
-  --ed-amber-tint: #3d2e14;
-  --ed-pink-ink: #f9a8d4;
-  --ed-pink-tint: #45192f;
-  --ed-teal-ink: #5eead4;
-  --ed-teal-tint: #143b39;
+  --ed-red-ink: #ff9d8f;
+  --ed-red-tint: #45201a;
+  --ed-orange-ink: #ffb27a;
+  --ed-orange-tint: #43281a;
+  --ed-yellow-ink: #f2cd6b;
+  --ed-yellow-tint: #3d3216;
+  --ed-green-ink: #8fd6ab;
+  --ed-green-tint: #1c3727;
+  --ed-teal-ink: #7fd3d1;
+  --ed-teal-tint: #153535;
+  --ed-blue-ink: #a3bdf2;
+  --ed-blue-tint: #1d2a45;
+  --ed-purple-ink: #c7b0f0;
+  --ed-purple-tint: #2d2245;
+  --ed-pink-ink: #f2a5c8;
+  --ed-pink-tint: #42192d;
 }
 
 :root[data-theme='dark']:not(:has(.public-layout)) .editor .dock-section__body .button--primary,
@@ -888,6 +886,7 @@
   .dock-section__body
   .field__switch-input:checked {
   background: var(--sec, var(--ed-tile));
+  border-color: var(--sec, var(--ed-tile));
 }
 
 /* ---------------------------------------------------------------- High contrast */
@@ -896,13 +895,16 @@
   --ed-frame: #ffffff;
   --ed-bar: #ffffff;
   --ed-line: #111111;
+  --ed-line-strong: #111111;
   --ed-text: #111111;
   --ed-muted: #111111;
   --ed-tile: #ffffff;
   --ed-tile-hover: #eeeeee;
   --ed-stage: #ffffff;
   --ed-focus: #111111;
-  --ed-lift: none;
+  --ed-mode: #111111;
+  --ed-mode-ink: #111111;
+  --ed-mode-tint: #eeeeee;
 }
 
 :root[data-contrast='high'] .editor [data-section],
@@ -914,12 +916,6 @@
   --tool: #111111;
   --tool-ink: #111111;
   --tool-tint: #ffffff;
-}
-
-:root[data-contrast='high'] .editor {
-  --ed-mode: #111111;
-  --ed-mode-ink: #111111;
-  --ed-mode-tint: #eeeeee;
 }
 
 :root[data-contrast='high'] .editor .dock-center > main,
