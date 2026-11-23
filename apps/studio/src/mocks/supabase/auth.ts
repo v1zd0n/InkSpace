@@ -1,10 +1,12 @@
 import { bearerToken, readToken, unsignedToken } from '../../supabase/token';
+import { standInGitHubToken } from '../githubStandIn';
 import { addAccount, type MockAuthUser, type MockState, type Provider } from './state';
 
 /**
  * The stand-in of Supabase Auth (GoTrue): sign-up and sign-in with a password, sessions and
  * their refresh, the signed-in user, a password reset e-mail (sent nowhere) and sign-in with
- * Google or GitHub, which signs in a made-up account of that provider at once.
+ * Google or GitHub, which signs in a made-up account of that provider at once (GitHub's session
+ * carries a stand-in `provider_token` with the scopes asked for, see ../githubStandIn.ts).
  */
 
 const hour = 3600;
@@ -158,8 +160,16 @@ export async function handleAuth(
       const userId = state.codes.get(text(input.auth_code));
       const user = userId ? state.users.get(userId) : undefined;
       if (!user) return authError(400, 'flow_state_not_found', 'Invalid flow state');
-      state.codes.delete(text(input.auth_code));
-      return json(sessionFor(state, user));
+      const code = text(input.auth_code);
+      state.codes.delete(code);
+      const scopes = state.githubCodes.get(code);
+      state.githubCodes.delete(code);
+      // Like Supabase: the provider's token comes only with the session of that sign-in.
+      return json(
+        scopes === undefined
+          ? sessionFor(state, user)
+          : { ...sessionFor(state, user), provider_token: standInGitHubToken(scopes) },
+      );
     }
     return authError(400, 'validation_failed', 'Unsupported grant type');
   }
@@ -217,6 +227,7 @@ export async function handleAuth(
     }
     const code = crypto.randomUUID();
     state.codes.set(code, providerAccount(state, provider).id);
+    if (provider === 'github') state.githubCodes.set(code, url.searchParams.get('scopes') ?? '');
     const target = new URL(back);
     target.searchParams.set('code', code);
     return new Response(null, { status: 302, headers: { location: target.href } });

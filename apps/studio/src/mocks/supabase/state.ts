@@ -48,6 +48,8 @@ export interface MockState {
   refreshTokens: Map<string, string>;
   /** Codes of a sign-in with Google or GitHub that wait to be exchanged for a session. */
   codes: Map<string, string>;
+  /** The GitHub scopes a sign-in's code was asked with (it gets a stand-in GitHub token). */
+  githubCodes: Map<string, string>;
   /** Files by `<bucket>/<path>`. */
   files: Map<string, MockFile>;
   /** Requests, friendships, blocks, invite links and notifications. */
@@ -123,6 +125,7 @@ export function createState(): MockState {
     settings: new Map(),
     refreshTokens: new Map(),
     codes: new Map(),
+    githubCodes: new Map(),
     files: new Map(),
     friends: emptyFriends(),
     rooms: emptyRooms(),

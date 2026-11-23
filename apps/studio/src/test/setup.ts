@@ -54,6 +54,7 @@ afterEach(async () => {
   mockSupabase.reset();
   useDisplayStore.getState().reset();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   useSessionStore.getState().reset();
   useInbox.getState().reset();
   autosaver.stop();

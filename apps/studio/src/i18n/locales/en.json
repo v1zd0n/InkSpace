@@ -2083,6 +2083,38 @@
       "confirmTitle": "Bring back the earlier version?",
       "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back."
     },
+    "github": {
+      "title": "GitHub repository",
+      "intro": "Put the site in a new repository on your GitHub account. The files are the finished site, exactly as it goes online.",
+      "name": "Repository name",
+      "nameHint": "Latin letters, digits, dot, underscore and hyphen, up to 100 characters.",
+      "private": "Private repository (only you see it)",
+      "pages": "Turn on GitHub Pages (a free address for the site on GitHub)",
+      "pagesPrivateHint": "GitHub Pages on a private repository needs a paid GitHub plan.",
+      "create": "Create GitHub repository",
+      "creating": "Creating the repository…",
+      "connectText": "To create a repository, Sketchy needs GitHub's permission. You will go to GitHub and come back here.",
+      "connectPrivateText": "For a private repository GitHub asks for a wider permission. You will go to GitHub and come back here.",
+      "connect": "Connect GitHub",
+      "connecting": "Opening GitHub…",
+      "done": "The repository {{name}} is created.",
+      "doneWithPages": "The repository {{name}} is created. The site will be at {{url}} in a minute or two.",
+      "repoLink": "The repository on GitHub",
+      "pagesLink": "The site on GitHub Pages",
+      "pagesSoon": "GitHub is preparing the site – the address works in a minute or two.",
+      "newTab": "(opens in a new tab)",
+      "errors": {
+        "nameInvalid": "The name may only have Latin letters, digits, dot, underscore and hyphen (up to 100 characters) and may not end in .git.",
+        "nameTaken": "You already have a repository with this name on GitHub. Choose another name.",
+        "tokenExpired": "The connection to GitHub has expired or was revoked. Connect GitHub again.",
+        "noPermission": "GitHub did not allow creating a repository. Connect GitHub again and give permission.",
+        "network": "GitHub does not answer. Check the internet connection and try again.",
+        "partial": "The repository was created, but the site's files did not go up. Delete it on GitHub or try another name.",
+        "pagesFailed": "The files are in the repository, but GitHub did not turn on GitHub Pages (a private repository needs a paid plan).",
+        "connectFailed": "GitHub could not be opened. Try again.",
+        "failed": "The repository was not created. Try again in a moment."
+      }
+    },
     "seo": {
       "title": "Search and sharing",
       "intro": "The texts search engines and social networks show for the home page.",

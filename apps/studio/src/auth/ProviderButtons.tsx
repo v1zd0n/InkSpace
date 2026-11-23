@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 
 import { safeRedirectPath } from '../session/safeRedirect';
 import { callbackUrl, type Provider, providerSignInUrl } from '../supabase/auth';
+import { markGitHubSignIn } from '../supabase/github';
 
 const providers: { id: Provider; name: string }[] = [
   { id: 'google', name: 'Google' },
@@ -27,7 +28,10 @@ export function ProviderButtons({ go = (url: string) => window.location.assign(u
     announce(t('auth.providers.opening', { provider: name }));
     try {
       const next = safeRedirectPath(searchParams.get('redirectTo'));
-      go(await providerSignInUrl(provider, callbackUrl(window.location.origin, next)));
+      const url = await providerSignInUrl(provider, callbackUrl(window.location.origin, next));
+      // A plain sign-in asks GitHub for no scopes: its token cannot create repositories yet.
+      if (provider === 'github') markGitHubSignIn('');
+      go(url);
     } catch {
       setOpening(null);
       setFailed(true);

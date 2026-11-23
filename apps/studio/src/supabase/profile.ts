@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { supabase } from './client';
 import { type Relation, relations } from './friends';
+import { forgetGitHubToken } from './github';
 
 /**
  * Profiles (supabase/migrations/…_profiles.sql): the signed-in person's own, with its settings,
@@ -173,5 +174,6 @@ export async function deleteAccount(profile: Profile): Promise<void> {
   if (profile.avatarPath) await removeAvatarFiles([profile.avatarPath]);
   const { error } = await supabase().rpc('delete_my_account');
   if (error) throw new ProfileFailure(problemOf(error));
+  forgetGitHubToken();
   await supabase().auth.signOut();
 }

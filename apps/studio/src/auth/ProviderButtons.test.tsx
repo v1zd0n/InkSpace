@@ -34,4 +34,15 @@ describe('ProviderButtons', () => {
       'true',
     );
   });
+
+  it('marks a GitHub sign-in, so its token is kept at /auth/callback', async () => {
+    const go = vi.fn();
+    const router = createMemoryRouter([{ path: '/login', element: <ProviderButtons go={go} /> }], {
+      initialEntries: ['/login'],
+    });
+    render(<RouterProvider router={router} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Продължи с GitHub' }));
+    await waitFor(() => expect(go).toHaveBeenCalledOnce());
+    expect(window.sessionStorage.getItem('ssb.github.pending')).toBe('');
+  });
 });

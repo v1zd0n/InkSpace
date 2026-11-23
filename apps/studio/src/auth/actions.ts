@@ -4,6 +4,7 @@ import { useEditorStore } from '../editor/editorStore';
 import { paths } from '../paths';
 import { safeRedirectPath } from '../session/safeRedirect';
 import { useSessionStore } from '../session/sessionStore';
+import { forgetGitHubToken } from '../supabase/github';
 import {
   AuthFailure,
   changePassword,
@@ -100,6 +101,7 @@ export async function registerAction({ request }: ActionFunctionArgs): Promise<A
 }
 
 export async function logoutAction(): Promise<never> {
+  forgetGitHubToken();
   await signOut();
   useSessionStore.getState().setUser(null);
   useEditorStore.getState().closeProject();

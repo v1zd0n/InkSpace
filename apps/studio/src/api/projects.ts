@@ -4,6 +4,7 @@ import {
   type FormSettings,
   type Project,
   type PublishResult,
+  type Schemas,
   type SiteCheck,
   unwrap,
 } from './client';
@@ -59,6 +60,25 @@ export async function publishProject(projectId: string): Promise<PublishResult> 
   });
   return unwrap(
     await api.POST('/projects/{projectId}/publish', { params: { path: { projectId } } }),
+  );
+}
+
+export type GitHubRepository = Schemas['GitHubRepository'];
+
+/**
+ * "Създай GitHub репо": the site as it is now in a new GitHub repository of the person whose
+ * GitHub token is given (optionally with GitHub Pages). Failures are `ApiError`s with codes
+ * like `github_name_taken`, `github_token_invalid`, `github_forbidden`, `github_unreachable`.
+ */
+export async function createGitHubRepository(
+  projectId: string,
+  input: { token: string; name: string; private: boolean; pages: boolean },
+): Promise<GitHubRepository> {
+  return unwrap(
+    await api.POST('/projects/{projectId}/github-repository', {
+      params: { path: { projectId } },
+      body: input,
+    }),
   );
 }
 

@@ -17,6 +17,8 @@ import { paths } from '../paths';
 import { safeRedirectPath } from '../session/safeRedirect';
 import { useSessionStore } from '../session/sessionStore';
 import { currentAccount } from '../supabase/auth';
+import { supabase } from '../supabase/client';
+import { keepGitHubToken } from '../supabase/github';
 import type { forgotPasswordAction, resetPasswordAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
 import { AuthShell } from './AuthShell';
@@ -149,6 +151,8 @@ export function ResetPasswordPage() {
 export async function authCallbackLoader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   if (url.searchParams.has('error')) return { failed: true };
+  // GitHub's own token comes only now (for "Създай GitHub репо"); it is kept for this tab.
+  keepGitHubToken((await supabase().auth.getSession()).data.session);
   const account = await currentAccount();
   if (!account) return { failed: true };
   useSessionStore.getState().setAccount(account);

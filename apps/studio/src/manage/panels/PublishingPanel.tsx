@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
+import { GitHubRepositoryPart } from './GitHubRepository';
 import { SiteCheckPart, useSiteCheck } from './SiteCheck';
 
 /** Publishing: where the site goes, publish now, and every earlier publication to go back to. */
@@ -60,6 +61,8 @@ export function PublishingPanel() {
           {t('manage.publishing.publishNow')}
         </button>
       </PanelPart>
+
+      {canCheck && <GitHubRepositoryPart projectId={project.id} projectName={project.name} />}
 
       <SiteCheckPart projectId={project.id} check={check} canCheck={canCheck} />
 

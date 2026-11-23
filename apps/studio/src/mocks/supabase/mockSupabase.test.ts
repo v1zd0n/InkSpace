@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { standInKey, standInPath } from '../../supabase/standIn';
 import { demoAccount, demoUserId } from '../demoAccount';
+import { standInTokenScopes } from '../githubStandIn';
 import { createMockSupabase, type MockSupabase } from './index';
 import { usernameFrom } from './state';
 
@@ -113,6 +114,34 @@ describe('the stand-in Supabase: accounts', () => {
     );
     const session = (await exchange.json()) as { user: { email: string } };
     expect(session.user.email).toBe('google@stand-in.test');
+  });
+
+  it('gives a GitHub sign-in a stand-in GitHub token with the scopes asked for', async () => {
+    const signIn = async (scopes: string | null) => {
+      const query = new URLSearchParams({
+        provider: 'github',
+        redirect_to: 'http://localhost:5173/auth/callback',
+      });
+      if (scopes !== null) query.set('scopes', scopes);
+      const answer = await mock.handle(
+        new Request(`${origin}${standInPath}/auth/v1/authorize?${query.toString()}`),
+      );
+      const code = new URL(answer.headers.get('location') ?? '').searchParams.get('code');
+      const exchange = await mock.handle(
+        new Request(`${origin}${standInPath}/auth/v1/token?grant_type=pkce`, {
+          method: 'POST',
+          body: JSON.stringify({ auth_code: code, code_verifier: 'v' }),
+        }),
+      );
+      return (await exchange.json()) as {
+        provider_token?: string;
+        user: { email: string; app_metadata: { providers: string[] } };
+      };
+    };
+    const linked = await signIn('public_repo');
+    expect(linked.user.app_metadata.providers).toEqual(['github']);
+    expect(standInTokenScopes(linked.provider_token ?? '')).toEqual(['public_repo']);
+    expect(standInTokenScopes((await signIn(null)).provider_token ?? '')).toEqual([]);
   });
 });
 

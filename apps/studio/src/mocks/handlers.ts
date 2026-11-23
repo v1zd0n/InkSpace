@@ -11,6 +11,7 @@ import { assistantHandlers } from './assistant';
 import { blogHandlers } from './blogHandlers';
 import type { MockDb } from './db';
 import { describeHandlers } from './describe';
+import { githubHandlers } from './githubHandlers';
 import { improveHandlers } from './improve';
 import { manageHandlers } from './manageHandlers';
 import { photoHandlers } from './photo';
@@ -94,6 +95,7 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
     ...workspaceHandlers(db),
     ...templateHandlers(db),
     ...manageHandlers(db, delay),
+    ...githubHandlers(db, delay),
     ...assistantHandlers(db, pace),
     ...describeHandlers(db, delay),
     ...photoHandlers(db, delay),
