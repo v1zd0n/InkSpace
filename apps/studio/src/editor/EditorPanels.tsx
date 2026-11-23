@@ -8,6 +8,7 @@ import { mainContentId } from '../components/SkipLink';
 import { HelpLink } from '../help/HelpLink';
 import { SelectionTools } from '../workspace/SelectionTools';
 import { Tabs } from '../components/Tabs';
+import { BuildShowBar, BuildShowPlayer, useShowFrame } from './assistant/BuildShow';
 import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
 import { useSettingsTab } from './voice/voiceStore';
@@ -75,6 +76,8 @@ export function PreviewArea() {
   const available = useElementSize(areaRef);
   const scale = previewScale(available.width, width, available.height, height);
   const proposal = useShownProposal(page);
+  // While the snail builds, the preview shows the frame of its show instead.
+  const showFrame = useShowFrame(page);
   const timeOpen = useTimeMachine((state) => state.open);
   const timeStep = useTimeMachine((state) => state.step);
   const history = useEditorStore((state) => state.history);
@@ -101,6 +104,8 @@ export function PreviewArea() {
         })}
       </p>
       <SelectionTools />
+      <BuildShowPlayer page={page} />
+      <BuildShowBar />
       {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div
@@ -120,10 +125,11 @@ export function PreviewArea() {
           >
             {page && site ? (
               <PreviewFrame
-                page={atStep?.page ?? proposal?.page ?? page}
+                page={atStep?.page ?? showFrame?.page ?? proposal?.page ?? page}
                 site={atStep ? { ...site, tokens: atStep.tokens } : site}
-                proposed={atStep?.changed ?? proposal?.changed}
+                proposed={atStep?.changed ?? showFrame?.changed ?? proposal?.changed}
                 proposedBy={atStep ? 'history' : 'assistant'}
+                busy={!!showFrame}
               />
             ) : (
               <p className="empty-state">{t('editor.previewEmpty')}</p>

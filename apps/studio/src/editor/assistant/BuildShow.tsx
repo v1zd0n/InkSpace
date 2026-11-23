@@ -1,0 +1,276 @@
+import { announce } from '@ssb/a11y';
+import type { Page } from '@ssb/schema';
+import type { TFunction } from 'i18next';
+import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { lessMotion } from '../../art/snail/motion';
+import { useEditorStore } from '../editorStore';
+import type { BlockBox } from '../preview/bridge';
+import { useAssistantStore } from './assistantStore';
+import {
+  type CursorTarget,
+  expandInserts,
+  frameChanged,
+  framePage,
+  rebuildOperations,
+  type ShowFrame,
+  type StepKind,
+  useBuildShow,
+} from './buildShowFrames';
+import { describeProposal, previewProposal } from './proposal';
+
+/** The page and the outlined blocks of the frame shown now, or null while no show plays. */
+export function useShowFrame(page: Page | null): { page: Page; changed: string[] } | null {
+  const show = useBuildShow((state) => state.show);
+  return useMemo(() => {
+    if (!show || !page || show.pageId !== page.id) return null;
+    const frame = show.frames[show.index]!;
+    try {
+      return {
+        page: framePage(show.base, show.ops, frame),
+        changed: frameChanged(show.ops, frame),
+      };
+    } catch {
+      return null;
+    }
+  }, [show, page]);
+}
+
+/**
+ * After the snail made a whole site: its home page, open in the editor, is built again in front
+ * of people, block by block, from a page without blocks (only the frames; the page is saved).
+ */
+export function showSiteBuilt(proposalId: string, language: string, t: TFunction): void {
+  const page = useEditorStore.getState().page;
+  if (!page?.root.children.length) return;
+  const { base, ops } = rebuildOperations(page);
+  useBuildShow.getState().start(
+    {
+      id: `site:${proposalId}`,
+      pageId: page.id,
+      base,
+      ops,
+      sentences: describeProposal(base, ops, language, t, 'editor.assistant.show.ops'),
+    },
+    lessMotion(),
+  );
+}
+
+/** Says the step that starts now, and when the show ends. */
+export function stepAnnouncement(
+  frames: readonly ShowFrame[],
+  index: number,
+  sentences: readonly string[],
+): { step: number; total: number; text: string } | null {
+  const frame = frames[index];
+  if (!frame || (index > 0 && frames[index - 1]!.step === frame.step)) return null;
+  return { step: frame.step + 1, total: sentences.length, text: sentences[frame.step] ?? '' };
+}
+
+/**
+ * Plays the show: starts it when a proposal of the assistant is shown in the preview (once per
+ * proposal), moves to the next frame on a timer (faster with the speed), says each step as it
+ * starts and the end, and stops when the proposal is decided or another page opens.
+ */
+export function BuildShowPlayer({ page }: { page: Page | null }) {
+  const { t, i18n } = useTranslation();
+  const shown = useAssistantStore((state) => state.shown);
+  const show = useBuildShow((state) => state.show);
+  const speed = useBuildShow((state) => state.speed);
+
+  // A newly shown proposal is played on the page it was made for.
+  useEffect(() => {
+    const store = useBuildShow.getState();
+    if (!shown || !page || shown.pageId !== page.id || store.played.includes(shown.id)) return;
+    if (!previewProposal(page, shown.operations, shown.scope)) return;
+    // A new section is assembled piece by piece; the result is the same page.
+    const ops = expandInserts(shown.operations);
+    store.start(
+      {
+        id: shown.id,
+        pageId: page.id,
+        base: page,
+        ops,
+        sentences: describeProposal(page, ops, i18n.language, t, 'editor.assistant.show.ops'),
+      },
+      lessMotion(),
+    );
+    // Only a new proposal starts a show; the page changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+
+  // A proposal decided (or put away) ends its show; so does another page.
+  useEffect(() => {
+    const current = useBuildShow.getState().show;
+    if (!current) return;
+    const isProposal = !current.id.startsWith('site:');
+    if ((isProposal && shown?.id !== current.id) || (page && page.id !== current.pageId))
+      useBuildShow.getState().cancel();
+  }, [shown, page]);
+
+  // Each step is said as it starts.
+  const index = show?.index;
+  const showId = show?.id;
+  useEffect(() => {
+    const current = useBuildShow.getState().show;
+    if (!current) return;
+    const said = stepAnnouncement(current.frames, current.index, current.sentences);
+    if (said) announce(t('editor.assistant.show.step', said));
+  }, [index, showId, t]);
+
+  // The end is said once, whether the show ran out or was skipped (not when its proposal was
+  // decided: that is said by the chat).
+  const playing = useRef<{ id: string; count: number } | null>(null);
+  useEffect(() => {
+    if (show) playing.current = { id: show.id, count: show.sentences.length };
+    else if (playing.current) {
+      if (useBuildShow.getState().ended === 'done')
+        announce(t('editor.assistant.show.done', { count: playing.current.count }));
+      playing.current = null;
+    }
+  }, [show, t]);
+
+  // The timer to the next frame.
+  useEffect(() => {
+    if (!show) return;
+    const frame = show.frames[show.index]!;
+    const timer = setTimeout(() => useBuildShow.getState().next(), frame.duration / speed);
+    return () => clearTimeout(timer);
+  }, [show, speed]);
+
+  return null;
+}
+
+/**
+ * While the snail builds: where it is in words, and buttons to make it faster or show all at once
+ * (reached with Tab; Escape in the bar shows all too).
+ */
+export function BuildShowBar() {
+  const { t } = useTranslation();
+  const show = useBuildShow((state) => state.show);
+  const speed = useBuildShow((state) => state.speed);
+  if (!show) return null;
+  const frame = show.frames[show.index]!;
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    useBuildShow.getState().stop();
+  };
+  return (
+    <div role="group" aria-label={t('editor.assistant.show.region')} className="build-show-bar">
+      <p className="build-show-bar__status">
+        {t('editor.assistant.show.status', {
+          step: frame.step + 1,
+          total: show.sentences.length,
+          kind: t(`editor.assistant.show.kind.${frame.kind}`),
+        })}
+      </p>
+      <button
+        type="button"
+        className="button button--small"
+        onKeyDown={escape}
+        onClick={() => {
+          const next = useBuildShow.getState().faster();
+          announce(t('editor.assistant.show.speedSaid', { speed: next }));
+        }}
+      >
+        {t('editor.assistant.show.faster', { speed })}
+      </button>
+      <button
+        type="button"
+        className="button button--small button--primary"
+        onKeyDown={escape}
+        onClick={() => useBuildShow.getState().stop()}
+      >
+        {t('editor.assistant.show.skip')}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Where the cursor of a frame stands: at its target, else where it stood before (a block not
+ * laid out yet, or just removed), else at the top of the page.
+ */
+export function showPoint(
+  frames: readonly ShowFrame[],
+  index: number,
+  boxes: readonly BlockBox[],
+): { x: number; y: number } {
+  for (let at = index; at >= 0; at--) {
+    const frame = frames[at];
+    const point = frame && cursorPoint(frame.cursor, boxes);
+    if (point) return point;
+  }
+  return { x: 48, y: 24 };
+}
+
+/** Where the cursor stands for a target, in the preview's pixels. */
+export function cursorPoint(
+  target: CursorTarget,
+  boxes: readonly BlockBox[],
+): { x: number; y: number } | null {
+  if (!target.id) return { x: 48, y: 24 };
+  const box = boxes.find((item) => item.id === target.id);
+  if (!box) return null;
+  const x = box.x + Math.min(box.width / 2, 160);
+  const y =
+    target.edge === 'top'
+      ? box.y + 8
+      : target.edge === 'bottom'
+        ? box.y + box.height
+        : box.y + Math.min(box.height / 2, 80);
+  return { x, y };
+}
+
+const cursorPaths: Record<StepKind, string> = {
+  // An arrow.
+  add: 'M3 2 L3 21 L8 16 L11.5 23 L14.5 21.6 L11 15 L18 15 Z',
+  tune: 'M3 2 L3 21 L8 16 L11.5 23 L14.5 21.6 L11 15 L18 15 Z',
+  remove: 'M3 2 L3 21 L8 16 L11.5 23 L14.5 21.6 L11 15 L18 15 Z',
+  // A text cursor.
+  type: 'M8 2 H16 M12 2 V22 M8 22 H16',
+  // A brush.
+  paint:
+    'M20 2 C17 4 12 9 10 12 L12.5 14.5 C15.5 12.5 20.5 7.5 22 4.5 Z M9 13 C6 13 5 15 4.5 17.5 C4 20 3 21 2 21.5 C5.5 22.5 10 21.5 11.5 16 Z',
+  // An open hand.
+  move: 'M7 11 V5.5 a1.5 1.5 0 0 1 3 0 V10 V4 a1.5 1.5 0 0 1 3 0 V10 V5 a1.5 1.5 0 0 1 3 0 V11 V8 a1.5 1.5 0 0 1 3 0 V15 c0 4 -3 7 -7 7 c-3 0 -5 -1.5 -6.5 -4 L3 13.5 a1.6 1.6 0 0 1 2.7 -1.7 Z',
+};
+
+/**
+ * The snail's cursor over the preview: it glides to where the work is and shows what it does in a
+ * short label. Decoration for the eyes (hidden from screen readers): each step is said in words.
+ * With less motion it stands still at each block.
+ */
+export function BuildShowCursor({ boxes }: { boxes: readonly BlockBox[] }) {
+  const { t } = useTranslation();
+  const show = useBuildShow((state) => state.show);
+  const speed = useBuildShow((state) => state.speed);
+  if (!show) return null;
+  const frame = show.frames[show.index]!;
+  const point = showPoint(show.frames, show.index, boxes);
+  const still = frame.still || lessMotion();
+  return (
+    <div
+      aria-hidden="true"
+      className="build-show-cursor"
+      data-kind={frame.kind}
+      data-still={still}
+      style={
+        {
+          // The same size on screen however small the preview is shown.
+          transform: `translate(${point.x}px, ${point.y}px) scale(calc(1 / var(--preview-scale, 1)))`,
+          '--show-glide': `${Math.round(500 / speed)}ms`,
+        } as CSSProperties
+      }
+    >
+      <svg viewBox="0 0 24 24" width="28" height="28" className="build-show-cursor__icon">
+        <path d={cursorPaths[frame.kind]} />
+      </svg>
+      <span className="build-show-cursor__label">
+        {t(`editor.assistant.show.kind.${frame.kind}`)}
+      </span>
+    </div>
+  );
+}

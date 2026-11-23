@@ -1382,6 +1382,108 @@
   border-radius: var(--radius-pill);
 }
 
+/* The snail builds in front of people: its controls over the preview and its cursor in it. */
+.build-show-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto var(--space-3);
+  padding: 0.35rem 0.6rem 0.35rem 0.9rem;
+  background: var(--color-surface, #fff);
+  border: 2px solid var(--color-border, currentcolor);
+  border-radius: var(--radius-pill);
+}
+
+.build-show-bar__status {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.build-show-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.build-show-cursor {
+  --show-colour: #2563eb;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  transform-origin: top left;
+  transition: transform var(--show-glide, 500ms) cubic-bezier(0.3, 0.7, 0.2, 1);
+  will-change: transform;
+}
+
+.build-show-cursor[data-kind='type'] {
+  --show-colour: #7c3aed;
+}
+
+.build-show-cursor[data-kind='paint'] {
+  --show-colour: #be185d;
+}
+
+.build-show-cursor[data-kind='move'] {
+  --show-colour: #c2410c;
+}
+
+.build-show-cursor[data-kind='remove'] {
+  --show-colour: #b91c1c;
+}
+
+.build-show-cursor[data-kind='tune'] {
+  --show-colour: #0f766e;
+}
+
+.build-show-cursor[data-still='true'] {
+  transition: none;
+}
+
+.build-show-cursor__icon {
+  flex: none;
+  fill: var(--show-colour);
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+}
+
+.build-show-cursor[data-kind='type'] .build-show-cursor__icon {
+  fill: none;
+  stroke: var(--show-colour);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.build-show-cursor__label {
+  margin-top: 18px;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+  white-space: nowrap;
+  background: var(--show-colour);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-show-cursor {
+    transition: none;
+  }
+}
+
 .assistant {
   display: grid;
   gap: var(--space-3);

@@ -16,6 +16,7 @@ import {
   type StudioMessage,
   studioSource,
 } from './bridge';
+import { BuildShowCursor } from '../assistant/BuildShow';
 import { PreviewDropLayer } from './PreviewDropLayer';
 import { SiteSketchOverlay } from './SiteSketchOverlay';
 import { previewDocument, renderPayload } from './previewDocument';
@@ -42,6 +43,7 @@ export function PreviewFrame({
   site,
   proposed,
   proposedBy = 'assistant',
+  busy = false,
 }: {
   page: Page;
   site: SiteData;
@@ -49,6 +51,8 @@ export function PreviewFrame({
   proposed?: readonly string[];
   /** Who shows the changed blocks: an assistant's proposal, or the time machine. */
   proposedBy?: 'assistant' | 'history';
+  /** The snail is building in the preview: what is in view is not the page, so no editing. */
+  busy?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const selectedId = useEditorStore((state) => state.selectedBlockId);
@@ -104,6 +108,7 @@ export function PreviewFrame({
           baseline?.id === current.id &&
           baseline.text === current.props.text &&
           !proposed?.length &&
+          !busy &&
           !checkOp(state.page, op, registry)
         ) {
           if (current.props.text !== op.patch.text)
@@ -123,7 +128,7 @@ export function PreviewFrame({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framePageId, hoverBlock, selectBlock, setTargets, page, site, proposed, t]);
+  }, [framePageId, hoverBlock, selectBlock, setTargets, page, site, proposed, busy, t]);
 
   const post = useCallback(
     (message: Outgoing) =>
@@ -203,7 +208,11 @@ export function PreviewFrame({
         className="editor-preview__iframe"
       />
       {/* No dragging while a proposal is shown: the blocks in view are not the page's yet. */}
-      <PreviewDropLayer boxes={ready && !proposed?.length ? boxes : []} />
+      <PreviewDropLayer boxes={ready && !proposed?.length && !busy ? boxes : []} />
+      {/* The snail's cursor while it builds in front of people. */}
+      <div className="build-show-layer">
+        <BuildShowCursor boxes={ready ? boxes : []} />
+      </div>
       {/* The snail draws a picture of the site over its place before it goes in. */}
       <div className="site-sketch-layer">
         <SiteSketchOverlay boxes={ready ? boxes : []} />

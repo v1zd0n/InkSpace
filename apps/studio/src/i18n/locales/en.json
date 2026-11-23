@@ -947,6 +947,36 @@
         "pageStart": "at the start of the page",
         "startOf": "at the start of {{name}}"
       },
+      "show": {
+        "region": "The snail is building",
+        "status": "The snail is building: step {{step}} of {{total}} – {{kind}}",
+        "step": "Step {{step}} of {{total}}: {{text}}",
+        "done_one": "Done: the snail made its step.",
+        "done_other": "Done: the snail showed all {{count}} steps.",
+        "faster": "Faster (now ×{{speed}})",
+        "speedSaid": "Speed ×{{speed}}.",
+        "skip": "Show everything at once",
+        "kind": {
+          "add": "Adding a block",
+          "type": "Typing",
+          "paint": "Choosing colours",
+          "move": "Moving",
+          "remove": "Removing",
+          "tune": "Adjusting"
+        },
+        "ops": {
+          "insert": "Adds “{{type}}” {{place}}.",
+          "remove": "Removes {{name}}.",
+          "move": "Moves {{name}} {{place}}.",
+          "updateProps": "Changes {{fields}} of {{name}}.",
+          "updateStyle": {
+            "base": "Changes how {{name}} looks.",
+            "tablet": "Changes how {{name}} looks on tablets.",
+            "mobile": "Changes how {{name}} looks on phones."
+          },
+          "updateMeta": "Changes the editor notes of {{name}}."
+        }
+      },
       "ops": {
         "insert": "Will add “{{type}}” {{place}}.",
         "remove": "Will remove {{name}}.",

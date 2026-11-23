@@ -11,6 +11,7 @@ import { useEditorStore } from '../editorStore';
 import { previewFontCss } from '../preview/previewFonts';
 import { autosaver } from '../save/autosave';
 import { useAssistantStore } from './assistantStore';
+import { showSiteBuilt } from './BuildShow';
 import { paintSite, useSiteArt } from './siteArt';
 import { answersAsText, type SiteProposal, type SiteQuestions } from './siteParts';
 import { type AppliedSite, applySiteProposal, restoreSite } from './siteProposal';
@@ -183,7 +184,7 @@ export function SiteProposalCard({
   proposal: SiteProposal;
   projectId: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const titleId = useId();
   const run = useSiteRuns((state) => state.runs[proposal.id]);
   const decision = useAssistantStore((state) => state.decisions[proposal.id]);
@@ -211,6 +212,7 @@ export function SiteProposalCard({
       useAssistantStore.getState().decide(proposal.id, 'accepted');
       useAssistantStore.getState().setSiteMode(false);
       announce(t('editor.assistant.site.applied', { count: applied.pageIds.length }));
+      showSiteBuilt(proposal.id, i18n.language, t);
       if (proposal.art.length) void paintSite(projectId, proposal.art, applied.pageIds);
     } catch {
       runs.set(proposal.id, { state: 'failed' });
