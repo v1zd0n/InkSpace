@@ -9,4 +9,20 @@ export {
 } from './subdomain.js';
 export { netlifyAdapter, type NetlifyOptions } from './netlify.js';
 export { vercelAdapter, type VercelOptions } from './vercel.js';
-export { gitBlobSha, type GitHubPagesOptions, githubPagesAdapter } from './githubPages.js';
+export { githubCall, type GitHubClientOptions } from './github.js';
+export {
+  gitBlobSha,
+  type GitHubPagesOptions,
+  githubPagesAdapter,
+  turnOnGitHubPages,
+} from './githubPages.js';
+export {
+  createGitHubRepository,
+  type GitHubRepository,
+  isValidRepositoryName,
+  type NewRepositoryOptions,
+  publishToNewGitHubRepository,
+  type PublishToNewRepositoryOptions,
+  type PublishToNewRepositoryResult,
+  RepositoryCreatedError,
+} from './githubRepository.js';

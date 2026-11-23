@@ -25,7 +25,22 @@ export interface DeployAdapter {
   deploy(request: DeployRequest): Promise<DeployResult>;
 }
 
-export type DeployErrorCode = 'no_index' | 'bad_path' | 'bad_site_name' | 'host_failed' | 'timeout';
+export type DeployErrorCode =
+  | 'no_index'
+  | 'bad_path'
+  | 'bad_site_name'
+  | 'host_failed'
+  | 'timeout'
+  /** The host could not be reached at all. */
+  | 'network'
+  /** The host refused the token (missing, expired, revoked). */
+  | 'unauthorized'
+  /** The token is good but may not do this (a missing scope, no access). */
+  | 'forbidden'
+  /** A repository of that name exists already. */
+  | 'name_taken'
+  /** Not a name the host allows. */
+  | 'bad_repository_name';
 
 export class DeployError extends Error {
   constructor(

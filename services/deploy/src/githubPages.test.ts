@@ -1,136 +1,7 @@
-import { createHash } from 'node:crypto';
-
 import { describe, expect, it } from 'vitest';
 
 import { gitBlobSha, githubPagesAdapter } from './githubPages.js';
-
-interface Call {
-  method: string;
-  path: string;
-  body: unknown;
-  headers: Record<string, string>;
-}
-
-interface TreeEntry {
-  path: string;
-  type: string;
-  sha: string;
-}
-
-const id = (text: string) => createHash('sha1').update(text).digest('hex');
-
-/**
- * A stand-in for GitHub's REST API (git data and Pages) for the repository `ana/pekarna`:
- * blobs are kept by their git id like the real one, commits and trees by a made-up id, and the
- * Pages build of a new commit goes through `states`.
- */
-function fakeGitHub(options: { pagesOn?: boolean; states?: string[]; buildError?: string } = {}) {
-  const calls: Call[] = [];
-  const blobs = new Map<string, string>();
-  const trees = new Map<string, TreeEntry[]>();
-  const commits = new Map<string, { tree: string; parents: string[]; message: string }>();
-  const refs = new Map<string, string>();
-  let pagesOn = options.pagesOn ?? false;
-  let build: { commit: string; states: string[] } | null = null;
-
-  const fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
-    const url = new URL(String(input));
-    const method = init.method ?? 'GET';
-    const headers = Object.fromEntries(new Headers(init.headers).entries());
-    const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
-    const path = `${url.pathname}${url.search}`.replace('/repos/ana/pekarna', '');
-    calls.push({ method, path, body, headers });
-    if (headers.authorization !== 'Bearer test-token') {
-      return Response.json({ message: 'Bad credentials' }, { status: 401 });
-    }
-    const json = (value: unknown, status = 200) => Response.json(value, { status });
-    const notFound = () => json({ message: 'Not Found' }, 404);
-
-    let match: RegExpMatchArray | null;
-    if (method === 'GET' && (match = path.match(/^\/git\/ref\/heads\/(.+)$/))) {
-      const sha = refs.get(decodeURIComponent(match[1]!));
-      return sha ? json({ object: { sha } }) : notFound();
-    }
-    if (method === 'GET' && (match = path.match(/^\/git\/commits\/(\w+)$/))) {
-      const commit = commits.get(match[1]!);
-      return commit ? json({ sha: match[1], tree: { sha: commit.tree } }) : notFound();
-    }
-    if (method === 'GET' && (match = path.match(/^\/git\/trees\/(\w+)\?recursive=1$/))) {
-      const tree = trees.get(match[1]!);
-      return tree ? json({ tree, truncated: false }) : notFound();
-    }
-    if (method === 'POST' && path === '/git/blobs') {
-      const { content } = body as { content: string };
-      const bytes = Buffer.from(content, 'base64');
-      const sha = gitBlobSha(new Uint8Array(bytes));
-      blobs.set(sha, bytes.toString());
-      return json({ sha }, 201);
-    }
-    if (method === 'POST' && path === '/git/trees') {
-      const entries = (body as { tree: TreeEntry[] }).tree;
-      if (entries.some((entry) => !blobs.has(entry.sha))) return json({ message: 'bad sha' }, 422);
-      const sha = id(JSON.stringify(entries));
-      trees.set(sha, entries);
-      return json({ sha }, 201);
-    }
-    if (method === 'POST' && path === '/git/commits') {
-      const commit = body as { tree: string; parents: string[]; message: string };
-      const sha = id(JSON.stringify(commit));
-      commits.set(sha, commit);
-      return json({ sha }, 201);
-    }
-    if (method === 'POST' && path === '/git/refs') {
-      const { ref, sha } = body as { ref: string; sha: string };
-      refs.set(ref.replace('refs/heads/', ''), sha);
-      build = pagesOn
-        ? { commit: sha, states: [...(options.states ?? ['building', 'built'])] }
-        : null;
-      return json({ ref, object: { sha } }, 201);
-    }
-    if (method === 'PATCH' && (match = path.match(/^\/git\/refs\/heads\/(.+)$/))) {
-      const name = decodeURIComponent(match[1]!);
-      const { sha } = body as { sha: string };
-      // Without force, the new commit must have the branch's last one as its parent.
-      if (!commits.get(sha)?.parents.includes(refs.get(name)!)) {
-        return json({ message: 'Update is not a fast forward' }, 422);
-      }
-      refs.set(name, sha);
-      build = pagesOn
-        ? { commit: sha, states: [...(options.states ?? ['building', 'built'])] }
-        : null;
-      return json({ object: { sha } });
-    }
-    if (method === 'GET' && path === '/pages') {
-      return pagesOn ? json({ html_url: 'https://ana.github.io/pekarna' }) : notFound();
-    }
-    if (method === 'POST' && path === '/pages') {
-      pagesOn = true;
-      const head = refs.get((body as { source: { branch: string } }).source.branch);
-      build = head
-        ? { commit: head, states: [...(options.states ?? ['building', 'built'])] }
-        : null;
-      return json({ html_url: 'https://ana.github.io/pekarna/' }, 201);
-    }
-    if (method === 'GET' && path === '/pages/builds/latest') {
-      if (!build) return notFound();
-      const status = build.states.length > 1 ? build.states.shift()! : build.states[0]!;
-      return json({
-        status,
-        commit: build.commit,
-        error: { message: status === 'errored' ? (options.buildError ?? null) : null },
-      });
-    }
-    return notFound();
-  };
-
-  /** The files of the branch's last commit: path → contents. */
-  const published = (branch = 'gh-pages') => {
-    const commit = commits.get(refs.get(branch)!)!;
-    return new Map(trees.get(commit.tree)!.map((entry) => [entry.path, blobs.get(entry.sha)]));
-  };
-
-  return { calls, blobs, commits, refs, published, fetch: fetch as typeof globalThis.fetch };
-}
+import { fakeGitHub } from './test/fakeGitHub.js';
 
 const files = new Map<string, string | Uint8Array>([
   ['index.html', 'home'],
@@ -234,7 +105,7 @@ describe('githubPagesAdapter', () => {
         site: 'pekarna',
         files: files1,
       }),
-    ).rejects.toMatchObject({ code: 'host_failed', message: expect.stringContaining('401') });
+    ).rejects.toMatchObject({ code: 'unauthorized', message: expect.stringContaining('401') });
 
     const broken = fakeGitHub({
       states: ['building', 'errored'],
@@ -254,6 +125,30 @@ describe('githubPagesAdapter', () => {
         files: files1,
       }),
     ).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('can leave Pages off, or not wait for its build', async () => {
+    const github = fakeGitHub();
+    const plain = await githubPagesAdapter({
+      ...options,
+      pages: false,
+      fetch: github.fetch,
+    }).deploy({
+      site: 'pekarna',
+      files,
+    });
+    expect(plain.url).toBeNull();
+    expect(github.calls.some((call) => call.path.startsWith('/pages'))).toBe(false);
+
+    const quick = fakeGitHub({ states: ['building'] });
+    const result = await githubPagesAdapter({
+      ...options,
+      waitForBuild: false,
+      maxPolls: 1,
+      fetch: quick.fetch,
+    }).deploy({ site: 'pekarna', files });
+    expect(result.url).toBe('https://ana.github.io/pekarna/');
+    expect(quick.calls.some((call) => call.path === '/pages/builds/latest')).toBe(false);
   });
 
   it('refuses a site without index.html before calling GitHub', async () => {

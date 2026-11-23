@@ -14,7 +14,8 @@ Puts a built site online. Every hosting adapter has the same small interface, so
   - `subdomainAdapter({ root, baseDomain, scheme? })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`; `scheme: 'http'` for `localhost`, which has no TLS).
   - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
   - `vercelAdapter({ token, project, teamId?, apiUrl?, fetch?, pollMs?, maxPolls? })`: the same for Vercel; `teamId` when the project belongs to a team.
-  - `githubPagesAdapter({ token, repository, branch?, apiUrl?, fetch?, pollMs?, maxPolls? })`: a token that may write the repository's contents and Pages, the repository as `owner/name`, and the branch Pages serves (`gh-pages` by default).
+  - `githubPagesAdapter({ token, repository, branch?, pages?, waitForBuild?, apiUrl?, fetch?, pollMs?, maxPolls? })`: a token that may write the repository's contents and Pages (the server's, or per request the signed-in person's OAuth token), the repository as `owner/name`, and the branch the files go to and Pages serves (`gh-pages` by default). `pages: false` only pushes the files (the result's `url` is null); `waitForBuild: false` gives the Pages address without waiting for GitHub's build.
+- `publishToNewGitHubRepository({ token, name, private?, description?, pages?, site, files, apiUrl?, fetch? })` ("Създай GitHub репо"): a new repository of the token's owner with the site on its default branch; gives `{ repository, commit, fileCount, pagesUrl, pagesFailed }`. `createGitHubRepository` makes only the repository; `isValidRepositoryName` checks a name as GitHub does; `turnOnGitHubPages` turns Pages on for a branch.
 
 ## Outputs
 
@@ -32,7 +33,7 @@ interface DeployResult {
 }
 ```
 
-- Failures are `DeployError` with a `code`: `no_index`, `bad_path`, `bad_site_name`, `host_failed`, `timeout`.
+- Failures are `DeployError` with a `code`: `no_index`, `bad_path`, `bad_site_name`, `host_failed`, `timeout`; for GitHub also `network` (GitHub not reached), `unauthorized` (token refused: missing, expired, revoked), `forbidden` (the token lacks the scope or access), `name_taken` and `bad_repository_name`. A failure after a new repository was made is a `RepositoryCreatedError` (a `DeployError`) that names the repository.
 - Helpers: `checkFiles`, `contentType`, `sha1`, `gitBlobSha` (a content's git blob id), `toBytes`, `isValidSubdomain`, `subdomainUrl` (the address of a site before it is deployed, for the build's canonical links).
 
 ## Depends on
@@ -47,6 +48,7 @@ interface DeployResult {
 - Netlify: the file digest API. The list of paths with their SHA-1 goes first; only the contents Netlify asks for are uploaded, each content once even if several paths share it; then the deploy is checked until it is `ready` (error → `host_failed`, still not ready after `maxPolls` → `timeout`).
 - Vercel: the REST API's file flow. `POST /v13/deployments` with every path, its SHA-1 and size; Vercel answers `400 missing_files` with the contents it lacks; those are uploaded once each to `POST /v2/files` (header `x-vercel-digest`), and the deployment is asked for again. Then `GET /v13/deployments/{id}` until `READY` (`ERROR` or `CANCELED` → `host_failed`, too long → `timeout`). `projectSettings.framework: null` because the files are already built.
 - GitHub Pages: GitHub's REST API, without a git program. The branch's last commit is read (none before the first deploy) and the ids of its files; only contents GitHub has not got are uploaded as blobs (the git blob id is worked out first, and GitHub's answer must match it). A tree with exactly the new files (no base tree, so old pages do not stay behind) and `.nojekyll` (the files are already built, and folders starting with `_` must be served) becomes one commit on top of the last one; the branch moves to it without force. Pages is turned on for the branch if it is off. Then `GET /pages/builds/latest` until that commit is `built` (`errored` → `host_failed`, too long → `timeout`). The deploy's id is the commit. Pages on a private repository needs a paid GitHub plan.
+- New GitHub repository: `POST /user/repos` with `auto_init: true` (GitHub's git data API cannot write to an empty repository), public unless asked; a name the owner has already is `name_taken`, a 404 (a token without `public_repo`/`repo`) `forbidden`. The first commit is waited for (it can take a moment), then the files go on the default branch as with Pages (the README does not stay). Pages is turned on only when asked and not waited for; if GitHub will not turn it on (a private repository on a free plan), the files stay and `pagesFailed` says so. Tokens go only in the `authorization` header, never into errors or logs.
 - No real tokens in the code or the tests; tests use a stand-in for the host API, and no test goes to the internet.
 
 ## Done when
@@ -55,6 +57,7 @@ interface DeployResult {
 - Subdomain: the folder has exactly the new files after a second deploy; bad names are refused.
 - Vercel: missing contents are uploaded once each and nothing when Vercel has them all; the team id goes with every call; a refused token, a failed deployment and a time-out are reported; a site without `index.html` never reaches Vercel.
 - GitHub Pages: the first deploy makes the branch with exactly the files and `.nojekyll`, turns Pages on and waits for the build; the next uploads only new contents, leaves no old page and builds on the last commit; another branch when asked; a refused token, a failed build and a time-out are reported; a site without `index.html` never reaches GitHub; the git blob ids are git's own.
+- New GitHub repository: exactly the site's files on the default branch on top of the first commit, Pages when asked (and `pagesFailed` when GitHub refuses it), a taken or bad name, a refused token, a missing scope and an unreachable GitHub reported; a site without `index.html` makes no repository.
 - Netlify: the calls are the ones the API documents (create with digests, upload the required files, check the state), with the token; host errors and time-outs are reported.
 
 ## Out of scope
