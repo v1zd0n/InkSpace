@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import type { SiteCheckReport } from '../publishing/siteCheck.js';
 import {
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -79,6 +80,102 @@ export const projects = pgTable('projects', {
   icon: text('icon'),
   /** A template ("Моите шаблони"): a frozen copy of a site to start new ones from, not a site. */
   isTemplate: boolean('is_template').notNull().default(false),
+});
+
+export interface ShopLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitAmount: number;
+  taxCode?: string;
+  fileKey: string | null;
+  fileName: string | null;
+}
+
+export const shops = pgTable('shops', {
+  projectId: uuid('project_id')
+    .primaryKey()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  accountId: text('account_id'),
+  country: text('country').notNull(),
+  currency: text('currency').notNull(),
+  shipping: jsonb('shipping').$type<Record<string, number>>().notNull(),
+  terms: text('terms').notNull().default(''),
+  enabled: boolean('enabled').notNull().default(false),
+});
+
+export const shopProducts = pgTable(
+  'shop_products',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => shops.projectId, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    collection: text('collection').notNull().default(''),
+    variant: text('variant').notNull().default(''),
+    taxCode: text('tax_code').notNull().default('txcd_99999999'),
+    image: text('image').notNull().default(''),
+    price: integer('price').notNull(),
+    stock: integer('stock'),
+    fileKey: text('file_key'),
+    fileName: text('file_name'),
+    active: boolean('active').notNull().default(true),
+  },
+  (table) => [
+    index('shop_products_project_idx').on(table.projectId, table.id),
+    check('shop_products_price_positive', sql`${table.price} > 0`),
+    check('shop_products_stock_valid', sql`${table.stock} >= 0`),
+  ],
+);
+
+export const shopOrders = pgTable(
+  'shop_orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id),
+    accountId: text('account_id').notNull(),
+    checkoutKey: uuid('checkout_key').notNull(),
+    accessHash: text('access_hash').notNull(),
+    sessionId: text('session_id').unique(),
+    paymentId: text('payment_id').unique(),
+    currency: text('currency').notNull(),
+    shippingCountry: text('shipping_country'),
+    shippingAmount: integer('shipping_amount').notNull(),
+    total: integer('total').notNull(),
+    tax: integer('tax').notNull().default(0),
+    refunded: integer('refunded').notNull().default(0),
+    status: text('status')
+      .$type<'pending' | 'paid' | 'expired' | 'refunded' | 'disputed'>()
+      .notNull(),
+    lines: jsonb('lines').$type<ShopLine[]>().notNull(),
+    address: jsonb('address').$type<Record<string, unknown>>(),
+    email: text('email'),
+    shippedAt: timestamp('shipped_at', { withTimezone: true }),
+    carrier: text('carrier'),
+    tracking: text('tracking'),
+    digitalTerms: text('digital_terms'),
+    receiptSentAt: timestamp('receipt_sent_at', { withTimezone: true }),
+    receiptAttemptAt: timestamp('receipt_attempt_at', { withTimezone: true }),
+    withdrawalAt: timestamp('withdrawal_at', { withTimezone: true }),
+    withdrawalNote: text('withdrawal_note'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('shop_orders_checkout_idx').on(table.projectId, table.checkoutKey),
+    index('shop_orders_project_created_idx').on(table.projectId, table.createdAt),
+    index('shop_orders_receipt_idx')
+      .on(table.createdAt)
+      .where(sql`${table.receiptSentAt} is null and ${table.status} = 'paid'`),
+  ],
+);
+
+export const shopEvents = pgTable('shop_events', {
+  id: text('id').primaryKey(),
+  createdAt: createdAt(),
 });
 
 export const roles = ['owner', 'editor', 'viewer'] as const;

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { requireUser } from '../auth/routes.js';
 import type { Database } from '../db/client.js';
 import { HttpError, notFound } from '../errors.js';
+import { getPage } from '../pages/pages.js';
 import { requireRole } from '../projects/members.js';
 
 interface Options {
@@ -41,6 +42,19 @@ export const assistantProxy: FastifyPluginAsync<Options> = async (app, { db, ups
         if (expiry.expiresAt < Date.now()) jobs.delete(id);
       }
       if (check && jobs.get(check[2]!)?.projectId !== projectId) throw notFound('Art job');
+      let body = request.body;
+      if (chat) {
+        const parsed = z
+          .object({ pageId: z.string().min(1).max(100) })
+          .passthrough()
+          .safeParse(body);
+        if (!parsed.success) throw new HttpError(400, 'validation_failed', 'Choose a page to edit');
+        const { page, version } = await getPage(db, user.id, {
+          projectId,
+          pageId: parsed.data.pageId,
+        });
+        body = { ...parsed.data, page, pageVersion: version };
+      }
       const controller = new AbortController();
       reply.raw.once('close', () => controller.abort());
       let response;
@@ -53,7 +67,7 @@ export const assistantProxy: FastifyPluginAsync<Options> = async (app, { db, ups
             ? {}
             : {
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify(request.body),
+                body: JSON.stringify(body),
               }),
         });
       } catch {

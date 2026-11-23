@@ -120,6 +120,13 @@
       "when": 1794683525686,
       "tag": "0016_publication_check",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795448039028,
+      "tag": "0017_shop_commerce",
+      "breakpoints": true
     }
   ]
 }

@@ -13,11 +13,14 @@ function withActions(block: Block, runtimeUrl: string, siteKey: string): Block {
   const children = block.children.map((child) => withActions(child, runtimeUrl, siteKey));
   // An address the author typed (e.g. another form service) is kept as it is.
   const own = block.type === 'contact-form' && !block.props.action;
+  const shop = block.type === 'button' && block.props.storefront === true;
   return {
     ...block,
     props: own
       ? { ...block.props, action: formAction(runtimeUrl, siteKey, block.id) }
-      : block.props,
+      : shop
+        ? { ...block.props, href: `${runtimeUrl.replace(/\/+$/, '')}/shops/${siteKey}` }
+        : block.props,
     children,
   };
 }

@@ -7,6 +7,7 @@ import {
   Rocket,
   Search,
   SlidersHorizontal,
+  ShoppingBag,
   Users,
 } from 'lucide-react';
 
@@ -20,10 +21,18 @@ import { PublishingPanel } from './panels/PublishingPanel';
 import { SeoPanel } from './panels/SeoPanel';
 import { TeamPanel } from './panels/TeamPanel';
 import { VisitorsPanel } from './panels/VisitorsPanel';
+import { ShopPanel } from './panels/ShopPanel';
 import { registerManagePanel } from './panels';
 
 /** The Management tab's own panels, registered in the same slot feature modules use. */
 export function registerBuiltInPanels(): void {
+  registerManagePanel({
+    id: 'shop',
+    title: () => i18n.t('shop.title'),
+    icon: ShoppingBag,
+    Component: ShopPanel,
+    order: 68,
+  });
   registerManagePanel({
     id: 'overview',
     title: () => i18n.t('manage.overview.title'),

@@ -17,11 +17,15 @@ import { z } from 'zod';
 import { authRoutes, setBearerUser } from './auth/routes.js';
 import { standInAuth, supabaseAuth, type SupabaseSettings } from './auth/supabase.js';
 import { sessionCookieName } from './auth/sessions.js';
+import { commerceAdminRoutes, commerceWebhookRoutes } from './commerce/admin.js';
+import type { Commerce } from './commerce/settings.js';
 import type { Database } from './db/client.js';
 import { fieldErrors, HttpError } from './errors.js';
 import { feedbackRoutes } from './feedback/routes.js';
 import { formRoutes } from './forms/routes.js';
 import { aiRoutes } from './ai/routes.js';
+import { assistantProxy } from './ai/assistant.js';
+import { speechRoutes } from './ai/speech.js';
 import { type AiHelper, standInHelper } from './ai/standIn.js';
 import { analyticsRoutes } from './analytics/routes.js';
 import { type DomainDns, systemDns } from './domains/domains.js';
@@ -63,6 +67,9 @@ declare module 'fastify' {
 }
 
 export interface AppOptions {
+  commerce?: Commerce | null;
+  speech?: { key: string; region: string };
+  assistantUrl?: string;
   db: Database;
   /** Where uploaded pictures are kept: S3 in the server, memory in tests. */
   storage: FileStorage;
@@ -126,6 +133,9 @@ const statusCodes: Record<number, string> = {
 export async function buildApp({
   db,
   storage,
+  commerce = null,
+  speech,
+  assistantUrl,
   secureCookies = false,
   supabase = null,
   publishing = null,
@@ -316,6 +326,8 @@ export async function buildApp({
 
       await api.register(authRoutes, { db, secureCookies, attempts: authAttempts });
       await api.register(projectRoutes, { db });
+      await api.register(commerceAdminRoutes, { db, storage, commerce, studioUrl });
+      if (commerce) await api.register(commerceWebhookRoutes, { db, commerce });
       await api.register(workspaceRoutes, { db });
       await api.register(duplicateRoutes, { db, storage });
       await api.register(templateRoutes, { db, storage, warn: (line) => app.log.warn(line) });
@@ -363,6 +375,8 @@ export async function buildApp({
       });
       await api.register(sketchRoutes, { db, vision });
       await api.register(aiRoutes, { db, ai });
+      await api.register(speechRoutes, { db, settings: speech });
+      if (assistantUrl) await api.register(assistantProxy, { db, upstream: assistantUrl });
       await api.register(publishingRoutes, {
         db,
         storage,
