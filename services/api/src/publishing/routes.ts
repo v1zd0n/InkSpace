@@ -6,6 +6,7 @@ import { HttpError } from '../errors.js';
 import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
 import { exportProject } from './export.js';
+import { createGitHubRepositoryFor, type GitHubSettings } from './githubRepository.js';
 import type { LinkChecker } from './links.js';
 import {
   listPublications,
@@ -53,7 +54,40 @@ export type PublishingRouteOptions = Omit<PublishDeps, 'publisher'> & {
   notify?: NotifyWebhooks;
   /** Tries the published sites' links to other sites. */
   links: LinkChecker;
+  /** How "Създай GitHub репо" reaches GitHub (a stand-in in tests). */
+  github?: GitHubSettings;
 };
+
+export const newGitHubRepositorySchema = z
+  .object({
+    token: z
+      .string()
+      .min(1)
+      .describe(
+        "The person's GitHub OAuth token (scope public_repo, or repo for private); used once, never kept.",
+      ),
+    name: z
+      .string()
+      .regex(/^[A-Za-z0-9._-]{1,100}$/)
+      .describe('The repository name: letters, digits, ".", "_" and "-".'),
+    private: z.boolean().default(false),
+    pages: z.boolean().default(false).describe('Turn GitHub Pages on for the repository.'),
+  })
+  .meta({ id: 'NewGitHubRepository' });
+
+export const gitHubRepositorySchema = z
+  .object({
+    fullName: z.string().describe('owner/name'),
+    url: z.string().describe("The repository's page on github.com."),
+    private: z.boolean(),
+    pagesUrl: z
+      .string()
+      .nullable()
+      .describe('The GitHub Pages address (works once GitHub has built it), or null.'),
+    pagesFailed: z.boolean().describe('Pages was asked for, but GitHub did not turn it on.'),
+    fileCount: z.number().int().min(0),
+  })
+  .meta({ id: 'GitHubRepository' });
 
 const siteCheckKinds = [
   'missingFile',
@@ -98,7 +132,7 @@ export const siteCheckSchema = z
 
 export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = async (
   app,
-  { db, storage, publisher, runtimeUrl = null, notify, links },
+  { db, storage, publisher, runtimeUrl = null, notify, links, github = {} },
 ) => {
   const deps = () => {
     if (!publisher) throw unavailable();
@@ -158,6 +192,51 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
         .header('content-disposition', `attachment; filename="${download.fileName}"`)
         .header('cache-control', 'no-store')
         .send(zip);
+    },
+  );
+
+  app.post(
+    '/projects/:projectId/github-repository',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'createGitHubRepository',
+        summary: 'Put the site in a new GitHub repository of the signed-in person',
+        description:
+          'Builds the site as it would go online and pushes it to a new repository of the person whose GitHub token is sent, optionally with GitHub Pages. The token is used for this request only. Needs the role editor or owner; works without publishing set up.',
+        params: projectParamsSchema,
+        body: newGitHubRepositorySchema,
+        response: {
+          200: gitHubRepositorySchema,
+          400: errorSchema.describe(
+            'The site cannot be built (`invalid_site`) or GitHub refused the name (`github_bad_name`).',
+          ),
+          401: errors.unauthorized,
+          403: errorSchema.describe(
+            'The role is too low (`forbidden`), or the GitHub token may not create repositories (`github_forbidden`).',
+          ),
+          404: errors.notFound,
+          409: errorSchema.describe(
+            'The person has a repository of that name (`github_name_taken`).',
+          ),
+          422: errorSchema.describe(
+            'GitHub refused the token: missing, expired or revoked (`github_token_invalid`).',
+          ),
+          502: errorSchema.describe(
+            'GitHub could not be reached (`github_unreachable`) or failed (`github_failed`); `repositoryUrl` when the repository was made.',
+          ),
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return createGitHubRepositoryFor(
+        { db, storage, runtimeUrl },
+        github,
+        user.id,
+        request.params.projectId,
+        request.body,
+      );
     },
   );
 

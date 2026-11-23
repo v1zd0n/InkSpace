@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sketch Site Builder API
-  version: 0.15.0-draft
+  version: 0.16.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -789,6 +789,68 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/github-repository:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [publishing]
+      operationId: createGitHubRepository
+      summary: Put the site in a new GitHub repository of the signed-in person
+      description: >-
+        "Създай GitHub репо": builds the site as it would go online and pushes it to a new
+        repository of the person whose GitHub OAuth token is sent (from signing in with GitHub,
+        scope `public_repo`, or `repo` for a private repository), optionally with GitHub Pages.
+        The token is used for this request only and never kept. Needs the role editor or owner;
+        works where publishing is not set up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewGitHubRepository'
+      responses:
+        '200':
+          description: The repository with the site's files.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitHubRepository'
+        '400':
+          description: The site cannot be built (`invalid_site`) or GitHub refused the name (`github_bad_name`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The role is too low (`forbidden`), or the GitHub token may not create repositories (`github_forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The person has a repository of that name (`github_name_taken`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: GitHub refused the token, which is missing, expired or revoked (`github_token_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: >-
+            GitHub could not be reached (`github_unreachable`) or failed (`github_failed`);
+            `repository` and `repositoryUrl` when the repository was made before the failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /projects/{projectId}/site-check:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -3136,6 +3198,44 @@ components:
           type: integer
           minimum: 0
           description: The current page version the editor has.
+    NewGitHubRepository:
+      type: object
+      required: [token, name]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          description: The person's GitHub OAuth token; used once, never kept.
+        name:
+          type: string
+          pattern: '^[A-Za-z0-9._-]{1,100}$'
+        private:
+          type: boolean
+          default: false
+        pages:
+          type: boolean
+          default: false
+          description: Turn GitHub Pages on for the repository.
+    GitHubRepository:
+      type: object
+      required: [fullName, url, private, pagesUrl, pagesFailed, fileCount]
+      properties:
+        fullName:
+          type: string
+          description: owner/name
+        url:
+          type: string
+        private:
+          type: boolean
+        pagesUrl:
+          type: [string, 'null']
+          description: The GitHub Pages address (works once GitHub has built it), or null.
+        pagesFailed:
+          type: boolean
+          description: Pages was asked for, but GitHub did not turn it on.
+        fileCount:
+          type: integer
+          minimum: 0
     PublishResult:
       type: object
       required: [publishedAt, url]

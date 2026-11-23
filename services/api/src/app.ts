@@ -41,6 +41,7 @@ import type { Publisher } from './publishing/publish.js';
 import { postRoutes } from './posts/routes.js';
 import { refreshSite } from './publishing/publish.js';
 import { httpLinkChecker, type LinkChecker } from './publishing/links.js';
+import type { GitHubSettings } from './publishing/githubRepository.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { activeOwnDomains, ownDomainLookup, tlsAllowed } from './publishing/hosts.js';
 import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
@@ -97,6 +98,8 @@ export interface AppOptions {
    * header, so limits count people, not the web server.
    */
   trustProxy?: boolean;
+  /** How "Създай GitHub репо" reaches GitHub; by default the real API (a stand-in in tests). */
+  github?: GitHubSettings;
   /** Counts logins and registrations per address; none: no limit (tests). */
   authAttempts?: RateLimiter | null;
   logger?: boolean;
@@ -137,6 +140,7 @@ export async function buildApp({
   ownDomainsMaxAgeMs = 30_000,
   trustProxy = false,
   authAttempts = null,
+  github = {},
   logger = true,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy }).withTypeProvider<ZodTypeProvider>();
@@ -366,6 +370,7 @@ export async function buildApp({
         runtimeUrl: publishing?.runtimeUrl ?? null,
         notify,
         links: linkChecker,
+        github,
       });
     },
     { prefix: '/api' },

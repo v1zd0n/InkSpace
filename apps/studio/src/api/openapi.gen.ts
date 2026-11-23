@@ -496,6 +496,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/github-repository': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put the site in a new GitHub repository of the signed-in person
+     * @description "Създай GitHub репо": builds the site as it would go online and pushes it to a new repository of the person whose GitHub OAuth token is sent (from signing in with GitHub, scope `public_repo`, or `repo` for a private repository), optionally with GitHub Pages. The token is used for this request only and never kept. Needs the role editor or owner; works where publishing is not set up.
+     */
+    post: operations['createGitHubRepository'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/site-check': {
     parameters: {
       query?: never;
@@ -1792,6 +1814,29 @@ export interface components {
       /** @description The current page version the editor has. */
       baseVersion: number;
     };
+    NewGitHubRepository: {
+      /** @description The person's GitHub OAuth token; used once, never kept. */
+      token: string;
+      name: string;
+      /** @default false */
+      private: boolean;
+      /**
+       * @description Turn GitHub Pages on for the repository.
+       * @default false
+       */
+      pages: boolean;
+    };
+    GitHubRepository: {
+      /** @description owner/name */
+      fullName: string;
+      url: string;
+      private: boolean;
+      /** @description The GitHub Pages address (works once GitHub has built it), or null. */
+      pagesUrl: string | null;
+      /** @description Pages was asked for, but GitHub did not turn it on. */
+      pagesFailed: boolean;
+      fileCount: number;
+    };
     PublishResult: {
       /** Format: date-time */
       publishedAt: string;
@@ -2779,6 +2824,79 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  createGitHubRepository: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewGitHubRepository'];
+      };
+    };
+    responses: {
+      /** @description The repository with the site's files. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GitHubRepository'];
+        };
+      };
+      /** @description The site cannot be built (`invalid_site`) or GitHub refused the name (`github_bad_name`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      /** @description The role is too low (`forbidden`), or the GitHub token may not create repositories (`github_forbidden`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      404: components['responses']['NotFound'];
+      /** @description The person has a repository of that name (`github_name_taken`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description GitHub refused the token, which is missing, expired or revoked (`github_token_invalid`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description GitHub could not be reached (`github_unreachable`) or failed (`github_failed`); `repository` and `repositoryUrl` when the repository was made before the failure. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   getSiteCheck: {
