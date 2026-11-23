@@ -96,6 +96,7 @@ export const templateBriefs: Record<
         'When is the event? Include its time zone.',
       ],
       ['venue', 'Къде ще се проведе?', 'Where will it take place?'],
+      ['start', 'Начало за брояча (по избор, ISO 8601)', 'Countdown start (optional, ISO 8601)'],
       [
         'programme',
         'Кои са основните събития и лектори в програмата?',

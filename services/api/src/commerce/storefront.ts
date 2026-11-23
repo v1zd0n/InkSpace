@@ -81,45 +81,54 @@ export function registerStorefront(
     page(reply, 'en', 'Store', '<h1>Store unavailable</h1>', 404);
   const layout = (title: string, content: string, url?: string | null) =>
     `<header>${url ? `<a href="${escape(url)}">↗ ${escape(title)}</a>` : ''}<h1>${escape(title)}</h1></header>${content}`;
+  const pictureOf = (image: string) => {
+    if (!image || !URL.canParse(image, studioUrl)) return '';
+    const url = new URL(image, studioUrl);
+    return ['https:', 'http:'].includes(url.protocol)
+      ? `<img src="${escape(url.href)}" alt="" loading="lazy">`
+      : '';
+  };
 
-  app.get<{ Params: { key: string } }>(route, async (request, reply) => {
-    const { key } = request.params;
-    const store = await find(key);
-    if (!store?.shop.enabled) return notFound(reply);
-    const { projectId, currency, shipping, terms } = store.shop;
-    const language = store.settings.language === 'en' ? 'en' : 'bg';
-    const bg = language === 'bg';
-    const products = await db
-      .select()
-      .from(shopProducts)
-      .where(and(eq(shopProducts.projectId, projectId), eq(shopProducts.active, true)))
-      .orderBy(shopProducts.name)
-      .limit(300);
-    const names = new Intl.DisplayNames([language], { type: 'region' });
-    const countries = Object.keys(shipping)
-      .map(
-        (country) =>
-          `<option value="${escape(country)}">${escape(names.of(country))} · ${escape(money(shipping[country]!, currency, language))}</option>`,
-      )
-      .join('');
-    const items = products
-      .map((product) => {
-        const picture = product.image ? new URL(product.image, studioUrl).href : '';
-        const sold = product.stock === 0;
-        return `<article>${picture && /^https?:/.test(picture) ? `<img src="${escape(picture)}" alt="" loading="lazy">` : ''}
+  app.get<{ Params: { key: string }; Querystring: { item?: string } }>(
+    route,
+    async (request, reply) => {
+      const { key } = request.params;
+      const store = await find(key);
+      if (!store?.shop.enabled) return notFound(reply);
+      const { projectId, currency, shipping, terms } = store.shop;
+      const language = store.settings.language === 'en' ? 'en' : 'bg';
+      const bg = language === 'bg';
+      const products = await db
+        .select()
+        .from(shopProducts)
+        .where(and(eq(shopProducts.projectId, projectId), eq(shopProducts.active, true)))
+        .orderBy(shopProducts.name)
+        .limit(300);
+      const names = new Intl.DisplayNames([language], { type: 'region' });
+      const countries = Object.keys(shipping)
+        .map(
+          (country) =>
+            `<option value="${escape(country)}">${escape(names.of(country))} · ${escape(money(shipping[country]!, currency, language))}</option>`,
+        )
+        .join('');
+      const items = products
+        .map((product) => {
+          const sold = product.stock === 0;
+          const selected = request.query.item === product.id;
+          return `<article${selected ? ' id="selected-product"' : ''}>${pictureOf(product.image)}
       ${product.collection ? `<p>${escape(product.collection)}</p>` : ''}
-      <h2>${escape(product.name)}</h2>${product.variant ? `<p>${escape(product.variant)}</p>` : ''}<p class="details">${escape(product.description)}</p>
+      <h2><a href="/shops/${key}/products/${product.id}">${escape(product.name)}</a></h2>${product.variant ? `<p>${escape(product.variant)}</p>` : ''}<p class="details">${escape(product.description)}</p>
         <strong>${escape(money(product.price, currency, language))}</strong>
         ${
           sold
             ? `<p>${bg ? 'Изчерпан' : 'Sold out'}</p>`
             : `<label>${bg ? 'Количество' : 'Quantity'} · ${escape(product.name)}${product.variant ? ` / ${escape(product.variant)}` : ''}
-        <input name="q-${product.id}" type="number" min="0" max="${Math.min(99, product.stock ?? 99)}" value="0"></label>`
+        <input name="q-${product.id}" type="number" min="0" max="${Math.min(99, product.stock ?? 99)}" value="${selected ? 1 : 0}"></label>`
         }
       </article>`;
-      })
-      .join('');
-    const content = `<form method="post" action="/shops/${key}/checkout">
+        })
+        .join('');
+      const content = `<form method="post" action="/shops/${key}/checkout">
       <input type="hidden" name="key" value="${randomUUID()}"><div class="products">${items}</div>
       <aside class="checkout">
         ${countries ? `<label>${bg ? 'Доставка до' : 'Ship to'} <select name="country"><option value="">—</option>${countries}</select></label>` : ''}
@@ -127,8 +136,45 @@ export function registerStorefront(
         ${products.some((product) => product.fileKey) ? `<label><input type="checkbox" name="digital" value="yes"> ${bg ? 'Съгласявам се с незабавна доставка на дигиталното съдържание след плащане и разбирам, че при започване на доставката губя правото на отказ за него.' : 'I consent to immediate supply of digital content after payment and acknowledge that I lose my right of withdrawal for that content once supply begins.'}</label>` : ''}
         <button>${bg ? 'Към плащане' : 'Continue to payment'}</button>
       </aside></form>`;
-    return page(reply, language, store.title, layout(store.title, content, store.url));
-  });
+      return page(reply, language, store.title, layout(store.title, content, store.url));
+    },
+  );
+
+  app.get<{ Params: { key: string; id: string } }>(
+    `${route}/products/:id`,
+    async ({ params: { key, id } }, reply) => {
+      const store = await find(key);
+      if (!store?.shop.enabled || !z.uuid().safeParse(id).success) return notFound(reply);
+      const [product] = await db
+        .select()
+        .from(shopProducts)
+        .where(
+          and(
+            eq(shopProducts.projectId, store.shop.projectId),
+            eq(shopProducts.id, id),
+            eq(shopProducts.active, true),
+          ),
+        );
+      if (!product) return notFound(reply);
+      const language = store.settings.language === 'en' ? 'en' : 'bg';
+      const bg = language === 'bg';
+      const back = `/shops/${key}`;
+      const detail = `<article>${pictureOf(product.image)}
+      ${product.collection ? `<p>${escape(product.collection)}</p>` : ''}
+      ${product.variant ? `<p>${escape(product.variant)}</p>` : ''}
+      <p class="details">${escape(product.description)}</p>
+      <p><strong>${escape(money(product.price, store.shop.currency, language))}</strong></p>
+      <p>${product.fileKey ? (bg ? 'Дигитален файл след плащане' : 'Digital download after payment') : bg ? 'Физическа доставка' : 'Physical delivery'}</p>
+      ${
+        product.stock === 0
+          ? `<p>${bg ? 'Изчерпан' : 'Sold out'}</p>`
+          : `<p><a class="action" href="${back}?item=${id}#selected-product">${bg ? 'Добави в количката' : 'Add to basket'}</a></p>`
+      }
+      <a href="${back}">${bg ? 'Обратно към каталога' : 'Back to catalogue'}</a>
+    </article>`;
+      return page(reply, language, product.name, layout(product.name, detail, back));
+    },
+  );
 
   app.post<{ Params: { key: string } }>(`${route}/checkout`, async (request, reply) => {
     const { key } = request.params;

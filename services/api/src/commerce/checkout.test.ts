@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
+import Fastify from 'fastify';
 import Stripe from 'stripe';
 import { describe, expect, it } from 'vitest';
 
-import { shopOrders, shopProducts, shops } from '../db/schema.js';
+import { projects, shopOrders, shopProducts, shops } from '../db/schema.js';
+import { memoryStorage } from '../media/storage.js';
 import { createProject, registerUser, useTestApp } from '../test/helpers.js';
 import { applyStripeEvent, bookCheckout, type Shop } from './checkout.js';
+import { registerStorefront } from './storefront.js';
 
 const stripe = new Stripe('sk_test_fixture');
 const commerce = {
@@ -156,5 +159,52 @@ describe('store orders and Stripe events', () => {
     await expect(
       bookCheckout(context.db, second.shop as Shop, purchase(first.digital.id), 'buyer'),
     ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('serves product pages publicly and delivers files only to the buyer of a paid order', async () => {
+    const first = await store();
+    const second = await store();
+    const key = 'site_shop_test_fixture';
+    await context.db
+      .update(projects)
+      .set({ siteKey: key, url: 'https://ceramics.example.com/' })
+      .where(eq(projects.id, first.shop.projectId));
+    const storage = memoryStorage();
+    await storage.put(
+      'private/guide',
+      new TextEncoder().encode('Ceramics instructions'),
+      'application/octet-stream',
+    );
+    const runtime = Fastify({ logger: false });
+    registerStorefront(runtime, {
+      db: context.db,
+      commerce,
+      storage,
+      studioUrl: 'https://studio.example.com',
+      rateLimit: { hit: () => ({ allowed: true }) },
+    });
+    try {
+      const base = `/shops/${key}`;
+      const detail = await runtime.inject({ url: `${base}/products/${first.digital.id}` });
+      expect(detail.statusCode).toBe(200);
+      expect(detail.body).toContain('Ceramics guide');
+      expect(
+        (await runtime.inject({ url: `${base}/products/${second.digital.id}` })).statusCode,
+      ).toBe(404);
+      const access = 't'.repeat(43);
+      const order = await bookCheckout(context.db, first.shop, purchase(first.digital.id), access);
+      const file = `${base}/orders/${order.id}/files/0`;
+      expect((await runtime.inject({ url: `${file}?access=${access}` })).statusCode).toBe(404);
+      await applyStripeEvent(context.db, eventFor(order, 'checkout.session.completed'));
+      expect((await runtime.inject({ url: `${file}?access=${'z'.repeat(43)}` })).statusCode).toBe(
+        404,
+      );
+      const download = await runtime.inject({ url: `${file}?access=${access}` });
+      expect(download.statusCode).toBe(200);
+      expect(download.headers['content-disposition']).toContain('guide.pdf');
+      expect(download.body).toBe('Ceramics instructions');
+    } finally {
+      await runtime.close();
+    }
   });
 });

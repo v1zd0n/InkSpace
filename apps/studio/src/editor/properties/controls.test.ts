@@ -173,6 +173,7 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       overlay: 'select',
       height: 'select',
       entrance: 'select',
+      startsAt: 'text',
       drawing: 'image',
       anchor: 'text',
     });

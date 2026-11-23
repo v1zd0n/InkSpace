@@ -50,7 +50,16 @@ test('the gallery previews the five editable website layouts', async ({ page }) 
 for (const id of wizardTemplateIds)
   test(`${id}: desktop and phone, navigation, form and accessibility`, async ({ page }) => {
     test.setTimeout(60_000);
-    const answers = { ...defaultAnswers(id), ...examples[id] };
+    const eventBrief =
+      id === 'event'
+        ? {
+            brief: {
+              start: '2031-06-05T10:00:00+03:00',
+              programme: '10:00 Откриване | Екипът на събитието',
+            },
+          }
+        : {};
+    const answers = { ...defaultAnswers(id), ...examples[id], ...eventBrief };
     const tokens = presets[answers.palette];
     const head = `<style>${fontFaceCss([tokens.fonts.heading, tokens.fonts.body], (file) => `data:font/woff2;base64,${readFileSync(resolveFont.resolve(file.path)).toString('base64')}`)}</style>`;
     const document = renderDocument(
@@ -66,6 +75,23 @@ for (const id of wizardTemplateIds)
     await page.evaluate(() => globalThis.document.fonts.ready);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(answers.name);
     await expect(page.getByRole('navigation')).toBeVisible();
+    if (id === 'blog' || id === 'portfolio') {
+      const filter = page.getByLabel('Покажи категория');
+      const visibleItems = page
+        .locator('.t-columns')
+        .filter({ has: filter })
+        .locator('> .t-column:visible');
+      await expect(visibleItems).toHaveCount(3);
+      await filter.selectOption({ index: 1 });
+      await expect(visibleItems).toHaveCount(1);
+      await filter.selectOption({ index: 0 });
+      await expect(visibleItems).toHaveCount(3);
+    }
+    if (id === 'event') {
+      await expect(page.locator('time[data-countdown-at]')).toHaveText(/\d+ д · \d+ ч · \d+ мин/);
+      await page.getByText('10:00 Откриване').click();
+      await expect(page.getByText('Екипът на събитието')).toBeVisible();
+    }
     await expectNoAxeViolations(page);
     await page.screenshot({ path: `../../.local/site-template-${id}-desktop.png`, fullPage: true });
     for (const width of [768, 390, 320]) {

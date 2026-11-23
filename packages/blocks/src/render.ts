@@ -10,6 +10,7 @@ import { parseProps } from './a11y.js';
 import { blockClass, generateCss, typeClass } from './css.js';
 import type { RenderContext } from './defineBlock.js';
 import { escapeHtml, safeUrl } from './html.js';
+import { interactionsFor } from './interactions.js';
 import type { BlockRegistry } from './registry.js';
 import { stringsFor } from './strings.js';
 
@@ -95,6 +96,8 @@ export function renderDocument(page: Page, options: DocumentOptions): string {
 
   const css = generateCss(page, { tokens, registry: options.registry });
   const language = { ...options, language: options.language ?? settings.language };
+  const body = renderPage(page, language);
+  const interactions = interactionsFor(body);
 
   return [
     '<!doctype html>',
@@ -105,7 +108,8 @@ export function renderDocument(page: Page, options: DocumentOptions): string {
     ...(options.head ? [options.head] : []),
     '</head>',
     '<body>',
-    renderPage(page, language),
+    body,
+    ...(interactions ? [interactions] : []),
     ...(options.bodyEnd ? [options.bodyEnd] : []),
     '</body>',
     '</html>',

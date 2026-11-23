@@ -14,6 +14,7 @@ import {
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { z } from 'zod';
 
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
@@ -77,7 +78,7 @@ function readDraft(): WizardAnswers | null {
   }
 }
 
-type Problems = Partial<Record<'name' | 'photoAlt' | 'email' | 'about', string>>;
+type Problems = Partial<Record<'name' | 'photoAlt' | 'email' | 'about' | 'start', string>>;
 
 /** What is missing or wrong on a step, in words, by field. */
 export function stepProblems(step: WizardStep, answers: WizardAnswers): Problems {
@@ -85,6 +86,10 @@ export function stepProblems(step: WizardStep, answers: WizardAnswers): Problems
   if (step === 'name' && !answers.name.trim()) problems.name = 'wizard.errors.name';
   if (step === 'name' && answers.name.trim().length > 80) problems.name = 'wizard.errors.nameLong';
   if (step === 'about' && answers.about.length > 1000) problems.about = 'wizard.errors.aboutLong';
+  const start = answers.purpose === 'event' ? answers.brief?.start?.trim() : undefined;
+  if (step === 'about' && start && !z.iso.datetime({ offset: true }).safeParse(start).success) {
+    problems.start = 'wizard.countdownInvalid';
+  }
   if (step === 'photo' && answers.photo?.src.trim() && !answers.photo.alt.trim()) {
     problems.photoAlt = 'wizard.errors.photoAlt';
   }
@@ -413,6 +418,8 @@ export function WizardPage() {
                           hint: t('wizard.programmeHint'),
                         }
                       : {})}
+                    {...(key === 'start' ? { hint: t('wizard.countdownHint') } : {})}
+                    error={key === 'start' ? errorOf('start') : undefined}
                     value={answers.brief?.[key] ?? ''}
                     onChange={(value) =>
                       update({

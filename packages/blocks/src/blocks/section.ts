@@ -22,6 +22,7 @@ export default defineBlock({
     overlay: z.enum(sectionOverlays).optional().describe('overlay'),
     height: z.enum(sectionHeights).optional().describe('height'),
     entrance: z.enum(['lift', 'pan', 'scale']).optional().describe('entrance'),
+    startsAt: z.iso.datetime({ offset: true }).optional().describe('startsAt'),
     drawing: z
       .string()
       .max(2048)
@@ -82,7 +83,12 @@ export default defineBlock({
       height === 'auto'
         ? ctx.children(block)
         : `<div class="t-section__inner">${ctx.children(block)}</div>`;
-    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${content}${drawing}</section>`;
+    const eventTime = block.props.startsAt;
+    const starts = ctx.strings.countdown;
+    const countdown = eventTime
+      ? `<p class="t-event-start"><strong>${ctx.esc(starts.starts)}:</strong> <time datetime="${ctx.esc(eventTime)}" data-countdown-at data-countdown-units="${ctx.esc([starts.days, starts.hours, starts.minutes].join('|'))}">${ctx.esc(eventTime.replace('T', ' '))}</time></p>`
+      : '';
+    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${countdown}${content}${drawing}</section>`;
   },
   css: [
     ':where(.t-section) { position: relative; padding: var(--space-8) var(--space-4); }',
@@ -99,6 +105,7 @@ export default defineBlock({
     ':where(.t-section--tall) { display: flex; flex-direction: column; justify-content: center; min-height: clamp(26rem, 64vh, 44rem); }',
     ':where(.t-section--screen) { display: flex; flex-direction: column; justify-content: center; min-height: clamp(30rem, 100svh, 64rem); }',
     ':where(.t-section__inner) { width: 100%; }',
+    ':where(.t-event-start) { width: 100%; margin-block: 0 var(--space-4); font-weight: 700; font-variant-numeric: tabular-nums; }',
     ':where(.t-section--entrance-scale:not(.t-section--image)) { background-image: radial-gradient(ellipse at 85% 4%, color-mix(in srgb, var(--color-primary) 36%, transparent), transparent 60%), repeating-linear-gradient(136deg, transparent 0 25px, color-mix(in srgb, currentColor 5%, transparent) 25px 26px); }',
     ':where(.t-section--entrance-pan:not(.t-section--image)) { background-image: radial-gradient(ellipse at 90% 60%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 48%); }',
     ':where(.t-section--entrance-lift:not(.t-section--image)) { background-image: linear-gradient(155deg, color-mix(in srgb, var(--color-primary) 14%, transparent), transparent 66%); }',
@@ -176,6 +183,10 @@ export default defineBlock({
           label: 'Анимация при отваряне',
           options: { lift: 'Повдигане', pan: 'Движение на фона', scale: 'Приближаване' },
         },
+        startsAt: {
+          label: 'Начало на събитието',
+          help: 'Дата, час и часова зона във формат ISO 8601.',
+        },
         drawing: {
           label: 'Рисунка върху секцията',
           help: 'Рисува се в режим „Рисунка“ направо върху страницата. Тук може да се махне.',
@@ -218,6 +229,7 @@ export default defineBlock({
           label: 'Entrance animation',
           options: { lift: 'Lift', pan: 'Background pan', scale: 'Scale' },
         },
+        startsAt: { label: 'Event start', help: 'Date, time and time zone in ISO 8601 format.' },
         drawing: {
           label: 'Drawing over the section',
           help: 'Painted in the Painting mode right on the page. It can be removed here.',

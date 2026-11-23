@@ -2447,6 +2447,8 @@
     "noOrdersYet": "No orders yet."
   },
   "wizard": {
+    "countdownHint": "For example 2027-06-05T10:00:00+03:00. Leave blank if the date is still to be confirmed.",
+    "countdownInvalid": "Enter a date, time and time zone in the format shown.",
     "art": {
       "running": "The snail is creating artwork from your answers. You can keep editing.",
       "failed": "Some images could not be generated. Your content is saved.",

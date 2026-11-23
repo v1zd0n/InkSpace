@@ -230,6 +230,10 @@ const briefTargets: Partial<Record<Purpose, Record<string, string>>> = {
 function applyBrief(blocks: Block[], answers: WizardAnswers) {
   if (answers.purpose === 'blank') return;
   const brief = answers.brief ?? {};
+  const eventStart =
+    answers.purpose === 'event'
+      ? z.iso.datetime({ offset: true }).safeParse(brief.start?.trim())
+      : undefined;
   const { entrance } = templateBriefs[answers.purpose];
   const targetValues = new Map(
     Object.entries(briefTargets[answers.purpose] ?? {}).map(([field, id]) => [
@@ -243,11 +247,41 @@ function applyBrief(blocks: Block[], answers: WizardAnswers) {
         block.props = {
           ...block.props,
           entrance,
+          ...(eventStart?.success ? { startsAt: eventStart.data } : {}),
         };
       }
       const value = targetValues.get(block.id);
       if (block.type === 'text' && value) block.props.text = value;
     });
+  }
+  const isBlog = answers.purpose === 'blog';
+  if (isBlog || answers.purpose === 'portfolio' || answers.purpose === 'personal') {
+    const section = blocks.find((block) => block.id === (isBlog ? 'posts' : 'works'));
+    const row = section?.children.find(
+      (block) => block.id === (isBlog ? 'posts-row' : 'works-row'),
+    );
+    if (row) {
+      const topics = isBlog
+        ? brief.topics
+            ?.split(/[,\n]/)
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : null;
+      row.props.categories = row.children
+        .map((column, index) => {
+          let name = '';
+          walk(column, (block) => {
+            if (block.id.endsWith('-category') && typeof block.props.text === 'string') {
+              if (topics?.[index]) block.props.text = topics[index];
+              name = String(block.props.text)
+                .replace(/^\d+\s*\/\s*/, '')
+                .trim();
+            }
+          });
+          return name;
+        })
+        .join('\n');
+    }
   }
   const programme = answers.purpose === 'event' ? brief.programme?.trim() : '';
   const section = programme && blocks.find((block) => block.id === 'programme');
