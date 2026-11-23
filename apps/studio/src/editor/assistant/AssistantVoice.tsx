@@ -1,4 +1,5 @@
-import { Mic, MicOff, Radio } from 'lucide-react';
+import { Mic, MicOff } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useVoiceStore } from '../voice/voiceStore';
@@ -20,6 +21,14 @@ export function AssistantVoice() {
     speaking,
     speechProblem,
   } = useVoiceStore();
+  useEffect(
+    () => () => {
+      const voice = useVoiceStore.getState();
+      if (voice.handsFree) voice.controls?.stop();
+      stopAssistantSpeech();
+    },
+    [],
+  );
   return (
     <>
       <div className="assistant-voice">
@@ -27,25 +36,23 @@ export function AssistantVoice() {
           type="button"
           className="button button--small"
           disabled={!supported || !controls}
-          aria-pressed={listening}
-          onClick={() => (listening ? controls?.stop() : controls?.listen())}
+          aria-pressed={handsFree}
+          onClick={() => {
+            if (handsFree) {
+              controls?.stop();
+              stopAssistantSpeech();
+            } else {
+              setSpeakBack(true);
+              controls?.setHandsFree(true);
+            }
+          }}
         >
-          {listening ? (
+          {handsFree ? (
             <MicOff className="icon" aria-hidden="true" />
           ) : (
             <Mic className="icon" aria-hidden="true" />
           )}
-          {t(`editor.assistant.voice.${listening ? 'stop' : 'talk'}`)}
-        </button>
-        <button
-          type="button"
-          className="button button--small"
-          disabled={!supported || !controls}
-          aria-pressed={handsFree}
-          onClick={() => controls?.setHandsFree(!handsFree)}
-        >
-          <Radio className="icon" aria-hidden="true" />
-          {t('editor.assistant.voice.handsFree')}
+          {t(`editor.assistant.voice.${handsFree ? 'stop' : 'handsFree'}`)}
         </button>
       </div>
       <label className="assistant-voice__option">
@@ -71,6 +78,7 @@ export function AssistantVoice() {
           : problem
             ? t(`editor.voice.errors.${problem}`)
             : interim ||
+              (listening && !heard ? t('editor.voice.listening') : '') ||
               (heard
                 ? t('editor.assistant.voice.heard', { text: heard })
                 : t('editor.assistant.voice.hint'))}

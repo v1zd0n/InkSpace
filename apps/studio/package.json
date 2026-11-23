@@ -46,6 +46,7 @@
     "i18next": "^26.4.2",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.51.0",
+    "microsoft-cognitiveservices-speech-sdk": "1.53.0",
     "openapi-fetch": "^0.17.0",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.0",

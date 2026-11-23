@@ -67,6 +67,56 @@ interface SnailProps {
   className?: string;
 }
 
+const videoFiles = import.meta.glob<string>('./clips/*.webm', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+function VideoSnail({
+  play,
+  flip,
+  className,
+}: {
+  play: readonly SnailMoveName[];
+  flip?: boolean | undefined;
+  className?: string | undefined;
+}) {
+  const [step, setStep] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const move = play[step] ?? 'idle';
+  const src = videoFiles[`./clips/${move}.webm`];
+  const still = stillOf(play);
+  if (failed || !src || step >= play.length) {
+    return (
+      <SnailPicture
+        frame={{ ...still, flip: Boolean(flip) !== Boolean(still.flip) }}
+        className={className}
+      />
+    );
+  }
+  return (
+    <span
+      className={['snail', className].filter(Boolean).join(' ')}
+      data-flip={flip || undefined}
+      aria-hidden="true"
+    >
+      <video
+        key={step}
+        src={src}
+        autoPlay
+        muted
+        playsInline
+        disablePictureInPicture
+        loop={step === play.length - 1 && snailMoves[move].loop}
+        onEnded={() => setStep((current) => current + 1)}
+        onError={() => setFailed(true)}
+        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }}
+      />
+    </span>
+  );
+}
+
 /** One frame of a sheet, as a picture cut out of it. */
 export function SnailPicture({ frame, className }: { frame: SnailFrame; className?: string }) {
   const column = frame.cell % 4;
@@ -103,6 +153,17 @@ export function Snail({ play, feeling, cue, flip, className }: SnailProps) {
   if (feeling) {
     const frame = feelingFrame(feeling);
     return <SnailPicture frame={flip ? { ...frame, flip: true } : frame} className={className} />;
+  }
+  const moves = play?.length ? play : (['idle'] as const);
+  if (!lessMotion() && moves.every((move) => videoFiles[`./clips/${move}.webm`])) {
+    return (
+      <VideoSnail
+        key={`${moves.join(' ')}:${String(cue)}`}
+        play={moves}
+        flip={flip}
+        className={className}
+      />
+    );
   }
   return <PlayingSnail play={play} cue={cue} flip={flip} className={className} />;
 }

@@ -17,6 +17,8 @@ export interface ArtJob extends ArtPrompt {
   /** Paint on a transparent background (a cut-out), where the model can. */
   transparent?: boolean;
   seed?: string;
+  /** Base64 WebP supplied with the user's permission for an image-to-image scene. */
+  reference?: string;
 }
 
 export interface ArtResult {
@@ -40,6 +42,7 @@ export function hordePayload(job: ArtJob, dryRun = false) {
   return {
     prompt: job.negative ? `${job.prompt} ### ${job.negative}` : job.prompt,
     models: [...job.preset.models],
+    ...(job.reference ? { source_image: job.reference, source_processing: 'img2img' } : {}),
     params: {
       ...job.preset.params,
       width: side(job.width),
@@ -48,6 +51,7 @@ export function hordePayload(job: ArtJob, dryRun = false) {
       ...(job.seed ? { seed: job.seed } : {}),
       ...(job.postProcessing?.length ? { post_processing: [...job.postProcessing] } : {}),
       ...(transparent ? { transparent: true } : {}),
+      ...(job.reference ? { denoising_strength: 0.38 } : {}),
     },
     nsfw: false,
     censor_nsfw: true,

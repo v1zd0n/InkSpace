@@ -38,6 +38,7 @@ import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
 import { holdDelay, type VoiceProblem, useVoiceStore } from './voiceStore';
 import { DrawnIcon } from '../../art/DrawnIcon';
+import { cloudSpeechAvailable, createCloudListener } from './cloudSpeech';
 
 /** The block words of the grammar plus the names of every block definition in the registry. */
 export function blockVocabulary(): VocabularyEntry[] {
@@ -207,7 +208,9 @@ export function VoiceController({ projectId }: { projectId: string }) {
       if (useVoiceStore.getState().speaking) return;
       const current = ++generation;
       listener?.abort();
-      listener = createListener({
+      const cloud = continuous && useVoiceStore.getState().cloudConversation;
+      const listenWith = cloud ? createCloudListener : createListener;
+      listener = listenWith({
         language,
         continuous,
         onInterim: (interim) => {
@@ -220,7 +223,11 @@ export function VoiceController({ projectId }: { projectId: string }) {
           if (current !== generation) return;
           const problem = problemOf(code);
           // Without a microphone, listening again would only fail again.
-          if (problem === 'not-allowed') handsFree = false;
+          if (problem !== 'no-speech') {
+            handsFree = false;
+            listener?.abort();
+            set({ listening: false, cloudConversation: false });
+          }
           set({ problem, handsFree, interim: '' });
           announce(t(`editor.voice.errors.${problem}`));
         },
@@ -244,19 +251,34 @@ export function VoiceController({ projectId }: { projectId: string }) {
       },
       stop: () => {
         handsFree = false;
-        listener?.stop();
-        set({ handsFree: false });
+        generation++;
+        listener?.abort();
+        set({ handsFree: false, listening: false, interim: '', cloudConversation: false });
       },
       setHandsFree: (on: boolean) => {
-        handsFree = on;
-        set({ handsFree: on });
-        if (on) {
-          stopAssistantSpeech();
-          begin(true);
-        } else {
-          listener?.stop();
-          set({ listening: false });
+        if (!on) {
+          controls.stop();
+          return;
         }
+        handsFree = true;
+        set({ handsFree: true, problem: null });
+        stopAssistantSpeech();
+        if (!useAssistantStore.getState().open) {
+          begin(true);
+          return;
+        }
+        const current = ++generation;
+        listener?.abort();
+        void cloudSpeechAvailable().then((cloud) => {
+          if (!handsFree || current !== generation) return;
+          if (!cloud && !speechRecognitionSupported()) {
+            handsFree = false;
+            set({ handsFree: false, problem: 'network' });
+            return;
+          }
+          set({ cloudConversation: cloud });
+          begin(true);
+        });
       },
       runText: (text: string) => handlePhrase([text]),
     };
@@ -276,7 +298,10 @@ export function VoiceController({ projectId }: { projectId: string }) {
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    set({ controls, supported: speechRecognitionSupported() });
+    set({
+      controls,
+      supported: speechRecognitionSupported() || Boolean(navigator.mediaDevices?.getUserMedia),
+    });
     const unsubscribeSpeech = useVoiceStore.subscribe((state, previous) => {
       if (state.speaking === previous.speaking) return;
       if (state.speaking) {
@@ -293,7 +318,13 @@ export function VoiceController({ projectId }: { projectId: string }) {
       generation++;
       listener?.abort();
       stopAssistantSpeech();
-      set({ controls: null, listening: false, handsFree: false, interim: '' });
+      set({
+        controls: null,
+        listening: false,
+        handsFree: false,
+        interim: '',
+        cloudConversation: false,
+      });
     };
   }, [t, i18n.language, publish]);
 

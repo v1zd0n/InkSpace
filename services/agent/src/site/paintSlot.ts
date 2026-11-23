@@ -18,6 +18,11 @@ export const siteArtRequestSchema = z.object({
   subject: z.string().min(5).max(800),
   palette: z.string().max(200).optional(),
   space: z.enum(['left', 'center', 'right']).optional(),
+  reference: z
+    .string()
+    .max(1_200_000)
+    .regex(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/)
+    .optional(),
   /**
    * The site the picture is painted again for (a ready-made site's picture, made its own): the
    * subject is first rewritten for it, keeping the world and the composition.
@@ -285,13 +290,26 @@ export async function paintSlot(
 ): Promise<SiteArt> {
   const prompt = artPrompt(request);
   const scene = request.kind === 'scene';
+  const reference =
+    request.reference && scene
+      ? (
+          await sharp(Buffer.from(request.reference.split(',')[1]!, 'base64'), {
+            limitInputPixels: 5_000_000,
+          })
+            .resize(768, 768, { fit: 'contain', background: '#ffffff' })
+            .flatten({ background: '#ffffff' })
+            .webp()
+            .toBuffer()
+        ).toString('base64')
+      : undefined;
   const results = await run(
     {
       ...prompt,
-      width: scene ? 1344 : 1024,
-      height: scene ? 768 : 1024,
+      width: reference ? 768 : scene ? 1344 : 1024,
+      height: reference ? 768 : scene ? 768 : 1024,
       count: 2,
       transparent: !scene,
+      ...(reference ? { reference } : {}),
     },
     horde,
     { signal, send, onProgress, waitMs: 45 * 60_000 },

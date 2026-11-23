@@ -4,7 +4,7 @@ import type { SnailFeeling, SnailMoveName } from '../../art/snail/snailMoves';
 
 /** What the assistant is doing, as the snail shows it. */
 export type SnailPhase =
-  'idle' | 'thinking' | 'talking' | 'drawing' | 'generating' | 'error' | 'offline';
+  'idle' | 'listening' | 'thinking' | 'talking' | 'drawing' | 'generating' | 'error' | 'offline';
 
 /** What the snail shows: moves to play, or a feeling held still. */
 export type SnailShow =
@@ -40,13 +40,16 @@ export function snailPhase(state: {
   status: string;
   drawing: boolean;
   generating: boolean;
+  listening?: boolean;
+  speaking?: boolean;
 }): SnailPhase {
   if (!state.connected) return 'offline';
   if (state.error) return 'error';
   if (state.generating) return 'generating';
   if (state.drawing) return 'drawing';
   if (state.status === 'submitted') return 'thinking';
-  if (state.status === 'streaming') return 'talking';
+  if (state.status === 'streaming' || state.speaking) return 'talking';
+  if (state.listening) return 'listening';
   return 'idle';
 }
 
@@ -63,6 +66,8 @@ export function snailShow(phase: SnailPhase, reaction: SnailShow): SnailShow {
       return { play: ['paintSide'] };
     case 'thinking':
       return { play: ['think'] };
+    case 'listening':
+      return { play: ['listen'] };
     case 'talking':
       return { play: ['talk'] };
     default:

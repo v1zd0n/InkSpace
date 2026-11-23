@@ -50,7 +50,7 @@ describe('the snail connection', () => {
 });
 
 describe('the snail microphone', () => {
-  it('uses the existing listener for push to talk and hands free and shows the transcript', async () => {
+  it('starts a live session with one action and keeps the stop control visible between turns', async () => {
     const listen = vi.fn();
     const stop = vi.fn();
     const setHandsFree = vi.fn();
@@ -64,12 +64,11 @@ describe('the snail microphone', () => {
       controls: { listen, stop, setHandsFree, runText: vi.fn() },
     });
     render(<AssistantVoice />);
-    await userEvent.click(screen.getByRole('button', { name: 'Говори на охлюва' }));
-    expect(listen).toHaveBeenCalledOnce();
-    await userEvent.click(screen.getByRole('button', { name: 'Без ръце' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Разговор на живо' }));
     expect(setHandsFree).toHaveBeenCalledWith(true);
+    expect(listen).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('Чух: нарисувай лисица');
-    useVoiceStore.setState({ listening: true });
+    useVoiceStore.setState({ handsFree: true, listening: false });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Спри микрофона' })).toHaveAttribute(
         'aria-pressed',

@@ -46,6 +46,7 @@ import {
   proposalSchema,
 } from './proposal';
 import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
+import { useVoiceStore } from '../voice/voiceStore';
 import { SiteProposalCard, SiteQuestionsCard } from './SiteCards';
 import { questionsAsText, siteDataSchemas } from './siteParts';
 
@@ -501,6 +502,8 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
+  const listening = useVoiceStore((state) => state.handsFree && state.listening);
+  const speaking = useVoiceStore((state) => state.speaking);
 
   // The snail shows what the assistant does, here, in the head of the chat and on its button.
   const phase = snailPhase({
@@ -509,6 +512,8 @@ export function AssistantChat({ projectId }: { projectId: string }) {
     status,
     drawing: drawingInProgress,
     generating: drawingInProgress && !!progress,
+    listening,
+    speaking,
   });
   const lastPhase = useRef(phase);
   useEffect(() => {
@@ -882,7 +887,12 @@ export function AssistantLauncher() {
       title={t('editor.assistant.open')}
       aria-expanded={open}
       aria-controls={windowId}
-      onClick={() => setOpen(!open)}
+      onClick={() => {
+        if (!open && useEditorStore.getState().page?.root.children.length === 0) {
+          useAssistantStore.getState().setSiteMode(true);
+        }
+        setOpen(!open);
+      }}
       onPointerEnter={wake}
       onFocus={wake}
     >

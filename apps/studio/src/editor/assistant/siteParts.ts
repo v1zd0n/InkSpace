@@ -43,6 +43,7 @@ export const artSlotSchema = z.object({
   kit: z.string().min(1).max(20),
   palette: z.string().max(200),
   space: z.enum(['left', 'center', 'right']).optional(),
+  reference: z.string().max(1_200_000).optional(),
   /** Other places on the same page the same picture goes into (the character seen again). */
   more: z
     .array(

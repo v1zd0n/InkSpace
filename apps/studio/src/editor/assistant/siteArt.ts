@@ -107,6 +107,7 @@ export async function paintOne(
       palette: slot.palette,
       ...(slot.space ? { space: slot.space } : {}),
       ...(slot.adapt ? { adapt: slot.adapt } : {}),
+      ...(slot.reference ? { reference: slot.reference } : {}),
     }),
   });
   const problem = async (response: Response) =>

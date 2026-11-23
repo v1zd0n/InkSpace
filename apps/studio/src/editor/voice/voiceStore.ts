@@ -22,6 +22,7 @@ interface VoiceState {
   supported: boolean;
   listening: boolean;
   handsFree: boolean;
+  cloudConversation: boolean;
   /** Say the answers aloud too (kept in this browser). */
   speakBack: boolean;
   voiceURI: string;
@@ -44,6 +45,7 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
   supported: false,
   listening: false,
   handsFree: false,
+  cloudConversation: false,
   speakBack: readStorage(safeLocalStorage(), storageKey) !== 'false',
   voiceURI: readStorage(safeLocalStorage(), 'ssb.voice.voiceURI') ?? '',
   speaking: false,

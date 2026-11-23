@@ -70,6 +70,8 @@ export const snailMoves = {
   dip: move('06', range(8, 15), 8, true, 10),
   /** Breathes, blinks and taps the palette once (07, top rows). */
   idle: move('07', range(0, 7), 8, false, 0),
+  /** Attentive pose while the microphone is receiving a phrase. */
+  listen: move('07', [0], 1, true, 0),
   /** Talks (07, lower rows). */
   talk: move('07', range(8, 15), 10, true, 8),
   /** Thinks, the brush at his chin (08, top rows). */
