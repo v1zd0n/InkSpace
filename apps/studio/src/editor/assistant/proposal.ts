@@ -123,15 +123,19 @@ function placeText(page: Page, blockId: string, language: string, t: TFunction):
   return t('editor.assistant.place.startOf', { name: quoted(parent, language, t) });
 }
 
+/** Where the sentences come from: what a proposal will do, or what the snail does right now. */
+export type OpsPrefix = 'editor.assistant.ops' | 'editor.assistant.show.ops';
+
 function describeOperation(
   before: Page,
   after: Page,
   op: Operation,
   language: string,
   t: TFunction,
+  prefix: OpsPrefix,
 ): string {
   if (op.type === 'insert') {
-    return t('editor.assistant.ops.insert', {
+    return t(`${prefix}.insert`, {
       type: blockTypeName(op.block.type, language),
       place: placeText(after, op.block.id, language, t),
     });
@@ -140,38 +144,40 @@ function describeOperation(
   const name = block ? quoted(block, language, t) : op.id;
   switch (op.type) {
     case 'remove':
-      return t('editor.assistant.ops.remove', { name });
+      return t(`${prefix}.remove`, { name });
     case 'move':
-      return t('editor.assistant.ops.move', { name, place: placeText(after, op.id, language, t) });
+      return t(`${prefix}.move`, { name, place: placeText(after, op.id, language, t) });
     case 'updateProps': {
       const labels = block ? blockLabels(block.type, language)?.props : undefined;
       const fields = Object.keys(op.patch).map((key) => labels?.[key]?.label ?? key);
-      return t('editor.assistant.ops.updateProps', {
+      return t(`${prefix}.updateProps`, {
         name,
         fields: new Intl.ListFormat(language, { type: 'conjunction' }).format(fields),
       });
     }
     case 'updateStyle':
-      return t(`editor.assistant.ops.updateStyle.${op.breakpoint}`, { name });
+      return t(`${prefix}.updateStyle.${op.breakpoint}`, { name });
     case 'updateMeta':
-      return t('editor.assistant.ops.updateMeta', { name });
+      return t(`${prefix}.updateMeta`, { name });
   }
 }
 
 /**
  * The proposal in plain words, one sentence per operation, e.g. "Ще добави „Снимка“ под
- * „Заглавие, ниво 1: Блогът на Мария“." Call it only for a proposal that fits the page.
+ * „Заглавие, ниво 1: Блогът на Мария“." Call it only for a proposal that fits the page. With
+ * the show's prefix the sentences say what the snail does now ("Добавя …").
  */
 export function describeProposal(
   page: Page,
   ops: readonly Operation[],
   language: string,
   t: TFunction,
+  prefix: OpsPrefix = 'editor.assistant.ops',
 ): string[] {
   let current = page;
   return ops.map((op) => {
     const next = applyOp(current, op).page;
-    const sentence = describeOperation(current, next, op, language, t);
+    const sentence = describeOperation(current, next, op, language, t, prefix);
     current = next;
     return sentence;
   });
