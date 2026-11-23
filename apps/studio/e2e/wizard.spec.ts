@@ -50,9 +50,9 @@ test('a site from the wizard with the keyboard alone, checked by axe on every st
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Създай сайта' }).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Сайтът ви е готов' })).toBeVisible();
+  await expect(page).toHaveURL(/\/edit\?mode=blocks$/);
   await expectNoAxeViolations(page);
-  await page.getByRole('link', { name: 'Преглед' }).click();
+  await page.goto(new URL(page.url()).pathname.replace(/\/edit$/, '/preview'));
   const frame = page.frameLocator(
     'iframe[title="Сайтът „Пекарна Слънце“ както го виждат посетителите"]',
   );

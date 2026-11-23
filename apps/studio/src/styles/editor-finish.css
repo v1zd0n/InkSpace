@@ -1062,3 +1062,15 @@
 :root[data-contrast='high'] .editor .paint-desk {
   background-image: none;
 }
+.template-art-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-soft);
+  font-size: var(--text-sm);
+}

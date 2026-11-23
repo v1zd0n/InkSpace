@@ -99,18 +99,17 @@ describe('wizard', () => {
     expect(mockDb.getFormSettings(owner.id, projectId)?.recipient ?? null).toBeNull();
   }, 60_000);
 
-  it('hands a site told in words to the snail, whose chat opens in the editor', async () => {
+  it('opens the conversation from an empty site in the editor', async () => {
     loginAsDemo();
     const { user, router } = renderApp('/new');
     await question('За какво е сайтът?');
 
-    await user.click(screen.getByRole('button', { name: /^Разкажи на охлюва/ }));
+    expect(screen.queryByRole('button', { name: /^Разкажи на охлюва/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Празен сайт/ }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
-    const projectId = router.state.location.pathname.split('/')[2]!;
-    const owner = mockDb.findUserByEmail('demo@primer.bg')!;
-    expect(mockDb.findProject(owner.id, projectId)?.name).toBe('Сайтът от охлюва');
     expect(router.state.location.search).toContain('mode=blocks');
+    await user.click(await screen.findByRole('button', { name: 'Попитай асистента' }));
     await waitFor(() => expect(useAssistantStore.getState().siteMode).toBe(true));
     expect(useAssistantStore.getState().open).toBe(true);
   }, 60_000);
@@ -175,11 +174,9 @@ describe('wizard', () => {
     await question('Всичко наред ли е?');
 
     await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Сайтът ви е готов' }),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
     const projectId = router.state.location.pathname.split('/')[2]!;
-    expect(router.state.location.pathname).toBe(`/p/${projectId}/ready`);
+    expect(router.state.location.search).toBe('?mode=blocks');
 
     const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
     const site = mockDb.getSite(user0.id, projectId)!;
@@ -196,20 +193,6 @@ describe('wizard', () => {
     ]);
     expect(findBlock(home, 'hero-title')?.block.props.text).toBe('Пекарна „Слънце“');
     expect(mockDb.getFormSettings(user0.id, projectId)).toEqual({ recipient: 'hlyab@primer.bg' });
-
-    await user.click(screen.getByRole('button', { name: 'Публикувай' }));
-    // The live region says the same words for a moment; the page's own line is in main.
-    expect(
-      await within(screen.getByRole('main')).findByText(/Сайтът е публикуван на адрес/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Преглед' })).toHaveAttribute(
-      'href',
-      `/p/${projectId}/preview`,
-    );
-    expect(screen.getByRole('link', { name: 'Редактирай' })).toHaveAttribute(
-      'href',
-      `/p/${projectId}/edit`,
-    );
   }, 60_000);
 
   it('keeps the answers when the page is opened again in the same tab', async () => {

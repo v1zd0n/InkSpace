@@ -61,15 +61,8 @@ test('the whole way from the wizard to reading form messages, by keyboard only',
   await ask('Всичко наред ли е?');
   await tabTo(page, page.getByRole('button', { name: 'Създай сайта' }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: 'Сайтът ви е готов' })).toBeVisible();
-
-  // Edit: choose the main heading in the layers tree and change its text.
-  await tabTo(page, page.getByRole('link', { name: 'Редактирай' }));
-  await page.keyboard.press('Enter');
-  // The editor starts painting; the blocks are a button beside it.
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Рисунка за „Блогът на Ани“' }),
-  ).toBeFocused();
+  // The editor opens on the blocks for the newly created site.
+  await expect(page.getByRole('heading', { level: 1, name: 'Блогът на Ани' })).toBeFocused();
   await openSection(page, 'Блокове');
   const tree = page.getByRole('tree', { name: 'Слоеве на страницата' });
   await tabTo(page, tree.locator('[role="treeitem"][tabindex="0"]'));

@@ -31,19 +31,12 @@ describe('what is new', () => {
     expect(() => markWhatsNewSeen(null)).not.toThrow();
   });
 
-  it('stands at the top of the projects until "Разбрах", then focus goes to the heading', async () => {
+  it('keeps the projects clear of the release notes card', async () => {
     window.localStorage.removeItem('ssb.whatsNew');
     loginAsDemo();
-    const { user } = renderApp('/projects');
-    const card = await screen.findByRole('region', { name: 'Какво ново' });
-    expect(card).toHaveTextContent('Проверка на публикувания сайт');
-    // It takes no focus by itself.
-    expect(card).not.toContainElement(document.activeElement as HTMLElement);
-
-    await user.click(screen.getByRole('button', { name: 'Разбрах' }));
+    renderApp('/projects');
+    await screen.findByRole('heading', { level: 1, name: 'Моите проекти' });
     expect(screen.queryByRole('region', { name: 'Какво ново' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'Моите проекти' })).toHaveFocus();
-    expect(window.localStorage.getItem('ssb.whatsNew')).toBe(whatsNew.version);
   });
 
   it('is in the help too', async () => {

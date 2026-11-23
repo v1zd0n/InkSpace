@@ -21,7 +21,7 @@ import {
   paletteOperation,
   purposes,
   templateFor,
-  templateIds,
+  wizardTemplateIds,
   templates,
   type WizardAnswers,
   withPurpose,
@@ -53,10 +53,11 @@ function texts(blocks: readonly Block[]): string {
 }
 
 describe('templates', () => {
-  it('are five valid pages, each with sections people may leave out', () => {
-    expect(Object.keys(templates)).toEqual([...templateIds]);
+  it('are valid pages with the optional sections declared by each template', () => {
+    expect(Object.keys(templates)).toEqual([...wizardTemplateIds]);
     for (const template of Object.values(templates)) {
-      expect(validate(pageOf(template.blocks), registry)).toMatchObject({ ok: true });
+      const result = validate(pageOf(template.blocks), registry);
+      expect(result.ok, result.ok ? template.id : JSON.stringify(result.issues)).toBe(true);
       const ids = template.blocks.map((block) => block.id);
       for (const section of template.sections) expect(ids).toContain(section);
     }
@@ -122,7 +123,7 @@ describe('buildBlocks', () => {
   });
 
   it('keeps every internal menu link and call to action connected for every section choice', () => {
-    for (const id of templateIds) {
+    for (const id of wizardTemplateIds) {
       const optional = templates[id].sections;
       for (let mask = 0; mask < 2 ** optional.length; mask++) {
         for (const contact of [false, true]) {

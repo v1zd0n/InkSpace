@@ -16,6 +16,7 @@ import { TogetherCover } from '../rooms/TogetherCover';
 import { TogetherLauncher } from '../rooms/TogetherLauncher';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
+import { TemplateArtStatus } from '../wizard/TemplateArtStatus';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -117,6 +118,7 @@ export function EditorPage() {
     <div className="editor" data-mode={mode}>
       <VoiceController projectId={project.id} />
       <EditorTopBar projectId={project.id} title={title} mode={mode} />
+      <TemplateArtStatus key={project.id} projectId={project.id} />
       <ConflictNotice />
       <DescribeDialog projectId={project.id} />
       <EditorTour />

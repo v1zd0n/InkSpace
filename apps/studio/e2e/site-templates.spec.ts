@@ -6,7 +6,7 @@ import { createPage } from '@ssb/schema';
 import { expect, test } from '@playwright/test';
 
 import { presets } from '../src/editor/theme/themes';
-import { buildBlocks, defaultAnswers, templateIds } from '../src/wizard/buildSite';
+import { buildBlocks, defaultAnswers, wizardTemplateIds } from '../src/wizard/buildSite';
 import { expectNoAxeViolations } from './helpers';
 
 const resolveFont = createRequire(new URL('../package.json', import.meta.url));
@@ -31,6 +31,10 @@ const examples = {
     name: 'Ден за нови идеи',
     about: 'Среща за любопитни хора, вдъхновяващи разговори и нови гледни точки.',
   },
+  shop: {
+    name: 'Тихи форми',
+    about: 'Керамика за всеки ден и дигитални инструкции за начинаещи.',
+  },
 };
 
 test('the gallery previews the five editable website layouts', async ({ page }) => {
@@ -43,7 +47,7 @@ test('the gallery previews the five editable website layouts', async ({ page }) 
   await expectNoAxeViolations(page);
 });
 
-for (const id of templateIds)
+for (const id of wizardTemplateIds)
   test(`${id}: desktop and phone, navigation, form and accessibility`, async ({ page }) => {
     test.setTimeout(60_000);
     const answers = { ...defaultAnswers(id), ...examples[id] };

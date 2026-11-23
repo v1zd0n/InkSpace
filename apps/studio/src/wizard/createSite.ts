@@ -21,25 +21,32 @@ export async function createSite(
   answers: WizardAnswers,
   fallbackAbout: string,
   apiCalls: typeof siteApi = siteApi,
+  pending: { id?: string; homeId?: string } = {},
 ): Promise<string> {
-  const project = await apiCalls.createProject(answers.name.trim());
-  const site = await apiCalls.getSite(project.id);
-  const homeId = project.homePageId || site.pages[0]?.id;
+  if (!pending.id) {
+    const project = await apiCalls.createProject(answers.name.trim());
+    pending.id = project.id;
+    pending.homeId = project.homePageId;
+  }
+  const projectId = pending.id;
+  const site = await apiCalls.getSite(projectId);
+  const homeId = pending.homeId || site.pages[0]?.id;
   if (!homeId) throw new Error('The new project has no home page');
-  const home = await apiCalls.getPage(project.id, homeId);
+  pending.homeId = homeId;
+  const home = await apiCalls.getPage(projectId, homeId);
 
   const blocks = buildBlocks(answers, fallbackAbout);
   if (blocks.length > 0) {
     await apiCalls.saveOperations(
-      project.id,
+      projectId,
       homeId,
       home.version,
       pageOperations(home.page, blocks),
     );
   }
-  await apiCalls.saveSiteOperations(project.id, site.version, [paletteOperation(answers.palette)]);
+  await apiCalls.saveSiteOperations(projectId, site.version, [paletteOperation(answers.palette)]);
   if (answers.contact && answers.purpose !== 'blank') {
-    await apiCalls.saveFormSettings(project.id, { recipient: answers.email.trim() });
+    await apiCalls.saveFormSettings(projectId, { recipient: answers.email.trim() });
   }
-  return project.id;
+  return projectId;
 }

@@ -53,7 +53,6 @@ import { RoomPage, roomLoader } from './rooms/RoomPage';
 import { profileAction, profileLoader } from './profile/profileActions';
 import { ProfilePage } from './profile/ProfilePage';
 import { WizardPage } from './wizard/WizardPage';
-import { WizardReadyPage } from './wizard/WizardReadyPage';
 
 /**
  * All studio routes:
@@ -215,7 +214,11 @@ export const routes: RouteObject[] = [
                     loader: ({ params }) => redirect(paths.sketch(params.projectId ?? '')),
                   },
                   { path: 'preview', Component: PreviewPage, loader: previewLoader },
-                  { path: 'ready', Component: WizardReadyPage },
+                  {
+                    path: 'ready',
+                    loader: ({ params }) =>
+                      redirect(`${paths.editor(params.projectId ?? '')}?mode=blocks`),
+                  },
                   { path: 'blog', Component: BlogPage },
                   {
                     path: 'blog/:postId',

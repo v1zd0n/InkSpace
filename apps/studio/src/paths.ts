@@ -37,7 +37,6 @@ export const paths = {
   sketch: (projectId: string) => `${generatePath('/p/:projectId/edit', { projectId })}?mode=sketch`,
   preview: (projectId: string) => generatePath('/p/:projectId/preview', { projectId }),
   /** The end of the wizard for a project it just made. */
-  wizardReady: (projectId: string) => generatePath('/p/:projectId/ready', { projectId }),
   manage: (projectId: string) => generatePath('/p/:projectId/manage', { projectId }),
   blog: (projectId: string) => generatePath('/p/:projectId/blog', { projectId }),
   post: (projectId: string, postId: string) =>

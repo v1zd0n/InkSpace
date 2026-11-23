@@ -21,6 +21,7 @@ export default defineBlock({
     image: z.string().max(2048).optional().describe('image').meta({ control: 'image' }),
     overlay: z.enum(sectionOverlays).optional().describe('overlay'),
     height: z.enum(sectionHeights).optional().describe('height'),
+    entrance: z.enum(['lift', 'pan', 'scale']).optional().describe('entrance'),
     drawing: z
       .string()
       .max(2048)
@@ -62,6 +63,7 @@ export default defineBlock({
       height !== 'auto' ? `t-section--${height}` : '',
       src ? 't-section--image' : '',
       overlay !== 'none' ? `t-section--overlay-${overlay}` : '',
+      block.props.entrance ? `t-section--entrance-${block.props.entrance}` : '',
     ].filter(Boolean);
     // The picture behind the content is decoration: the words in front of it carry the meaning.
     const picture = src
@@ -97,6 +99,13 @@ export default defineBlock({
     ':where(.t-section--tall) { display: flex; flex-direction: column; justify-content: center; min-height: clamp(26rem, 64vh, 44rem); }',
     ':where(.t-section--screen) { display: flex; flex-direction: column; justify-content: center; min-height: clamp(30rem, 100svh, 64rem); }',
     ':where(.t-section__inner) { width: 100%; }',
+    ':where(.t-section--entrance-scale:not(.t-section--image)) { background-image: radial-gradient(ellipse at 85% 4%, color-mix(in srgb, var(--color-primary) 36%, transparent), transparent 60%), repeating-linear-gradient(136deg, transparent 0 25px, color-mix(in srgb, currentColor 5%, transparent) 25px 26px); }',
+    ':where(.t-section--entrance-pan:not(.t-section--image)) { background-image: radial-gradient(ellipse at 90% 60%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 48%); }',
+    ':where(.t-section--entrance-lift:not(.t-section--image)) { background-image: linear-gradient(155deg, color-mix(in srgb, var(--color-primary) 14%, transparent), transparent 66%); }',
+    '@media (prefers-reduced-motion: no-preference) { :where(.t-section--entrance-lift) .t-section__inner { animation: ssb-section-lift 700ms cubic-bezier(.2,.7,.2,1) both; } :where(.t-section--entrance-scale) .t-section__inner { animation: ssb-section-scale 600ms cubic-bezier(.2,.7,.2,1) both; } :where(.t-section--entrance-pan) .t-section__image { animation: ssb-section-pan 1.1s cubic-bezier(.2,.7,.2,1) both; } }',
+    '@keyframes ssb-section-lift { from { opacity: 0; transform: translateY(1.25rem); } }',
+    '@keyframes ssb-section-scale { from { opacity: 0; transform: scale(.96); } }',
+    '@keyframes ssb-section-pan { from { transform: scale(1.1) translateX(2%); } }',
     // A large opening section speaks louder: a bigger title and a bigger first paragraph under it.
     ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading) { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.02em; }',
     ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
@@ -163,6 +172,10 @@ export default defineBlock({
           label: 'Височина',
           options: { auto: 'Колкото съдържанието', tall: 'Висока', screen: 'Цял екран' },
         },
+        entrance: {
+          label: 'Анимация при отваряне',
+          options: { lift: 'Повдигане', pan: 'Движение на фона', scale: 'Приближаване' },
+        },
         drawing: {
           label: 'Рисунка върху секцията',
           help: 'Рисува се в режим „Рисунка“ направо върху страницата. Тук може да се махне.',
@@ -200,6 +213,10 @@ export default defineBlock({
         height: {
           label: 'Height',
           options: { auto: 'As tall as its content', tall: 'Tall', screen: 'Full screen' },
+        },
+        entrance: {
+          label: 'Entrance animation',
+          options: { lift: 'Lift', pan: 'Background pan', scale: 'Scale' },
         },
         drawing: {
           label: 'Drawing over the section',

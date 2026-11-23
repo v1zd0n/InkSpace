@@ -26,6 +26,7 @@ export default defineBlock({
     label: z.string().min(1).max(60).describe('label'),
     href: z.string().max(2048).describe('href').meta({ control: 'url' }),
     newTab: z.boolean().describe('newTab'),
+    storefront: z.boolean().optional().describe('storefront').meta({ group: 'advanced' }),
     variant: z.enum(['primary', 'secondary']).describe('variant'),
   }),
   defaults: { label: 'Научете повече', href: '#', newTab: false, variant: 'primary' },
@@ -93,6 +94,7 @@ export default defineBlock({
           help: 'Страница (https://…), имейл (mailto:…), телефон (tel:…) или секция (#kontakt).',
         },
         newTab: { label: 'Отваряне в нов раздел' },
+        storefront: { label: 'Води към магазина след публикуване' },
         variant: {
           label: 'Вид',
           options: { primary: 'Основен (запълнен)', secondary: 'Второстепенен (с рамка)' },
@@ -109,6 +111,7 @@ export default defineBlock({
           help: 'A page (https://…), an email (mailto:…), a phone (tel:…) or a section (#contact).',
         },
         newTab: { label: 'Open in a new tab' },
+        storefront: { label: 'Link to the store on publish' },
         variant: {
           label: 'Style',
           options: { primary: 'Main (filled)', secondary: 'Secondary (outlined)' },

@@ -163,6 +163,7 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       label: 'text',
       href: 'url',
       newTab: 'switch',
+      storefront: 'switch',
       variant: 'select',
     });
     expect(kinds('section')).toEqual({
@@ -171,6 +172,7 @@ describe('fieldSpecs and styleFieldSpecs', () => {
       image: 'image',
       overlay: 'select',
       height: 'select',
+      entrance: 'select',
       drawing: 'image',
       anchor: 'text',
     });

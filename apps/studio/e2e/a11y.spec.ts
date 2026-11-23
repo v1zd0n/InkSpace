@@ -24,7 +24,7 @@ const loggedInRoutes = [
   { path: '/p/demo-blog/sketch', heading: 'Скица на „Моят блог“' },
   { path: '/p/demo-blog/edit?mode=paint', heading: 'Рисунка за „Моят блог“' },
   { path: '/p/demo-blog/preview', heading: 'Преглед на „Моят блог“' },
-  { path: '/p/demo-blog/ready', heading: 'Сайтът ви е готов' },
+  { path: '/p/demo-blog/ready', heading: 'Моят блог' },
   { path: '/p/demo-portfolio/edit?mode=blocks', heading: 'Портфолио на Иван' },
   { path: '/dev/templates', heading: 'Записване на шаблони' },
   { path: '/lab/collect', heading: 'Събиране на рисунки' },
