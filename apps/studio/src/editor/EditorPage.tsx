@@ -17,6 +17,7 @@ import { TogetherLauncher } from '../rooms/TogetherLauncher';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { TemplateArtStatus } from '../wizard/TemplateArtStatus';
+import { BuildShowBar, BuildShowPlayer } from './assistant/BuildShow';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -117,6 +118,9 @@ export function EditorPage() {
   return (
     <div className="editor" data-mode={mode}>
       <VoiceController projectId={project.id} />
+      {/* The snail builds in front of people, in every view of the editor. */}
+      <BuildShowPlayer />
+      <BuildShowBar />
       <EditorTopBar projectId={project.id} title={title} mode={mode} />
       <TemplateArtStatus key={project.id} projectId={project.id} />
       <ConflictNotice />

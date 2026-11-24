@@ -30,6 +30,7 @@ import { useEditorStore } from '../editorStore';
 import { useHistoryActions } from '../useHistory';
 import { autosaver } from '../save/autosave';
 import { useAssistantStore } from './assistantStore';
+import { showApplied } from './BuildShow';
 import { AssistantConnection } from './AssistantConnection';
 import { AssistantVoice } from './AssistantVoice';
 import { SaveArtworkButton } from '../../workspace/MediaPicker';
@@ -95,10 +96,13 @@ function ProposalCard({
       announce(t('editor.assistant.stale'));
       return;
     }
+    const accepted = t('editor.assistant.accepted', { count: proposal.operations.length });
+    // The change is built in front of people in the view that is open (unless it was watched).
+    showApplied(proposal.id, editor.page, proposal.operations, i18n.language, t, accepted);
     editor.apply(proposal.operations, t('editor.assistant.stepLabel'));
     decide(proposal.id, 'accepted', useEditorStore.getState().history.past.at(-1));
     useSnailMood.getState().react({ feeling: 'thumbsUp' });
-    announce(t('editor.assistant.accepted', { count: proposal.operations.length }));
+    announce(accepted);
   };
 
   const discard = () => {

@@ -1,9 +1,11 @@
 import { registry, renderDocument } from '@ssb/blocks';
 import type { Page } from '@ssb/schema';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SiteData } from '../../api/pages';
+import { BuildShowCursor, useShowFrame } from '../../editor/assistant/BuildShow';
+import type { BlockBox } from '../../editor/preview/bridge';
 import { previewFontCss } from '../../editor/preview/previewFonts';
 import { type SectionBand, siteCanvasWidth, withoutDrawings } from './siteDrawing';
 
@@ -40,6 +42,21 @@ export function measureSections(doc: Document, ids: readonly string[]): SiteLayo
     ),
   );
   return { height, bands };
+}
+
+/** Where every block of a document is, in its pixels from the top (for the snail's cursor). */
+export function measureBlocks(doc: Document): BlockBox[] {
+  const scrollY = doc.defaultView?.scrollY ?? 0;
+  return [...doc.querySelectorAll<HTMLElement>('[data-block-id]')].map((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      id: element.dataset.blockId ?? '',
+      x: rect.left,
+      y: rect.top + scrollY,
+      width: rect.width,
+      height: rect.height,
+    };
+  });
 }
 
 let measure: (doc: Document, ids: readonly string[]) => SiteLayout = measureSections;
@@ -101,16 +118,25 @@ export function SiteBackdrop({
   onLayout(layout: SiteLayout): void;
 }) {
   const { t } = useTranslation();
+  // While the snail builds, the page of its show is drawn here, with its cursor over it; the
+  // painting keeps the layout it had until the show ends.
+  const showFrame = useShowFrame(page);
+  const shownPage = showFrame?.page ?? page;
+  const showing = showFrame !== null;
+  const showingRef = useRef(showing);
+  const [blockBoxes, setBlockBoxes] = useState<readonly BlockBox[]>([]);
+  const reveal = showFrame?.changed[0] ?? revealId;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   // Once per block: in between, the view stays where people scrolled it.
   const revealed = useRef<string | null>(null);
-  const revealRef = useRef(revealId);
+  const revealRef = useRef(reveal);
   const scaleRef = useRef(scale);
   useEffect(() => {
-    revealRef.current = revealId;
+    revealRef.current = reveal;
     scaleRef.current = scale;
-  }, [revealId, scale]);
+    showingRef.current = showing;
+  }, [reveal, scale, showing]);
   const [fontCss, setFontCss] = useState<string | null>(null);
   const [height, setHeight] = useState(900);
   const fonts = site.tokens.fonts;
@@ -129,14 +155,14 @@ export function SiteBackdrop({
     () =>
       fontCss === null
         ? null
-        : renderDocument(drawings ? page : withoutDrawings(page), {
+        : renderDocument(drawings ? shownPage : withoutDrawings(shownPage), {
             registry,
             tokens: site.tokens,
             settings: site.settings,
             mode: 'editor',
             head: `<style>${fontCss}</style>${windowHeightCss}`,
           }),
-    [page, site, fontCss, drawings],
+    [shownPage, site, fontCss, drawings],
   );
 
   // The frame gets its first document once; later pages are put into that same document, so it
@@ -167,7 +193,8 @@ export function SiteBackdrop({
       const ids = idsRef.current;
       const layout = measure(doc, ids ? ids.split(',') : []);
       setHeight(layout.height);
-      layoutRef.current(layout);
+      if (showingRef.current) setBlockBoxes(measureBlocks(doc));
+      else layoutRef.current(layout);
       const target = revealRef.current;
       if (target && revealed.current !== target) {
         revealed.current = target;
@@ -177,7 +204,9 @@ export function SiteBackdrop({
         if (element && box && scroller) {
           const top = element.getBoundingClientRect().top + (doc.defaultView?.scrollY ?? 0);
           const onScreen = box.getBoundingClientRect().top + top * scaleRef.current;
-          scroller.scrollTop += onScreen - scroller.getBoundingClientRect().top - 24;
+          // The snail's work stays a third of the way down, clear of its bar above.
+          const margin = showingRef.current ? scroller.clientHeight / 3 : 24;
+          scroller.scrollTop += onScreen - scroller.getBoundingClientRect().top - margin;
         }
       }
     };
@@ -225,6 +254,12 @@ export function SiteBackdrop({
     reportRef.current();
   }, [html]);
 
+  // When the snail's show ends the painting follows the page again: it is measured anew (the
+  // last frame is the page itself, so nothing else would measure it).
+  useEffect(() => {
+    if (!showing) reportRef.current();
+  }, [showing]);
+
   // Other blocks to measure: the same page, measured again.
   useEffect(() => {
     if (idsRef.current === idsKey) return;
@@ -257,6 +292,22 @@ export function SiteBackdrop({
           transform: `scale(${scale})`,
         }}
       />
+      {showing && (
+        <div
+          className="build-show-layer"
+          style={
+            {
+              width: `${siteCanvasWidth}px`,
+              height: `${height}px`,
+              transform: `scale(${scale})`,
+              transformOrigin: '0 0',
+              '--preview-scale': scale,
+            } as CSSProperties
+          }
+        >
+          <BuildShowCursor boxes={blockBoxes} />
+        </div>
+      )}
     </div>
   );
 }

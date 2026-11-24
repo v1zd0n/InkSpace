@@ -25,7 +25,9 @@ const typedKeys = new Set([
   'heading',
   'description',
 ]);
-const paintKey = /tone|colou?r|background|overlay|variant|theme/i;
+/** Colours, and pictures painted into a block. */
+const paintKey =
+  /tone|colou?r|background|overlay|variant|theme|image|src|backdrop|character|photo/i;
 
 /** The text an operation writes, to be typed: its prop and the words. Null for other work. */
 export function typedText(op: Operation): { key: string; text: string } | null {
@@ -122,7 +124,7 @@ export interface ShowFrame {
   still: boolean;
 }
 
-export const showTiming = { travel: 650, act: 550, type: 70, calm: 1100 } as const;
+export const showTiming = { travel: 800, act: 700, type: 90, calm: 1200 } as const;
 
 /**
  * The frames that play `ops` on `base`: for each operation the cursor first goes to where the
@@ -263,6 +265,8 @@ export interface Show {
   ops: Operation[];
   /** What each step does, in words, said when it starts. */
   sentences: string[];
+  /** Said at the end instead of "Готово" (what the change did, when it was put in). */
+  endText?: string;
   frames: ShowFrame[];
   index: number;
 }

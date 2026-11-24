@@ -7,6 +7,7 @@ import { apiUrl } from '../../api/client';
 import { getPage, saveOperations } from '../../api/pages';
 import { i18n } from '../../i18n';
 import { useEditorStore } from '../editorStore';
+import { showApplied } from './BuildShow';
 import { type ArtSlot, type SiteArt, siteArtSchema } from './siteParts';
 
 const updateProps = (id: string, prop: string, url: string): Operation => ({
@@ -237,8 +238,17 @@ export async function paintSite(
       const operations = [{ blockId: slot.blockId, prop: slot.prop }, ...(slot.more ?? [])]
         .filter(({ blockId }) => findBlock(page, blockId))
         .map(({ blockId, prop }) => updateProps(blockId, prop, media.url));
-      if (live) now.apply(operations, i18n.t('editor.assistant.site.paintedStep', { name }));
-      else await deps.saveOperations(projectId, pageId, loaded!.version, operations);
+      if (live) {
+        // The brush paints it into its block in front of people.
+        showApplied(
+          `art:${slot.slot}:${slot.blockId}:${painted}`,
+          live,
+          operations,
+          i18n.language,
+          i18n.t,
+        );
+        now.apply(operations, i18n.t('editor.assistant.site.paintedStep', { name }));
+      } else await deps.saveOperations(projectId, pageId, loaded!.version, operations);
       painted += 1;
       useSiteArt.setState({ painted });
       announce(i18n.t('editor.assistant.site.painted', { name }));

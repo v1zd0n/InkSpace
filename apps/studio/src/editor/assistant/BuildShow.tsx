@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import type { Page } from '@ssb/schema';
+import type { Operation, Page } from '@ssb/schema';
 import type { TFunction } from 'i18next';
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -69,17 +69,12 @@ export function stepAnnouncement(
 }
 
 /**
- * Plays the show: starts it when a proposal of the assistant is shown in the preview (once per
- * proposal), moves to the next frame on a timer (faster with the speed), says each step as it
- * starts and the end, and stops when the proposal is decided or another page opens.
+ * Starts the show of a proposal when the assistant shows it in the preview (once per proposal),
+ * on the page it was made for. Only where the preview shows proposals (the blocks view).
  */
-export function BuildShowPlayer({ page }: { page: Page | null }) {
+export function ProposalShowStarter({ page }: { page: Page | null }) {
   const { t, i18n } = useTranslation();
   const shown = useAssistantStore((state) => state.shown);
-  const show = useBuildShow((state) => state.show);
-  const speed = useBuildShow((state) => state.speed);
-
-  // A newly shown proposal is played on the page it was made for.
   useEffect(() => {
     const store = useBuildShow.getState();
     if (!shown || !page || shown.pageId !== page.id || store.played.includes(shown.id)) return;
@@ -99,15 +94,81 @@ export function BuildShowPlayer({ page }: { page: Page | null }) {
     // Only a new proposal starts a show; the page changing under it does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
+  return null;
+}
+
+/**
+ * The snail's change is being put into the page (`base` is the page before it): it is played
+ * in front of people in whatever view is open, unless they watched it already as a proposal. A
+ * proposal's show still running goes on as the show of the change. `endText` is said at the end
+ * instead of "Готово".
+ */
+export function showApplied(
+  id: string,
+  base: Page,
+  operations: readonly Operation[],
+  language: string,
+  t: TFunction,
+  endText?: string,
+): void {
+  const store = useBuildShow.getState();
+  const running = store.show;
+  if (running?.id === id) {
+    useBuildShow.setState({ show: { ...running, id: `apply:${id}`, endText } });
+    return;
+  }
+  // Already watched as a proposal, or another show is playing (it is not cut off).
+  if (store.played.includes(id) || store.played.includes(`apply:${id}`) || running) return;
+  const ops = expandInserts(operations);
+  store.start(
+    {
+      id: `apply:${id}`,
+      pageId: base.id,
+      base,
+      ops,
+      sentences: describeProposal(base, ops, language, t, 'editor.assistant.show.ops'),
+      endText,
+    },
+    lessMotion(),
+  );
+}
+
+/** Whether a show belongs to a proposal still waiting for Accept (not to a change made). */
+const isProposalShow = (id: string) => !id.includes(':');
+
+/**
+ * Plays the show in every view of the editor: moves to the next frame on a timer (faster with
+ * the speed), says each step as it starts and the end, and stops quietly when its proposal is
+ * decided or another page opens.
+ */
+export function BuildShowPlayer() {
+  const { t } = useTranslation();
+  const shown = useAssistantStore((state) => state.shown);
+  const pageId = useEditorStore((state) => state.page?.id ?? null);
+  const show = useBuildShow((state) => state.show);
+  const speed = useBuildShow((state) => state.speed);
 
   // A proposal decided (or put away) ends its show; so does another page.
   useEffect(() => {
     const current = useBuildShow.getState().show;
     if (!current) return;
-    const isProposal = !current.id.startsWith('site:');
-    if ((isProposal && shown?.id !== current.id) || (page && page.id !== current.pageId))
+    if (
+      (isProposalShow(current.id) && shown?.id !== current.id) ||
+      (pageId && pageId !== current.pageId)
+    )
       useBuildShow.getState().cancel();
-  }, [shown, page]);
+  }, [shown, pageId]);
+
+  // A change being shown that is undone, or changed again, is not the page any more: the show
+  // ends quietly (counted by the steps of the history, which saving does not touch).
+  const steps = useEditorStore((state) => state.history.past.length);
+  const seen = useRef<{ id: string; steps: number } | null>(null);
+  useEffect(() => {
+    const current = useBuildShow.getState().show;
+    if (!current || isProposalShow(current.id)) return;
+    if (seen.current?.id !== current.id) seen.current = { id: current.id, steps };
+    else if (seen.current.steps !== steps) useBuildShow.getState().cancel();
+  }, [show?.id, steps]);
 
   // Each step is said as it starts.
   const index = show?.index;
@@ -121,12 +182,15 @@ export function BuildShowPlayer({ page }: { page: Page | null }) {
 
   // The end is said once, whether the show ran out or was skipped (not when its proposal was
   // decided: that is said by the chat).
-  const playing = useRef<{ id: string; count: number } | null>(null);
+  const playing = useRef<{ count: number; endText?: string } | null>(null);
   useEffect(() => {
-    if (show) playing.current = { id: show.id, count: show.sentences.length };
+    if (show) playing.current = { count: show.sentences.length, endText: show.endText };
     else if (playing.current) {
       if (useBuildShow.getState().ended === 'done')
-        announce(t('editor.assistant.show.done', { count: playing.current.count }));
+        announce(
+          playing.current.endText ??
+            t('editor.assistant.show.done', { count: playing.current.count }),
+        );
       playing.current = null;
     }
   }, [show, t]);

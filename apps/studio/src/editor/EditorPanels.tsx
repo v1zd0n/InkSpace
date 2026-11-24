@@ -8,7 +8,7 @@ import { mainContentId } from '../components/SkipLink';
 import { HelpLink } from '../help/HelpLink';
 import { SelectionTools } from '../workspace/SelectionTools';
 import { Tabs } from '../components/Tabs';
-import { BuildShowBar, BuildShowPlayer, useShowFrame } from './assistant/BuildShow';
+import { ProposalShowStarter, useShowFrame } from './assistant/BuildShow';
 import { useShownProposal } from './assistant/useShownProposal';
 import { VoicePanel } from './voice/VoiceControl';
 import { useSettingsTab } from './voice/voiceStore';
@@ -104,8 +104,7 @@ export function PreviewArea() {
         })}
       </p>
       <SelectionTools />
-      <BuildShowPlayer page={page} />
-      <BuildShowBar />
+      <ProposalShowStarter page={page} />
       {proposal && <p className="editor-preview__proposal">{t('editor.assistant.previewNote')}</p>}
       <div ref={areaRef} className="editor-preview__frame" data-device={device}>
         <div

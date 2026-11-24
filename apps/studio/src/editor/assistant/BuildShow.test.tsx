@@ -1,4 +1,4 @@
-import { createBlock, createPage } from '@ssb/schema';
+import { applyOp, createBlock, createPage } from '@ssb/schema';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +9,8 @@ import {
   BuildShowCursor,
   BuildShowPlayer,
   cursorPoint,
+  ProposalShowStarter,
+  showApplied,
   showPoint,
   showSiteBuilt,
   stepAnnouncement,
@@ -100,7 +102,8 @@ describe('the show in the editor', () => {
   const ui = () =>
     render(
       <>
-        <BuildShowPlayer page={page} />
+        <ProposalShowStarter page={page} />
+        <BuildShowPlayer />
         <BuildShowBar />
         <BuildShowCursor boxes={boxes} />
       </>,
@@ -162,6 +165,59 @@ describe('the show in the editor', () => {
     expect(useBuildShow.getState().show?.frames).toHaveLength(2);
     expect(document.querySelector('.build-show-cursor')).toHaveAttribute('data-still', 'true');
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Стъпка 1 от 2/));
+  });
+
+  it('plays a change when it is put in, in any view, and says the given words at the end', () => {
+    const t = ((key: string) => key) as never;
+    useEditorStore.setState({ page });
+    ui();
+    act(() => showApplied('p9', page, proposal.operations, 'bg', t, 'Промяната е приложена.'));
+    expect(useBuildShow.getState().show?.id).toBe('apply:p9');
+    // It is not cut off by the proposal being decided, only skipped on request.
+    act(() => useAssistantStore.getState().decide('p9', 'accepted'));
+    expect(useBuildShow.getState().show?.id).toBe('apply:p9');
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи всичко наведнъж' }));
+    expect(announce).toHaveBeenLastCalledWith('Промяната е приложена.');
+    // Watched already: not played again.
+    act(() => showApplied('p9', page, proposal.operations, 'bg', t));
+    expect(useBuildShow.getState().show).toBeNull();
+  });
+
+  it('goes on as the change when the proposal playing is accepted', () => {
+    ui();
+    act(() => useAssistantStore.getState().show(proposal));
+    act(() => {
+      showApplied('p1', page, proposal.operations, 'bg', ((key: string) => key) as never, 'Да.');
+      useAssistantStore.getState().decide('p1', 'accepted');
+    });
+    expect(useBuildShow.getState().show?.id).toBe('apply:p1');
+    expect(useBuildShow.getState().show?.endText).toBe('Да.');
+  });
+
+  it('ends quietly when the change shown is undone or changed again', () => {
+    const after = applyOp(page, proposal.operations[0]!).page;
+    useEditorStore.setState({ page });
+    ui();
+    act(() => showApplied('p3', page, proposal.operations, 'bg', ((key: string) => key) as never));
+    act(() =>
+      useEditorStore.setState((state) => ({
+        page: after,
+        history: {
+          ...state.history,
+          past: [...state.history.past, { scope: 'page', ops: [], inverses: [], label: 'x' }],
+        },
+      })),
+    );
+    expect(useBuildShow.getState().show).toBeNull();
+    expect(useBuildShow.getState().ended).toBe('cancelled');
+  });
+
+  it('does not cut off a show playing for another change', () => {
+    useEditorStore.setState({ page });
+    ui();
+    act(() => showSiteBuilt('site-2', 'bg', ((key: string) => key) as never));
+    act(() => showApplied('art', page, proposal.operations, 'bg', ((key: string) => key) as never));
+    expect(useBuildShow.getState().show?.id).toBe('site:site-2');
   });
 
   it('builds the open page again after the snail made a site', () => {
