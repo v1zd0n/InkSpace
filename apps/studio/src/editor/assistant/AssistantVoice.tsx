@@ -1,4 +1,4 @@
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, Settings2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,9 +29,17 @@ export function AssistantVoice() {
     },
     [],
   );
+  const transcript = problem
+    ? t(`editor.voice.errors.${problem}`)
+    : interim ||
+      (listening && !heard ? t('editor.voice.listening') : '') ||
+      (heard ? t('editor.assistant.voice.heard', { text: heard }) : '');
+  const voiceLabel = t(`editor.assistant.voice.${handsFree ? 'stop' : 'handsFree'}`);
+  const settingsLabel = t('editor.assistant.voice.settings');
+
   return (
-    <>
-      <div className="assistant-voice">
+    <div className="assistant-voice">
+      <div className="assistant-voice__bar">
         <button
           type="button"
           className="button button--small"
@@ -52,37 +60,43 @@ export function AssistantVoice() {
           ) : (
             <Mic className="icon" aria-hidden="true" />
           )}
-          {t(`editor.assistant.voice.${handsFree ? 'stop' : 'handsFree'}`)}
+          {voiceLabel}
         </button>
+        <details className="assistant-voice__settings">
+          <summary className="assistant-voice__toggle" title={settingsLabel}>
+            <Settings2 className="icon" aria-hidden="true" />
+            <span className="visually-hidden">{settingsLabel}</span>
+          </summary>
+          <div className="assistant-voice__preferences">
+            <label className="assistant-voice__option">
+              <input
+                type="checkbox"
+                checked={speakBack}
+                onChange={(event) => {
+                  setSpeakBack(event.target.checked);
+                  if (!event.target.checked) stopAssistantSpeech();
+                }}
+              />
+              {t('editor.assistant.speech.enabled')}
+            </label>
+            <p>{t(`editor.assistant.voice.${supported ? 'hint' : 'unsupported'}`)}</p>
+            {speechProblem && <p>{t('editor.assistant.speech.noLanguageVoice')}</p>}
+          </div>
+        </details>
+        {speaking && (
+          <button
+            type="button"
+            className="button button--ghost button--small"
+            onClick={stopAssistantSpeech}
+          >
+            {t('editor.assistant.speech.stop')}
+          </button>
+        )}
       </div>
-      <label className="assistant-voice__option">
-        <input
-          type="checkbox"
-          checked={speakBack}
-          onChange={(event) => {
-            setSpeakBack(event.target.checked);
-            if (!event.target.checked) stopAssistantSpeech();
-          }}
-        />{' '}
-        {t('editor.assistant.speech.enabled')}
-      </label>
-      {speaking && (
-        <button type="button" className="button button--small" onClick={stopAssistantSpeech}>
-          {t('editor.assistant.speech.stop')}
-        </button>
-      )}
-      {speechProblem && <p role="status">{t('editor.assistant.speech.noLanguageVoice')}</p>}
       <p className="assistant-voice__transcript" role="status">
-        {!supported
-          ? t('editor.assistant.voice.unsupported')
-          : problem
-            ? t(`editor.voice.errors.${problem}`)
-            : interim ||
-              (listening && !heard ? t('editor.voice.listening') : '') ||
-              (heard
-                ? t('editor.assistant.voice.heard', { text: heard })
-                : t('editor.assistant.voice.hint'))}
+        {transcript ||
+          (speakBack && speechProblem ? t('editor.assistant.voice.replyUnavailable') : '')}
       </p>
-    </>
+    </div>
   );
 }

@@ -91,14 +91,12 @@
   color: var(--at-ink-on-brand);
 }
 
-/* The white parts of the studio's own bars and bubbles become cards. */
+/* Studio controls and panels use the theme's card colour. */
 :root[data-theme='dark']:not(:has(.public-layout))
   :is(
     .button:not(.button--primary, .button--ghost):hover,
     .dock-button,
     .dock-section,
-    .assistant-message__bubble,
-    .assistant-typing__dots,
     .paint-live__hint
   ) {
   background-color: var(--at-card);

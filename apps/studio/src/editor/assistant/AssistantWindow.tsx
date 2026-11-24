@@ -1,7 +1,7 @@
 import { Chat, useChat } from '@ai-sdk/react';
 import { announce } from '@ssb/a11y';
 import { DefaultChatTransport } from 'ai';
-import { CircleCheck, CircleSlash, RotateCcw, Send, Square, Undo2, X } from 'lucide-react';
+import { CircleCheck, CircleSlash, RotateCcw, Send, Square, Undo2, Volume2, X } from 'lucide-react';
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -116,6 +116,13 @@ function ProposalCard({
   };
 
   const titleId = useId();
+  const list = lines && (
+    <ul className="assistant-proposal__list">
+      {lines.map((line, index) => (
+        <li key={index}>{line}</li>
+      ))}
+    </ul>
+  );
   return (
     <section aria-labelledby={titleId} className="assistant-proposal" data-shown={shown}>
       <h3 id={titleId} className="assistant-proposal__title">
@@ -127,13 +134,15 @@ function ProposalCard({
           </span>
         )}
       </h3>
-      {lines && (
-        <ul className="assistant-proposal__list">
-          {lines.map((line, index) => (
-            <li key={index}>{line}</li>
-          ))}
-        </ul>
-      )}
+      {list &&
+        (decision || stale ? (
+          <details className="assistant-proposal__details">
+            <summary>{t('editor.assistant.proposalDetails')}</summary>
+            {list}
+          </details>
+        ) : (
+          list
+        ))}
       {stale ? (
         <p className="assistant-proposal__state">{t('editor.assistant.stale')}</p>
       ) : decision === 'accepted' ? (
@@ -348,9 +357,10 @@ function Message({
         {!mine && text && onDone && (
           <button
             type="button"
-            className="button button--small button--ghost"
+            className="button button--small button--ghost assistant-message__read"
             onClick={() => readAssistantReply(text, i18n.language)}
           >
+            <Volume2 className="icon" aria-hidden="true" />
             {t('editor.assistant.speech.read')}
           </button>
         )}
@@ -936,6 +946,14 @@ export function AssistantWindow() {
       if (event.key !== 'Escape' || !windowRef.current?.contains(event.target as Node)) return;
       if (document.querySelector('dialog[open]')) return;
       event.preventDefault();
+      const preferences = windowRef.current?.querySelector<HTMLDetailsElement>(
+        '.assistant-voice__settings[open]',
+      );
+      if (preferences) {
+        preferences.open = false;
+        preferences.querySelector('summary')?.focus();
+        return;
+      }
       onEscape();
     };
     window.addEventListener('keydown', onKeyDown);

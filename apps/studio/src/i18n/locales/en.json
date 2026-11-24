@@ -890,6 +890,8 @@
         "sent": "Your request was sent to the snail.",
         "stop": "Stop microphone",
         "handsFree": "Live conversation",
+        "settings": "Voice settings",
+        "replyUnavailable": "Voice is unavailable. Read the reply in the chat.",
         "hint": "Say what to draw or change. Alt+M also starts the microphone.",
         "heard": "Heard: {{text}}",
         "unsupported": "Use Chrome or Edge for voice. You can type here."
@@ -934,6 +936,7 @@
       "accepted_one": "The change is applied. You can take it back with Undo or Ctrl+Z.",
       "accepted_other": "The changes are applied. You can take them back with Undo or Ctrl+Z.",
       "acceptedState": "Applied.",
+      "proposalDetails": "View changes",
       "discarded": "The proposal is discarded. The page is as it was.",
       "discardedState": "Discarded.",
       "undoneState": "Undone.",

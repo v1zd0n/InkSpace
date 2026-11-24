@@ -18,6 +18,15 @@ test.describe('the assistant', () => {
     await expect(chat).toBeVisible();
     const input = page.getByRole('textbox', { name: 'Вашата молба' });
     await expect(input).toBeFocused();
+    const voiceSettings = chat.locator('summary').filter({ hasText: 'Настройки за глас' });
+    await voiceSettings.press('Enter');
+    const speakBack = chat.getByRole('checkbox', { name: 'Гласови отговори на охлюва' });
+    await expect(speakBack).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(speakBack).toBeHidden();
+    await expect(chat).toBeVisible();
+    await expect(voiceSettings).toBeFocused();
+    await input.focus();
     await page.keyboard.type('Добави форма за контакт');
     await page.keyboard.press('Enter');
 
@@ -37,6 +46,8 @@ test.describe('the assistant', () => {
     await page.keyboard.press('Enter');
     const undo = proposal.getByRole('button', { name: 'Отмени' });
     await expect(undo).toBeFocused();
+    await expect(proposal.getByText('Виж промените')).toBeVisible();
+    await expect(proposal.getByRole('list')).toBeHidden();
     await expect(frame.locator('form')).toHaveCount(1);
     await expect(frame.locator('.ssb-overlay-proposed')).toHaveCount(0);
 
