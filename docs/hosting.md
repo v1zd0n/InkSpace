@@ -12,6 +12,7 @@ browser ──443──▶ │ studio.example.bg      → the studio's files; /a
                  │ www.<own domain>         (certificate made on the first visit)     │
                  └────────────────────────────────────────────────────────────────────┘
                    api ──▶ db (PostgreSQL)   api ──▶ storage (pictures)   api ──▶ /srv/sites
+                   api ──▶ agent (the snail: chat, a site from an idea, pictures)
 ```
 
 ## What you need
@@ -58,6 +59,9 @@ In `.env`:
   messages and team invitations are sent with it; without it they are only written to the log.
 - Optional: `FEEDBACK_EMAIL` (where accessibility reports go), `TURNSTILE_SECRET` (spam
   protection of contact forms).
+- The snail (the AI assistant): `GROQ_API_KEY` (https://console.groq.com/keys, free plan) for
+  the chat and a whole site from an idea, and `HORDE_API_KEY` (https://aihorde.net/register) for
+  the pictures it paints. Without them the studio works and the snail says it is not connected.
 - Leave `SUPABASE_STAND_IN` and `VITE_REAL_API` off: they are for development, and the API
   refuses to start with the stand-in in production.
 
@@ -65,7 +69,7 @@ In `.env`:
 
 ```sh
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps          # db, storage, api, web: running (healthy)
+docker compose -f docker-compose.prod.yml ps          # db, storage, api, agent, web: healthy
 ```
 
 The first build takes a few minutes. The API brings the database to the latest migration each
@@ -74,6 +78,12 @@ it is at `https://<name>.sites.example.bg/` (the first visit of a site waits a s
 while its certificate is made).
 
 To read photos of paper sketches as well, add `--profile vision` to both commands.
+
+The snail's server (`agent`) has no port or name of its own outside. The studio's requests to
+it go through the API (`/api/projects/<id>/assistant/...`), which checks the session and the
+role, adds the open page and counts the requests (20 per account in a minute), so nobody
+else can use up the free keys. Only `/__assistant/status` (whether it is connected) goes to it
+straight.
 
 ## Trying it on one computer
 
@@ -118,7 +128,9 @@ Published sites can also be made again from the database: publishing a site rebu
 
 ## When something is wrong
 
-- `docker compose -f docker-compose.prod.yml logs -f api` (or `web`) shows what happens.
+- `docker compose -f docker-compose.prod.yml logs -f api` (or `web`, `agent`) shows what happens.
+- The snail says it is not connected: `GROQ_API_KEY` is missing or wrong, or the `agent`
+  service is not running (`... ps`). Why a picture failed is in the `agent` log.
 - No certificate: the name's DNS record does not point at the server yet, or port 80/443 is
   closed. Caddy retries by itself.
 - A site's page says "Not one of our sites" or has no certificate: the site was never
@@ -129,5 +141,5 @@ Published sites can also be made again from the database: publishing a site rebu
 
 ## Not done yet
 
-- The AI assistant's chat answers only in development (its endpoint is a later task); the
-  other AI helpers work.
+- The other AI helpers (a picture's description, punctuation of dictated text, improving a
+  drawn page, a page described in natural words) still answer with fixed rules.
