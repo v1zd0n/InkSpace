@@ -8,7 +8,10 @@ import {
   BuildShowBar,
   BuildShowCursor,
   BuildShowPlayer,
+  crewKinds,
+  crewPlaces,
   cursorPoint,
+  isActFrame,
   ProposalShowStarter,
   showApplied,
   showPoint,
@@ -98,6 +101,53 @@ describe('words and places of the show', () => {
   });
 });
 
+describe('the crew of cursors', () => {
+  it('has a cursor for each kind of work in the show, and helpers up to four', () => {
+    const frames = [frame(0, 'a'), { ...frame(1, 'b'), kind: 'paint' as const }];
+    expect(crewKinds(frames)).toEqual(['add', 'paint', 'type', 'move']);
+    const many = (['tune', 'remove', 'move', 'type', 'add'] as const).map((kind, step) => ({
+      ...frame(step, 'a'),
+      kind,
+    }));
+    expect(crewKinds(many)).toEqual(['tune', 'remove', 'move', 'type', 'add']);
+  });
+
+  it('puts the worker at the work and the others in their own places around it', () => {
+    const places = crewPlaces(['add', 'type', 'paint', 'move'], 'type');
+    expect(places.filter((place) => place.active)).toEqual([
+      { kind: 'type', active: true, offset: { x: 0, y: 0 } },
+    ]);
+    const waiting = places.filter((place) => !place.active).map((place) => place.offset);
+    expect(waiting).toHaveLength(3);
+    expect(new Set(waiting.map((spot) => `${spot.x},${spot.y}`)).size).toBe(3);
+  });
+
+  it('clicks when the work is done, not while going there or typing', () => {
+    expect(isActFrame({ ...frame(0, 'a'), applied: 1 })).toBe(true);
+    expect(isActFrame(frame(0, 'a'))).toBe(false);
+    expect(isActFrame({ ...frame(0, 'a'), partial: { type: 'remove', id: 'a' }, applied: 0 })).toBe(
+      false,
+    );
+  });
+
+  it('shows the waiting helpers with their names and the worker with its work', () => {
+    useBuildShow
+      .getState()
+      .start(
+        { id: 'c', pageId: 'home', base: page, ops: proposal.operations, sentences: ['a', 'b'] },
+        false,
+      );
+    render(<BuildShowCursor boxes={boxes} />);
+    const cursors = [...document.querySelectorAll<HTMLElement>('.build-show-cursor')];
+    expect(cursors.length).toBeGreaterThanOrEqual(4);
+    expect(cursors.filter((cursor) => cursor.dataset.active === 'true')).toHaveLength(1);
+    const labels = cursors.map((cursor) => cursor.textContent);
+    expect(labels).toContain('Добавя блок');
+    expect(labels).toContain('Художник');
+    expect(document.querySelector('.build-show-crew')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
 describe('the show in the editor', () => {
   const ui = () =>
     render(
@@ -117,7 +167,7 @@ describe('the show in the editor', () => {
     expect(screen.getByText(/стъпка 1 от 2/)).toBeVisible();
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Стъпка 1 от 2: Добавя/));
     // The cursor is for the eyes only.
-    expect(document.querySelector('.build-show-cursor')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('.build-show-crew')).toHaveAttribute('aria-hidden', 'true');
 
     for (let i = 0; i < 40 && useBuildShow.getState().show; i++)
       act(() => vi.advanceTimersByTime(1000));

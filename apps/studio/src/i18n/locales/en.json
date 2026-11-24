@@ -959,6 +959,14 @@
         "faster": "Faster (now ×{{speed}})",
         "speedSaid": "Speed ×{{speed}}.",
         "skip": "Show everything at once",
+        "crew": {
+          "add": "Builder",
+          "type": "Writer",
+          "paint": "Painter",
+          "move": "Mover",
+          "tune": "Fixer",
+          "remove": "Tidier"
+        },
         "kind": {
           "add": "Adding a block",
           "type": "Typing",

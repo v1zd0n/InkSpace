@@ -302,39 +302,121 @@ const cursorPaths: Record<StepKind, string> = {
   move: 'M7 11 V5.5 a1.5 1.5 0 0 1 3 0 V10 V4 a1.5 1.5 0 0 1 3 0 V10 V5 a1.5 1.5 0 0 1 3 0 V11 V8 a1.5 1.5 0 0 1 3 0 V15 c0 4 -3 7 -7 7 c-3 0 -5 -1.5 -6.5 -4 L3 13.5 a1.6 1.6 0 0 1 2.7 -1.7 Z',
 };
 
+/** The snail's crew: one cursor for each kind of work, always a few of them. */
+const crewOrder: readonly StepKind[] = ['add', 'type', 'paint', 'move', 'tune', 'remove'];
+
+/** The kinds of work in a show (in the order they come), with more helpers up to four. */
+export function crewKinds(frames: readonly ShowFrame[]): StepKind[] {
+  const kinds: StepKind[] = [];
+  for (const frame of frames) if (!kinds.includes(frame.kind)) kinds.push(frame.kind);
+  for (const kind of crewOrder) if (kinds.length < 4 && !kinds.includes(kind)) kinds.push(kind);
+  return kinds;
+}
+
+/** Where the waiting cursors stand around the working one, in pixels on the screen. */
+const waitingSpots: readonly { x: number; y: number }[] = [
+  // Mostly to the right and below, clear of the worker's label and of the page's left edge.
+  { x: -56, y: 66 },
+  { x: 156, y: -44 },
+  { x: 64, y: 104 },
+  { x: 196, y: 52 },
+  { x: -36, y: -72 },
+];
+
+/** Each cursor of the crew: the working one at the work, the others waiting near it. */
+export function crewPlaces(
+  kinds: readonly StepKind[],
+  active: StepKind,
+): { kind: StepKind; active: boolean; offset: { x: number; y: number } }[] {
+  let waiting = 0;
+  return kinds.map((kind) =>
+    kind === active
+      ? { kind, active: true, offset: { x: 0, y: 0 } }
+      : { kind, active: false, offset: waitingSpots[waiting++ % waitingSpots.length]! },
+  );
+}
+
+/** Whether a frame is the moment the work is done (a click: the block lands, the colour goes on). */
+export function isActFrame(frame: ShowFrame): boolean {
+  return frame.partial === null && frame.applied === frame.step + 1;
+}
+
 /**
- * The snail's cursor over the preview: it glides to where the work is and shows what it does in a
- * short label. Decoration for the eyes (hidden from screen readers): each step is said in words.
- * With less motion it stands still at each block.
+ * The snail's crew over the preview, as in a room where several people build one site: a cursor
+ * for each kind of work with its name. The one whose work it is glides to the block, does it
+ * (with a click where it lands) and shows what it does, with a frame around the block; the
+ * others wait near it, bobbing, and follow it a moment later. Decoration for the eyes (hidden
+ * from screen readers): each step is said in words. With less motion nothing glides or bobs.
  */
 export function BuildShowCursor({ boxes }: { boxes: readonly BlockBox[] }) {
   const { t } = useTranslation();
   const show = useBuildShow((state) => state.show);
   const speed = useBuildShow((state) => state.speed);
+  const frames = show?.frames;
+  const kinds = useMemo(() => (frames ? crewKinds(frames) : []), [frames]);
   if (!show) return null;
   const frame = show.frames[show.index]!;
   const point = showPoint(show.frames, show.index, boxes);
   const still = frame.still || lessMotion();
+  const box = frame.cursor.id ? boxes.find((item) => item.id === frame.cursor.id) : undefined;
+  const glide = Math.round(550 / speed);
   return (
-    <div
-      aria-hidden="true"
-      className="build-show-cursor"
-      data-kind={frame.kind}
-      data-still={still}
-      style={
-        {
-          // The same size on screen however small the preview is shown.
-          transform: `translate(${point.x}px, ${point.y}px) scale(calc(1 / var(--preview-scale, 1)))`,
-          '--show-glide': `${Math.round(500 / speed)}ms`,
-        } as CSSProperties
-      }
-    >
-      <svg viewBox="0 0 24 24" width="28" height="28" className="build-show-cursor__icon">
-        <path d={cursorPaths[frame.kind]} />
-      </svg>
-      <span className="build-show-cursor__label">
-        {t(`editor.assistant.show.kind.${frame.kind}`)}
-      </span>
+    <div aria-hidden="true" className="build-show-crew" data-still={still}>
+      {box && (
+        <div
+          className="build-show-select"
+          data-kind={frame.kind}
+          style={{
+            left: `${box.x}px`,
+            top: `${box.y}px`,
+            width: `${box.width}px`,
+            height: `${box.height}px`,
+            transitionDuration: `${glide}ms`,
+          }}
+        >
+          <span className="build-show-select__handle build-show-select__handle--nw" />
+          <span className="build-show-select__handle build-show-select__handle--ne" />
+          <span className="build-show-select__handle build-show-select__handle--sw" />
+          <span className="build-show-select__handle build-show-select__handle--se" />
+        </div>
+      )}
+      {isActFrame(frame) && !still && (
+        <span
+          key={show.index}
+          className="build-show-ripple"
+          data-kind={frame.kind}
+          style={{ left: `${point.x}px`, top: `${point.y}px` }}
+        />
+      )}
+      {crewPlaces(kinds, frame.kind).map(({ kind, active, offset }, order) => (
+        <div
+          key={kind}
+          className="build-show-cursor"
+          data-kind={kind}
+          data-active={active}
+          data-still={still}
+          style={
+            {
+              // Its place on the screen, the same size however small the preview is shown.
+              transform: `translate(calc(${point.x}px + ${offset.x}px / var(--preview-scale, 1)), calc(${point.y}px + ${offset.y}px / var(--preview-scale, 1))) scale(calc(1 / var(--preview-scale, 1)))`,
+              '--show-glide': `${active ? glide : Math.round(glide * 1.7)}ms`,
+              '--show-delay': `${active ? 0 : 90 * (order + 1)}ms`,
+              '--show-bob': `${order * 0.37}s`,
+            } as CSSProperties
+          }
+        >
+          <span className="build-show-cursor__body">
+            <svg viewBox="0 0 24 24" width="28" height="28" className="build-show-cursor__icon">
+              <path d={cursorPaths[kind]} />
+            </svg>
+            <span className="build-show-cursor__label">
+              {active
+                ? t(`editor.assistant.show.kind.${kind}`)
+                : t(`editor.assistant.show.crew.${kind}`)}
+            </span>
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

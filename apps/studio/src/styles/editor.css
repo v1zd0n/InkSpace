@@ -1418,41 +1418,89 @@
   pointer-events: none;
 }
 
-.build-show-cursor {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple) {
   --show-colour: #2563eb;
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  gap: 4px;
-  align-items: flex-start;
-  transform-origin: top left;
-  transition: transform var(--show-glide, 500ms) cubic-bezier(0.3, 0.7, 0.2, 1);
-  will-change: transform;
 }
 
-.build-show-cursor[data-kind='type'] {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple)[data-kind='type'] {
   --show-colour: #7c3aed;
 }
 
-.build-show-cursor[data-kind='paint'] {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple)[data-kind='paint'] {
   --show-colour: #be185d;
 }
 
-.build-show-cursor[data-kind='move'] {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple)[data-kind='move'] {
   --show-colour: #c2410c;
 }
 
-.build-show-cursor[data-kind='remove'] {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple)[data-kind='remove'] {
   --show-colour: #b91c1c;
 }
 
-.build-show-cursor[data-kind='tune'] {
+:where(.build-show-cursor, .build-show-select, .build-show-ripple)[data-kind='tune'] {
   --show-colour: #0f766e;
+}
+
+.build-show-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transform-origin: top left;
+  transition: transform var(--show-glide, 500ms) cubic-bezier(0.3, 0.7, 0.2, 1)
+    var(--show-delay, 0ms);
+  will-change: transform;
+}
+
+.build-show-cursor[data-active='true'] {
+  z-index: 3;
+}
+
+.build-show-cursor__body {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+/* The helpers wait near the work, bobbing a little, a bit fainter. */
+.build-show-cursor[data-active='false'] .build-show-cursor__body {
+  opacity: 0.88;
+  animation: build-show-bob 1.6s ease-in-out var(--show-bob, 0s) infinite alternate;
+}
+
+.build-show-cursor[data-active='true'] .build-show-cursor__body {
+  animation: build-show-arrive 260ms ease-out;
+}
+
+@keyframes build-show-bob {
+  from {
+    translate: 0 0;
+    rotate: -4deg;
+  }
+
+  to {
+    translate: 3px -6px;
+    rotate: 4deg;
+  }
+}
+
+@keyframes build-show-arrive {
+  from {
+    scale: 1.25;
+  }
+
+  to {
+    scale: 1;
+  }
 }
 
 .build-show-cursor[data-still='true'] {
   transition: none;
+}
+
+.build-show-cursor[data-still='true'] .build-show-cursor__body {
+  animation: none;
 }
 
 .build-show-cursor__icon {
@@ -1484,9 +1532,90 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
 }
 
+.build-show-cursor[data-active='false'] .build-show-cursor__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The block being worked on: a selection frame with handles, in the worker's colour. */
+.build-show-select {
+  position: absolute;
+  z-index: 1;
+  border: calc(2px / var(--preview-scale, 1)) solid var(--show-colour);
+  border-radius: 2px;
+  box-shadow: 0 0 0 calc(4px / var(--preview-scale, 1))
+    color-mix(in srgb, var(--show-colour) 18%, transparent);
+  transition-property: left, top, width, height, border-color;
+  transition-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.build-show-select__handle {
+  position: absolute;
+  width: calc(8px / var(--preview-scale, 1));
+  height: calc(8px / var(--preview-scale, 1));
+  background: #fff;
+  border: calc(2px / var(--preview-scale, 1)) solid var(--show-colour);
+}
+
+.build-show-select__handle--nw {
+  top: calc(-5px / var(--preview-scale, 1));
+  left: calc(-5px / var(--preview-scale, 1));
+}
+
+.build-show-select__handle--ne {
+  top: calc(-5px / var(--preview-scale, 1));
+  right: calc(-5px / var(--preview-scale, 1));
+}
+
+.build-show-select__handle--sw {
+  bottom: calc(-5px / var(--preview-scale, 1));
+  left: calc(-5px / var(--preview-scale, 1));
+}
+
+.build-show-select__handle--se {
+  right: calc(-5px / var(--preview-scale, 1));
+  bottom: calc(-5px / var(--preview-scale, 1));
+}
+
+.build-show-crew[data-still='true'] .build-show-select {
+  transition: none;
+}
+
+/* A click where the work lands. */
+.build-show-ripple {
+  position: absolute;
+  z-index: 2;
+  width: calc(44px / var(--preview-scale, 1));
+  height: calc(44px / var(--preview-scale, 1));
+  margin: calc(-22px / var(--preview-scale, 1)) 0 0 calc(-22px / var(--preview-scale, 1));
+  pointer-events: none;
+  border: calc(3px / var(--preview-scale, 1)) solid var(--show-colour);
+  border-radius: 50%;
+  opacity: 0;
+  animation: build-show-ripple 600ms ease-out;
+}
+
+@keyframes build-show-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .build-show-cursor {
+  .build-show-cursor,
+  .build-show-select {
     transition: none;
+  }
+
+  .build-show-cursor__body,
+  .build-show-ripple {
+    animation: none;
   }
 }
 
