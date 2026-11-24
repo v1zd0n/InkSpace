@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "studio-main",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        ".local/wt-main/apps/studio",
+        "exec",
+        "vite",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "env": { "VITE_SUPABASE_MOCK": "1" },
+      "port": 5191
+    }
+  ]
+}
