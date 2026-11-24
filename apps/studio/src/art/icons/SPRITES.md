@@ -1,49 +1,79 @@
-# Editor icon sprite sheets
+# Modern editor icon sprite sheets
 
-The editor uses 74 individual 96 × 96 WebP icons. `DrawnIcon` resolves each file by name and keeps
-a line icon for high contrast. Generate the **nine small sheets below**, then provide the original
-PNG files. The sheets are source material; they are not loaded by the app at runtime.
+Each block is a complete, copyable image-generation prompt. The background is solid magenta for exact cell extraction. These are source PNGs; the editor uses line icons until approved assets are supplied.
 
-## Prompt shared by all nine sheets
+## 01 Modes
 
-Copy this prompt and append the grid size and ordered icon list from one row of the table:
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 1024 × 1024 px, 2 columns × 2 rows.
+Cells in strict row-major order: mode-blocks: modular layout grid; mode-sketch: angular pen nib; mode-paint: bold paint stroke; mode-settings: three adjustment sliders.
+```
 
-> Create one sprite sheet of distinct interface icons for the Sketchy creative website editor.
-> Match the attached Sketchy designer-desk landing page: tactile miniature stationery and studio
-> objects, restrained three-quarter/top-down perspective, crisp graphite outlines (#2A2522), cream
-> paper (#FFF8EC), coral (#FF5A5A), cutting-mat green (#1E5A46), with small gold and pencil-blue
-> accents. Warm, modern, professional and lively. Make each silhouette clear at 24 px, with
-> identical scale, lighting and visual weight. Place exactly one icon centered in each equal square
-> cell, in the specified row-major order, leaving at least 80 px clear space around it in its
-> 512 × 512 px cell. Use a **single perfectly flat, fully opaque RGB #FF00FF background** across the
-> entire image, including the gaps between icons. Every background pixel must be exactly #FF00FF:
-> no gradient, texture, lighting, transparency, noise, vignette, visible cell border or drop shadow.
-> Do not use magenta or pink anywhere inside the icons. Do not add captions, letters, numbers,
-> logos, duplicates or cropped objects. Keep every icon entirely inside its own cell. If a cell is
-> marked empty, leave it as pure #FF00FF. Export as a lossless PNG. The attached landing page is the
-> primary style reference; an older magenta icon image may guide silhouettes only.
+## 02 Editor actions
 
-**Grid dimensions:** 4 × 3 → 2048 × 1536 px; 4 × 2 → 2048 × 1024 px; 3 × 2 → 1536 × 1024 px;
-2 × 2 → 1024 × 1024 px. Each semicolon in the table starts a new row. `—` is an empty cell.
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1536 px, 4 columns × 3 rows.
+Cells in strict row-major order: editor-accessibility: accessible person; editor-add-block: panel with plus; editor-assistant: abstract four-point assistant spark; editor-describe: text card with speech mark; editor-layers: stacked panels; editor-publish: upward launch arrow; editor-read-aloud: document with sound waves; editor-theme: two-tone color wheel; editor-time-machine: clock with reversal arrow; editor-visitor: eye over page; editor-voice: microphone; final cell empty.
+```
 
-| Sheet                 | Grid  | Ordered icons and intended objects                                                                                                                                                                                                                                                                                                                                                                                             |
-| --------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 01 Modes              | 2 × 2 | `mode-blocks` stacked layout cards, `mode-sketch` coral pencil; `mode-paint` brush and palette, `mode-settings` adjustment sliders                                                                                                                                                                                                                                                                                             |
-| 02 Editor actions     | 4 × 3 | `editor-accessibility` accessible person on a card, `editor-add-block` card with plus, `editor-assistant` friendly studio helper, `editor-describe` annotated notebook; `editor-layers` stacked sheets, `editor-publish` paper plane leaving a finished page, `editor-read-aloud` speaking page, `editor-theme` colour swatches; `editor-time-machine` hourglass, `editor-visitor` eye over page, `editor-voice` microphone, — |
-| 03 Sketch             | 4 × 3 | `sketch-ai` sparkling pencil, `sketch-convert` sketch becoming layout cards, `sketch-eraser` eraser, `sketch-gesture` curved gesture stroke; `sketch-hand` open hand for panning, `sketch-legend` illustrated key card, `sketch-live` pencil with live spark, `sketch-palette` shape palette; `sketch-pen` sharpened pencil, `sketch-photo` polaroid, `sketch-select` selection frame, `sketch-tremor` smoothed wavy line      |
-| 04 Paint tools        | 4 × 3 | `tool-brush` paintbrush, `tool-burst` paint burst, `tool-eraser` eraser, `tool-eyedropper` eyedropper; `tool-fill` paint bucket, `tool-hand` panning hand, `tool-line` ruler with line, `tool-particles` scattered paint dots; `tool-select` selection frame, `tool-shape` geometric shapes, `tool-text` type on paper, `tool-voice` microphone with brush stroke                                                              |
-| 05 Paint and brushes  | 4 × 3 | `paint-symmetry` mirrored brush strokes, `live-camera` camera, `live-microphone` microphone, `live-mood` expressive face badge; `brush-brush` round brush, `brush-calligraphy` calligraphy nib, `brush-marker` broad marker, `brush-neon` luminous marker; `brush-pen` ink pen, `brush-pencil` graphite pencil, `brush-spray` spray can, —                                                                                     |
-| 06 Hands              | 3 × 2 | `hand-pause` raised stop hand, `hand-pinch` pinching fingers, `hand-point` pointing finger; `hand-reach` reaching hand, `hand-smooth` steady drawing hand, —                                                                                                                                                                                                                                                                   |
-| 07 Dock               | 4 × 2 | `dock-all-left` panels left of page, `dock-all-right` panels right of page, `dock-closed` folded panel, `dock-collapse` folding panel; `dock-expand` opening panel, `dock-move` panel moving across page, `dock-open` open panel, `dock-resize` adjustable divider                                                                                                                                                             |
-| 08 Devices and status | 4 × 2 | `device-desktop` desktop screen, `device-tablet` tablet, `device-phone` phone, `save-saved` paper with check; `save-saving` paper with progress ring, `undo` curved backward arrow, `redo` curved forward arrow, —                                                                                                                                                                                                             |
-| 09 Quick actions      | 2 × 2 | `clear` eraser clearing paper, `zoom-fit` page fitting a frame; `zoom-in` magnifier with plus, `zoom-out` magnifier with minus                                                                                                                                                                                                                                                                                                 |
+## 03 Sketch
 
-## Preparing the icons
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1536 px, 4 columns × 3 rows.
+Cells in strict row-major order: sketch-ai: pen with spark; sketch-convert: stroke turning into layout blocks; sketch-eraser: eraser; sketch-gesture: curved motion stroke; sketch-hand: open panning hand; sketch-legend: labeled key card without text; sketch-live: active pen with pulse; sketch-palette: geometric shape palette; sketch-pen: pen nib; sketch-photo: image frame; sketch-select: dashed selection frame; sketch-tremor: smooth wave.
+```
 
-Use the original PNG, not a compressed JPEG or a screenshot. Split it on the exact 512 px cell
-boundaries. Replace the solid #FF00FF backdrop with alpha, including colour decontamination on
-anti-aliased edges so no magenta fringe remains. Trim and center each object uniformly in a
-96 × 96 canvas, then export as transparent WebP under the exact filename shown above. Check the
-icons on both cream and deep-green surfaces at their actual 24 px display size. Retain the current
-WebP for any cell that is merged, unclear, off-grid or cropped; regenerate that sheet instead of
-silently substituting a different icon.
+## 04 Paint tools
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1536 px, 4 columns × 3 rows.
+Cells in strict row-major order: tool-brush: broad brush; tool-burst: radial burst; tool-eraser: eraser; tool-eyedropper: pipette; tool-fill: tilting paint bucket; tool-hand: panning hand; tool-line: diagonal line tool; tool-particles: scattered dots; tool-select: selection frame; tool-shape: circle square triangle; tool-text: typographic T; tool-voice: microphone with waveform.
+```
+
+## 05 Paint and brushes
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1536 px, 4 columns × 3 rows.
+Cells in strict row-major order: paint-symmetry: mirrored strokes; live-camera: camera; live-microphone: microphone; live-mood: expressive face; brush-brush: round brush; brush-calligraphy: calligraphy nib; brush-marker: broad marker; brush-neon: glowing stroke contained within icon; brush-pen: ink pen; brush-pencil: pencil; brush-spray: spray can; final cell empty.
+```
+
+## 06 Hands
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 1536 × 1024 px, 3 columns × 2 rows.
+Cells in strict row-major order: hand-pause: raised stop hand; hand-pinch: two fingers pinching; hand-point: pointing index finger; hand-reach: reaching hand; hand-smooth: steady drawing hand; final cell empty.
+```
+
+## 07 Dock
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1024 px, 4 columns × 2 rows.
+Cells in strict row-major order: dock-all-left: panels aligned left; dock-all-right: panels aligned right; dock-closed: folded panel; dock-collapse: arrow closing panel; dock-expand: arrow opening panel; dock-move: panel moving across canvas; dock-open: open panel; dock-resize: adjustable divider.
+```
+
+## 08 Devices and status
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 2048 × 1024 px, 4 columns × 2 rows.
+Cells in strict row-major order: device-desktop: desktop monitor; device-tablet: tablet; device-phone: smartphone; save-saved: cloud with check; save-saving: cloud with progress ring; undo: backward curved arrow; redo: forward curved arrow; final cell empty.
+```
+
+## 09 Quick actions
+
+```text
+Create a production-ready sprite sheet of bold geometric interface icons for a modern creative editor. Visual language: confident flat vector forms, precise 2 px near-black outlines (#141727), electric cobalt (#3046EF), acid lime (#C6FF44), vivid cyan (#25D9F8), and clean white. Use deliberate color blocking, strong silhouettes, consistent optical size, and excellent recognition when reduced to 24 px. No pastel, cream, beige, green stationery, photorealism, 3D objects, gradients, textures, soft shadows, captions, letters except when an icon explicitly needs a letter, logos, cell lines, duplicates, or cropped icons. Exactly one icon centered per 512 × 512 px cell, in row-major order, with at least 80 px of clear space around each. Background across the entire image, including every gap and empty cell: perfectly flat, fully opaque RGB #FF00FF. Every background pixel must be exactly #FF00FF. Never use magenta or pink in an icon. Export a lossless PNG.
+Canvas: 1024 × 1024 px, 2 columns × 2 rows.
+Cells in strict row-major order: clear: trash bin; zoom-fit: frame with four inward corners; zoom-in: magnifier with plus; zoom-out: magnifier with minus.
+```
+
+## Extraction
+
+Cut on exact 512 px boundaries. Replace #FF00FF with transparency and remove magenta fringe from antialiased edges. Center each icon on a 96 × 96 transparent canvas and export WebP using its listed filename. Inspect at 24 px on white and dark navy. Reject merged or misplaced cells and regenerate that sheet.

@@ -1,8 +1,7 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Shapes } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { Logo } from '../components/Logo';
 import { WorkspaceButton } from '../workspace/WorkspaceDialog';
 import { CommandPalette } from '../workspace/CommandPalette';
 import { PageHeading } from '../components/PageHeading';
@@ -43,7 +42,9 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
           <ArrowLeft className="icon" aria-hidden="true" />
           <span className="visually-hidden">{t('common.backToProjects')}</span>
         </Link>
-        <Logo showName={false} />
+        <span className="editor-topbar__mark" aria-hidden="true">
+          <Shapes className="icon" />
+        </span>
         <div className="editor-topbar__titles">
           <span className="editor-topbar__eyebrow" aria-hidden="true">
             {t('app.name')}

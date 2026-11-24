@@ -60,10 +60,17 @@ const brushIcons: Record<(typeof brushStyles)[number], LucideIcon> = {
   neon: Zap,
 };
 
-/** Colours offered beside the picker: the site's own first, then the desk's. */
+/** Strong default colours beside the project's own palette. */
 const deskColors = [
-  '#2a2522',
+  '#141727',
   '#ffffff',
+  '#3046ef',
+  '#25d9f8',
+  '#c6ff44',
+  '#ff5e57',
+  '#ffbf3d',
+  '#8054ff',
+  '#2a2522',
   '#ff5a5a',
   '#ff8b5a',
   '#ffd45a',
@@ -154,7 +161,7 @@ export function PaintTools(props: PaintToolsProps) {
   const fontId = useId();
   const swatches = [
     ...new Set([...props.siteColors, ...deskColors].map((color) => color.toLowerCase())),
-  ].slice(0, 12);
+  ].slice(0, 20);
   const usesColour = !['eraser', 'select', 'eyedropper'].includes(options.tool);
 
   // A drawn picture of the tool when there is one, else its line icon.
