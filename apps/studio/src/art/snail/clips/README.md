@@ -1,7 +1,7 @@
 # Snail video clips
 
-Use the video prompts and start images from the snail animation plan. Export each original clip with a solid purple background, remove the key colour and edge spill, and encode the cropped square canvas as VP9 WebM with alpha. Keep the body and the brush in the same position as in the reference.
+The clips come from the videos made with [PROMPTS.md](PROMPTS.md) and the start images in `snail_avatar/video-start`. Each video had its purple background and its shadow keyed out, the colour spill cleaned from the edges, and was cropped to one square shared by all clips (so the snail does not jump between them), scaled to 320 px and encoded as VP9 WebM with alpha, without audio. Next to each clip is its first frame as a still (`<name>.webp`).
 
-Place clips next to this file as `idle.webm`, `listen.webm`, `think.webm`, `talk.webm`, `paintSide.webm`, `paintTop.webm`, `crawlSide.webm`, `crawlTop.webm`, `wave.webm`, `happy.webm`, and `sleep.webm`. The editor discovers clips at build time. Clips should have no audio.
+The clips are `idle`, `listen`, `think`, `talk`, `paint`, `crawl`, `wave`, `happy` and `sleep` (`snailMoves.ts` lists them with their lengths). Loops were cut where the last frame meets the first, with a few frames faded across. One-shot clips were cut to the gesture (`wave` 1-6 s, `happy` 0-2.25 s of the video).
 
-Preview each clip against both light and dark backgrounds before adding it to the project.
+Gestures without a clip are still pictures in `../stills`, cut from the reference sheets at the same size. With less motion, a missing clip, or a browser without WebM transparency (Safari), the still frame is shown.

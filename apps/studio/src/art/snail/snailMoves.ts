@@ -1,98 +1,46 @@
 /**
- * The assistant's snail in motion: eleven sheets of 4 × 4 frames (src/art/snail, cut from the
- * generated sheets, 256 px a frame), and the moves made of them. Frames are read left to right,
- * top to bottom; every frame faces right (a flip faces it left). The snail is decoration: what it
- * does is always said in words too.
+ * The assistant's snail in motion. Its main states are short clips (src/art/snail/clips: WebM
+ * with transparency, cut out of the purple background of the generated videos, 320 px square),
+ * each with a still frame of its own (`<name>.webp`, its first frame). Gestures without a clip are
+ * still pictures (src/art/snail/stills, cut from the reference sheets onto the same square). Seen
+ * from above on the painting the snail still uses the frames of sheets 04 and 05: no clip shows it
+ * from that angle. The snail is decoration: what it does is always said in words too.
  */
-const files = import.meta.glob<string>('./snail-*.webp', { eager: true, import: 'default' });
+const clipFiles = import.meta.glob<string>('./clips/*.webm', { eager: true, import: 'default' });
+const clipStills = import.meta.glob<string>('./clips/*.webp', { eager: true, import: 'default' });
+const stillFiles = import.meta.glob<string>('./stills/*.webp', { eager: true, import: 'default' });
+const sheetFiles = import.meta.glob<string>('./snail-*.webp', { eager: true, import: 'default' });
 
-export const sheetIds = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'] as const;
-export type SheetId = (typeof sheetIds)[number];
+export const clipNames = [
+  'idle',
+  'listen',
+  'think',
+  'talk',
+  'paint',
+  'crawl',
+  'wave',
+  'happy',
+  'sleep',
+] as const;
+export type ClipName = (typeof clipNames)[number];
 
-/** The size of a frame on its sheet, in pixels. */
-export const frameSize = 256;
+/** How long each clip plays once, in milliseconds (24 frames a second). */
+export const clipLength: Record<ClipName, number> = {
+  idle: 3000,
+  listen: 4750,
+  think: 6000,
+  talk: 3000,
+  paint: 2833,
+  crawl: 2958,
+  wave: 5000,
+  happy: 2250,
+  sleep: 5792,
+};
 
-export interface SnailFrame {
-  sheet: SheetId;
-  /** 0–15, left to right and top to bottom. */
-  cell: number;
-  /** Mirrored: facing left. */
-  flip?: boolean;
-}
+/** The size of a clip and of a still picture, in pixels (square). */
+export const pictureSize = 320;
 
-export interface SnailMove {
-  frames: readonly SnailFrame[];
-  /** Frames a second. */
-  fps: number;
-  /** Plays again and again (while what it shows lasts); else it stops on its last frame. */
-  loop: boolean;
-  /** The frame shown still when less motion is asked for. */
-  still: SnailFrame;
-}
-
-export function sheetUrl(sheet: SheetId): string {
-  return files[`./snail-${sheet}.webp`] ?? '';
-}
-
-const cells = (sheet: SheetId, list: readonly number[]): SnailFrame[] =>
-  list.map((cell) => ({ sheet, cell }));
-const range = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, index) => from + index);
-
-function move(
-  sheet: SheetId,
-  list: readonly number[],
-  fps: number,
-  loop: boolean,
-  still = list[0]!,
-): SnailMove {
-  return { frames: cells(sheet, list), fps, loop, still: { sheet, cell: still } };
-}
-
-export const snailMoves = {
-  /** Turns once around, from facing us back to facing us (01, standing). */
-  turn: move('01', [0, 1, 2, 5, 4, 3, 6, 7, 0], 10, false),
-  /** Crawls in profile, to the right (04, top rows). */
-  crawlSide: move('04', range(0, 7), 10, true),
-  /** Crawls turned three-quarters to us (02). */
-  crawlTurned: move('02', range(0, 15), 12, true, 0),
-  /** A few steps towards us, then still (03, lower rows). */
-  arrive: move('03', [8, 9, 10, 11, 12], 8, false, 12),
-  /** Crawls seen from above, heading up; turned to any direction on the painting (04). */
-  crawlTop: move('04', range(8, 15), 10, true, 8),
-  /** Paints at the ground in front of him, in profile (05, top rows). */
-  paintSide: move('05', range(0, 7), 10, true, 3),
-  /** Paints seen from above, the brush ahead on his right; turned like crawlTop (05). */
-  paintTop: move('05', range(8, 15), 12, true, 8),
-  /** Looks at the brush and readies its tip (06, top rows). */
-  prepare: move('06', range(0, 7), 8, false, 0),
-  /** Dips the brush in the paints of the palette (06, lower rows). */
-  dip: move('06', range(8, 15), 8, true, 10),
-  /** Breathes, blinks and taps the palette once (07, top rows). */
-  idle: move('07', range(0, 7), 8, false, 0),
-  /** Attentive pose while the microphone is receiving a phrase. */
-  listen: move('07', [0], 1, true, 0),
-  /** Talks (07, lower rows). */
-  talk: move('07', range(8, 15), 10, true, 8),
-  /** Thinks, the brush at his chin (08, top rows). */
-  think: move('08', range(0, 7), 7, true, 2),
-  /** Hops for joy, paint flying from the brush (08, lower rows). */
-  happy: move('08', range(8, 15), 10, false, 8),
-  /** Waves hello (09, top rows). */
-  wave: move('09', range(0, 7), 10, false, 1),
-  /** Hides in his shell and comes out again (09, lower rows). */
-  hide: move('09', range(8, 15), 8, false, 15),
-  /** Goes into his shell and stays there: the end of a drawing on the painting (09). */
-  goHome: move('09', range(8, 11), 8, false, 11),
-  /** Falls asleep: one slow breath, then still with his eyes closed (11, top rows). */
-  sleep: move('11', range(0, 7), 5, false, 0),
-  /** Wakes up with a start (11, lower rows). */
-  startle: move('11', range(8, 15), 10, false, 15),
-} satisfies Record<string, SnailMove>;
-
-export type SnailMoveName = keyof typeof snailMoves;
-
-/** The sixteen faces and gestures of sheet 10, each a still frame. */
+/** The sixteen faces and gestures of the reference sheet 10, each a still picture. */
 export const snailFeelings = [
   'happy',
   'laughing',
@@ -113,72 +61,185 @@ export const snailFeelings = [
 ] as const;
 export type SnailFeeling = (typeof snailFeelings)[number];
 
-export function feelingFrame(feeling: SnailFeeling): SnailFrame {
-  return { sheet: '10', cell: snailFeelings.indexOf(feeling) };
+/** Standing, turned a way, seen a little from above (from the turnaround sheets 01 and 03). */
+export const facings = [
+  'facingRight',
+  'facingDownRight',
+  'facingDown',
+  'facingDownLeft',
+  'facingUpLeft',
+  'facingUp',
+  'facingUpRight',
+] as const;
+export type Facing = (typeof facings)[number];
+
+/** Still pictures of gestures without a clip. */
+export type StillName = SnailFeeling | Facing | 'inShell' | 'startled';
+
+/** What the snail shows at a moment: a clip, or a still picture. */
+export type SnailPicture = { clip: ClipName } | { still: StillName };
+
+export interface SnailMove {
+  /** The clip it plays, or a still picture held for `ms`. */
+  picture: SnailPicture;
+  /** How long it plays once, in milliseconds. */
+  ms: number;
+  /** Plays again and again (while what it shows lasts); else it rests on its last frame. */
+  loop: boolean;
 }
 
-/** How long a move plays once, in milliseconds. */
-export function moveDuration(move: SnailMove): number {
-  return (move.frames.length * 1000) / move.fps;
+export function clipUrl(clip: ClipName): string {
+  return clipFiles[`./clips/${clip}.webm`] ?? '';
 }
 
-/** The frame of a move after `ms` milliseconds: looping, or held on the last one. */
-export function moveFrame(move: SnailMove, ms: number): SnailFrame {
-  const count = move.frames.length;
-  const index = Math.floor((Math.max(0, ms) * move.fps) / 1000);
-  return move.frames[move.loop ? index % count : Math.min(index, count - 1)]!;
+/** The still picture of a clip (its first frame) or of a gesture. */
+export function stillUrl(picture: SnailPicture): string {
+  if ('clip' in picture) return clipStills[`./clips/${picture.clip}.webp`] ?? '';
+  return stillFiles[`./stills/${picture.still}.webp`] ?? '';
+}
+
+const clip = (name: ClipName, loop: boolean): SnailMove => ({
+  picture: { clip: name },
+  ms: clipLength[name],
+  loop,
+});
+const still = (name: StillName, ms: number): SnailMove => ({
+  picture: { still: name },
+  ms,
+  loop: false,
+});
+
+export const snailMoves = {
+  /** Breathes, blinks and taps the palette once. */
+  idle: clip('idle', false),
+  /** Listens, with a small nod, while it is spoken to. */
+  listen: clip('listen', true),
+  /** Thinks, the brush at its chin. */
+  think: clip('think', true),
+  /** Talks. */
+  talk: clip('talk', true),
+  /** Paints with short strokes, while a drawing or a picture is made. */
+  paint: clip('paint', true),
+  /** Crawls (in place: the page moves it). */
+  crawl: clip('crawl', true),
+  /** A few steps of crawling, then still. */
+  arrive: clip('crawl', false),
+  /** Waves hello with its brush. */
+  wave: clip('wave', false),
+  /** Hops for joy at a finished drawing. */
+  happy: clip('happy', false),
+  /** Falls asleep: slow breaths, then still with its eyes closed. */
+  sleep: clip('sleep', false),
+  /** In its shell for a moment (play `idle` after it to come out again). */
+  hide: still('inShell', 900),
+  /** Goes into its shell and stays there: the end of a drawing. */
+  goHome: still('inShell', 700),
+  /** Wakes up with a start (play `idle` after it to settle). */
+  startle: still('startled', 800),
+} satisfies Record<string, SnailMove>;
+
+export type SnailMoveName = keyof typeof snailMoves;
+
+export function feelingPicture(feeling: SnailFeeling): SnailPicture {
+  return { still: feeling };
+}
+
+/** Where a sequence is: the move playing and how long it has played (in its round). */
+export interface SequenceStep {
+  index: number;
+  name: SnailMoveName;
+  /** Milliseconds into the move (past its end, for a move that rests). */
+  ms: number;
 }
 
 /**
  * Moves played one after another: each but the last plays once (a loop, one round); the last
- * loops if it is a loop, else it stays on its last frame. The frame after `ms` milliseconds.
+ * loops if it is a loop, else it rests on its last frame. Where it is after `ms` milliseconds.
  */
-export function sequenceFrame(names: readonly SnailMoveName[], ms: number): SnailFrame {
+export function sequenceStep(names: readonly SnailMoveName[], ms: number): SequenceStep {
+  const list = names.length ? names : (['idle'] as const);
   let left = Math.max(0, ms);
-  for (let index = 0; index < names.length - 1; index += 1) {
-    const current = snailMoves[names[index]!];
-    const length = moveDuration(current);
-    if (left < length) return moveFrame(current, left);
+  for (let index = 0; index < list.length - 1; index += 1) {
+    const length = snailMoves[list[index]!].ms;
+    if (left < length) return { index, name: list[index]!, ms: left };
     left -= length;
   }
-  return moveFrame(snailMoves[names[names.length - 1] ?? 'idle'], left);
+  const index = list.length - 1;
+  const last = snailMoves[list[index]!];
+  return { index, name: list[index]!, ms: last.loop ? left % last.ms : left };
 }
 
 /** Whether a sequence has come to rest (its last move is no loop and has played). */
 export function sequenceDone(names: readonly SnailMoveName[], ms: number): boolean {
   const last = snailMoves[names[names.length - 1] ?? 'idle'];
   if (last.loop) return false;
-  return ms >= names.reduce((sum, name) => sum + moveDuration(snailMoves[name]), 0);
+  return ms >= names.reduce((sum, name) => sum + snailMoves[name].ms, 0);
 }
 
-/**
- * Standing, seen a little from above, turned the way he goes on the painting (`heading` in
- * radians: 0 to the right, π/2 down). From the turnaround sheets 01 and 03.
- */
-export function standingFrame(heading: number): SnailFrame {
-  const eighth = Math.round(heading / (Math.PI / 4));
-  const way = ((eighth % 8) + 8) % 8;
-  const poses: SnailFrame[] = [
-    { sheet: '01', cell: 2 }, // right
-    { sheet: '01', cell: 8 }, // down and right
-    { sheet: '01', cell: 0 }, // down, towards us
-    { sheet: '01', cell: 14 }, // down and left
-    { sheet: '01', cell: 2, flip: true }, // left
-    { sheet: '03', cell: 1 }, // up and left
-    { sheet: '03', cell: 4 }, // up, away from us
-    { sheet: '03', cell: 5 }, // up and right
-  ];
-  return poses[way]!;
+/** The picture shown still for a sequence, with less motion: its last move's. */
+export function restingPicture(names: readonly SnailMoveName[]): SnailPicture {
+  return snailMoves[names[names.length - 1] ?? 'idle'].picture;
+}
+
+// ------------------------------------------------------------- seen from above, on the painting
+
+export const sheetIds = ['04', '05'] as const;
+export type SheetId = (typeof sheetIds)[number];
+
+/** The size of a frame on its sheet (4 × 4 frames), in pixels. */
+export const frameSize = 256;
+
+export function sheetUrl(sheet: SheetId): string {
+  return sheetFiles[`./snail-${sheet}.webp`] ?? '';
+}
+
+export interface SheetFrame {
+  sheet: SheetId;
+  /** 0–15, left to right and top to bottom. */
+  cell: number;
+}
+
+/** Crawling and painting seen from above, heading up (lower rows of sheets 04 and 05). */
+export const topMoves = {
+  crawl: { sheet: '04', cells: [8, 9, 10, 11, 12, 13, 14, 15], fps: 10 },
+  paint: { sheet: '05', cells: [8, 9, 10, 11, 12, 13, 14, 15], fps: 12 },
+} as const satisfies Record<string, { sheet: SheetId; cells: readonly number[]; fps: number }>;
+
+/** The frame of a move seen from above after `ms` milliseconds (it loops). */
+export function topFrame(kind: keyof typeof topMoves, ms: number): SheetFrame {
+  const move = topMoves[kind];
+  const index = Math.floor((Math.max(0, ms) * move.fps) / 1000) % move.cells.length;
+  return { sheet: move.sheet, cell: move.cells[index]! };
 }
 
 /**
  * Where the brush tip is in the frames seen from above, in the frame's pixels: the snail on the
  * painting is placed and turned around it, so the line comes out of the brush.
  */
-export const brushTip: Partial<Record<SheetId, { x: number; y: number }>> = {
+export const brushTip: Record<SheetId, { x: number; y: number }> = {
   '04': { x: 213, y: 47 },
   '05': { x: 181, y: 14 },
 };
 
-/** Where the snail stands in a standing frame: the middle of the bottom of his body. */
-export const standingFoot = { x: 128, y: 244 };
+/**
+ * Standing, turned the way it goes on the painting (`heading` in radians: 0 to the right, π/2
+ * down), and whether the picture is mirrored for it.
+ */
+export function standingFacing(heading: number): { still: Facing; flip: boolean } {
+  const eighth = Math.round(heading / (Math.PI / 4));
+  const way = ((eighth % 8) + 8) % 8;
+  const poses: { still: Facing; flip: boolean }[] = [
+    { still: 'facingRight', flip: false },
+    { still: 'facingDownRight', flip: false },
+    { still: 'facingDown', flip: false },
+    { still: 'facingDownLeft', flip: false },
+    { still: 'facingRight', flip: true },
+    { still: 'facingUpLeft', flip: false },
+    { still: 'facingUp', flip: false },
+    { still: 'facingUpRight', flip: false },
+  ];
+  return poses[way]!;
+}
+
+/** Where the snail stands in a clip or still picture: the middle of the bottom of its body. */
+export const standingFoot = { x: 152, y: 272 };

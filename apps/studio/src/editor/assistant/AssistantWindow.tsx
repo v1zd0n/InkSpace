@@ -46,8 +46,8 @@ import {
   previewProposal,
   proposalSchema,
 } from './proposal';
-import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
 import { useVoiceStore } from '../voice/voiceStore';
+import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
 import { SiteProposalCard, SiteQuestionsCard } from './SiteCards';
 import { questionsAsText, siteDataSchemas } from './siteParts';
 
@@ -796,7 +796,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
               title={t('editor.assistant.stop')}
               onClick={() => {
                 useAssistantStore.setState({ request: null, queuedRequests: [] });
-                useSnailMood.getState().react({ play: ['hide'] });
+                useSnailMood.getState().react({ play: ['hide', 'idle'] });
                 void stop();
                 usePaintBridge.getState().setGenerationProgress(null);
                 finishDrawing();
@@ -853,8 +853,9 @@ function LauncherSnail({ asleep, woken }: { asleep: boolean; woken: number }) {
     );
   }
   if (asleep) return <Snail className="chat-launcher__avatar" play={['sleep']} />;
-  if (woken) return <Snail className="chat-launcher__avatar" play={['startle']} cue={woken} />;
-  return <Snail className="chat-launcher__avatar" play={['crawlSide', 'wave']} />;
+  if (woken)
+    return <Snail className="chat-launcher__avatar" play={['startle', 'idle']} cue={woken} />;
+  return <Snail className="chat-launcher__avatar" play={['crawl', 'wave']} />;
 }
 
 /** The ids that tie the button to the chat (there is one editor at a time). */
@@ -936,11 +937,11 @@ export function AssistantWindow() {
     document.getElementById(launcherId)?.focus();
   };
 
-  // Opened: the message field takes focus, and the snail turns around to face you.
+  // Opened: the message field takes focus, and the snail waves hello.
   useEffect(() => {
     if (!open) return;
     windowRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
-    useSnailMood.getState().react({ play: ['turn'] });
+    useSnailMood.getState().react({ play: ['wave'] });
   }, [open]);
 
   // Escape in the chat closes it, back to the button.

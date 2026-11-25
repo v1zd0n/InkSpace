@@ -59,7 +59,7 @@ describe('the snail on the painting', () => {
     expect(snail.at).toEqual({ x: 0, y: 10 });
     expect(snail.heading).toBeCloseTo(Math.PI / 2);
     const pose = walkerPose(snail);
-    expect(pose.frame.sheet).toBe('05');
+    expect(pose.look).toMatchObject({ kind: 'top', frame: { sheet: '05' } });
     expect(pose.anchor).toEqual(brushTip['05']);
     expect(pose.angle).toBeCloseTo(Math.PI);
   });
@@ -72,13 +72,29 @@ describe('the snail on the painting', () => {
     wait(snail, ['think'], standAfter);
     expect(snail.mode).toBe('stand');
     expect(walkerPose(snail)).toMatchObject({
-      frame: { sheet: '01', cell: 2, flip: true },
+      look: { kind: 'still', picture: { still: 'facingRight' } },
+      flip: true,
       anchor: standingFoot,
       angle: 0,
     });
     wait(snail, ['think'], 400);
-    expect(walkerPose(snail)).toMatchObject({ frame: { sheet: '08' }, flip: true });
+    expect(walkerPose(snail)).toMatchObject({
+      look: { kind: 'clip', picture: { clip: 'think' }, loop: true },
+      flip: true,
+    });
     expect(standingDone(snail)).toBe(false);
+  });
+
+  it('plays a clip once before the next move, and tells a new move by its step', () => {
+    const snail = newWalker({ x: 0, y: 0 });
+    wait(snail, ['happy', 'goHome'], 400);
+    const first = walkerPose(snail).look;
+    expect(first).toMatchObject({ kind: 'clip', picture: { clip: 'happy' }, loop: false });
+    wait(snail, ['think'], 400);
+    const second = walkerPose(snail).look;
+    expect(second.kind === 'clip' && first.kind === 'clip' && second.step !== first.step).toBe(
+      true,
+    );
   });
 
   it('comes to the end of what it does standing, unless it is a loop', () => {
@@ -87,14 +103,14 @@ describe('the snail on the painting', () => {
     expect(standingDone(snail)).toBe(false);
     wait(snail, ['happy', 'goHome'], 5000);
     expect(standingDone(snail)).toBe(true);
-    expect(walkerPose(snail).frame).toEqual({ sheet: '09', cell: 11 });
+    expect(walkerPose(snail).look).toEqual({ kind: 'still', picture: { still: 'inShell' } });
   });
 
   it('crawls seen from above, placed by the brush tip', () => {
     const snail = newWalker({ x: 0, y: 0 }, 0);
     crawlTo(snail, { x: 100, y: 0 }, 16);
     expect(walkerPose(snail)).toMatchObject({
-      frame: { sheet: '04' },
+      look: { kind: 'top', frame: { sheet: '04' } },
       anchor: brushTip['04'],
       flip: false,
     });

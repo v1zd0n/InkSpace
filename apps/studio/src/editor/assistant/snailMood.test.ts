@@ -9,6 +9,8 @@ describe('the snail mood', () => {
     expect(snailPhase(quiet)).toBe('idle');
     expect(snailPhase({ ...quiet, status: 'submitted' })).toBe('thinking');
     expect(snailPhase({ ...quiet, status: 'streaming' })).toBe('talking');
+    expect(snailPhase({ ...quiet, listening: true })).toBe('listening');
+    expect(snailPhase({ ...quiet, listening: true, status: 'submitted' })).toBe('thinking');
     expect(snailPhase({ ...quiet, status: 'streaming', drawing: true })).toBe('drawing');
     expect(snailPhase({ ...quiet, drawing: true, generating: true })).toBe('generating');
     expect(snailPhase({ ...quiet, error: true, drawing: true })).toBe('error');
@@ -19,8 +21,9 @@ describe('the snail mood', () => {
     const reaction = { feeling: 'thumbsUp' } as const;
     expect(snailShow('thinking', reaction)).toEqual({ play: ['think'] });
     expect(snailShow('talking', reaction)).toEqual({ play: ['talk'] });
-    expect(snailShow('drawing', reaction)).toEqual({ play: ['paintSide'] });
-    expect(snailShow('generating', reaction)).toEqual({ play: ['dip'] });
+    expect(snailShow('listening', reaction)).toEqual({ play: ['listen'] });
+    expect(snailShow('drawing', reaction)).toEqual({ play: ['paint'] });
+    expect(snailShow('generating', reaction)).toEqual({ play: ['paint'] });
     expect(snailShow('error', reaction)).toEqual({ feeling: 'sad' });
     expect(snailShow('offline', reaction)).toEqual({ feeling: 'sleepy' });
     expect(snailShow('idle', reaction)).toBe(reaction);

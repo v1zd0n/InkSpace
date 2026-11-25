@@ -1,70 +1,72 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  feelingFrame,
-  moveDuration,
-  moveFrame,
+  clipLength,
+  clipNames,
+  clipUrl,
+  facings,
+  feelingPicture,
+  restingPicture,
   sequenceDone,
-  sequenceFrame,
+  sequenceStep,
   sheetIds,
   sheetUrl,
   snailFeelings,
   snailMoves,
-  standingFrame,
+  standingFacing,
+  stillUrl,
+  topFrame,
 } from './snailMoves';
 
 describe('the snail moves', () => {
-  it('has a picture for every sheet and uses all eleven', () => {
-    for (const sheet of sheetIds) expect(sheetUrl(sheet), sheet).not.toBe('');
-    const used = new Set<string>(['10']);
-    for (const move of Object.values(snailMoves)) {
-      for (const frame of move.frames) used.add(frame.sheet);
+  it('has a clip and its still frame for every main state', () => {
+    for (const clip of clipNames) {
+      expect(clipUrl(clip), clip).not.toBe('');
+      expect(stillUrl({ clip }), clip).not.toBe('');
+      expect(clipLength[clip], clip).toBeGreaterThan(1000);
     }
-    for (let heading = 0; heading < 8; heading += 1) {
-      used.add(standingFrame((heading * Math.PI) / 4).sheet);
-    }
-    expect([...used].sort()).toEqual([...sheetIds]);
   });
 
-  it('only points at the sixteen cells of a sheet', () => {
+  it('has a still picture for every feeling, facing and gesture without a clip', () => {
+    for (const still of [...snailFeelings, ...facings, 'inShell', 'startled'] as const) {
+      expect(stillUrl({ still }), still).not.toBe('');
+    }
     for (const [name, move] of Object.entries(snailMoves)) {
-      for (const frame of [...move.frames, move.still]) {
-        expect(frame.cell, name).toBeGreaterThanOrEqual(0);
-        expect(frame.cell, name).toBeLessThan(16);
-      }
+      expect(stillUrl(move.picture), name).not.toBe('');
     }
   });
 
-  it('loops a loop and holds the last frame of a move that plays once', () => {
-    const talk = snailMoves.talk;
-    expect(moveFrame(talk, 0)).toEqual({ sheet: '07', cell: 8 });
-    expect(moveFrame(talk, 1000 / talk.fps)).toEqual({ sheet: '07', cell: 9 });
-    expect(moveFrame(talk, moveDuration(talk))).toEqual({ sheet: '07', cell: 8 });
-    const wave = snailMoves.wave;
-    expect(moveFrame(wave, moveDuration(wave) * 3)).toEqual({ sheet: '09', cell: 7 });
-    expect(moveFrame(wave, -50)).toEqual({ sheet: '09', cell: 0 });
+  it('keeps the sheets seen from above for the painting', () => {
+    for (const sheet of sheetIds) expect(sheetUrl(sheet), sheet).not.toBe('');
+    expect(topFrame('crawl', 0)).toEqual({ sheet: '04', cell: 8 });
+    expect(topFrame('paint', 1000 / 12)).toEqual({ sheet: '05', cell: 9 });
+    // It loops.
+    expect(topFrame('crawl', 800)).toEqual({ sheet: '04', cell: 8 });
   });
 
   it('plays moves one after another, a loop once round unless it is the last', () => {
-    const crawl = moveDuration(snailMoves.crawlSide);
-    expect(sequenceFrame(['crawlSide', 'wave'], 0)).toEqual({ sheet: '04', cell: 0 });
-    expect(sequenceFrame(['crawlSide', 'wave'], crawl + 1)).toEqual({ sheet: '09', cell: 0 });
-    expect(sequenceDone(['crawlSide', 'wave'], crawl)).toBe(false);
-    expect(sequenceDone(['crawlSide', 'wave'], crawl + moveDuration(snailMoves.wave))).toBe(true);
+    const crawl = snailMoves.crawl.ms;
+    expect(sequenceStep(['crawl', 'wave'], 0)).toEqual({ index: 0, name: 'crawl', ms: 0 });
+    expect(sequenceStep(['crawl', 'wave'], crawl + 1)).toEqual({ index: 1, name: 'wave', ms: 1 });
+    expect(sequenceDone(['crawl', 'wave'], crawl)).toBe(false);
+    expect(sequenceDone(['crawl', 'wave'], crawl + snailMoves.wave.ms)).toBe(true);
     expect(sequenceDone(['think'], 1e9)).toBe(false);
+    // The last move loops round, or rests past its end.
+    expect(sequenceStep(['talk'], snailMoves.talk.ms + 10).ms).toBe(10);
+    expect(sequenceStep(['wave'], snailMoves.wave.ms + 10).ms).toBe(snailMoves.wave.ms + 10);
+  });
+
+  it('rests on the picture of its last move', () => {
+    expect(restingPicture(['crawl', 'talk'])).toEqual({ clip: 'talk' });
+    expect(restingPicture(['happy', 'goHome'])).toEqual({ still: 'inShell' });
+    expect(feelingPicture('proud')).toEqual({ still: 'proud' });
   });
 
   it('stands turned the way it goes, mirrored to the left', () => {
-    expect(standingFrame(0)).toEqual({ sheet: '01', cell: 2 });
-    expect(standingFrame(Math.PI)).toEqual({ sheet: '01', cell: 2, flip: true });
-    expect(standingFrame(Math.PI / 2)).toEqual({ sheet: '01', cell: 0 });
-    expect(standingFrame(-Math.PI / 2)).toEqual({ sheet: '03', cell: 4 });
-    expect(standingFrame(Math.PI * 2 + 0.1)).toEqual(standingFrame(0.1));
-  });
-
-  it('has sixteen feelings, one for each cell of sheet 10', () => {
-    expect(snailFeelings).toHaveLength(16);
-    expect(feelingFrame('happy')).toEqual({ sheet: '10', cell: 0 });
-    expect(feelingFrame('shrug')).toEqual({ sheet: '10', cell: 15 });
+    expect(standingFacing(0)).toEqual({ still: 'facingRight', flip: false });
+    expect(standingFacing(Math.PI)).toEqual({ still: 'facingRight', flip: true });
+    expect(standingFacing(Math.PI / 2)).toEqual({ still: 'facingDown', flip: false });
+    expect(standingFacing(-Math.PI / 2)).toEqual({ still: 'facingUp', flip: false });
+    expect(standingFacing(Math.PI * 2 + 0.1)).toEqual(standingFacing(0.1));
   });
 });

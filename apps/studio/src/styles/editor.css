@@ -3058,7 +3058,7 @@ ol.assistant__log {
   outline-offset: 3px;
 }
 
-/* The assistant's snail: one frame of a 4 × 4 sheet (src/art/snail), the rest cut away. */
+/* The assistant's snail: a clip with transparency, or a still picture (src/art/snail). */
 .snail {
   position: relative;
   display: inline-block;
@@ -3067,13 +3067,12 @@ ol.assistant__log {
   overflow: hidden;
 }
 
-.snail__sheet {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 400%;
-  max-width: none;
-  height: 400%;
+.snail__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
   user-select: none;
   pointer-events: none;
 }

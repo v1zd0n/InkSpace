@@ -61,9 +61,9 @@ export function snailShow(phase: SnailPhase, reaction: SnailShow): SnailShow {
     case 'error':
       return { feeling: 'sad' };
     case 'generating':
-      return { play: ['dip'] };
+      return { play: ['paint'] };
     case 'drawing':
-      return { play: ['paintSide'] };
+      return { play: ['paint'] };
     case 'thinking':
       return { play: ['think'] };
     case 'listening':
