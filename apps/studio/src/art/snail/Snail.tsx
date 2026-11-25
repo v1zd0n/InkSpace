@@ -1,58 +1,44 @@
 import { useEffect, useState } from 'react';
 
-import { lessMotion } from './motion';
+import { clipsPlay, lessMotion } from './motion';
 import {
-  feelingFrame,
+  clipUrl,
+  feelingPicture,
+  restingPicture,
   type SnailFeeling,
-  type SnailFrame,
   type SnailMoveName,
-  sequenceDone,
-  sequenceFrame,
-  sheetUrl,
+  type SnailPicture,
   snailMoves,
+  stillUrl,
 } from './snailMoves';
 
-/** The still frame of a sequence, for less motion: the calm frame of its last move. */
-function stillOf(play: readonly SnailMoveName[]): SnailFrame {
-  return snailMoves[play[play.length - 1] ?? 'idle'].still;
-}
-
 /**
- * Plays moves of the snail one after another (see `sequenceFrame`), from the start each time
- * `cue` changes. It stops asking for frames once the last move has come to rest, so nothing
- * moves on and on unless a loop is asked for while something lasts (talking, thinking).
+ * Which move of `play` is on: each plays once, one after another (a clip to its end, a still
+ * picture for its time), from the start each time `cue` changes; the last one loops or rests.
+ * `next` goes on to the following move.
  */
-export function useSnailFrame(play: readonly SnailMoveName[], cue: unknown = null): SnailFrame {
+export function useSnailStep(play: readonly SnailMoveName[], cue: unknown = null) {
   const key = play.join(' ');
-  const still = lessMotion();
-  // The frame, with the moves (and cue) it is of: other moves start at their first frame.
-  const [shown, setShown] = useState({ key, cue, frame: sequenceFrame(play, 0) });
+  const [shown, setShown] = useState({ key, cue, index: 0 });
+  const index = shown.key === key && shown.cue === cue ? shown.index : 0;
+  const names = key.split(' ') as SnailMoveName[];
+  const last = index >= names.length - 1;
+  const name = names[Math.min(index, names.length - 1)] ?? 'idle';
+  const move = snailMoves[name];
 
+  const next = () => setShown({ key, cue, index: Math.min(index + 1, names.length - 1) });
+
+  // A still picture is held for its time; a clip goes on when it ends (see `SnailClip`).
   useEffect(() => {
-    if (still || typeof requestAnimationFrame === 'undefined') return;
-    const names = key.split(' ') as SnailMoveName[];
-    let start = -1;
-    let request = 0;
-    const tick = (time: number) => {
-      if (start < 0) start = time;
-      const ms = time - start;
-      const frame = sequenceFrame(names, ms);
-      setShown((current) =>
-        current.key === key &&
-        current.cue === cue &&
-        current.frame.sheet === frame.sheet &&
-        current.frame.cell === frame.cell
-          ? current
-          : { key, cue, frame },
-      );
-      if (!sequenceDone(names, ms)) request = requestAnimationFrame(tick);
-    };
-    request = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(request);
-  }, [key, cue, still]);
+    if (last || 'clip' in move.picture) return;
+    const timer = setTimeout(
+      () => setShown({ key, cue, index: Math.min(index + 1, key.split(' ').length - 1) }),
+      move.ms,
+    );
+    return () => clearTimeout(timer);
+  }, [key, cue, index, last, move]);
 
-  if (still) return stillOf(play);
-  return shown.key === key && shown.cue === cue ? shown.frame : sequenceFrame(play, 0);
+  return { name, move, last, next, step: `${key} ${String(cue)} ${index}` };
 }
 
 interface SnailProps {
@@ -67,42 +53,101 @@ interface SnailProps {
   className?: string;
 }
 
-/** One frame of a sheet, as a picture cut out of it. */
-export function SnailPicture({ frame, className }: { frame: SnailFrame; className?: string }) {
-  const column = frame.cell % 4;
-  const row = Math.floor(frame.cell / 4);
+function Frame({
+  flip,
+  className,
+  children,
+}: {
+  flip?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       className={['snail', className].filter(Boolean).join(' ')}
-      data-flip={frame.flip || undefined}
+      data-flip={flip || undefined}
       aria-hidden="true"
     >
-      <img
-        className="snail__sheet"
-        src={sheetUrl(frame.sheet)}
-        alt=""
-        draggable={false}
-        style={{ translate: `${-25 * column || 0}% ${-25 * row || 0}%` }}
-      />
+      {children}
     </span>
   );
 }
 
-function PlayingSnail({ play, cue, flip, className }: Omit<SnailProps, 'feeling'>) {
-  const frame = useSnailFrame(play ?? ['idle'], cue);
+/** A still picture of the snail. */
+export function SnailStill({
+  picture,
+  flip,
+  className,
+}: {
+  picture: SnailPicture;
+  flip?: boolean;
+  className?: string;
+}) {
   return (
-    <SnailPicture frame={flip ? { ...frame, flip: !frame.flip } : frame} className={className} />
+    <Frame flip={flip} className={className}>
+      <img className="snail__picture" src={stillUrl(picture)} alt="" draggable={false} />
+    </Frame>
+  );
+}
+
+function PlayingSnail({ play, cue, flip, className }: Omit<SnailProps, 'feeling'>) {
+  const moves = play?.length ? play : (['idle'] as const);
+  const { move, last, next, step } = useSnailStep(moves, cue);
+  // A clip that cannot play (no video, a missing file) shows its still frame instead.
+  const [broken, setBroken] = useState<string | null>(null);
+  const [playable] = useState(clipsPlay);
+  const picture = move.picture;
+
+  // Without the clip, its time still passes before the next move.
+  const isClip = 'clip' in picture;
+  const still = !playable || !isClip || broken === step;
+  useEffect(() => {
+    if (!still || last || !isClip) return;
+    const timer = setTimeout(next, move.ms);
+    return () => clearTimeout(timer);
+    // `next` is new each render; the step says all it depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, last, isClip, step, move.ms]);
+
+  if (still || !('clip' in picture)) {
+    return <SnailStill picture={picture} flip={flip} className={className} />;
+  }
+  return (
+    <Frame flip={flip} className={className}>
+      <video
+        key={step}
+        className="snail__picture"
+        src={clipUrl(picture.clip)}
+        poster={stillUrl(picture)}
+        autoPlay
+        muted
+        playsInline
+        disablePictureInPicture
+        preload="auto"
+        loop={last && move.loop}
+        // One round of a loop that is not the last move, then the next move.
+        onEnded={last ? undefined : next}
+        onError={() => setBroken(step)}
+      />
+    </Frame>
   );
 }
 
 /**
  * The assistant's snail: decoration only (hidden from screen readers), playing moves or showing
- * a feeling. With less motion it shows a calm still frame.
+ * a feeling. With less motion, or where the clips cannot play, it shows still pictures.
  */
 export function Snail({ play, feeling, cue, flip, className }: SnailProps) {
-  if (feeling) {
-    const frame = feelingFrame(feeling);
-    return <SnailPicture frame={flip ? { ...frame, flip: true } : frame} className={className} />;
+  if (feeling)
+    return <SnailStill picture={feelingPicture(feeling)} flip={flip} className={className} />;
+  if (lessMotion()) {
+    return (
+      <SnailStill
+        picture={restingPicture(play?.length ? play : ['idle'])}
+        flip={flip}
+        className={className}
+      />
+    );
   }
   return <PlayingSnail play={play} cue={cue} flip={flip} className={className} />;
 }

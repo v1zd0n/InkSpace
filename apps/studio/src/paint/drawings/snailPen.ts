@@ -2,14 +2,15 @@ import type { Box, Point } from '@ssb/paint';
 
 import {
   brushTip,
-  type SnailFrame,
+  type SheetFrame,
   type SnailMoveName,
-  moveFrame,
+  type SnailPicture,
   sequenceDone,
-  sequenceFrame,
+  sequenceStep,
   snailMoves,
+  standingFacing,
   standingFoot,
-  standingFrame,
+  topFrame,
 } from '../../art/snail/snailMoves';
 
 /**
@@ -53,7 +54,7 @@ export function newWalker(at: Point, heading = 0): Walker {
     heading,
     mode: 'stand',
     clock: 0,
-    standing: ['prepare'],
+    standing: ['think'],
     trip: 0,
     waited: standAfter,
   };
@@ -142,41 +143,74 @@ export function standingDone(walker: Walker): boolean {
   return walker.mode === 'stand' && sequenceDone(walker.standing, walker.clock - turnUp);
 }
 
+/**
+ * What shows the walker: a frame seen from above (crawling, painting), a clip playing (`ms` into
+ * it; `step` changes when another move starts), or a still picture.
+ */
+export type WalkerLook =
+  | { kind: 'top'; frame: SheetFrame }
+  | {
+      kind: 'clip';
+      picture: Extract<SnailPicture, { clip: unknown }>;
+      ms: number;
+      loop: boolean;
+      step: string;
+    }
+  | { kind: 'still'; picture: SnailPicture };
+
 export interface WalkerPose {
-  frame: SnailFrame;
-  /** The point of the frame placed at the walker's place, in the frame's pixels. */
+  look: WalkerLook;
+  /** The point of the picture placed at the walker's place, in the picture's pixels. */
   anchor: Point;
   /** Turned clockwise, in radians, around the anchor. */
   angle: number;
   flip: boolean;
 }
 
-/** The frame that shows the walker now, and how to place it. */
+/** The picture that shows the walker now, and how to place it. */
 export function walkerPose(walker: Walker): WalkerPose {
   // The frames seen from above head up: turned a quarter more than the heading.
   const angle = walker.heading + Math.PI / 2;
   if (walker.mode === 'crawl') {
     return {
-      frame: moveFrame(snailMoves.crawlTop, walker.clock),
-      anchor: brushTip['04']!,
+      look: { kind: 'top', frame: topFrame('crawl', walker.clock) },
+      anchor: brushTip['04'],
       angle,
       flip: false,
     };
   }
   if (walker.mode === 'paint') {
     return {
-      frame: moveFrame(snailMoves.paintTop, walker.clock),
-      anchor: brushTip['05']!,
+      look: { kind: 'top', frame: topFrame('paint', walker.clock) },
+      anchor: brushTip['05'],
       angle,
       flip: false,
     };
   }
   if (walker.clock < turnUp) {
-    const frame = standingFrame(walker.heading);
-    return { frame, anchor: standingFoot, angle: 0, flip: !!frame.flip };
+    const facing = standingFacing(walker.heading);
+    return {
+      look: { kind: 'still', picture: { still: facing.still } },
+      anchor: standingFoot,
+      angle: 0,
+      flip: facing.flip,
+    };
   }
+  const step = sequenceStep(walker.standing, walker.clock - turnUp);
+  const move = snailMoves[step.name];
+  const last = step.index === walker.standing.length - 1;
+  const look: WalkerLook =
+    'clip' in move.picture
+      ? {
+          kind: 'clip',
+          picture: move.picture,
+          ms: step.ms,
+          loop: last && move.loop,
+          step: `${walker.standing.join(' ')} ${step.index}`,
+        }
+      : { kind: 'still', picture: move.picture };
   return {
-    frame: sequenceFrame(walker.standing, walker.clock - turnUp),
+    look,
     anchor: standingFoot,
     angle: 0,
     // It keeps facing the side it went to.

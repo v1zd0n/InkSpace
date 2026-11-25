@@ -16,7 +16,7 @@ import {
 } from '@ssb/paint';
 
 import { lessMotion } from '../../art/snail/motion';
-import { frameSize, type SheetId, sheetUrl } from '../../art/snail/snailMoves';
+import { loadPenPictures, penPicture, stopPenClip } from './penPictures';
 import {
   type DrawingChange,
   drawingChangeSchema,
@@ -86,36 +86,14 @@ const snailSize = 96;
 /** The snail and where it is; it stays after a drawing until it has gone into its shell. */
 let walker: Walker | null = null;
 let farewell = 0;
-const sheets = new Map<SheetId, HTMLImageElement>();
-
-function sheetImage(sheet: SheetId): HTMLImageElement | null {
-  if (typeof Image === 'undefined') return null;
-  let image = sheets.get(sheet);
-  if (!image) {
-    image = new Image();
-    image.src = sheetUrl(sheet);
-    sheets.set(sheet, image);
-  }
-  return image;
-}
-
-/** The sheets the snail uses on the painting, loaded before it needs them. */
-function loadSheets(): void {
-  for (const sheet of ['01', '03', '04', '05', '06', '08', '09'] as const) sheetImage(sheet);
-}
-
 /** Puts the snail on the painting as it is now. */
 function showSnail(engine: PaintEngine, snail: Walker): void {
   const pose = walkerPose(snail);
-  const image = sheetImage(pose.frame.sheet);
-  if (!image) return;
+  const picture = penPicture(pose.look);
+  if (!picture) return;
   engine.setPen({
-    image,
-    source: {
-      x: (pose.frame.cell % 4) * frameSize,
-      y: Math.floor(pose.frame.cell / 4) * frameSize,
-      size: frameSize,
-    },
+    image: picture.image,
+    source: picture.source,
     at: snail.at,
     anchor: pose.anchor,
     angle: pose.angle,
@@ -136,6 +114,7 @@ function sayGoodbye(engine: PaintEngine, drew: boolean): void {
   if (!snail || lessMotion() || typeof requestAnimationFrame === 'undefined') {
     walker = null;
     engine.setPen(null);
+    stopPenClip();
     return;
   }
   const moves = drew ? (['happy', 'goHome'] as const) : (['goHome'] as const);
@@ -149,6 +128,7 @@ function sayGoodbye(engine: PaintEngine, drew: boolean): void {
       walker = null;
       farewell = 0;
       engine.setPen(null);
+      stopPenClip();
       return;
     }
     showSnail(engine, snail);
@@ -206,6 +186,7 @@ function step(current: Run, time: number): void {
   if (lessMotion()) {
     current.progress = strokes.length;
     current.engine.setPen(null);
+    stopPenClip();
   } else {
     const snail = (walker ??= newWalker(entryPoint(drawing.box, current.engine), -Math.PI / 4));
     let left = elapsed;
@@ -232,7 +213,7 @@ function step(current: Run, time: number): void {
     }
     const tip = drawingPen(drawing, current.progress);
     if (painted && tip) paintAt(snail, tip, elapsed);
-    else if (!crawling) wait(snail, current.loading ? ['dip'] : ['prepare', 'think'], elapsed);
+    else if (!crawling) wait(snail, current.loading ? ['paint'] : ['think'], elapsed);
     showSnail(current.engine, snail);
   }
   current.engine.sketchDrawing(drawing, current.progress, false);
@@ -310,7 +291,7 @@ export async function startDrawing(start: DrawingStart): Promise<void> {
   const engine = await whenPaintReady();
   if (run !== current) return;
   current.engine = engine;
-  loadSheets();
+  loadPenPictures();
   // Drawn again changed: in the place of the old one, which is hidden until it is done.
   const replaced = start.replaces
     ? (engine.drawings.find((drawing) => drawing.id === start.replaces) ?? null)
@@ -541,6 +522,7 @@ export function resetDrawing(): void {
   if (run?.frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(run.frame);
   run = null;
   stopFarewell();
+  stopPenClip();
   walker = null;
   usePaintBridge.getState().setDrawingInProgress(false);
   usePaintBridge.getState().setGenerationProgress(null);

@@ -104,7 +104,7 @@ function Drawing({ showing, frame }: { showing: ArtShowing; frame: ArtFrame }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [pen, setPen] = useState<{ x: number; y: number; left: boolean } | null>(null);
-  const [moves, setMoves] = useState<readonly SnailMoveName[]>(['crawlSide']);
+  const [moves, setMoves] = useState<readonly SnailMoveName[]>(['crawl']);
   const { width, height } = showing.art.image;
   const lines = useMemo(
     () =>
@@ -186,7 +186,7 @@ function Drawing({ showing, frame }: { showing: ArtShowing; frame: ArtFrame }) {
             left: true,
           });
       } else if (t < timing.crawl + timing.sketch) {
-        setMoves((current) => (current[0] === 'paintSide' ? current : ['paintSide']));
+        setMoves((current) => (current[0] === 'paint' ? current : ['paint']));
         const tip = drawTo(sketch, lengths, total, (t - timing.crawl) / timing.sketch);
         if (tip) {
           last = place(tip.path, tip.along, last) ?? last;
