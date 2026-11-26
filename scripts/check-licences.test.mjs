@@ -20,6 +20,13 @@ describe('licenceProblems', () => {
     expect(licenceProblems({ '(MIT OR CC-BY-4.0)': [pkg('dual')] })).toEqual([]);
   });
 
+  it('accepts licences joined by AND only when every one of them is allowed', () => {
+    expect(licenceProblems({ '(Apache-2.0 AND MIT)': [pkg('both')] })).toEqual([]);
+    expect(licenceProblems({ '(MIT AND BUSL-1.1)': [pkg('mixed')] })).toEqual([
+      { name: 'mixed', versions: ['1.0.0'], licence: '(MIT AND BUSL-1.1)' },
+    ]);
+  });
+
   it('accepts the font licence for font packages only', () => {
     expect(licenceProblems({ 'OFL-1.1': [pkg('@fontsource/lora')] })).toEqual([]);
     expect(licenceProblems({ 'OFL-1.1': [pkg('@fontsource-variable/inter')] })).toEqual([]);

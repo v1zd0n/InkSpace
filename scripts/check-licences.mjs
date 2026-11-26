@@ -33,13 +33,21 @@ export const assetLicences = [
   { licence: 'OFL-1.1', prefix: '@fontsource-variable/' },
 ];
 
-/** "(MIT OR Apache-2.0)" → ["MIT", "Apache-2.0"]: one allowed choice is enough. */
+/**
+ * "(MIT OR Apache-2.0)" → [["MIT"], ["Apache-2.0"]]: one allowed choice is enough.
+ * "(Apache-2.0 AND MIT)" → [["Apache-2.0", "MIT"]]: a choice needs all of its licences allowed.
+ */
 function choices(licence) {
   return licence
     .replace(/[()]/g, '')
     .split(/\s+OR\s+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+    .map((choice) =>
+      choice
+        .split(/\s+AND\s+/)
+        .map((part) => part.trim())
+        .filter(Boolean),
+    )
+    .filter((choice) => choice.length > 0);
 }
 
 /**
@@ -50,11 +58,10 @@ export function licenceProblems(report) {
   const problems = [];
   for (const [licence, packages] of Object.entries(report)) {
     for (const { name, versions } of packages) {
-      const ok = choices(licence).some(
-        (choice) =>
-          allowedLicences.has(choice) ||
-          assetLicences.some((asset) => asset.licence === choice && name.startsWith(asset.prefix)),
-      );
+      const allowed = (part) =>
+        allowedLicences.has(part) ||
+        assetLicences.some((asset) => asset.licence === part && name.startsWith(asset.prefix));
+      const ok = choices(licence).some((choice) => choice.every(allowed));
       if (!ok) problems.push({ name, versions, licence });
     }
   }

@@ -63,7 +63,7 @@ import { __iconData as icon60 } from 'lucide-react/dist/esm/icons/balloon.mjs';
 import { __iconData as icon61 } from 'lucide-react/dist/esm/icons/party-popper.mjs';
 import { __iconData as icon62 } from 'lucide-react/dist/esm/icons/crown.mjs';
 import { __iconData as icon63 } from 'lucide-react/dist/esm/icons/trophy.mjs';
-import { __iconData as icon64 } from 'lucide-react/dist/esm/icons/music.mjs';
+import { __iconData as icon64 } from 'lucide-react/dist/esm/icons/eighth-notes.mjs';
 import { __iconData as icon65 } from 'lucide-react/dist/esm/icons/guitar.mjs';
 import { __iconData as icon66 } from 'lucide-react/dist/esm/icons/piano.mjs';
 import { __iconData as icon67 } from 'lucide-react/dist/esm/icons/drum.mjs';
