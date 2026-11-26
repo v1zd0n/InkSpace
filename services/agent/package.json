@@ -18,12 +18,12 @@
     "@ssb/schema": "workspace:*",
     "onnxruntime-node": "1.31.1",
     "sharp": "^0.35.5",
-    "svg-path-properties": "2.1.0",
-    "zod": "^4.6.5"
+    "svg-path-properties": "2.2.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",
     "tsx": "^4.23.15",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.1"
   }
 }
