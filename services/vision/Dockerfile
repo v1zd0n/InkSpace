@@ -2,7 +2,7 @@
 #   docker build -t ssb-vision services/vision
 #   docker run --rm -p 127.0.0.1:8000:8000 ssb-vision
 # or with the other local services: docker compose --profile vision up -d
-# Python 3.14.7 on Debian 13, published at least two weeks before it was chosen.
+# Python 3.15.2 on Debian 13, published at least two weeks before it was chosen.
 FROM python:3.15.2-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

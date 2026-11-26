@@ -80,7 +80,7 @@ Python 3.12+ with FastAPI and OpenCV; no AI.
   (Apache-2.0), NumPy (BSD-3-Clause), OpenCV `opencv-python-headless` (Apache-2.0), Pydantic
   (MIT); for tests pytest (MIT) and httpx2 (BSD-3-Clause). All allowed with GPL v3.
 - The output format of `packages/sketch` (`src/types.ts`); nothing at run time.
-- Docker image `python:3.14.7-slim-trixie`; Docker Compose service `vision` (profile `vision`).
+- Docker image `python:3.15.2-slim-trixie`; Docker Compose service `vision` (profile `vision`).
 
 ## Rules
 
