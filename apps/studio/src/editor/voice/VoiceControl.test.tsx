@@ -33,7 +33,7 @@ describe('voice control in the editor', () => {
   it('sends the exact spoken words as a snail chat prompt instead of a fuzzy block command', async () => {
     const { user } = await openEditor();
     await user.click(screen.getByRole('button', { name: 'Попитай асистента' }));
-    await user.click(screen.getByRole('button', { name: 'Говори на охлюва' }));
+    await user.click(screen.getByRole('button', { name: 'Разговор на живо' }));
     act(() => latest().hear('Смени цвета на хедъра на синьо'));
     await waitFor(() =>
       expect(
