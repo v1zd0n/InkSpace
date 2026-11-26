@@ -51,7 +51,7 @@ opening that pulls the curtain, bands between sections, small games – never it
 
 ### 0–1. Hero – the tools letter the name
 
-The tools on the desk letter **Sketchy** and go back to their places, in under five seconds. The
+The tools on the desk letter **InkSpace** and go back to their places, in under five seconds. The
 name is set like the title of the sign: the type of the logo at its boldest, in the dark coral of
 "Ние ще го построим." The lamp turns to it and lights it; the coral pencil rules two guide lines;
 the blue pencil sketches the axes of the letters, its tip on the line it leaves, and is sharpened;

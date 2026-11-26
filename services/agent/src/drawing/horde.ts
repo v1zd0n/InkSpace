@@ -207,7 +207,7 @@ export async function generateIllustration(
   const headers = {
     apikey: settings.apiKey,
     'content-type': 'application/json',
-    'Client-Agent': 'SketchSiteBuilder:0.1:https://github.com/v1zd0n/sketch-site-builder',
+    'Client-Agent': 'InkSpace:0.1:https://github.com/v1zd0n/InkSpace',
   };
   const size = source ? 512 : settings.imageSize;
   const transparent = plan.background === 'transparent';

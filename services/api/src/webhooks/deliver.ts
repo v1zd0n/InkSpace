@@ -136,7 +136,7 @@ export function httpsSender({ timeoutMs = 5000 }: { timeoutMs?: number } = {}): 
             headers: {
               'content-type': 'application/json',
               'content-length': String(Buffer.byteLength(body)),
-              'user-agent': 'SketchSiteBuilder-Webhooks/1',
+              'user-agent': 'InkSpace-Webhooks/1',
               ...headers,
             },
           },

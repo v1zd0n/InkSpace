@@ -11,7 +11,7 @@ describe('start page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: heroTitle })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
-    await waitFor(() => expect(document.title).toBe('Начало · Sketchy'));
+    await waitFor(() => expect(document.title).toBe('Начало · InkSpace'));
 
     const main = screen.getByRole('main');
     const sections = within(main)
@@ -157,7 +157,7 @@ describe('start page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Вход' });
 
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Sketchy' })).toHaveAttribute('href', '/');
+    expect(within(header).getByRole('link', { name: 'InkSpace' })).toHaveAttribute('href', '/');
     await user.click(within(header).getByRole('button', { name: 'Меню на страницата' }));
     const menu = screen.getByRole('dialog', { name: 'Меню' });
     // Only the start page has chapters to go to.

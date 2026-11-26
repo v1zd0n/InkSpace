@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 /**
  * The name in the brand gradient: its middle word when it has several, the whole of it when it is
- * one word ("Sketchy").
+ * one word ("InkSpace").
  */
 function LogoName({ name }: { name: string }) {
   const words = name.split(' ');

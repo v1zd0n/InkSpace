@@ -1,6 +1,6 @@
 # User testing
 
-Testing Sketch Site Builder with real people, together with Student B (plan, Phase 3). The
+Testing InkSpace with real people, together with Student B (plan, Phase 3). The
 materials that people read or sign are in Bulgarian; this page is the protocol for the team.
 
 | File                                         | What it is                                                      |

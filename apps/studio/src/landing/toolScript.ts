@@ -5,7 +5,7 @@
  *
  * - the lamp turns to the name and lights it;
  * - the coral pencil rules two guide lines and lies down again;
- * - the blue pencil sketches the axes of the letters of "Sketchy", its tip on the line it leaves,
+ * - the blue pencil sketches the axes of the letters of "InkSpace", its tip on the line it leaves,
  *   and is sharpened before it lies down;
  * - the fine brush follows it, and where it passes the letters show, in the type and the dark
  *   coral of the titles;
@@ -26,33 +26,33 @@ export interface Point {
 
 /**
  * The name, in the type of the logo and the titles (Unbounded, its boldest): where its middle and
- * its baseline are, and its size. Its own width is about 870.
+ * its baseline are, and its size. Its own width is about 875.
  */
-export const word = { text: 'Sketchy', x: 500, baseline: 330, size: 170 } as const;
+export const word = { text: 'InkSpace', x: 500, baseline: 330, size: 150 } as const;
 
 /**
- * The axes of its letters, one stroke each, in the order a hand would draw them: the S; the stem,
- * the arm and the leg of the k; the e; the stem and the bar of the t; the c; the stem and the arch
- * of the h; the y. The pencil sketches them, and the brush goes along them, showing the letters
- * where it passes.
+ * The axes of its letters, one stroke each, in the order a hand would draw them: the I; the stem
+ * and the arch of the n; the stem, the arm and the leg of the k; the S; the stem and the bowl of
+ * the p; the a (its stem, round the bowl, down again); the c; the e. The pencil sketches them, and
+ * the brush goes along them, showing the letters where it passes.
  */
 export const axes: readonly string[] = [
-  'M 195 224 C 182 206 150 202 128 203 C 96 205 80 222 80 240 C 80 262 104 266 138 268 C 176 270 198 280 198 302 C 198 322 174 332 140 332 C 112 332 90 324 80 308',
-  'M 233 199 L 233 330',
-  'M 326 238 L 246 292',
-  'M 270 276 L 334 330',
-  'M 352 281 L 428 281 C 428 258 412 246 390 246 C 366 246 350 262 350 281 C 350 302 366 316 390 316 C 406 316 418 310 427 300',
-  'M 471 206 L 471 296 C 471 318 486 328 545 328',
-  'M 449 252 L 540 252',
-  'M 662 260 C 652 244 634 238 614 238 C 584 238 566 258 566 281 C 566 304 584 323 614 323 C 634 323 652 317 662 302',
-  'M 700 199 L 700 330',
-  'M 700 288 C 700 258 718 244 744 244 C 772 244 786 260 786 288 L 786 330',
-  'M 812 232 L 870 332',
-  'M 928 232 L 866 342 C 860 352 850 358 834 358',
+  'M 90 218 L 90 330',
+  'M 141 244 L 141 330',
+  'M 141 290 C 141 266 156 257 176 257 C 198 257 211 268 211 290 L 211 330',
+  'M 257 215 L 257 330',
+  'M 327 246 L 262 294',
+  'M 284 280 L 330 330',
+  'M 446 244 C 438 232 424 228 408 228 C 384 228 367 238 367 252 C 367 268 386 272 408 273 C 432 274 450 282 450 298 C 450 312 432 319 408 319 C 388 319 372 313 366 300',
+  'M 494 244 L 494 355',
+  'M 494 270 C 500 260 514 256 532 256 C 556 256 571 270 571 287 C 571 304 556 318 532 318 C 514 318 500 312 494 302',
+  'M 693 244 L 693 287 C 693 268 674 256 652 256 C 628 256 612 270 612 287 C 612 304 628 318 652 318 C 674 318 693 306 693 300 L 693 330',
+  'M 807 270 C 798 260 786 254 771 254 C 748 254 734 268 734 287 C 734 306 748 320 771 320 C 786 320 798 314 807 302',
+  'M 848 288 L 915 288 C 915 266 900 253 881 253 C 860 253 844 268 844 287 C 844 306 860 319 881 319 C 897 319 910 314 920 304',
 ];
 
 /** The guide lines of a letterer: the baseline and the top of the small letters. */
-export const guides = { from: 56, to: 952, baseline: word.baseline, small: 232 } as const;
+export const guides = { from: 56, to: 952, baseline: word.baseline, small: 244 } as const;
 
 /** How long a path is, near enough (its curves walked in short straight steps). */
 export function pathLength(path: string): number {

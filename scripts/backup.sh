@@ -6,14 +6,15 @@
 #   KEEP_DAYS=30 scripts/backup.sh    keep a month (default 14 days)
 #
 # Every night from cron on the server (crontab -e):
-#   30 3 * * * cd /srv/sketch-site-builder && scripts/backup.sh >> backups/backup.log 2>&1
+#   30 3 * * * cd /srv/inkspace && scripts/backup.sh >> backups/backup.log 2>&1
 # and copy them off the server, e.g. from another computer:
-#   rsync -a server:/srv/sketch-site-builder/backups/ ~/site-backups/
+#   rsync -a server:/srv/inkspace/backups/ ~/site-backups/
 #
 # Restoring: docs/hosting.md, "Backups".
 set -euo pipefail
 
 compose_file="${COMPOSE_FILE:-docker-compose.prod.yml}"
+# The Compose project of docker-compose.prod.yml (its old name: its volumes are named after it).
 project="${COMPOSE_PROJECT:-sketch-site-builder-prod}"
 target="${1:-backups}"
 keep_days="${KEEP_DAYS:-14}"

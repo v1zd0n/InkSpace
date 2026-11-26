@@ -264,7 +264,7 @@
 /* The name, like the titles of the page: the type of the logo at its boldest, in the dark coral
    of "Ние ще го построим.". */
 .lettering__word {
-  font: 800 170px var(--at-display);
+  font: 800 150px var(--at-display);
   letter-spacing: -0.02em;
   fill: var(--at-coral-ink);
 }

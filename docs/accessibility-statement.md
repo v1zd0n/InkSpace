@@ -7,7 +7,7 @@ Review it with every release and update `statementDate` in
 
 ## Aim
 
-Sketchy aims for level AA of the Web Content Accessibility Guidelines (WCAG) 2.2.
+InkSpace aims for level AA of the Web Content Accessibility Guidelines (WCAG) 2.2.
 Everyone should be able to build a site with it: with a keyboard, a screen reader, their voice,
 enlarged text or a shaking hand.
 

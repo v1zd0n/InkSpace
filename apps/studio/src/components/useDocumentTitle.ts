@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
- * Sets the browser tab title, e.g. "Моите проекти · Sketchy". Call it only from
+ * Sets the browser tab title, e.g. "Моите проекти · InkSpace". Call it only from
  * leaf pages: parent effects run after child effects and would overwrite the title.
  */
 export function useDocumentTitle(page: string): void {

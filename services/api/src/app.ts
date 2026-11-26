@@ -256,7 +256,7 @@ export async function buildApp({
     openapi: {
       openapi: '3.1.0',
       info: {
-        title: 'Sketch Site Builder API',
+        title: 'InkSpace API',
         version: '0.15.0',
         description:
           'Generated from the Zod schemas in services/api/src/schemas.ts. The contract with ' +
