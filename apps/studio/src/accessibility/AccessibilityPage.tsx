@@ -3,6 +3,7 @@ import { Send } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ApiError } from '../api/client';
 import { sendFeedback } from '../api/feedback';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
@@ -55,7 +56,7 @@ function ReportForm() {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [problems, setProblems] = useState<Problems>({});
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'limited'>('idle');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -80,8 +81,11 @@ function ReportForm() {
       setState('sent');
       formRef.current?.reset();
       announce(t('statement.report.sent'));
-    } catch {
-      setState('failed');
+    } catch (error) {
+      // Our server takes 5 reports an hour from one address; saying "check the connection"
+      // then would send people looking for a problem that is not there.
+      const limited = error instanceof ApiError && error.code === 'too_many_attempts';
+      setState(limited ? 'limited' : 'failed');
     }
   };
 
@@ -142,9 +146,9 @@ function ReportForm() {
         </button>
       </div>
       {state === 'sent' && <p className="statement__sent">{t('statement.report.sent')}</p>}
-      {state === 'failed' && (
+      {(state === 'failed' || state === 'limited') && (
         <p role="alert" className="form-alert">
-          {t('statement.report.failed')}
+          {t(state === 'limited' ? 'statement.report.limited' : 'statement.report.failed')}
         </p>
       )}
     </form>

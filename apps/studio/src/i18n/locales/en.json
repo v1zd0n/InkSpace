@@ -2856,7 +2856,8 @@
         "email": "Write an email like name@example.com or leave the field empty."
       },
       "sent": "Thank you! The message is sent.",
-      "failed": "The message was not sent. Check the connection and try again."
+      "failed": "The message was not sent. Check the connection and try again.",
+      "limited": "You sent many messages in a short time. Try again in about an hour."
     },
     "date": "This statement was prepared on {{date}} and is reviewed with every new version.",
     "link": "Accessibility statement"

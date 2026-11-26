@@ -41,6 +41,18 @@ describe('XY-cut', () => {
     expect(splitAlong([at(0, 0, 100, 50), at(0, 20, 100, 50)], 'y', 12)).toHaveLength(1);
   });
 
+  it('keeps thin titles drawn side by side in one row, and apart from a box they touch', () => {
+    // Three title lines over three cards, drawn at slightly different heights.
+    const titles = [at(80, 988, 230, 4), at(475, 994, 230, 5), at(870, 984, 230, 6)];
+    expect(splitAlong(titles, 'y', 12)).toHaveLength(1);
+    const tree = xyCut(titles);
+    expect(tree.kind).toBe('columns');
+    // Titles far apart in height stay separate rows.
+    expect(splitAlong([at(0, 100, 200, 4), at(300, 140, 200, 4)], 'y', 12)).toHaveLength(2);
+    // A thin line just under a box is its own row, as before.
+    expect(splitAlong([at(0, 0, 300, 200), at(0, 204, 300, 4)], 'y', 12)).toHaveLength(2);
+  });
+
   it('reads rows first, then columns inside them, then rows again', () => {
     const tree = xyCut([
       at(0, 0, 1000, 50),

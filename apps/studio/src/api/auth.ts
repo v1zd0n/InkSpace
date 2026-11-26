@@ -27,3 +27,13 @@ export async function logout(): Promise<void> {
   const { response, error } = await api.POST('/auth/logout');
   if (!response.ok) throw toApiError(response, error);
 }
+
+/**
+ * Deletes the person's data on our server (`DELETE /auth/me`): the sites they own alone, with
+ * their pictures and published pages; shared sites stay with the other owners. Called before
+ * the account itself goes, so nothing of theirs is left behind.
+ */
+export async function deleteMyData(): Promise<void> {
+  const { response, error } = await api.DELETE('/auth/me');
+  if (!response.ok) throw toApiError(response, error);
+}

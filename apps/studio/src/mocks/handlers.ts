@@ -205,6 +205,14 @@ export function createHandlers(db: MockDb, { latency = 'real' }: MockApiOptions 
       },
     ),
 
+    http.delete(apiUrl('/auth/me'), async () => {
+      await delay();
+      const user = db.sessionUser();
+      if (!user) return errorResponse(401, 'unauthorized');
+      db.deleteMyData(user.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+
     http.delete<{ projectId: string }>(apiUrl('/projects/:projectId'), async ({ params }) => {
       await delay();
       const user = db.sessionUser();

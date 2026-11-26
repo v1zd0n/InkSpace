@@ -2,6 +2,15 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-11-16
+
+- Backups (scripts/backup.sh): one command saves the database, the pictures and the published sites into a dated folder, fails loudly when a part is empty (an empty dump still gzips to a few bytes, so the dump itself is checked), and keeps 14 days. docs/hosting.md has the nightly cron, copying them to another computer, and restoring.
+- Published sites are cheaper to visit again (services/api): every file gets an ETag (a hash of it), and a browser that already has it gets `304 Not Modified` instead of the file. Before, `no-cache` without a tag meant every page, font and picture was downloaded on every visit. `no-cache` stays, so a new publish shows at once. Tags rewritten by Caddy's compression (`W/`, `-gzip`) are understood.
+- The studio loads faster (apps/studio): the editor, rooms, the wizard, the preview, the blog list and the lab tools load when they are first opened. The start page, login and the projects list used to download every tool in one 2.4 MB file; now they get about 1.7 MB, and the editor's 0.4 MB comes only with the editor. What is left is React, the router, the translations and Supabase, which every page needs.
+- The accessibility report form says "try again in about an hour" when our server's limit of 5 reports an hour is reached, instead of "check the connection".
+- Deleting an account deletes the person's data too (apps/studio): "Изтрий профила" now calls `DELETE /auth/me` before the Supabase account goes, and stops if our server cannot do it, so no sites, pictures or published pages are left behind. The mock deletes the person's sites the same way.
+- Drawn titles side by side (packages/sketch): three titles drawn over three cards stayed one under the other, because the XY-cut keeps marks in one row only when they overlap by more than 12 units, and a drawn title line is only a few units thick. Thin marks next to thin marks now share a row when their middles are within 12 units, so the titles become columns like the pictures and text around them. A thin line just under a box is still a row of its own. Found while recording the demo video.
+
 ## 2026-11-14
 
 - Projects in order (apps/studio, services/api, packages/pages): "Моите проекти" has a search by name, an order (last changed, name, published first) and filters (favourites, published, not published, archive), remembered on this computer. Favourites and the archive are each member's own marks (`project_members.favourite`, `archived_at`); archiving deletes nothing. Each card draws the site's home page part by part in its theme's colours, from `projectPreview` that the API and the mock share.
@@ -9,6 +18,8 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 - Hard: `announce()` cuts a message not yet said, so the check's result right after publishing hid "Сайтът е публикуван…"; it now waits until that was said. The check found real broken links in the demo blog (`/statii/…`).
 
 ## 2026-11-13
+
+- Demo mode publishing (apps/studio, vite.config.ts): a published demo site now shows the pictures uploaded in the studio, such as paintings over the site; before, its `/media/…` addresses were missing at 127.0.0.1:4000. The demo site server also comes back after the dev server restarts (a changed config), instead of losing port 4000 to the old one. Found while recording the "making a site" demo video.
 
 - Help and a finished published site (apps/studio, services/build, services/api): a help at `/help` with twelve short articles, a search and the snail, linked from the menu and from the panels it explains ("Помощ: …"); "Какво ново" once per version above the projects. Every published site now has its own icon (the first letter of its name on its primary colour, or a chosen picture), a `site.webmanifest`, and a 404 page between its own menu and footer. "Търсачки и споделяне" draws a picture for sharing from the site's name and colours and shows how a shared link looks.
 - The site is yours: "Свали сайта (.zip)" builds the site as it would go online and downloads it; "Запази като шаблон…" keeps a frozen copy (pictures copied) that "Нов сайт" offers under "Моите шаблони".
@@ -21,6 +32,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 - Hard: the first visit loads the code before the service worker takes over, so it never saw those files, and the server's `Vary: Origin` kept cached scripts from matching the page's requests. The page now puts what it loaded into the worker's cache, and hashed files are matched without Vary. The dark theme needed the hard-coded warm whites in the CSS turned into tokens first (same values in the light theme).
 
 ## 2026-11-12
+
+- Deleting a person's data (services/api): `DELETE /auth/me` deletes the sites someone owns alone, with their pictures and published pages, and removes them from shared sites. Until now deleting an account in the studio only removed it from Supabase, and everything on our server stayed. The studio needs to call it first (A).
+- Limit on accessibility reports (services/api): 5 reports per address an hour, then 429. The form is public and every report is emailed to the team, so without a limit a script could fill the team's inbox. The 429 answer and the counting are now shared with the login limits (`src/limits.ts`).
 
 - Five finished website starters (apps/studio): distinct blog, portfolio, business, organisation and event compositions using editable cards, features, section tones and split contact areas. The gallery follows the real block trees, including their column spans. Removing an optional section also removes buttons pointing to it.
 - Checked personalised answers and every section combination, plus the actual website rendering, accessibility, navigation and phone reflow. See `docs/site-templates.md`.

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -84,12 +85,16 @@ export function serveSites(
     for (const path of filesOfPath(request.url) ?? []) {
       const bytes = await readIfFile(join(folder, ...path.split('/')));
       if (bytes) {
-        return reply
-          .code(200)
-          .header('content-type', contentType(path))
+        // "no-cache" makes browsers ask each time, so a new publish shows at once; the ETag
+        // lets them keep what did not change (a 304 without the file) instead of downloading
+        // every page, font and picture again on every visit.
+        const etag = etagOf(bytes);
+        reply
           .header('cache-control', 'no-cache')
-          .header('x-content-type-options', 'nosniff')
-          .send(bytes);
+          .header('etag', etag)
+          .header('x-content-type-options', 'nosniff');
+        if (matches(request.headers['if-none-match'], etag)) return reply.code(304).send();
+        return reply.code(200).header('content-type', contentType(path)).send(bytes);
       }
     }
     const notFoundPage = await readIfFile(join(folder, '404.html'));
@@ -98,4 +103,26 @@ export function serveSites(
       .header('content-type', 'text/html; charset=utf-8')
       .send(notFoundPage ?? 'Not found');
   });
+}
+
+/** A strong ETag of a file: its content's hash, so it changes exactly when the file does. */
+export function etagOf(bytes: Uint8Array): string {
+  return `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 27)}"`;
+}
+
+/**
+ * Whether an If-None-Match header names this ETag (or `*`). Weak tags count too, and so do the
+ * tags a compressing proxy (Caddy's `encode`) hands out for the same file (`"…-gzip"`).
+ */
+export function matches(ifNoneMatch: string | undefined, etag: string): boolean {
+  if (!ifNoneMatch) return false;
+  return ifNoneMatch
+    .split(',')
+    .map((tag) =>
+      tag
+        .trim()
+        .replace(/^W\//, '')
+        .replace(/-(gzip|zstd|br)"$/, '"'),
+    )
+    .some((tag) => tag === '*' || tag === etag);
 }

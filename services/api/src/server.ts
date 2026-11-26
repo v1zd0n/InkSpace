@@ -42,6 +42,8 @@ const app = await buildApp({
   trustProxy: config.secureCookies,
   // 20 logins or registrations per address in 15 minutes: enough for people, not for guessing.
   authAttempts: createRateLimiter({ limit: 20, windowMs: 15 * 60_000 }),
+  // 5 accessibility reports per address an hour: plenty for a person, too few to flood the team.
+  feedbackAttempts: createRateLimiter({ limit: 5, windowMs: 60 * 60_000 }),
   supabase: config.supabaseUrl
     ? { url: config.supabaseUrl }
     : config.supabaseStandIn

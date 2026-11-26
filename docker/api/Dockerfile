@@ -5,13 +5,17 @@ FROM node:24-slim
 RUN npm install --global pnpm@12.10.1
 WORKDIR /app
 
-# The workspace's manifests first, so the dependencies are only installed again when they change.
+# The workspace's packages and services; the studio is not needed here.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages
 COPY services ./services
 # Only the API and the workspace packages it uses; our own lifecycle scripts (lefthook) are
 # for development.
-RUN pnpm install --frozen-lockfile --filter "@ssb/api..." --ignore-scripts
+# pnpm's store is kept in Docker's build cache, so a rebuild after a code change links the
+# packages it already has instead of downloading them all again.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter "@ssb/api..." --ignore-scripts \
+    --store-dir /pnpm/store --package-import-method copy
 
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0

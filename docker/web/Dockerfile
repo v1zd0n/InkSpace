@@ -6,7 +6,11 @@ FROM node:24-slim AS studio
 RUN npm install --global pnpm@12.10.1
 WORKDIR /app
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@ssb/studio..." --ignore-scripts
+# pnpm's store is kept in Docker's build cache, so a rebuild after a code change links the
+# packages it already has instead of downloading them all again.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter "@ssb/studio..." --ignore-scripts \
+    --store-dir /pnpm/store --package-import-method copy
 
 # The Supabase project the studio signs people in with. Both values reach every browser (they
 # are meant to); without them the studio would fall back to its development stand-in.

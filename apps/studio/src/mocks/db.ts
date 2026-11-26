@@ -301,6 +301,8 @@ export interface MockDb extends ManageDb, BlogDb {
   ): Project | undefined;
   /** Deletes an own project with everything in it; false when it is not there. */
   deleteProject(userId: string, projectId: string): boolean;
+  /** Deletes the sites and templates the user owns (`DELETE /auth/me`); how many went. */
+  deleteMyData(userId: string): number;
   /** The user's templates, the newest first. */
   listTemplates(userId: string): MockTemplate[];
   /** A frozen copy of a site as a template; null when the site is not the user's. */
@@ -607,6 +609,13 @@ export function createMockDb(storage: KeyValueStorage | null = null): MockDb {
       data.projects = data.projects.filter((project) => project.id !== projectId);
       save();
       return true;
+    },
+
+    deleteMyData(userId) {
+      const before = data.projects.length;
+      data.projects = data.projects.filter((project) => project.ownerId !== userId);
+      save();
+      return before - data.projects.length;
     },
 
     getSite(userId, projectId) {

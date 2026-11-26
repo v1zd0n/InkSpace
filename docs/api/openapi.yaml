@@ -132,6 +132,20 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [auth]
+      operationId: deleteMyData
+      summary: Delete the signed-in person's data, before their account is deleted
+      description: |
+        Sites the person owns alone are deleted with their pictures and published sites; sites
+        with another owner stay for the others. Then the person, their memberships, sessions and
+        API keys go. The studio calls it just before it deletes the Supabase account
+        (`delete_my_account`). It cannot be undone.
+      responses:
+        '204':
+          description: Deleted; the session cookie is cleared too.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /projects:
     get:
       tags: [projects]
@@ -1902,6 +1916,8 @@ paths:
                 $ref: '#/components/schemas/FeedbackReceipt'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
 security:
   - bearerAuth: []
   - sessionCookie: []
@@ -1951,8 +1967,9 @@ components:
   responses:
     TooManyAttempts:
       description: >-
-        Too many logins or registrations from this address (`code` = `too_many_attempts`, 20 in
-        15 minutes); the `Retry-After` header and `retryAfterSeconds` say how long to wait.
+        Too many requests of this kind from this address (`code` = `too_many_attempts`: 20 logins
+        or registrations in 15 minutes, 5 accessibility reports an hour); the `Retry-After` header
+        and `retryAfterSeconds` say how long to wait.
       headers:
         Retry-After:
           schema:

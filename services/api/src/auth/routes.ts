@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { Database } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { HttpError, unauthorized } from '../errors.js';
+import { countAttempt, tooManyAttemptsSchema } from '../limits.js';
 import {
   errors,
   errorSchema,
@@ -29,13 +30,6 @@ export interface AuthOptions {
   /** Counts logins and registrations per address (the server's: 20 per 15 minutes); none: no limit. */
   attempts?: RateLimiter | null;
 }
-
-const tooManyAttemptsSchema = errorSchema
-  .extend({
-    retryAfterSeconds: z.number().int().describe('How long to wait before trying again.'),
-  })
-  .meta({ id: 'TooManyAttempts' })
-  .describe('Too many logins or registrations from this address (`too_many_attempts`).');
 
 /** People of requests that carry a valid Supabase access token (see `bearerUsers`). */
 const bearerUsers = new WeakMap<FastifyRequest, SessionUser>();
@@ -72,17 +66,6 @@ export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
   app,
   { db, secureCookies, attempts = null },
 ) => {
-  /** Refuses the request once its address has used up its attempts (password guessing, spam). */
-  function countAttempt(request: FastifyRequest, reply: FastifyReply): void {
-    if (!attempts) return;
-    const { allowed, retryAfterSeconds } = attempts.hit(request.ip);
-    if (allowed) return;
-    reply.header('retry-after', String(retryAfterSeconds));
-    throw new HttpError(429, 'too_many_attempts', 'Too many attempts; try again later', {
-      retryAfterSeconds,
-    });
-  }
-
   async function startSession(reply: FastifyReply, userId: string): Promise<void> {
     const { token, expiresAt } = await createSession(db, userId);
     reply.setCookie(sessionCookieName, token, {
@@ -112,7 +95,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
       },
     },
     async (request, reply) => {
-      countAttempt(request, reply);
+      countAttempt(attempts, request, reply);
       const { name, email, password } = request.body;
       const passwordHash = await hashPassword(password);
       const [user] = await db
@@ -145,7 +128,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthOptions> = async (
       },
     },
     async (request, reply) => {
-      countAttempt(request, reply);
+      countAttempt(attempts, request, reply);
       const { email, password } = request.body;
       const [user] = await db.select().from(users).where(eq(users.email, email));
       const valid = await verifyPassword(user?.passwordHash ?? null, password);
