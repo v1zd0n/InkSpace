@@ -49,7 +49,7 @@ describe('the Management tab', () => {
       'aria-current',
       'page',
     );
-    await waitFor(() => expect(document.title).toBe('Екип – Моят блог – управление · Sketchy'));
+    await waitFor(() => expect(document.title).toBe('Екип – Моят блог – управление · InkSpace'));
   });
 
   it('shows on the overview that the site is online and where', async () => {

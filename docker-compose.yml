@@ -7,6 +7,8 @@
 #   docker compose down      # stop them; the data stays in the named volumes
 #
 # Ports are bound to 127.0.0.1, so nothing is reachable from other computers.
+# The project keeps its first name (from before InkSpace): Docker names the volumes after it,
+# so a new name would start with an empty database.
 name: sketch-site-builder
 
 services:

@@ -62,7 +62,7 @@ export function httpLinkChecker({
           agent: false,
           lookup,
           timeout: timeoutMs,
-          headers: { 'user-agent': 'SketchSiteBuilder-LinkCheck/1', accept: '*/*' },
+          headers: { 'user-agent': 'InkSpace-LinkCheck/1', accept: '*/*' },
         },
         (response: IncomingMessage) => {
           resolve(response.statusCode ?? 0);

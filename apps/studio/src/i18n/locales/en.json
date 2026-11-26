@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Sketchy",
-    "documentTitle": "{{page}} · Sketchy"
+    "name": "InkSpace",
+    "documentTitle": "{{page}} · InkSpace"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -242,7 +242,7 @@
         },
         "open": {
           "q": "Is it open source?",
-          "a": "Yes. Sketchy is open source under the GPL v3 licence."
+          "a": "Yes. InkSpace is open source under the GPL v3 licence."
         }
       }
     },
@@ -253,7 +253,7 @@
     },
     "footer": {
       "licence": "Open source under the GPL v3 licence.",
-      "copyright": "© 2026 Sketchy"
+      "copyright": "© 2026 InkSpace"
     },
     "coffee": {
       "wipe": "Wipe the spilled coffee with the rag",
@@ -2108,7 +2108,7 @@
       "title": "Publishing",
       "intro": "Where the site is published, and every earlier publication.",
       "target": "Where",
-      "targetText": "On its own Sketchy address. Other places (Netlify, GitHub Pages, your own server) are coming.",
+      "targetText": "On its own InkSpace address. Other places (Netlify, GitHub Pages, your own server) are coming.",
       "publishNow": "Publish now",
       "published": "The site is published at {{url}}.",
       "history": "History",
@@ -2134,7 +2134,7 @@
       "pagesPrivateHint": "GitHub Pages on a private repository needs a paid GitHub plan.",
       "create": "Create GitHub repository",
       "creating": "Creating the repository…",
-      "connectText": "To create a repository, Sketchy needs GitHub's permission. You will go to GitHub and come back here.",
+      "connectText": "To create a repository, InkSpace needs GitHub's permission. You will go to GitHub and come back here.",
       "connectPrivateText": "For a private repository GitHub asks for a wider permission. You will go to GitHub and come back here.",
       "connect": "Connect GitHub",
       "connecting": "Opening GitHub…",
@@ -2743,7 +2743,7 @@
   },
   "statement": {
     "title": "Accessibility statement",
-    "lead": "We want everyone to be able to use Sketchy: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
+    "lead": "We want everyone to be able to use InkSpace: with a keyboard, a screen reader, their voice, enlarged text or a shaking hand. Here is how far we got and what is not ready yet.",
     "standard": {
       "title": "What we aim for",
       "text": "We aim for level AA of WCAG 2.2 – the international Web Content Accessibility Guidelines."
@@ -3998,12 +3998,12 @@
       "copy": "Copy the link",
       "copied": "Copied",
       "share": "Share",
-      "shareTitle": "An invitation to Sketchy"
+      "shareTitle": "An invitation to InkSpace"
     },
     "invitePage": {
       "title": "{{name}} invites you to be friends",
       "missingTitle": "No such invitation",
-      "intro": "Friends on Sketchy with @{{username}}: you draw together and chat while you draw.",
+      "intro": "Friends on InkSpace with @{{username}}: you draw together and chat while you draw.",
       "accept": "Accept the invitation",
       "accepting": "Accepting…",
       "signInFirst": "To accept, log in or make an account. You will come back here after."
@@ -4224,7 +4224,7 @@
   },
   "install": {
     "button": "Install as an app",
-    "done": "Sketchy is installed: you will find it among your apps.",
+    "done": "InkSpace is installed: you will find it among your apps.",
     "dismissed": "Not installed. You can do it later from the menu."
   },
   "help": {

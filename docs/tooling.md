@@ -63,7 +63,7 @@ Sign up in the studio as usual: the stand-in Supabase makes the account, and the
 - `.github/CODEOWNERS`: from docs/layout.md owners.
 - Also in CI: `pnpm test:scripts` (tests of the root scripts) and `pnpm check:licences` (production dependencies must have an allowed licence; `scripts/check-licences.mjs`).
 - Protecting `main` (step 0.5): the ruleset is in `.github/rulesets/protect-main.json` (pull request with 1 approval, the CI and secret-scan checks, no force pushes, no deletion). Someone with admin rights on the repository applies it once:
-  `gh auth login`, then `gh api repos/v1zd0n/sketch-site-builder/rulesets --method POST --input .github/rulesets/protect-main.json`.
+  `gh auth login`, then `gh api repos/v1zd0n/InkSpace/rulesets --method POST --input .github/rulesets/protect-main.json`.
   On GitHub Free, rulesets only work on public repositories; while the repository is private it needs GitHub Pro or a Team plan (or the same settings by hand under Settings → Rules).
 
 ## Editor

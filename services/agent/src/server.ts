@@ -8,7 +8,7 @@ const server = createDrawingServer({
   ...(process.env.STUDIO_URL ? { origins: [process.env.STUDIO_URL] } : {}),
 });
 server.listen(port, host, () => {
-  console.log(`Sketchy drawing assistant: http://${host}:${port}/assistant/status`);
+  console.log(`InkSpace drawing assistant: http://${host}:${port}/assistant/status`);
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

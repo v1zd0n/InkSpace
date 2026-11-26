@@ -17,7 +17,7 @@ const validModel = (bytes: Buffer) =>
 let session: Promise<InferenceSession> | null = null;
 
 async function loadSession(signal: AbortSignal): Promise<InferenceSession> {
-  const path = join(homedir(), '.cache', 'sketch-site-builder', 'u2netp.onnx');
+  const path = join(homedir(), '.cache', 'inkspace', 'u2netp.onnx');
   let model = await readFile(path).catch(() => null);
   if (!model || !validModel(model)) {
     const response = await fetch(modelUrl, {

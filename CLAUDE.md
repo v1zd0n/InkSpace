@@ -1,4 +1,4 @@
-# Sketch Site Builder
+# InkSpace
 
 Accessible website builder: draw a sketch (or speak), get a real site you can edit and publish.
 

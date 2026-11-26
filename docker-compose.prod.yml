@@ -7,6 +7,8 @@
 #
 # The data stays in named volumes: the database, the pictures, the published sites and the
 # web server's certificates.
+# The project keeps its first name (from before InkSpace): Docker names the volumes after it,
+# so a new name would start with an empty database.
 name: sketch-site-builder-prod
 
 services:

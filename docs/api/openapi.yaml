@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Sketch Site Builder API
+  title: InkSpace API
   version: 0.16.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).

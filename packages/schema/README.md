@@ -1,6 +1,6 @@
 # @ssb/schema
 
-The page format of Sketch Site Builder: a page is a tree of blocks, and every change is an operation that comes with its inverse, so any change can be undone. See [SPEC.md](./SPEC.md) for the rules.
+The page format of InkSpace: a page is a tree of blocks, and every change is an operation that comes with its inverse, so any change can be undone. See [SPEC.md](./SPEC.md) for the rules.
 
 ```ts
 import { applyOp, createBlock, createPage, validate } from '@ssb/schema';

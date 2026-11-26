@@ -40,7 +40,7 @@ to add, and the site is served once the check finds them.
 ## 2. Settings
 
 ```sh
-git clone https://github.com/v1zd0n/sketch-site-builder.git && cd sketch-site-builder
+git clone https://github.com/v1zd0n/InkSpace.git /srv/inkspace && cd /srv/inkspace
 cp .env.example .env
 ```
 
@@ -123,14 +123,14 @@ checks that no part is empty, and removes backups older than 14 days (`KEEP_DAYS
 ```sh
 scripts/backup.sh                     # now, into ./backups/<date>/
 crontab -e                            # every night at 3:30:
-# 30 3 * * * cd /srv/sketch-site-builder && scripts/backup.sh >> backups/backup.log 2>&1
+# 30 3 * * * cd /srv/inkspace && scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
 A backup on the same server is lost with the server, so copy them away every night, e.g. from
 another computer (the ThinkCentre):
 
 ```sh
-# 0 5 * * * rsync -a server:/srv/sketch-site-builder/backups/ ~/site-backups/
+# 0 5 * * * rsync -a server:/srv/inkspace/backups/ ~/site-backups/
 ```
 
 Restoring a backup (`B=backups/<date>`), with the app stopped except the database:

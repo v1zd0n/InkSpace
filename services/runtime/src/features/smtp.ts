@@ -10,7 +10,7 @@ export interface SmtpSettings {
   /** Without a user the server is used without logging in (a local relay). */
   user: string | null;
   password: string | null;
-  /** The sender people see, e.g. `Sketch Site Builder <no-reply@example.bg>`. */
+  /** The sender people see, e.g. `InkSpace <no-reply@example.bg>`. */
   from: string;
 }
 

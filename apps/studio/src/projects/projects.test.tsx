@@ -11,7 +11,7 @@ describe('project list', () => {
     renderApp('/projects');
 
     await screen.findByRole('heading', { level: 1, name: 'Моите проекти' });
-    await waitFor(() => expect(document.title).toBe('Моите проекти · Sketchy'));
+    await waitFor(() => expect(document.title).toBe('Моите проекти · InkSpace'));
 
     const main = screen.getByRole('main');
     const names = within(main)

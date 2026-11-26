@@ -125,4 +125,4 @@ plan ends.
 ## Name
 
 Shortlist: **Скицник** (sketchbook; skitsnik.com/.app/.dev free on 16.11), Рисувай,
-Чертеж, SketchSite. "Sketchy" means "dodgy" in English and its domains are taken.
+Чертеж, SketchSite. "InkSpace" means "dodgy" in English and its domains are taken.

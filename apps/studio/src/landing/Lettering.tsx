@@ -125,7 +125,7 @@ function DeskTool({
 /**
  * The start of the start page: the tools on the desk letter the name of the studio and go back to
  * their places (`toolScript.ts`). The lamp turns to the name (`Hero`), the coral pencil rules the
- * guide lines, the blue pencil sketches the axes of the letters of "Sketchy" and is sharpened,
+ * guide lines, the blue pencil sketches the axes of the letters of "InkSpace" and is sharpened,
  * the fine brush goes along them and the letters show where it passes – in the type of the logo
  * and the titles, the dark coral of "Ние ще го построим." –, the flat brush lays a gold stroke
  * under the name, the tangerine pencil draws stars round it and the eraser rubs the guide lines

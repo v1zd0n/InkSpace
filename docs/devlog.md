@@ -120,7 +120,7 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-11-02
 
-- The studio is called Sketchy. The start page opens with a metal bucket of red paint that swings in, tips over and pours the name along the desk in wet, glossy letters that drip, then flies off to the side; the WCAG stamp is gone, the coffee moved up into the corner and the rag wipes it where it passes, leaving streaks. The questions open one at a time, and every move to another page plays a transition: the new page is painted over the old one with a brush.
+- The studio is called InkSpace. The start page opens with a metal bucket of red paint that swings in, tips over and pours the name along the desk in wet, glossy letters that drip, then flies off to the side; the WCAG stamp is gone, the coffee moved up into the corner and the rag wipes it where it passes, leaving streaks. The questions open one at a time, and every move to another page plays a transition: the new page is painted over the old one with a brush.
 - The paper plane flies a smooth curve walked at an even speed, its nose always where it goes, banking as much as the turn is tight; it climbs and dives, loops, rolls, leaves a pencil line, and lands on the footer.
 - Hard: the paint is one SVG filter (the blobs flow together, then are lit and shine), and the bucket, the stream and the edge of what is poured are three CSS animations with the same timing, so the letters appear just where the stream falls. React Router turns a view transition on only when a link says so, and a link that says nothing passes `viewTransition: undefined`, which switched it off again.
 

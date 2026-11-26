@@ -70,7 +70,7 @@ export function hordePayload(job: ArtJob, dryRun = false) {
 const headersOf = (settings: HordeSettings) => ({
   apikey: settings.apiKey,
   'content-type': 'application/json',
-  'Client-Agent': 'SketchSiteBuilder:0.2:https://github.com/v1zd0n/sketch-site-builder',
+  'Client-Agent': 'InkSpace:0.2:https://github.com/v1zd0n/InkSpace',
 });
 
 /** What a job would cost in kudos, without painting anything (`dry_run`). */

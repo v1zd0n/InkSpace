@@ -89,14 +89,14 @@ describe('loadConfig', () => {
         SMTP_HOST: ' smtp.example.bg ',
         SMTP_USER: 'no-reply@example.bg',
         SMTP_PASSWORD: 'secret',
-        MAIL_FROM: 'Sketch Site Builder <no-reply@example.bg>',
+        MAIL_FROM: 'InkSpace <no-reply@example.bg>',
       }).mail,
     ).toEqual({
       host: 'smtp.example.bg',
       port: 587,
       user: 'no-reply@example.bg',
       password: 'secret',
-      from: 'Sketch Site Builder <no-reply@example.bg>',
+      from: 'InkSpace <no-reply@example.bg>',
     });
     expect(
       loadConfig({ ...base, SMTP_HOST: 'relay', SMTP_PORT: '465', MAIL_FROM: 'a@b.bg' }).mail,

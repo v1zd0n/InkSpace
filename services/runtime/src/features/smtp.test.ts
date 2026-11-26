@@ -8,7 +8,7 @@ const settings: SmtpSettings = {
   port: 587,
   user: 'no-reply@example.bg',
   password: 'secret',
-  from: 'Sketch Site Builder <no-reply@example.bg>',
+  from: 'InkSpace <no-reply@example.bg>',
 };
 
 const email = {
@@ -64,7 +64,7 @@ describe('smtpMailer', () => {
       },
     });
     await mailer.send(email);
-    expect(raw).toContain('From: Sketch Site Builder <no-reply@example.bg>');
+    expect(raw).toContain('From: InkSpace <no-reply@example.bg>');
     expect(raw).toContain('To: ana@example.bg');
     expect(raw).toContain('Reply-To: ivan@example.com');
     // Non-ASCII subjects are encoded, as mail servers need.

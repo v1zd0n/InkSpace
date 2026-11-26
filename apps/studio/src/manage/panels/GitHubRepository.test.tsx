@@ -194,7 +194,7 @@ describe('"Свържи GitHub"', () => {
     render(<RouterProvider router={router} />);
     const user = userEvent.setup();
 
-    expect(await screen.findByText(/Sketchy има нужда от разрешение/)).toBeInTheDocument();
+    expect(await screen.findByText(/InkSpace има нужда от разрешение/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Свържи GitHub' }));
     await waitFor(() => expect(go).toHaveBeenCalledOnce());
     const target = new URL(String(go.mock.calls[0]?.[0]));

@@ -141,9 +141,7 @@ function smtpSettings(env: Record<string, string | undefined>): SmtpSettings | n
   }
   const from = env.MAIL_FROM?.trim();
   if (!from) {
-    throw new Error(
-      'Set MAIL_FROM (e.g. "Sketch Site Builder <no-reply@example.bg>") with SMTP_HOST.',
-    );
+    throw new Error('Set MAIL_FROM (e.g. "InkSpace <no-reply@example.bg>") with SMTP_HOST.');
   }
   return {
     host,

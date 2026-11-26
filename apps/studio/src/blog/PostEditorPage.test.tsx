@@ -46,7 +46,7 @@ describe('the post editor', () => {
       'href',
       '/p/demo-blog/blog',
     );
-    await waitFor(() => expect(document.title).toBe('Тракийски съкровища – блог · Sketchy'));
+    await waitFor(() => expect(document.title).toBe('Тракийски съкровища – блог · InkSpace'));
 
     const toolbar = screen.getByRole('toolbar', { name: 'Форматиране' });
     const buttons = within(toolbar).getAllByRole('button');

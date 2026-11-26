@@ -56,7 +56,7 @@ class Problem(Exception):
 
 
 app = FastAPI(
-    title="Sketchy – vision",
+    title="InkSpace – vision",
     version="0.1.0",
     description="Reads photos of paper sketches and returns their strokes (task A22).",
     license_info={"name": "GPL-3.0-only", "identifier": "GPL-3.0-only"},
