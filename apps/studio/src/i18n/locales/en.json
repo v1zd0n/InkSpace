@@ -2119,7 +2119,7 @@
       "online": "Online",
       "earlier": "Earlier version",
       "restore": "Bring this version back",
-      "restoreLabel": "Bring back the version of {{date}}",
+      "restoreLabel": "Bring this version back, from {{date}}",
       "restored": "The version of {{date}} is online again.",
       "confirmTitle": "Bring back the earlier version?",
       "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back."

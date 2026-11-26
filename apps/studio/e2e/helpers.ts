@@ -41,8 +41,13 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
   // The previews of the site and of a post run no scripts, so axe cannot look inside them (it
   // waits for them in vain). The blocks' own accessibility rules and the HTML validator check the
   // site; a post's text is checked in the editor, where it is the same.
+  // label-content-name-mismatch was experimental until axe-core 4.14 and is left out as before:
+  // it counts a control's whole text as its label, so it flags names that are the label with a
+  // description beside it (library, sections, themes, time machine) and open tree items, whose
+  // child items sit inside them. WCAG 2.5.3 asks only that the name contains the label.
   const results = await new AxeBuilder({ page })
     .withTags(axeTags)
+    .disableRules(['label-content-name-mismatch'])
     .exclude('iframe.site-preview__frame')
     .exclude('iframe.post-preview__frame')
     .analyze();

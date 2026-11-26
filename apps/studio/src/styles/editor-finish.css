@@ -503,8 +503,11 @@
   height: 1.45rem;
 }
 
+/* A sticker only shows the tool: the pointer goes through it to the control underneath (a tilted
+   sticker would otherwise lie over the transparent radio of a paint choice and take its click). */
 .editor .drawn-icon__picture {
   transition: transform var(--duration-fast) ease-out;
+  pointer-events: none;
 }
 
 /* A small, quick tilt when a tool is pointed at: the stickers feel picked up, not animated. */

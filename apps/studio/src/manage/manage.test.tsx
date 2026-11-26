@@ -106,7 +106,7 @@ describe('the Management tab', () => {
     expect(rows).toHaveLength(3);
     expect(within(rows[0]!).getByText('Онлайн')).toBeInTheDocument();
 
-    await user.click(within(rows[2]!).getByRole('button', { name: /Върни версията от/ }));
+    await user.click(within(rows[2]!).getByRole('button', { name: /Върни тази версия от/ }));
     const dialog = screen.getByRole('alertdialog', { name: 'Да се върне ли по-старата версия?' });
     expect(within(dialog).getByRole('button', { name: 'Отказ' })).toHaveFocus();
     await user.click(within(dialog).getByRole('button', { name: 'Върни тази версия' }));
