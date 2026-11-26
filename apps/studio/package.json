@@ -43,7 +43,7 @@
     "@tiptap/react": "3.35.0",
     "@tiptap/starter-kit": "3.35.0",
     "ai": "7.0.177",
-    "i18next": "^26.4.2",
+    "i18next": "^27.2.6",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.77.0",
     "microsoft-cognitiveservices-speech-sdk": "1.53.0",
