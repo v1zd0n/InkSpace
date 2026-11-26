@@ -10,6 +10,10 @@ updates:
         patterns: ['@tiptap/*']
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the Node.js we run (24, see package.json engines), not the newest one.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
