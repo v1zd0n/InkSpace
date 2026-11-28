@@ -1,38 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { seed, seedAccounts } from './seed.js';
+import { seed, seedAccount } from './seed.js';
 import { sessionCookies, useTestApp } from './test/helpers.js';
 
 describe('seed', () => {
   const context = useTestApp();
 
-  async function login(email: string, password: string) {
+  async function login() {
     const response = await context.app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { email, password },
+      payload: { email: seedAccount.email, password: seedAccount.password },
     });
     expect(response.statusCode).toBe(200);
     return sessionCookies(response);
   }
 
-  it('creates one account for every role, all members of the demo project', async () => {
+  it('creates the one test account, which owns the demo site and so may do everything', async () => {
     await seed(context.db);
 
-    expect(seedAccounts.map((account) => account.role)).toEqual(['owner', 'editor', 'viewer']);
-    for (const account of seedAccounts) {
-      const cookies = await login(account.email, account.password);
-      const projects = await context.app.inject({ method: 'GET', url: '/api/projects', cookies });
-      expect(projects.json().items).toEqual([
-        expect.objectContaining({ name: 'Пекарна „Слънце“', role: account.role }),
-      ]);
-    }
+    const cookies = await login();
+    const projects = await context.app.inject({ method: 'GET', url: '/api/projects', cookies });
+    expect(projects.json().items).toEqual([
+      expect.objectContaining({ name: 'Пекарна „Слънце“', role: 'owner' }),
+    ]);
   });
 
-  it('gives the demo project a real page that loads', async () => {
+  it('gives the demo site a real page that loads', async () => {
     await seed(context.db);
-    const owner = seedAccounts[0];
-    const cookies = await login(owner.email, owner.password);
+    const cookies = await login();
     const [project] = (
       await context.app.inject({ method: 'GET', url: '/api/projects', cookies })
     ).json().items;
@@ -48,8 +44,7 @@ describe('seed', () => {
   it('can run twice without making duplicates', async () => {
     await seed(context.db);
     await seed(context.db);
-    const owner = seedAccounts[0];
-    const cookies = await login(owner.email, owner.password);
+    const cookies = await login();
     const projects = await context.app.inject({ method: 'GET', url: '/api/projects', cookies });
     expect(projects.json().items).toHaveLength(1);
   });

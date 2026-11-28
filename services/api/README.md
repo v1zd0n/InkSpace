@@ -3,18 +3,15 @@
 The REST API behind the studio: accounts, projects, pages, page versions, pictures. Fastify + Zod +
 Drizzle on PostgreSQL. What it does and its rules: [SPEC.md](SPEC.md).
 
-## Test accounts
+## Test account
 
-`pnpm --filter @ssb/api db:seed` creates one account for every role. All three are members of
-the demo project **Пекарна „Слънце“**:
+`pnpm --filter @ssb/api db:seed` creates the one test account, `test@inkspace.bg` with the
+password `InkSpace-Test-2026`. People have one role, user: in their own sites they own
+everything, so this account may do all an owner, an editor and a viewer may. It owns the demo
+site **Пекарна „Слънце“**. (Editors and viewers exist only for people invited into someone
+else's team.)
 
-| Role   | Email              | Password        | May                                     |
-| ------ | ------------------ | --------------- | --------------------------------------- |
-| owner  | `owner@primer.bg`  | `owner-parola`  | everything                              |
-| editor | `editor@primer.bg` | `editor-parola` | read and change pages, restore versions |
-| viewer | `viewer@primer.bg` | `viewer-parola` | only read                               |
-
-These passwords are public, so the seed refuses to run when `NODE_ENV=production`.
+The password is public, so the seed refuses to run when `NODE_ENV=production`.
 
 ## Run it
 
@@ -50,7 +47,7 @@ another program that also uses port 9000 (e.g. a torrent client's web page).
 Log in as the editor, then send a picture (`curl` keeps the session cookie in `cookies.txt`):
 
 ```sh
-curl -c cookies.txt -H 'content-type: application/json'   -d '{"email":"editor@primer.bg","password":"editor-parola"}' http://127.0.0.1:3000/api/auth/login
+curl -c cookies.txt -H 'content-type: application/json'   -d '{"email":"test@inkspace.bg","password":"InkSpace-Test-2026"}' http://127.0.0.1:3000/api/auth/login
 curl -b cookies.txt http://127.0.0.1:3000/api/projects          # copy the project id
 curl -b cookies.txt -F file=@photo.jpg http://127.0.0.1:3000/api/projects/<project id>/media
 ```
