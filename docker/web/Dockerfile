@@ -23,6 +23,8 @@ ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
 RUN test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" \
     || (echo "Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env" && exit 1)
+# The studio's public address (https://inkspace.app), for the sitemap and link previews.
+ARG VITE_PUBLIC_URL
 RUN pnpm --filter @ssb/studio build
 
 FROM caddy:2.10-alpine
