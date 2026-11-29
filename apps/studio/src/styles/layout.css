@@ -70,7 +70,7 @@
     0 0 0 3px var(--brand-200);
 }
 
-/* Logo: the mark (a pencil line turning into page blocks) and the name. */
+/* Logo: the mark (a pen line that becomes a page with its blocks) and the name. */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -92,18 +92,9 @@
   letter-spacing: -0.02em;
 }
 
+/* The name in the coral ink of the logo (4.2:1 on the paper, large bold text). */
 .logo__name span {
-  background: var(--gradient-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-/* Fallback when gradient text is not supported: the readable dark colour. */
-@supports not (background-clip: text) {
-  .logo__name span {
-    color: var(--color-primary);
-  }
+  color: var(--at-coral-ink);
 }
 
 .public-layout__main,
