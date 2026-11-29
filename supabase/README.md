@@ -34,8 +34,10 @@ types can be generated for the studio.
 
 - Authentication → Sign In / Providers → Email: on; "Confirm email" off (no SMTP yet; Supabase's
   own e-mail only reaches the team's addresses, two an hour).
-- Authentication → URL Configuration: Site URL `http://localhost:5173`, Redirect URLs
-  `http://localhost:5173/**` (and the address of the published studio later).
+- Authentication → URL Configuration: Site URL `https://inkspace.app`, Redirect URLs
+  `https://inkspace.app/**` and, for development, `http://localhost:5173/**`. Without the
+  published studio's address here, sign-in with Google or GitHub and the links in Supabase's
+  e-mails do not come back to inkspace.app.
 - Google and GitHub: an OAuth client whose redirect URI is
   `https://<project ref>.supabase.co/auth/v1/callback`; its client id and secret go into the
   provider's settings in Supabase, never into the repository.

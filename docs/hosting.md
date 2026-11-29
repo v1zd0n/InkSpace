@@ -59,6 +59,44 @@ cd /srv/inkspace && docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f api
 ```
 
+### Working from another computer
+
+Nothing about the hosting lives only on one computer: the settings are in `/home/deploy` on the
+server, the deploy secrets in the repository's `production` environment, and the Workers on
+Cloudflare. A new computer needs only its own logins:
+
+- **GitHub:** `gh auth login`.
+- **The server:** an SSH key in `/home/deploy/.ssh/authorized_keys`. Without one, open the
+  instance in the Lightsail console (Connect using SSH, as `ubuntu`) and add the new public key
+  with `sudo tee -a /home/deploy/.ssh/authorized_keys`.
+- **AWS:** an IAM user (not the account's root keys) with Lightsail access, only to change the
+  instance itself (size, firewall, static IP).
+- **Cloudflare:** the dashboard, or an API token for `wrangler` (see
+  `infra/cloudflare/README.md`).
+
+### Still to do
+
+- **Supabase:** in the project's dashboard, Authentication → URL Configuration, set the Site
+  URL to `https://inkspace.app` and add `https://inkspace.app/**` to the Redirect URLs
+  (`supabase/README.md`). Until then, Google and GitHub sign-in do not come back to the studio.
+- **Optional:** a `CLOUDFLARE_API_TOKEN` secret, so the Deploy workflow updates the Workers
+  when `infra/cloudflare/` changes. Without it that step skips itself and the Workers are
+  updated by hand.
+
+### Known issues
+
+- **CI on `main` fails, independent of the hosting.** The "Browser tests with axe" job fails in
+  the assistant's tests (`e2e/assistant.spec.ts`, `e2e/assistant-image.spec.ts`) and
+  `e2e/dock.spec.ts`, and "Format, lint, typecheck, test, build" fails in `@ssb/agent`'s
+  `src/site/server.test.ts` ("the picture never came", a timing-dependent test). It has
+  failed on every run since 26 November 2026. When Turbo stops at that failure, the packages
+  after it (`@ssb/api` among them) are not tested, so a green run of those is not proof.
+- **Until CI passes, a pull request merges only with the admin bypass**
+  (`gh pr merge <n> --merge --admin`): the ruleset requires those checks. The Deploy workflow
+  does not depend on CI, so a merged pull request still goes online.
+- **Free plan limits** of the sites on Cloudflare (about 1,000 publishes a day, 25 MiB per
+  site): `infra/cloudflare/README.md`.
+
 ## What you need
 
 - A server with a public IPv4 address, ports 80 and 443 open, and Docker with Compose
