@@ -1,6 +1,6 @@
 # Sketch recognizer accuracy
 
-Run of 2026-11-08 on commit `910004f`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
+Run of 2026-11-29 on commit `973d728`. Test set: 200 shape drawings and 17 page drawings (and 20 photos of pages drawn on paper), all by the synthetic hand (`packages/sketch/src/evaluate/synthetic.ts`).
 
 > Only synthetic drawings so far. Collect drawings from people with the studio's /lab/collect page, label them at /lab/label and add the files to `packages/sketch/test-set/` (docs/accuracy/README.md).
 
@@ -83,7 +83,7 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 
 | Drawings | Pages | Blocks right | Tree similarity |
 | --- | ---: | ---: | ---: |
-| Photographed on paper | 20 | 96.7 % | 93.6 % |
+| Photographed on paper | 20 | 96.7 % | 92.8 % |
 | The same drawings on the screen | 16 | 97.2 % | 95.2 % |
 | Photographed by people | 0 | – | – |
 
@@ -97,11 +97,11 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 | photo-synthetic-page-two-columns-n4-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
 | photo-synthetic-page-blog-n4-2 | 20 | 21 | 20 | 100.0 % | 95.2 % |
 | photo-synthetic-page-two-columns-n4-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
-| photo-synthetic-page-blog-n6-1 | 20 | 22 | 19 | 95.0 % | 81.8 % |
+| photo-synthetic-page-blog-n6-1 | 20 | 25 | 19 | 95.0 % | 72.0 % |
 | photo-synthetic-page-two-columns-n6-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
 | photo-synthetic-page-blog-n6-2 | 20 | 21 | 18 | 90.0 % | 81.0 % |
 | photo-synthetic-page-two-columns-n6-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
-| photo-synthetic-page-blog-n8-1 | 20 | 25 | 16 | 80.0 % | 60.0 % |
+| photo-synthetic-page-blog-n8-1 | 20 | 28 | 16 | 80.0 % | 53.6 % |
 | photo-synthetic-page-two-columns-n8-1 | 7 | 7 | 7 | 100.0 % | 100.0 % |
 | photo-synthetic-page-blog-n8-2 | 20 | 22 | 18 | 90.0 % | 81.8 % |
 | photo-synthetic-page-two-columns-n8-2 | 7 | 7 | 7 | 100.0 % | 100.0 % |
@@ -116,6 +116,7 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 
 | Date | Drawings | By people | Shapes | Blocks | Tree |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-11-29 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-08 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-07 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-06 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
@@ -125,4 +126,3 @@ Every page drawn on the screen, as the pipeline drafted it, improved by the stan
 | 2026-11-02 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-11-01 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
 | 2026-10-29 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |
-| 2026-10-28 | 217 | 0 | 90.5 % | 97.3 % | 95.5 % |

@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-08",
-  "commit": "910004faf1d07120b7738ed617e3e7e441e4c6a4",
+  "date": "2026-11-29",
+  "commit": "973d72843665e8a89244510ac80b04f87d2e7b98",
   "testSet": {
     "shapes": 200,
     "pages": 17,
@@ -386,10 +386,10 @@
           {
             "id": "photo-synthetic-page-blog-n6-1",
             "expectedBlocks": 20,
-            "producedBlocks": 22,
+            "producedBlocks": 25,
             "correctBlocks": 19,
             "blockAccuracy": 0.95,
-            "treeSimilarity": 0.8181818181818181
+            "treeSimilarity": 0.72
           },
           {
             "id": "photo-synthetic-page-two-columns-n6-1",
@@ -418,10 +418,10 @@
           {
             "id": "photo-synthetic-page-blog-n8-1",
             "expectedBlocks": 20,
-            "producedBlocks": 25,
+            "producedBlocks": 28,
             "correctBlocks": 16,
             "blockAccuracy": 0.8,
-            "treeSimilarity": 0.6
+            "treeSimilarity": 0.5357142857142857
           },
           {
             "id": "photo-synthetic-page-two-columns-n8-1",
@@ -481,7 +481,7 @@
           }
         ],
         "blockAccuracy": 0.9666666666666667,
-        "treeSimilarity": 0.9360606060606061
+        "treeSimilarity": 0.9279372294372296
       },
       "people": null,
       "sameOnScreen": {
