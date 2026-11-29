@@ -23,7 +23,19 @@ export function subdomainUrl(
 }
 
 /** Names our own servers use, so no site can take them. */
-const reserved = new Set(['www', 'api', 'app', 'studio', 'admin', 'mail', 'static', 'cdn']);
+const reserved = new Set([
+  'www',
+  'api',
+  'app',
+  'studio',
+  'admin',
+  'mail',
+  'static',
+  'cdn',
+  'forms',
+  'status',
+  'deploy',
+]);
 
 /** One DNS label: lower-case letters, digits and inner hyphens, 1–63 characters. */
 export function isValidSubdomain(name: string): boolean {

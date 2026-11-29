@@ -26,3 +26,11 @@ export {
   type PublishToNewRepositoryResult,
   RepositoryCreatedError,
 } from './githubRepository.js';
+export {
+  bundleSite,
+  cloudflareSitesAdapter,
+  type CloudflareSitesOptions,
+  MAX_BUNDLE_BYTES,
+  removeCloudflareSite,
+  unbundleSite,
+} from './cloudflare.js';

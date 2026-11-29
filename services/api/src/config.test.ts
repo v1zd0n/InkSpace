@@ -113,6 +113,27 @@ describe('loadConfig', () => {
     expect(sites.root).toMatch(/\.sites$/);
   });
 
+  it('reads the sites Worker on Cloudflare: both settings or neither, over https', () => {
+    const base = { DATABASE_URL: 'postgres://localhost/ssb' };
+    expect(
+      loadConfig({
+        ...base,
+        SITES_CLOUDFLARE_URL: 'https://sites.example.workers.dev/',
+        SITES_CLOUDFLARE_TOKEN: 'token',
+      }).sites.cloudflare,
+    ).toEqual({ deployUrl: 'https://sites.example.workers.dev', token: 'token' });
+    expect(() =>
+      loadConfig({ ...base, SITES_CLOUDFLARE_URL: 'https://sites.example.workers.dev' }),
+    ).toThrow(/both/);
+    expect(() =>
+      loadConfig({
+        ...base,
+        SITES_CLOUDFLARE_URL: 'http://sites.example.workers.dev',
+        SITES_CLOUDFLARE_TOKEN: 'token',
+      }),
+    ).toThrow(/https/);
+  });
+
   it('publishes sites to the real domain over https in production, served by the web server', () => {
     const { sites } = loadConfig({
       DATABASE_URL: 'postgres://localhost/ssb',
@@ -126,6 +147,7 @@ describe('loadConfig', () => {
       scheme: 'https',
       serve: false,
       ipv4: null,
+      cloudflare: null,
     });
     expect(
       loadConfig({

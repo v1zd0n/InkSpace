@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far: download as ZIP, our own subdomain, Netlify (B8), Vercel (B12) and GitHub Pages. Later: Cloudflare, FTP/SFTP.
+Puts a built site online. Every hosting adapter has the same small interface, so the API can publish through any of them. Built so far: download as ZIP, our own subdomain, Cloudflare (the sites Worker), Netlify (B8), Vercel (B12) and GitHub Pages. Later: FTP/SFTP.
 
 ## Inputs
 
@@ -12,6 +12,7 @@ Puts a built site online. Every hosting adapter has the same small interface, so
 - Adapter settings, given when the adapter is made:
   - `zipAdapter()`: none.
   - `subdomainAdapter({ root, baseDomain, scheme? })`: the folder the web server serves the subdomains from, and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`; `scheme: 'http'` for `localhost`, which has no TLS).
+  - `cloudflareSitesAdapter({ deployUrl, token, baseDomain, fetch? })`: the sites Worker of `infra/cloudflare/sites`, its `DEPLOY_TOKEN` and the shared domain (`pekarna` → `https://pekarna.<baseDomain>/`). `removeCloudflareSite(options, site)` takes a site off.
   - `netlifyAdapter({ token, siteId, apiUrl?, fetch?, pollMs?, maxPolls? })`: the access token comes from `.env`; `fetch` is injected in tests.
   - `vercelAdapter({ token, project, teamId?, apiUrl?, fetch?, pollMs?, maxPolls? })`: the same for Vercel; `teamId` when the project belongs to a team.
   - `githubPagesAdapter({ token, repository, branch?, pages?, waitForBuild?, apiUrl?, fetch?, pollMs?, maxPolls? })`: a token that may write the repository's contents and Pages (the server's, or per request the signed-in person's OAuth token), the repository as `owner/name`, and the branch the files go to and Pages serves (`gh-pages` by default). `pages: false` only pushes the files (the result's `url` is null); `waitForBuild: false` gives the Pages address without waiting for GitHub's build.
@@ -44,7 +45,8 @@ interface DeployResult {
 ## Rules
 
 - Every adapter first runs `checkFiles`: a site without `index.html` or with a path that could leave its folder (`..`, `.`, empty parts, `\`, `:`, a leading `/`) is refused and nothing is uploaded.
-- Subdomain: the name is one DNS label (lower-case letters, digits, inner hyphens, at most 63 characters) and not one of ours (`www`, `api`, `app`, `studio`, `admin`, `mail`, `static`, `cdn`). The new files are written into a fresh folder that then replaces the old one by renaming, so visitors never get a mix, and files of the old version do not stay behind.
+- Subdomain: the name is one DNS label (lower-case letters, digits, inner hyphens, at most 63 characters) and not one of ours (`www`, `api`, `app`, `studio`, `admin`, `mail`, `static`, `cdn`, `forms`, `status`, `deploy`). The new files are written into a fresh folder that then replaces the old one by renaming, so visitors never get a mix, and files of the old version do not stay behind.
+- Cloudflare: the whole site is one bundle (`bundleSite`; `unbundleSite` reads it): "ISB1", the header's length (4 bytes, big-endian), a JSON header `{ files: { path: [offset, length, contentType] } }` and the files' bytes. It goes in one `PUT <deployUrl>/sites/<name>` with the token, and the Worker keeps it as one Workers KV value, so a publish is one KV write and visitors never get a mix of two versions. A bundle over 25 MiB (`MAX_BUNDLE_BYTES`, the KV limit) is refused before anything is sent; 401 → `unauthorized`, another failure → `host_failed`, no answer → `network`.
 - Netlify: the file digest API. The list of paths with their SHA-1 goes first; only the contents Netlify asks for are uploaded, each content once even if several paths share it; then the deploy is checked until it is `ready` (error → `host_failed`, still not ready after `maxPolls` → `timeout`).
 - Vercel: the REST API's file flow. `POST /v13/deployments` with every path, its SHA-1 and size; Vercel answers `400 missing_files` with the contents it lacks; those are uploaded once each to `POST /v2/files` (header `x-vercel-digest`), and the deployment is asked for again. Then `GET /v13/deployments/{id}` until `READY` (`ERROR` or `CANCELED` → `host_failed`, too long → `timeout`). `projectSettings.framework: null` because the files are already built.
 - GitHub Pages: GitHub's REST API, without a git program. The branch's last commit is read (none before the first deploy) and the ids of its files; only contents GitHub has not got are uploaded as blobs (the git blob id is worked out first, and GitHub's answer must match it). A tree with exactly the new files (no base tree, so old pages do not stay behind) and `.nojekyll` (the files are already built, and folders starting with `_` must be served) becomes one commit on top of the last one; the branch moves to it without force. Pages is turned on for the branch if it is off. Then `GET /pages/builds/latest` until that commit is `built` (`errored` → `host_failed`, too long → `timeout`). The deploy's id is the commit. Pages on a private repository needs a paid GitHub plan.

@@ -43,6 +43,11 @@ export interface Config {
     serve: boolean;
     /** The public IPv4 address of the sites' server, for own domains' A records (`SITES_IPV4`). */
     ipv4: string | null;
+    /**
+     * The sites Worker on Cloudflare (`SITES_CLOUDFLARE_URL`, `SITES_CLOUDFLARE_TOKEN`): with it,
+     * our subdomains are served by Cloudflare; the files are still kept in `root` for own domains.
+     */
+    cloudflare: { deployUrl: string; token: string } | null;
   };
   /**
    * The runtime of published sites (services/runtime), started by the API next to itself: the
@@ -111,6 +116,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
       scheme: env.SITES_SCHEME === 'http' || (!env.SITES_SCHEME && local) ? 'http' : 'https',
       serve: env.SITES_SERVE ? env.SITES_SERVE === 'true' : env.NODE_ENV !== 'production',
       ipv4: sitesIpv4(env.SITES_IPV4),
+      cloudflare: sitesCloudflare(env),
     },
     runtime: {
       port: runtimePort,
@@ -150,6 +156,22 @@ function smtpSettings(env: Record<string, string | undefined>): SmtpSettings | n
     password: env.SMTP_PASSWORD || null,
     from,
   };
+}
+
+/** The sites Worker's deploy address and token: both, or neither. */
+function sitesCloudflare(
+  env: Record<string, string | undefined>,
+): { deployUrl: string; token: string } | null {
+  const deployUrl = env.SITES_CLOUDFLARE_URL?.trim().replace(/\/+$/, '');
+  const token = env.SITES_CLOUDFLARE_TOKEN?.trim();
+  if (!deployUrl && !token) return null;
+  if (!deployUrl || !token) {
+    throw new Error('Set both SITES_CLOUDFLARE_URL and SITES_CLOUDFLARE_TOKEN, or neither.');
+  }
+  if (!/^https:\/\//.test(deployUrl)) {
+    throw new Error(`SITES_CLOUDFLARE_URL must be an https address, not "${deployUrl}".`);
+  }
+  return { deployUrl, token };
 }
 
 /** `SITES_IPV4`: an IPv4 address, or nothing. */

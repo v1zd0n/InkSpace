@@ -3,8 +3,11 @@ import { join } from 'node:path';
 
 import { BuildError, buildSite } from '@ssb/build';
 import {
+  cloudflareSitesAdapter,
+  type CloudflareSitesOptions,
   DeployError,
   isValidSubdomain,
+  removeCloudflareSite,
   subdomainAdapter,
   type SubdomainOptions,
   subdomainUrl,
@@ -47,6 +50,32 @@ export function subdomainPublisher(options: SubdomainOptions): Publisher {
       // Only a valid name: it is a folder name under the sites' root.
       if (!isValidSubdomain(siteName)) return;
       await rm(join(options.root, siteName), { recursive: true, force: true });
+    },
+  };
+}
+
+/**
+ * Our subdomains served by the sites Worker on Cloudflare (infra/cloudflare/sites). The files
+ * are also written to `<root>/<name>/` as with `subdomainPublisher`, so the API can still serve
+ * the site's own domain (`www.<own domain>`) from this server.
+ */
+export function cloudflarePublisher(
+  local: SubdomainOptions,
+  cloudflare: Omit<CloudflareSitesOptions, 'baseDomain'>,
+): Publisher {
+  const options = { ...cloudflare, baseDomain: local.baseDomain };
+  const onServer = subdomainPublisher(local);
+  const adapter = cloudflareSitesAdapter(options);
+  return {
+    urlOf: (siteName) => subdomainUrl(siteName, { baseDomain: local.baseDomain }),
+    async deploy(siteName, files) {
+      await onServer.deploy(siteName, files);
+      const result = await adapter.deploy({ site: siteName, files });
+      return result.url ?? subdomainUrl(siteName, { baseDomain: local.baseDomain });
+    },
+    async remove(siteName) {
+      await onServer.remove(siteName);
+      await removeCloudflareSite(options, siteName);
     },
   };
 }

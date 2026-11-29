@@ -58,6 +58,7 @@ services:
 
   # The API and, next to it, the runtime of published sites. Runs the migrations at start.
   api:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/v1zd0n/inkspace}-api:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/api/Dockerfile
@@ -99,6 +100,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       FEEDBACK_EMAIL: ${FEEDBACK_EMAIL:-}
       VISION_URL: http://vision:8000
+      # Our subdomains on Cloudflare's sites Worker (infra/cloudflare); empty: served from here.
+      SITES_CLOUDFLARE_URL: ${SITES_CLOUDFLARE_URL:-}
+      SITES_CLOUDFLARE_TOKEN: ${SITES_CLOUDFLARE_TOKEN:-}
     volumes:
       - sites-data:/srv/sites
     healthcheck:
@@ -115,6 +119,7 @@ services:
 
   # Caddy with the built studio: HTTPS for the studio, the runtime and every published site.
   web:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/v1zd0n/inkspace}-web:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/web/Dockerfile
@@ -130,6 +135,8 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (Let's Encrypt writes there about certificates)}
       # acme (Let's Encrypt) on a server; internal to try it on this computer (docs/hosting.md).
       CERT_ISSUER: ${CERT_ISSUER:-acme}
+      # tls_origin behind Cloudflare's proxy, with its Origin certificate in ORIGIN_CERT_DIR.
+      EDGE_TLS: ${EDGE_TLS:-tls_acme}
     ports:
       - '80:80'
       - '443:443'
@@ -137,12 +144,14 @@ services:
     volumes:
       - caddy-data:/data
       - caddy-config:/config
+      - ${ORIGIN_CERT_DIR:-./docker/web/origin}:/etc/caddy/origin:ro
     restart: unless-stopped
 
   # The snail: the assistant's chat, a whole site from an idea and the pictures of a site. Not
   # reachable from outside: the API checks who asks and passes the requests on, so the free keys
   # cannot be used by strangers. Without GROQ_API_KEY it answers that it is not connected.
   agent:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/v1zd0n/inkspace}-agent:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/agent/Dockerfile

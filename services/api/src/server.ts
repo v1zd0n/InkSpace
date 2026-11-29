@@ -9,7 +9,7 @@ import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { s3Storage } from './media/storage.js';
 import { startPostScheduler } from './posts/schedule.js';
-import { refreshSite, subdomainPublisher } from './publishing/publish.js';
+import { cloudflarePublisher, refreshSite, subdomainPublisher } from './publishing/publish.js';
 import { buildSiteRuntime } from './runtime/start.js';
 import { httpVision } from './sketch/vision.js';
 import { httpsSender } from './webhooks/deliver.js';
@@ -22,7 +22,10 @@ const speechKey = process.env.AZURE_SPEECH_KEY;
 const speechRegion = process.env.AZURE_SPEECH_REGION;
 const database = createDatabase(config.databaseUrl);
 const storage = s3Storage(config.storage);
-const publisher = subdomainPublisher(config.sites);
+// Our subdomains on Cloudflare's sites Worker when it is set up, else served from this server.
+const publisher = config.sites.cloudflare
+  ? cloudflarePublisher(config.sites, config.sites.cloudflare)
+  : subdomainPublisher(config.sites);
 // Without an SMTP server the emails are written to the log (development).
 const mailer = config.mail ? smtpMailer(config.mail) : null;
 if (commerce && process.env.STRIPE_LIVE_ENABLED === '1' && !mailer) {
