@@ -6,7 +6,11 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  "routes": [{ "pattern": "status.inkspace.app", "custom_domain": true }],
+  // The route too: the sites Worker's *.inkspace.app/* would otherwise take the requests.
+  "routes": [
+    { "pattern": "status.inkspace.app", "custom_domain": true },
+    { "pattern": "status.inkspace.app/*", "zone_name": "inkspace.app" },
+  ],
   "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [
     {

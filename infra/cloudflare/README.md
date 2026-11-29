@@ -6,7 +6,7 @@ need no build.
 | Worker            | Where                                                | What                                                        |
 | ----------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
 | `inkspace-sites`  | route `*.inkspace.app/*`, and its `workers.dev` name | every published site; the API deploys to it                 |
-| `inkspace-status` | custom domain `status.inkspace.app`                  | the status page, checking the services every 5 minutes (D1) |
+| `inkspace-status` | `status.inkspace.app` (custom domain and route)      | the status page, checking the services every 5 minutes (D1) |
 
 ```
                        ┌── Cloudflare (proxy, TLS) ─────────────────────────────────┐
