@@ -1,7 +1,6 @@
 # Plan: National autumn IT tournament „Джон Атанасов“ 2026
 
-Working name of the app: **Скицник** (Skitsnik), a sketchbook: you draw the site, and it
-becomes one. Replace it everywhere once A and B agree (see "Name" below).
+The project's name is **Inkspace** (see "Name" below).
 
 ## The competition in short
 
@@ -79,10 +78,11 @@ not published yet; check the host school's site for changes.
 
 ## The files
 
-- `docs/competition/Скицник.docx`: the documentation (5 A4 pages, Приложение 1). Fill in the
-  authors, the supervisor, the domain and the test accounts' passwords, and the user testing
-  results in 4.7. Keep it at five pages: check with "Print preview".
-- `docs/competition/Скицник-декларация.docx`: Приложение 4, one page per author. Name the tool
+- `docs/competition/Inkspace.docx` (and `Inkspace.pdf`): the documentation (5 A4 pages,
+  Приложение 1). Fill in the domain. There is one test account (`test@inkspace.bg`): owner,
+  editor and viewer are joined in the role „потребител“. Keep it at five
+  pages: check with "Print preview".
+- `docs/competition/Inkspace-декларация.docx`: Приложение 4, one page per author. Name the tool
   that made the start page's illustrations.
 - The leaflet (PDF, A4 landscape, printed on both sides and folded in three) and the sources of
   all three (screenshots, diagram, generators) are in B's `~/Documents/skitsnik-turnir/`; they
@@ -124,5 +124,5 @@ plan ends.
 
 ## Name
 
-Shortlist: **Скицник** (sketchbook; skitsnik.com/.app/.dev free on 16.11), Рисувай,
-Чертеж, SketchSite. "InkSpace" means "dodgy" in English and its domains are taken.
+**Inkspace**: the name the project is registered with. The working name until 28.11 was
+Скицник.

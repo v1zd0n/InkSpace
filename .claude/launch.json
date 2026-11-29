@@ -13,8 +13,19 @@
         "5191",
         "--strictPort"
       ],
-      "env": { "VITE_SUPABASE_MOCK": "1" },
+      "env": {
+        "VITE_SUPABASE_MOCK": "1"
+      },
       "port": 5191
+    },
+    {
+      "name": "studio-here",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["-C", "apps/studio", "exec", "vite", "--port", "5193", "--strictPort"],
+      "env": {
+        "VITE_SUPABASE_MOCK": "1"
+      },
+      "port": 5193
     }
   ]
 }
