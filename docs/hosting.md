@@ -15,6 +15,50 @@ browser ──443──▶ │ studio.example.bg      → the studio's files; /a
                    api ──▶ agent (the snail: chat, a site from an idea, pictures)
 ```
 
+## AWS and Cloudflare (inkspace.app)
+
+This is how `inkspace.app` runs. It is the setup below on the cheapest AWS server that fits it,
+with Cloudflare in front:
+
+- **AWS Lightsail** `small_3_0` in Frankfurt (`eu-central-1`): 2 GB of memory, 2 vCPUs, a 60 GB
+  disk, 3 TB of traffic and an IPv4 address included, for $12 a month. One instance, a static
+  IP (free while attached) and its own firewall (22, 80, 443): no VPC, NAT gateway, load
+  balancer or managed database to pay for. Ubuntu 24.04 with Docker, 2 GB of swap, and a
+  `deploy` user that can only use Docker.
+- **Cloudflare** proxies `inkspace.app` (the studio, `/api`, `/media`) and `forms.inkspace.app`
+  (the runtime) to the server with TLS mode _Full (strict)_. Caddy shows Cloudflare its Origin
+  certificate (`EDGE_TLS=tls_origin`, the files in `ORIGIN_CERT_DIR`) and takes the visitor's
+  address from `CF-Connecting-IP`, but only from Cloudflare's addresses.
+- **The published sites** (`<name>.inkspace.app`) are on Cloudflare, not on the server: the
+  `inkspace-sites` Worker serves them from Workers KV (`infra/cloudflare/README.md`). The server
+  keeps a copy only for own domains, which still point at it and get their certificates from
+  Let's Encrypt.
+- **The status page** is a Worker of its own at `https://status.inkspace.app/`.
+
+### Updating: the Deploy workflow
+
+Every push to `main` runs `.github/workflows/deploy.yml`: it builds the `api`, `web` and
+`agent` images, pushes them to `ghcr.io/v1zd0n/inkspace-<name>` (tagged with the commit and
+`latest`), then over SSH as `deploy` updates `/srv/inkspace` to that commit, pulls the images
+and restarts with `docker compose ... up -d --wait`, and checks that the studio and the API
+answer. Nothing is built on the server. `main` only changes through pull requests
+(`.github/rulesets/protect-main.json`).
+
+The repository's secrets: `DEPLOY_HOST` (the static IP), `DEPLOY_SSH_KEY` (the `deploy` user's
+private key), `DEPLOY_KNOWN_HOSTS` (the server's `ssh-keyscan` line), `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` (built into the studio), and optionally `CLOUDFLARE_API_TOKEN`
+(updates the Workers). The registry token is the job's own and is not kept on the server.
+
+On the server, `/srv/inkspace/.env` is a link to `/home/deploy/inkspace.env` (outside the
+checkout, so `git reset` never touches it) with the settings of step 2 plus `EDGE_TLS`,
+`ORIGIN_CERT_DIR`, `SITES_CLOUDFLARE_URL` and `SITES_CLOUDFLARE_TOKEN`. To look around:
+
+```sh
+ssh deploy@<static IP>
+cd /srv/inkspace && docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f api
+```
+
 ## What you need
 
 - A server with a public IPv4 address, ports 80 and 443 open, and Docker with Compose

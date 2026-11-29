@@ -165,3 +165,4 @@ apps/studio/public/vision/
 # Local verification artifacts and optional runtime downloads.
 .local/
 backups/
+docker/web/origin/

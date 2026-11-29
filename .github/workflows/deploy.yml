@@ -1,0 +1,140 @@
+name: Deploy
+
+# Every push to main (only merged pull requests can reach it, see .github/rulesets) builds the
+# images, pushes them to GitHub's registry and updates the server on AWS (docs/hosting.md,
+# "AWS and Cloudflare"). The Cloudflare Workers are updated too when infra/cloudflare changed and
+# a CLOUDFLARE_API_TOKEN secret is set.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and never cancel one halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/inkspace
+
+jobs:
+  images:
+    name: Build ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: [api, web, agent]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/${{ matrix.image }}/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}-${{ matrix.image }}:${{ github.sha }}
+            ${{ env.IMAGE_REPOSITORY }}-${{ matrix.image }}:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          # Built into the studio; both are meant to reach every browser (docs/hosting.md).
+          build-args: |
+            VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
+            VITE_SUPABASE_PUBLISHABLE_KEY=${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  server:
+    name: Update the server
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://inkspace.app
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+
+      # The registry token lives only as long as this job: the server keeps no GitHub login.
+      - name: Pull the new images and restart
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SHA: ${{ github.sha }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          ssh "deploy@$HOST" bash -s -- "$SHA" "$ACTOR" "$IMAGE_REPOSITORY" <<EOF
+          set -euo pipefail
+          cd /srv/inkspace
+          git fetch --depth 1 origin "\$1"
+          git reset --hard FETCH_HEAD
+          echo '$REGISTRY_TOKEN' | docker login ghcr.io -u "\$2" --password-stdin
+          export IMAGE_TAG="\$1" IMAGE_REPOSITORY="\$3"
+          compose="docker compose -f docker-compose.prod.yml"
+          \$compose pull api web agent
+          \$compose up -d --no-build --remove-orphans --wait --wait-timeout 300
+          docker logout ghcr.io
+          docker image prune -af --filter "until=72h"
+          \$compose ps
+          EOF
+
+      - name: Check the studio and the API answer
+        run: |
+          for attempt in $(seq 20); do
+            if curl -fsS https://inkspace.app/api/health && curl -fsS -o /dev/null https://inkspace.app/; then
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
+
+  workers:
+    name: Update the Cloudflare Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Did infra/cloudflare change?
+        id: changed
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && \
+             { [ "${{ github.event_name }}" = workflow_dispatch ] || \
+               git diff --name-only HEAD~1 HEAD | grep -q '^infra/cloudflare/'; }; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.deploy == 'true'
+        run: |
+          npx --yes wrangler@4 deploy --config infra/cloudflare/sites/wrangler.jsonc
+          npx --yes wrangler@4 deploy --config infra/cloudflare/status/wrangler.jsonc
