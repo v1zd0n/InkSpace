@@ -40,6 +40,22 @@ export default tseslint.config(
     },
   },
   {
+    // The Cloudflare Workers (the published sites, the status page): plain modules on workerd.
+    files: ['infra/cloudflare/**/*.js'],
+    languageOptions: {
+      globals: {
+        AbortSignal: 'readonly',
+        crypto: 'readonly',
+        fetch: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+        TextDecoder: 'readonly',
+        TextEncoder: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     files: ['apps/studio/**/*.{jsx,tsx}'],
     ...jsxA11y.flatConfigs.strict,
   },

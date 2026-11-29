@@ -1,0 +1,13 @@
+// The sites Worker (worker.js). Its DEPLOY_TOKEN is a secret:
+//   npx wrangler secret put DEPLOY_TOKEN --config infra/cloudflare/sites/wrangler.jsonc
+{
+  "name": "inkspace-sites",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "*.inkspace.app/*", "zone_name": "inkspace.app" }],
+  "kv_namespaces": [{ "binding": "SITES", "id": "7248ce2adf6947a585cb6f4f81028491" }],
+  "vars": { "BASE_DOMAIN": "inkspace.app" },
+  "observability": { "enabled": true },
+}
