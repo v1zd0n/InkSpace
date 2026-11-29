@@ -133,6 +133,8 @@ In `.env`:
   services find each other by name.
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`: the Supabase project. They are built
   into the studio, so after changing them rebuild with `--build`.
+- The studio's `sitemap.xml` and link previews use `https://<STUDIO_DOMAIN>`, also built in
+  (`VITE_PUBLIC_URL`; the Deploy workflow sets `https://inkspace.app`).
 - The "Production" part: `STUDIO_DOMAIN`, `SITES_DOMAIN`, `RUNTIME_DOMAIN` and `ACME_EMAIL`
   (Let's Encrypt writes there when a certificate has a problem). `SITES_IPV4` = the server's
   address, so owners of own domains also get an A record for the bare domain.

@@ -4,6 +4,7 @@ import { Form, Link, useActionData, useLocation, useNavigation } from 'react-rou
 import { PageHeading } from '../components/PageHeading';
 import { TextField } from '../components/TextField';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { usePageMeta } from '../seo/usePageMeta';
 import { paths } from '../paths';
 import type { loginAction } from './actions';
 import { FormAlert, useFieldError, useFocusFirstInvalidField } from './AuthForm';
@@ -18,6 +19,7 @@ export function LoginPage() {
   const formRef = useFocusFirstInvalidField(result);
   const fieldError = useFieldError(result);
   useDocumentTitle(t('auth.login.title'));
+  usePageMeta({ description: t('auth.login.intro') });
 
   return (
     <AuthShell>

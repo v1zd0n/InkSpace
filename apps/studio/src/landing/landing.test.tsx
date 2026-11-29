@@ -11,7 +11,11 @@ describe('start page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: heroTitle })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
-    await waitFor(() => expect(document.title).toBe('Начало · InkSpace'));
+    await waitFor(() => expect(document.title).toBe('InkSpace – достъпен конструктор на сайтове'));
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
+      'content',
+      expect.stringContaining('Нарисувайте сайта си'),
+    );
 
     const main = screen.getByRole('main');
     const sections = within(main)

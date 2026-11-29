@@ -126,6 +126,8 @@ services:
       args:
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
+        # For the sitemap and link previews (apps/studio/src/seo).
+        VITE_PUBLIC_URL: https://${STUDIO_DOMAIN}
     depends_on:
       api:
         condition: service_healthy

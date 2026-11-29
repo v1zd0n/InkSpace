@@ -7,6 +7,7 @@ import type { SnailFeeling } from '../art/snail/snailMoves';
 import { PageHeading } from '../components/PageHeading';
 import { mainContentId, SkipLink } from '../components/SkipLink';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { usePageMeta } from '../seo/usePageMeta';
 import { paths } from '../paths';
 import { useOnline } from '../utils/useOnline';
 import { LoadingSketch } from './LoadingSketch';
@@ -38,6 +39,8 @@ export function messageFor(error: unknown, online: boolean, notFound: Message): 
 function MessageContent({ message }: { message: Message }) {
   const { t } = useTranslation();
   useDocumentTitle(t(`${message}.title`));
+  // Error pages answer with status 200 (the studio is one page), so they say noindex instead.
+  usePageMeta({ noindex: true });
   // Something went wrong or the connection went: trying again may be all it takes.
   const canRetry = message === 'errors.generic' || message === 'errors.offline';
 
