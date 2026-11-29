@@ -11,6 +11,8 @@ interface FakeRequest {
 }
 
 const origin = 'https://studio.example';
+const html = (body: string) =>
+  new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 const key = (request: FakeRequest | string) =>
   typeof request === 'string' ? new URL(request, origin).href : request.url;
 
@@ -90,11 +92,31 @@ describe('the service worker of the studio', () => {
 
   it('opens pages from the network, and the last copy of the app without one', async () => {
     const worker = startWorker();
-    worker.fetch.mockResolvedValueOnce(new Response('new app'));
+    worker.fetch.mockResolvedValueOnce(html('new app'));
     expect(await (await worker.request('/projects', { mode: 'navigate' }))!.text()).toBe('new app');
 
     worker.fetch.mockRejectedValueOnce(new TypeError('offline'));
     expect(await (await worker.request('/p/1/edit', { mode: 'navigate' }))!.text()).toBe('new app');
+  });
+
+  it('leaves robots.txt, the sitemap and other files to the browser', async () => {
+    const worker = startWorker();
+    for (const path of ['/robots.txt', '/sitemap.xml', '/og-image.jpg', '/manifest.webmanifest']) {
+      expect(await worker.request(path, { mode: 'navigate' })).toBeNull();
+    }
+    expect(worker.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps only a page of the app as the copy for working offline', async () => {
+    const worker = startWorker();
+    worker.fetch.mockResolvedValueOnce(html('the app'));
+    await (await worker.request('/help', { mode: 'navigate' }))!.text();
+    // A page that is not HTML (an error from a proxy, say) does not replace the app.
+    worker.fetch.mockResolvedValueOnce(new Response('{"down":true}', { status: 200 }));
+    await (await worker.request('/projects', { mode: 'navigate' }))!.text();
+
+    worker.fetch.mockRejectedValueOnce(new TypeError('offline'));
+    expect(await (await worker.request('/help', { mode: 'navigate' }))!.text()).toBe('the app');
   });
 
   it('takes the files with a hash from the cache once it has them', async () => {

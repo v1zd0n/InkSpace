@@ -6,6 +6,8 @@
  * other sites always come from the network (the projects themselves wait in IndexedDB).
  *
  *   pages        network first, the last copy of the app when there is no network
+ *                (only pages of the app: robots.txt, sitemap.xml and other files opened in
+ *                the address bar are left to the browser, and never kept as the app)
  *   /assets/*    files with a hash in their name never change: from the cache, else the network
  *   everything else as the browser would do it alone
  *
@@ -18,6 +20,8 @@ const shellPage = '/index.html';
 const kept = [shellPage, '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
 // Old builds leave their files behind; the oldest go first above this number.
 const maxAssets = 300;
+// Files that can be opened in the address bar but are not pages of the app.
+const fileName = /\.(?:xml|txt|json|webmanifest|ico|png|jpe?g|webp|gif|svg|pdf|js|css)$/i;
 
 /** How a request is answered: 'shell', 'asset', or null for the browser's own way. */
 function strategy(request, origin) {
@@ -25,7 +29,7 @@ function strategy(request, origin) {
   const url = new URL(request.url);
   if (url.origin !== origin) return null;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) return null;
-  if (request.mode === 'navigate') return 'shell';
+  if (request.mode === 'navigate') return fileName.test(url.pathname) ? null : 'shell';
   if (url.pathname.startsWith('/assets/')) return 'asset';
   return null;
 }
@@ -39,7 +43,8 @@ async function page(request) {
   const cache = await caches.open(shellCache);
   try {
     const response = await fetch(request);
-    if (response.ok) await cache.put(shellPage, response.clone());
+    const html = (response.headers.get('content-type') ?? '').includes('text/html');
+    if (response.ok && html) await cache.put(shellPage, response.clone());
     return response;
   } catch (error) {
     const copy = await cache.match(shellPage);
