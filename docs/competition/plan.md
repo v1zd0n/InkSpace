@@ -1,7 +1,6 @@
 # Plan: National autumn IT tournament „Джон Атанасов“ 2026
 
-Working name of the app: **Скицник** (Skitsnik), a sketchbook: you draw the site, and it
-becomes one. Replace it everywhere once A and B agree (see "Name" below).
+The project's name is **Inkspace** (see "Name" below).
 
 ## The competition in short
 
@@ -58,31 +57,32 @@ not published yet; check the host school's site for changes.
 
 ## Deliverables and owners
 
-| What                                                                                                                                                                                           | Who                     | By    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ----- |
-| Agree on the name; rename in the app (logo, landing: A; rest: B)                                                                                                                               | A + B                   | 19.11 |
-| Find the host school's site; **register** (name, short description, authors, supervisor)                                                                                                       | B                       | 20.11 |
-| Consent declarations (Приложение 2 or 3) to the school's director                                                                                                                              | both                    | 20.11 |
-| Server, domain, Supabase, email online (docs/hosting.md)                                                                                                                                       | B                       | 22.11 |
-| **Test accounts** for each role on the live site: owner, editor, viewer of a sample site; a visitor needs none                                                                                 | B                       | 22.11 |
-| Merge open work (#80; #49 only if it is finished and tested), then **feature freeze**                                                                                                          | A + B                   | 24.11 |
-| Bulgarian proofreading of the studio's texts                                                                                                                                                   | A                       | 25.11 |
-| **User testing**: 4–6 people (classmates, a teacher, ideally someone who uses a screen reader or cannot use a mouse) with docs/user-testing; fill docs/user-testing/results.md and section 4.7 | both                    | 27.11 |
-| **Documentation** (≤5 A4, Times New Roman 12, 1.5 lines, sections of Приложение 1, file named like the project)                                                                                | draft: B; A's parts: A  | 26.11 |
-| **Leaflet** (A4, folded in three)                                                                                                                                                              | B draft, A design check | 26.11 |
-| Test evidence (numbers, a green CI run, axe results)                                                                                                                                           | B                       | 26.11 |
-| Declaration Приложение 4, signed by each author                                                                                                                                                | both                    | 27.11 |
-| Upload: source code (ZIP of the repository), documentation, presentation, link to the live site → shared link                                                                                  | B                       | 28.11 |
-| Presentation (8–10 slides) and the defence script                                                                                                                                              | both                    | 1.12  |
-| Two rehearsals with a timer (≤10 min talking, ≥5 min for questions)                                                                                                                            | both                    | 3.12  |
-| Folder: USB stick, printed documentation, leaflet, declarations                                                                                                                                | both                    | 3.12  |
+| What                                                                                                                                                                                                              | Who                     | By    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ----- |
+| Agree on the name; rename in the app (logo, landing: A; rest: B)                                                                                                                                                  | A + B                   | 19.11 |
+| Find the host school's site; **register** (name, short description, authors, supervisor)                                                                                                                          | B                       | 20.11 |
+| Consent declarations (Приложение 2 or 3) to the school's director                                                                                                                                                 | both                    | 20.11 |
+| Server, domain, Supabase, email online (docs/hosting.md)                                                                                                                                                          | B                       | 22.11 |
+| **Test account** on the live site: one, `test@inkspace.bg` / `InkSpace-Test-2026`. InkSpace has one role, user (owner of their own sites, so it may do all an owner, editor and viewer may); a visitor needs none | B                       | 22.11 |
+| Merge open work (#80; #49 only if it is finished and tested), then **feature freeze**                                                                                                                             | A + B                   | 24.11 |
+| Bulgarian proofreading of the studio's texts                                                                                                                                                                      | A                       | 25.11 |
+| **User testing**: 4–6 people (classmates, a teacher, ideally someone who uses a screen reader or cannot use a mouse) with docs/user-testing; fill docs/user-testing/results.md and section 4.7                    | both                    | 27.11 |
+| **Documentation** (≤5 A4, Times New Roman 12, 1.5 lines, sections of Приложение 1, file named like the project)                                                                                                   | draft: B; A's parts: A  | 26.11 |
+| **Leaflet** (A4, folded in three)                                                                                                                                                                                 | B draft, A design check | 26.11 |
+| Test evidence (numbers, a green CI run, axe results)                                                                                                                                                              | B                       | 26.11 |
+| Declaration Приложение 4, signed by each author                                                                                                                                                                   | both                    | 27.11 |
+| Upload: source code (ZIP of the repository), documentation, presentation, link to the live site → shared link                                                                                                     | B                       | 28.11 |
+| Presentation (8–10 slides) and the defence script                                                                                                                                                                 | both                    | 1.12  |
+| Two rehearsals with a timer (≤10 min talking, ≥5 min for questions)                                                                                                                                               | both                    | 3.12  |
+| Folder: USB stick, printed documentation, leaflet, declarations                                                                                                                                                   | both                    | 3.12  |
 
 ## The files
 
-- `docs/competition/Скицник.docx`: the documentation (5 A4 pages, Приложение 1). Fill in the
-  authors, the supervisor, the domain and the test accounts' passwords, and the user testing
-  results in 4.7. Keep it at five pages: check with "Print preview".
-- `docs/competition/Скицник-декларация.docx`: Приложение 4, one page per author. Name the tool
+- `docs/competition/Inkspace.docx` (and `Inkspace.pdf`): the documentation (5 A4 pages,
+  Приложение 1). Fill in the domain. There is one test account (`test@inkspace.bg`): owner,
+  editor and viewer are joined in the role „потребител“. Keep it at five
+  pages: check with "Print preview".
+- `docs/competition/Inkspace-декларация.docx`: Приложение 4, one page per author. Name the tool
   that made the start page's illustrations.
 - The leaflet (PDF, A4 landscape, printed on both sides and folded in three) and the sources of
   all three (screenshots, diagram, generators) are in B's `~/Documents/skitsnik-turnir/`; they
@@ -124,5 +124,5 @@ plan ends.
 
 ## Name
 
-Shortlist: **Скицник** (sketchbook; skitsnik.com/.app/.dev free on 16.11), Рисувай,
-Чертеж, SketchSite. "Sketchy" means "dodgy" in English and its domains are taken.
+**Inkspace**: the name the project is registered with. The working name until 28.11 was
+Скицник.
