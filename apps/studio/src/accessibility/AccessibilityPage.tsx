@@ -7,6 +7,7 @@ import { ApiError } from '../api/client';
 import { sendFeedback } from '../api/feedback';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { usePageMeta } from '../seo/usePageMeta';
 import { displayModes } from '../display/preferences';
 import { isEmail } from '../wizard/buildSite';
 
@@ -162,6 +163,7 @@ function ReportForm() {
 export function AccessibilityPage() {
   const { t, i18n } = useTranslation();
   useDocumentTitle(t('statement.title'));
+  usePageMeta({ description: t('statement.lead') });
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(
     new Date(`${statementDate}T12:00:00Z`),
   );

@@ -13,12 +13,14 @@ import { defineConfig } from 'vitest/config';
 
 import type { createDrawingHandler as DrawingHandlerFactory } from '../../services/agent/src/drawing/http';
 
+import bg from './src/i18n/locales/bg.json';
 import { mediaFileName, placeholderImage } from './src/mocks/media';
 import { mockMissingHeader } from './src/mocks/mockRecovery';
 import { realApiTarget } from './src/mocks/realApi';
 import { createHub, type HubClient } from './src/mocks/realtime/hub';
 import { createMockSupabase } from './src/mocks/supabase/index';
 import { isRoomMember } from './src/mocks/supabase/rooms';
+import { publicOrigin, robotsTxt, sitemapPaths, sitemapXml, withSeoHead } from './src/seo/files';
 import { standInPath } from './src/supabase/standIn';
 import { readToken } from './src/supabase/token';
 
@@ -333,6 +335,43 @@ function demoPublish(): Plugin {
   };
 }
 
+/**
+ * What search engines and link previews read (src/seo/files.ts): the head of index.html (title,
+ * description, Open Graph, JSON-LD) and, in the build, robots.txt and sitemap.xml. The full
+ * addresses come from VITE_PUBLIC_URL (e.g. https://inkspace.app); without it there is no
+ * sitemap and the preview tags that need a full address are left out.
+ */
+function seo(env: Record<string, string>): Plugin {
+  const origin = publicOrigin(env.VITE_PUBLIC_URL);
+  return {
+    name: 'ssb-seo',
+    transformIndexHtml(html) {
+      return withSeoHead(
+        html,
+        {
+          name: bg.app.name,
+          title: bg.landing.meta.title,
+          description: bg.landing.meta.description,
+          imageAlt: bg.landing.meta.imageAlt,
+        },
+        origin,
+      );
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(origin) });
+      if (origin) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: sitemapXml(origin, sitemapPaths()),
+        });
+      } else {
+        this.warn('VITE_PUBLIC_URL is not set: no sitemap.xml and no og:url/og:image');
+      }
+    },
+  };
+}
+
 interface DemoBuild {
   buildSite(site: Site): Promise<{ files: Map<string, string | Uint8Array> }>;
   writeSite(built: { files: Map<string, string | Uint8Array> }, folder: string): Promise<void>;
@@ -357,6 +396,7 @@ export default defineConfig(({ mode }) => {
     envDir: '../..',
     plugins: [
       react(),
+      seo(env),
       ...(!drawingProxy && mode !== 'test' ? [drawingAssistant(env)] : []),
       // Serves the mock service worker script during `vite dev` only; production builds never get it.
       { ...msw({ mode: 'worker-only' }), apply: 'serve' },

@@ -33,7 +33,11 @@
     "help": "Help"
   },
   "landing": {
-    "title": "Home",
+    "meta": {
+      "title": "InkSpace – an accessible website builder",
+      "description": "Draw your site, say it out loud or answer a few questions and get a real, accessible site that you edit and publish yourself. No code needed.",
+      "imageAlt": "The InkSpace start page: a desk with pencils, a brush and the words “Draw the site. We’ll build it.”"
+    },
     "actions": {
       "register": "Create an account",
       "login": "Log in",
@@ -280,6 +284,7 @@
     },
     "register": {
       "title": "Create an account",
+      "description": "Create a free InkSpace account and make your first site: draw it, say it out loud or answer a few questions.",
       "intro": "An account is free. All it takes is a name, a username, an email and a password.",
       "submit": "Create account",
       "submitting": "Creating…",

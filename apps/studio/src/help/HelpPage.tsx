@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router';
 import { Snail } from '../art/snail/Snail';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { usePageMeta } from '../seo/usePageMeta';
 import { useSettledAnnouncer } from '../editor/useSettledAnnouncer';
 import { NotFoundPage } from '../layout/StatusPages';
 import { paths } from '../paths';
@@ -17,6 +18,7 @@ import { articleSections, articleText } from './helpTexts';
 export function HelpPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('help.title'));
+  usePageMeta({ description: t('help.lead') });
   const searchId = useId();
   const [query, setQuery] = useState('');
   const say = useSettledAnnouncer();
@@ -96,6 +98,7 @@ function Article({ article }: { article: HelpArticle }) {
   const { t } = useTranslation();
   const title = t(`help.articles.${article.id}.title`);
   useDocumentTitle(t('help.articleTitle', { title }));
+  usePageMeta({ description: t(`help.articles.${article.id}.summary`) });
   const others = helpArticles.filter((other) => other.id !== article.id);
   return (
     <article className="help help-article">

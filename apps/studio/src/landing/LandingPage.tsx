@@ -14,7 +14,7 @@ import { type CSSProperties, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { useDocumentTitle } from '../components/useDocumentTitle';
+import { usePageMeta } from '../seo/usePageMeta';
 import { paths } from '../paths';
 import { useSessionStore } from '../session/sessionStore';
 import { art, pins, washi } from './art';
@@ -148,7 +148,7 @@ function Landing() {
   const id = (name: string) => `${ids}-${name}`;
   const rootRef = useRef<HTMLDivElement>(null);
   const { still } = useLandingMotion();
-  useDocumentTitle(t('landing.title'));
+  usePageMeta({ title: t('landing.meta.title'), description: t('landing.meta.description') });
   useReveal(rootRef);
   useOffscreenRest(rootRef);
 
