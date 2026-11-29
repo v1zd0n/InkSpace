@@ -10,12 +10,14 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages
 COPY services ./services
 # Only the API and the workspace packages it uses; our own lifecycle scripts (lefthook) are
-# for development.
+# for development, but one of them generates the blocks' registry (registry.gen.ts, not in
+# git), so that one runs here by hand.
 # pnpm's store is kept in Docker's build cache, so a rebuild after a code change links the
 # packages it already has instead of downloading them all again.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@ssb/api..." --ignore-scripts \
-    --store-dir /pnpm/store --package-import-method copy
+    --store-dir /pnpm/store --package-import-method copy \
+  && node packages/blocks/scripts/generate-registry.mjs
 
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0
