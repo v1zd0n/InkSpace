@@ -446,9 +446,11 @@ export function assistantHandlers(
             asksToDraw(said) ||
             (parsed.data.canvas && !forPage))
         ) {
-          // The real drawing assistant, past the mock; when it is not running or has no key,
-          // the mock answers.
+          // The real assistant, past the mock. When it is not running or has no key, the mock
+          // answers what it can (a change of the page, a site), but never draws a picture.
           const { messages, canvas, rendering } = parsed.data;
+          const wantsPicture =
+            rendering === 'image' && (asksToDraw(said) || Boolean(canvas && !forPage));
           const answer = await send(
             agentUrl,
             {
@@ -473,12 +475,10 @@ export function assistantHandlers(
                   .json()
                   .catch(() => ({}))) as { code?: string })
               : null;
-            if (!answer.ok && !problem?.code && [502, 503, 504].includes(answer.status)) {
-              return HttpResponse.json({ code: 'drawing_service_offline' }, { status: 503 });
-            }
-            if (problem?.code !== 'drawing_key_missing') return answer;
+            const offline = !answer.ok && !problem?.code && [502, 503, 504].includes(answer.status);
+            if (!offline && problem?.code !== 'drawing_key_missing') return answer;
           }
-          if (rendering === 'image') return errorResponse(503, 'drawing_service_offline');
+          if (wantsPicture) return errorResponse(503, 'drawing_service_offline');
         }
         if (parsed.data.site || asksForSite(said)) {
           const answered =

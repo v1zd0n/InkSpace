@@ -199,8 +199,9 @@ test('painted artwork supports voice detail edits, exports, persistence, movemen
   });
   await page.goto('/p/demo-blog/edit?mode=blocks');
   await page.getByRole('button', { name: 'Попитай асистента' }).click();
-  await page.getByRole('button', { name: 'Говори на охлюва' }).click();
-  await hear(page, 'Нарисувай красиво куче');
+  await page.getByRole('button', { name: 'Разговор на живо' }).click();
+  // The microphone opens a moment after the button.
+  await expect(() => hear(page, 'Нарисувай красиво куче')).toPass();
   await expect(live(page)).toHaveText(/^Готово: .* е нарисувана /);
   expect((await painting(page)).drawing.image).toEqual(image);
   if (!replay) expect((await painting(page)).pixel).toEqual([208, 132, 66, 255]);
@@ -209,8 +210,8 @@ test('painted artwork supports voice detail edits, exports, persistence, movemen
   await page.getByRole('link', { name: 'Изтегли PNG' }).click();
   expect((await downloading).suggestedFilename()).toBe('Рисувано куче.png');
   await page.screenshot({ path: test.info().outputPath('painted-snail.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Говори на охлюва' }).click();
-  await hear(page, 'Добави син нашийник на същото куче');
+  // The conversation goes on: the microphone opens again after the answer.
+  await expect(() => hear(page, 'Добави син нашийник на същото куче')).toPass();
   await expect(live(page)).toHaveText(/е нарисувана наново на мястото си/);
   expect(calls).toBe(2);
   expect((await painting(page)).drawing.id).toBe('painted-1');

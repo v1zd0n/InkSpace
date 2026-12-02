@@ -222,7 +222,7 @@ export function BuildShowBar() {
     useBuildShow.getState().stop();
   };
   return (
-    <div role="group" aria-label={t('editor.assistant.show.region')} className="build-show-bar">
+    <section aria-label={t('editor.assistant.show.region')} className="build-show-bar">
       <p className="build-show-bar__status">
         {t('editor.assistant.show.status', {
           step: frame.step + 1,
@@ -249,7 +249,7 @@ export function BuildShowBar() {
       >
         {t('editor.assistant.show.skip')}
       </button>
-    </div>
+    </section>
   );
 }
 

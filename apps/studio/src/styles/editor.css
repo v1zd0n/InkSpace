@@ -1463,9 +1463,8 @@
   align-items: flex-start;
 }
 
-/* The helpers wait near the work, bobbing a little, a bit fainter. */
+/* The helpers wait near the work, bobbing a little (their names stay at full contrast). */
 .build-show-cursor[data-active='false'] .build-show-cursor__body {
-  opacity: 0.88;
   animation: build-show-bob 1.6s ease-in-out var(--show-bob, 0s) infinite alternate;
 }
 

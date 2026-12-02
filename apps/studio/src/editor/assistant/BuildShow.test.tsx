@@ -163,7 +163,7 @@ describe('the show in the editor', () => {
     ui();
     act(() => useAssistantStore.getState().show(proposal));
     expect(useBuildShow.getState().show?.id).toBe('p1');
-    expect(screen.getByRole('group', { name: 'Охлювът строи' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Охлювът строи' })).toBeVisible();
     expect(screen.getByText(/стъпка 1 от 2/)).toBeVisible();
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Стъпка 1 от 2: Добавя/));
     // The cursor is for the eyes only.
@@ -174,7 +174,7 @@ describe('the show in the editor', () => {
     expect(useBuildShow.getState().show).toBeNull();
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Стъпка 2 от 2: Променя/));
     expect(announce).toHaveBeenLastCalledWith('Готово: охлювът показа всички 2 стъпки.');
-    expect(screen.queryByRole('group', { name: 'Охлювът строи' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Охлювът строи' })).toBeNull();
     // Shown again, it is not played again.
     act(() => useAssistantStore.getState().show({ ...proposal }));
     expect(useBuildShow.getState().show).toBeNull();
