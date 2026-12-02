@@ -56,5 +56,11 @@ describe('the freest brush', () => {
       expect(painted.negative, kit).toContain('letters');
     }
     expect([...sdxlKits].every((kit) => kitIds.includes(kit))).toBe(true);
+    const slowFlux = new Map([
+      [flux.models[0]!, 900],
+      [sdxl.models[0]!, 60],
+    ]);
+    expect(chooseBrush('papercut', slowFlux)).toBe('flux');
+    expect(chooseBrush('ink', slowFlux)).toBe('sdxl');
   });
 });

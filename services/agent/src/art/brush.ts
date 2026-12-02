@@ -14,17 +14,12 @@ export type BrushName = (typeof brushNames)[number];
 
 export const brushes: Readonly<Record<BrushName, ModelPreset>> = { flux, sdxl };
 
-/** The styles SDXL paints well (tried out with `art … --brush sdxl`); the others wait for FLUX. */
-export const sdxlKits: ReadonlySet<KitId> = new Set([
-  'gouache',
-  'landscape',
-  'cartoon',
-  'ink',
-  'flat',
-  'papercut',
-  'riso',
-  'linocut',
-]);
+/**
+ * The styles SDXL paints well, tried out with `art … --brush sdxl` on 2 December 2026: its scenes
+ * are good in all eight, but its cut-outs come with ground under them (landscape), odd bodies
+ * (cartoon) or in pieces (papercut), so those styles wait for FLUX.
+ */
+export const sdxlKits: ReadonlySet<KitId> = new Set(['gouache', 'ink', 'flat', 'riso', 'linocut']);
 
 /** A queue of FLUX up to this long is worth waiting for. */
 export const fluxPatienceSeconds = 240;

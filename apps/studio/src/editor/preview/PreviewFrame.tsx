@@ -16,8 +16,13 @@ import {
   type StudioMessage,
   studioSource,
 } from './bridge';
+import { lessMotion } from '../../art/snail/motion';
+import { BuildFinale, tourMs } from '../assistant/BuildFinale';
 import { BuildShowCursor } from '../assistant/BuildShow';
+import { useBuildShow } from '../assistant/buildShowFrames';
+import { useSiteArt } from '../assistant/siteArt';
 import { PreviewDropLayer } from './PreviewDropLayer';
+import { SiteBlueprint } from './SiteBlueprint';
 import { SiteSketchOverlay } from './SiteSketchOverlay';
 import { previewDocument, renderPayload } from './previewDocument';
 import { previewFontCss } from './previewFonts';
@@ -44,6 +49,8 @@ export function PreviewFrame({
   proposed,
   proposedBy = 'assistant',
   busy = false,
+  ink = null,
+  layer = null,
 }: {
   page: Page;
   site: SiteData;
@@ -53,6 +60,9 @@ export function PreviewFrame({
   proposedBy?: 'assistant' | 'history';
   /** The snail is building in the preview: what is in view is not the page, so no editing. */
   busy?: boolean;
+  /** The part the snail inks in now, and the layer of a scene it paints in now. */
+  ink?: string | null;
+  layer?: { id: string; layer: string } | null;
 }) {
   const { t, i18n } = useTranslation();
   const selectedId = useEditorStore((state) => state.selectedBlockId);
@@ -138,8 +148,27 @@ export function PreviewFrame({
 
   // Every change re-renders the whole page in the frame: simple, and fast enough so far.
   useEffect(() => {
-    if (ready) post({ type: 'render', ...renderPayload(page, site) });
-  }, [ready, page, site, post]);
+    if (ready)
+      post({
+        type: 'render',
+        ...renderPayload(page, site),
+        ...(ink ? { ink } : {}),
+        ...(layer ? { layer } : {}),
+      });
+  }, [ready, page, site, ink, layer, post]);
+
+  // Before the snail draws a picture, its place comes into view.
+  const drawn = useSiteArt((state) => state.showing?.slot.blockId ?? null);
+  useEffect(() => {
+    if (ready && drawn) post({ type: 'look', id: drawn, smooth: !lessMotion() });
+  }, [ready, drawn, post]);
+
+  // A whole site is built: people are shown around it.
+  const finale = useBuildShow((state) => state.finale);
+  useEffect(() => {
+    if (!ready) return;
+    post({ type: 'tour', ms: finale && !lessMotion() ? tourMs : 0 });
+  }, [ready, finale, post]);
 
   // Web fonts load in the studio and go to the frame as data: URLs (it may not fetch them): the
   // theme's two, and a handwriting font when a heading of the page has a handwritten word.
@@ -194,8 +223,21 @@ export function PreviewFrame({
         ),
       })),
       reveal,
+      ...(busy && !lessMotion() ? { smooth: true } : {}),
     });
-  }, [ready, page, selectedId, hoveredId, spotlight, proposed, proposedBy, i18n.language, post, t]);
+  }, [
+    ready,
+    page,
+    selectedId,
+    hoveredId,
+    spotlight,
+    proposed,
+    proposedBy,
+    busy,
+    i18n.language,
+    post,
+    t,
+  ]);
 
   return (
     <div className="editor-preview__stage">
@@ -214,6 +256,9 @@ export function PreviewFrame({
       <div className="build-show-layer">
         <BuildShowCursor boxes={ready ? boxes : []} />
       </div>
+      <BuildFinale />
+      {/* While the snail thinks of a site: its plan, sketched on paper. */}
+      <SiteBlueprint />
       {/* The snail draws a picture of the site over its place before it goes in. */}
       <div className="site-sketch-layer">
         <SiteSketchOverlay boxes={ready ? boxes : []} />

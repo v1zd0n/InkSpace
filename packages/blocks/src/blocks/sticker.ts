@@ -64,7 +64,7 @@ export default defineBlock({
     // A card fills its column; under a peeking sticker it keeps to its words instead, or it
     // would stretch by the sticker's height and run out of the column.
     ':where(.t-sticker--peek + .t-card) { height: auto; }',
-    ':where(.t-sticker--empty) { display: grid; place-items: center; min-height: 6rem; padding: var(--space-4); border: 2px dashed currentColor; border-radius: 50%; }',
+    ':where(.t-sticker--empty) { display: grid; place-items: center; width: min(100%, 11rem); min-height: 8rem; margin-inline: auto; padding: var(--space-3); border: 2px dashed currentColor; border-radius: 50%; text-align: center; }',
     '@media screen and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {',
     '@keyframes t-sticker-pop { from { opacity: 0; scale: 0.6; translate: 0 1.5rem; } 70% { opacity: 1; scale: 1.06; } to { scale: 1; translate: 0 0; } }',
     '@keyframes t-sticker-float { from { translate: 0 2.5rem; } to { translate: 0 -2.5rem; } }',

@@ -72,7 +72,20 @@ export interface OverlayTarget {
 
 /** From the studio to the preview. */
 export type StudioMessage =
-  | { source: typeof studioSource; type: 'render'; html: string; css: string }
+  | {
+      source: typeof studioSource;
+      type: 'render';
+      html: string;
+      css: string;
+      /** The part that has just come in while the snail builds: it spreads like ink. */
+      ink?: string | null;
+      /** The layer of a scene that has just been painted in: it slides into its place. */
+      layer?: { id: string; layer: string } | null;
+    }
+  /** Show a place of the page: the snail is about to draw there. */
+  | { source: typeof studioSource; type: 'look'; id: string; smooth: boolean }
+  /** A walk down the page and back, so many milliseconds long; 0 ends it. */
+  | { source: typeof studioSource; type: 'tour'; ms: number }
   /** @font-face rules of the theme's web fonts (data: URLs), kept apart from the page CSS. */
   | { source: typeof studioSource; type: 'fonts'; css: string }
   | {
@@ -86,6 +99,8 @@ export type StudioMessage =
       proposed?: OverlayTarget[];
       /** Scroll the selected block into view (when it was selected outside the preview). */
       reveal: boolean;
+      /** Follow the changes softly instead of jumping to them. */
+      smooth?: boolean;
     }
   /** Show the page as one kind of visitor sees it. */
   | { source: typeof studioSource; type: 'simulate'; mode: VisitorMode };
@@ -510,6 +525,86 @@ export function previewBridge(
     sendLayout();
   };
 
+  // While the snail builds, a new part spreads over the page like a drop of ink on paper.
+  const blot =
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 6C122 2 128 24 146 26C166 20 182 34 178 54C192 66 200 84 186 98C198 116 190 138 172 142C174 164 156 180 138 172C128 190 108 198 94 184C76 196 54 188 52 168C32 170 16 154 24 136C6 128 2 106 18 94C6 78 14 56 32 54C30 32 50 18 66 28C74 12 88 2 100 6Z'/%3E%3Ccircle cx='184' cy='24' r='9'/%3E%3Ccircle cx='14' cy='178' r='7'/%3E%3C/svg%3E\")";
+  const spread = (id: string) => {
+    const element = find(id);
+    if (!element || typeof element.animate !== 'function') return;
+    const style = element.style;
+    style.setProperty('mask-image', blot);
+    style.setProperty('mask-repeat', 'no-repeat');
+    style.setProperty('mask-position', '18% 30%');
+    const done = () => {
+      for (const name of ['mask-image', 'mask-repeat', 'mask-position']) style.removeProperty(name);
+    };
+    const box = element.getBoundingClientRect();
+    const wide = Math.max(box.width, box.height * 1.4) * 2.6;
+    const ink = element.animate([{ maskSize: '40px 40px' }, { maskSize: `${wide}px ${wide}px` }], {
+      duration: 1100,
+      easing: 'cubic-bezier(.3,.1,.3,1)',
+      fill: 'backwards',
+    });
+    style.setProperty('mask-size', `${wide}px ${wide}px`);
+    ink.onfinish = () => {
+      done();
+      style.removeProperty('mask-size');
+    };
+    ink.oncancel = ink.onfinish;
+  };
+
+  // A layer of a scene comes up into its place (the sky comes down from above).
+  const slideIn = (id: string, layer: string) => {
+    const places: Record<string, string> = {
+      backdrop: '.t-scene__backdrop',
+      midground: '.t-scene__layer--mid',
+      foreground: '.t-scene__layer--front',
+      character: '.t-scene__character',
+    };
+    const selector = places[layer];
+    const element = selector ? find(id)?.querySelector(selector) : null;
+    if (!element || typeof element.animate !== 'function') return;
+    element.animate(
+      [
+        { opacity: 0, transform: layer === 'backdrop' ? 'scale(1.08)' : 'translateY(38%)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 640, easing: 'cubic-bezier(.2,.9,.3,1.15)' },
+    );
+  };
+
+  // A walk down the finished page and back to its top; people end it by doing anything.
+  let walking = 0;
+  const walk = (ms: number) => {
+    win.cancelAnimationFrame(walking);
+    walking = 0;
+    const page = doc.scrollingElement ?? doc.documentElement;
+    if (ms <= 0) return;
+    page.scrollTop = 0;
+    const down = page.scrollHeight - win.innerHeight;
+    if (down <= 0) return;
+    let start = 0;
+    const stop = () => {
+      win.cancelAnimationFrame(walking);
+      walking = 0;
+      for (const name of ['wheel', 'pointerdown', 'keydown', 'touchstart'])
+        win.removeEventListener(name, stop);
+    };
+    for (const name of ['wheel', 'pointerdown', 'keydown', 'touchstart'])
+      win.addEventListener(name, stop, { passive: true });
+    const step = (now: number) => {
+      if (!start) start = now;
+      const t = Math.min(1, (now - start) / ms);
+      // Down for most of the way, then quickly home.
+      const along = t < 0.78 ? t / 0.78 : 1 - (t - 0.78) / 0.22;
+      const eased = along * along * (3 - 2 * along);
+      page.scrollTop = down * eased;
+      if (t < 1) walking = win.requestAnimationFrame(step);
+      else stop();
+    };
+    walking = win.requestAnimationFrame(step);
+  };
+
   win.addEventListener('message', (event: MessageEvent) => {
     if (event.source !== parentWin) return;
     const message = event.data as StudioMessage | undefined;
@@ -520,7 +615,16 @@ export function previewBridge(
       if (style) style.textContent = message.css;
       doc.body.innerHTML = message.html;
       quiet();
+      if (typeof message.ink === 'string') spread(message.ink);
+      if (message.layer) slideIn(message.layer.id, message.layer.layer);
       redraw();
+    } else if (message.type === 'look') {
+      find(message.id)?.scrollIntoView({
+        block: 'center',
+        behavior: message.smooth ? 'smooth' : 'auto',
+      });
+    } else if (message.type === 'tour') {
+      walk(message.ms);
     } else if (message.type === 'fonts') {
       let fonts = doc.getElementById('ssb-fonts');
       if (!fonts) {
@@ -544,7 +648,10 @@ export function previewBridge(
       // A new proposal: show its first change.
       const proposedKey = proposed.map((target) => target.id).join(' ');
       if (proposedKey && proposedKey !== lastProposed && proposed[0]) {
-        find(proposed[0].id)?.scrollIntoView({ block: 'center' });
+        find(proposed[0].id)?.scrollIntoView({
+          block: 'center',
+          behavior: message.smooth ? 'smooth' : 'auto',
+        });
       }
       lastProposed = proposedKey;
     }

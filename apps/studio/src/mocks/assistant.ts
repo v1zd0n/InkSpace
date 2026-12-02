@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { type ApiErrorBody, apiUrl } from '../api/client';
 import type { AssistantMessage, Proposal } from '../editor/assistant/proposal';
 import { asksToDraw, drawingChangeFromWords } from '../paint/drawings/drawingWords';
+import { askDemoArt, asksForDemo, demoSession, startDemoArt, stopDemoArt } from './snailDemo';
 import { libraryDrawing } from '../paint/library/drawingLibrary';
 import type { MockDb } from './db';
 
@@ -388,8 +389,22 @@ export function assistantHandlers(
   /** Passes a request about a picture's job on to the snail's server, past the mock. */
   const toArtJob = async (request: Request, job: string) => {
     if (!db.sessionUser()) return errorResponse(401, 'unauthorized');
-    if (!agentUrl) return errorResponse(503, 'drawing_service_offline');
     const post = request.method === 'POST';
+    const body: unknown = post ? await request.json().catch(() => null) : null;
+    // Without the snail's server, the pictures of the kept conversation are painted here.
+    const demo = async () => {
+      const id = decodeURIComponent(job.slice(1));
+      if (post) {
+        const started = startDemoArt(body);
+        return started ? HttpResponse.json({ id: started }, { status: 202 }) : null;
+      }
+      if (request.method === 'DELETE')
+        return stopDemoArt(id) ? HttpResponse.json({ state: 'stopped' }) : null;
+      const answer = await askDemoArt(id);
+      return answer ? HttpResponse.json(answer) : null;
+    };
+    const offline = async () => (await demo()) ?? errorResponse(503, 'drawing_service_offline');
+    if (!agentUrl || job.startsWith('/demo-')) return offline();
     const answer = await fetch(
       bypass(
         new Request(
@@ -402,7 +417,7 @@ export function assistantHandlers(
             ...(post
               ? {
                   headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify(await request.json().catch(() => null)),
+                  body: JSON.stringify(body),
                 }
               : {}),
             signal: request.signal,
@@ -410,7 +425,7 @@ export function assistantHandlers(
         ),
       ),
     ).catch(() => null);
-    return answer ?? errorResponse(503, 'drawing_service_offline');
+    return answer && answer.status < 500 ? answer : ((await demo()) ?? answer ?? offline());
   };
   return [
     http.post<{ projectId: string }>(
@@ -481,6 +496,30 @@ export function assistantHandlers(
           if (wantsPicture) return errorResponse(503, 'drawing_service_offline');
         }
         if (parsed.data.site || asksForSite(said)) {
+          if (asksForDemo(said)) {
+            const { text, concept, proposal, steps } = demoSession();
+            const stream = createUIMessageStream<AssistantMessage>({
+              execute: async ({ writer }) => {
+                writer.write({ type: 'start' });
+                for (const { phase, paces } of steps) {
+                  writer.write({
+                    type: 'data-site-progress',
+                    data: { phase, ...(phase === 'words' ? { page: 1, pages: 1 } : {}) },
+                    transient: true,
+                  });
+                  for (let count = 0; count < paces; count += 1) await pace();
+                  if (phase === 'concept')
+                    writer.write({ type: 'data-site-concept', data: concept, transient: true });
+                }
+                writer.write({ type: 'text-start', id: 'answer' });
+                writer.write({ type: 'text-delta', id: 'answer', delta: text });
+                writer.write({ type: 'text-end', id: 'answer' });
+                writer.write({ type: 'data-site-proposal', id: proposal.id, data: proposal });
+                writer.write({ type: 'finish' });
+              },
+            });
+            return createUIMessageStreamResponse({ stream });
+          }
           const answered =
             parsed.data.messages.filter((message) => message.role === 'user').length > 1;
           const made = mockSite(said, answered, language);

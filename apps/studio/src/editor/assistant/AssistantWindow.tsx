@@ -50,6 +50,7 @@ import { useVoiceStore } from '../voice/voiceStore';
 import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
 import { useSiteArt } from './siteArt';
 import { SiteProposalCard, SiteQuestionsCard, TemplatePaintingCard } from './SiteCards';
+import { SiteThinking } from './SiteThinking';
 import { questionsAsText, siteDataSchemas } from './siteParts';
 
 /** Requests for beginners, sent with one click. */
@@ -472,11 +473,19 @@ export function AssistantChat({ projectId }: { projectId: string }) {
           useAssistantStore.getState().setSiteProgress(part.data);
           return;
         }
+        if (part.type === 'data-site-concept') {
+          useAssistantStore.getState().setSiteConcept(part.data);
+          return;
+        }
         if (part.type === 'data-site-questions') {
           useAssistantStore.getState().setSiteMode(true);
           return;
         }
         if (part.type === 'data-site-proposal') {
+          // On an empty page there is nothing to lose: the snail builds at once, and what it
+          // made can be taken back.
+          const page = useEditorStore.getState().page;
+          useAssistantStore.getState().setBuildsAtOnce(page?.root.children.length === 0);
           useAssistantStore.getState().setSiteMode(false);
           return;
         }
@@ -517,6 +526,13 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const templatePainting = useSiteArt((state) => state.source === 'template');
   const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
+  // Nothing is being thought of any more (a site that is built at once clears it itself).
+  useEffect(() => {
+    const store = useAssistantStore.getState();
+    if (networkBusy || store.buildsAtOnce) return;
+    store.setSiteProgress(null);
+    store.setSiteConcept(null);
+  }, [networkBusy]);
   const busy = networkBusy || drawingInProgress;
   const listening = useVoiceStore((state) => state.handsFree && state.listening);
   const speaking = useVoiceStore((state) => state.speaking);
@@ -674,6 +690,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
           </ol>
         )}
         {/* Asked, nothing written yet: the dots of someone typing (the status says it in words). */}
+        {networkBusy && siteProgress && <SiteThinking />}
         {status === 'submitted' && (
           <div className="assistant-typing" aria-hidden="true">
             <Snail className="assistant-message__avatar" play={['think']} />

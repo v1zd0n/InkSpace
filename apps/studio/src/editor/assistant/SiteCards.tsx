@@ -1,7 +1,7 @@
 import { announce } from '@ssb/a11y';
 import { fontById, registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { createPage, tokensSchema } from '@ssb/schema';
-import { CircleCheck, CircleSlash, Paintbrush, Undo2 } from 'lucide-react';
+import { CircleCheck, CircleSlash, Film, Paintbrush, RotateCcw, Undo2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
@@ -11,8 +11,12 @@ import { useEditorStore } from '../editorStore';
 import { previewFontCss } from '../preview/previewFonts';
 import { autosaver } from '../save/autosave';
 import { useAssistantStore } from './assistantStore';
-import { showSiteBuilt } from './BuildShow';
-import { paintSite, useSiteArt } from './siteArt';
+import { Snail } from '../../art/snail/Snail';
+import { replaySite, showSiteBuilt } from './BuildShow';
+import { paintSite, repaint, useSiteArt } from './siteArt';
+import { landedProposal } from './siteLand';
+import { applyStyle } from './siteStyle';
+import { sketchDone } from './sketchTime';
 import { answersAsText, type SiteProposal, type SiteQuestions } from './siteParts';
 import { type AppliedSite, applySiteProposal, restoreSite } from './siteProposal';
 
@@ -126,6 +130,107 @@ export function SiteQuestionsCard({
   );
 }
 
+const brushName = (brush: string) =>
+  (({ flux: 'FLUX', sdxl: 'SDXL' }) as Record<string, string>)[brush] ?? brush;
+
+/** The pictures of the site, each with where it is, and a way to paint one again. */
+function PictureGallery() {
+  const { t } = useTranslation();
+  const pictures = useSiteArt((state) => state.pictures);
+  if (!pictures.length) return null;
+  return (
+    <ul className="site-pictures" aria-label={t('editor.assistant.site.gallery')}>
+      {pictures.map((picture, index) => {
+        const name = t(`editor.assistant.site.picture.${picture.slot.slot}`);
+        const waiting = picture.waiting;
+        const state =
+          picture.state === 'done'
+            ? t('editor.assistant.site.pictureState.done')
+            : picture.state === 'drawing'
+              ? t('editor.assistant.site.pictureState.drawing')
+              : picture.state === 'failed'
+                ? t(`editor.assistant.site.pictureState.${picture.reason ?? 'stopped'}`)
+                : waiting && waiting.phase !== 'queued'
+                  ? t(`editor.assistant.site.pictureState.${waiting.phase}`)
+                  : waiting?.position !== undefined
+                    ? t('editor.assistant.site.pictureState.queued', {
+                        position: waiting.position,
+                        minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
+                      })
+                    : t('editor.assistant.site.pictureState.starting');
+        return (
+          <li key={`${picture.slot.slot}-${picture.slot.blockId}`} className="site-pictures__item">
+            <span className="site-pictures__frame" aria-hidden="true">
+              {picture.url ? (
+                <img src={picture.url} alt="" />
+              ) : picture.state === 'failed' ? (
+                <Snail feeling="oops" />
+              ) : (
+                <Snail play={['paint']} />
+              )}
+            </span>
+            <span>
+              <strong>{name}</strong> – {state}
+            </span>
+            {(picture.state === 'failed' || picture.state === 'done') && (
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => void repaint(index)}
+              >
+                <RotateCcw className="icon" aria-hidden="true" />
+                {t('editor.assistant.site.paintAgain')}
+                <span className="visually-hidden">: {name}</span>
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The site in another direction's colours and letters, with one press. */
+function StyleChoices({ proposal, projectId }: { proposal: SiteProposal; projectId: string }) {
+  const { t } = useTranslation();
+  const [chosen, setChosen] = useState(proposal.direction.id);
+  if (!proposal.styles?.length) return null;
+  const choices = [{ ...proposal.direction, tokens: proposal.tokens }, ...proposal.styles];
+  return (
+    <fieldset className="site-styles">
+      <legend>{t('editor.assistant.site.styles')}</legend>
+      <div className="site-styles__choices">
+        {choices.map((choice) => (
+          <button
+            key={choice.id}
+            type="button"
+            className="site-styles__choice"
+            aria-pressed={chosen === choice.id}
+            onClick={() => {
+              if (chosen === choice.id) return;
+              setChosen(choice.id);
+              announce(t('editor.assistant.site.styled', { name: choice.name }));
+              void applyStyle(
+                projectId,
+                proposal,
+                choice.tokens,
+                t('editor.assistant.site.styleStep', { name: choice.name }),
+              );
+            }}
+          >
+            <span className="site-styles__swatches" aria-hidden="true">
+              {Object.entries(choice.tokens.colors ?? {}).map(([role, colour]) => (
+                <span key={role} style={{ backgroundColor: colour }} />
+              ))}
+            </span>
+            {choice.name}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /**
  * Where the painting of a site's pictures is – the place, the queue and the minutes, or the
  * snail drawing it – and how many are left, with a way to stop. Nothing while none is painted.
@@ -149,6 +254,9 @@ function PaintingProgress() {
                 minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
               })
             : ''}
+        {waiting?.brush &&
+          !showing &&
+          ` ${t('editor.assistant.site.brush', { name: brushName(waiting.brush) })}`}
         {left > 0 && ` ${t('editor.assistant.site.left', { count: left })}`}
       </p>
       <button
@@ -270,9 +378,12 @@ export function SiteProposalCard({
     announce(t('editor.assistant.site.applying'));
     try {
       await autosaver.flush();
-      const applied = await applySiteProposal(projectId, proposal, undefined, (step, total) =>
+      // The land behind the opening is painted first, so the site has its world at once.
+      const landed = await landedProposal(projectId, proposal);
+      const applied = await applySiteProposal(projectId, landed, undefined, (step, total) =>
         runs.set(proposal.id, { state: 'applying', step, total }),
       );
+      await sketchDone();
       await loadIntoEditor(projectId, applied.homeId);
       runs.set(proposal.id, { state: 'applied', applied });
       useAssistantStore.getState().decide(proposal.id, 'accepted');
@@ -283,8 +394,23 @@ export function SiteProposalCard({
     } catch {
       runs.set(proposal.id, { state: 'failed' });
       announce(t('editor.assistant.site.applyFailed'));
+    } finally {
+      // The sketch of the plan makes room for the site.
+      const store = useAssistantStore.getState();
+      store.setBuildsAtOnce(false);
+      store.setSiteConcept(null);
+      store.setSiteProgress(null);
     }
   };
+
+  // On an empty page the snail builds without asking (it can be taken back).
+  const atOnce = useAssistantStore((store) => store.buildsAtOnce);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!atOnce || run || decision || started.current) return;
+    started.current = true;
+    void accept();
+  });
 
   const undo = async () => {
     const applied = run?.applied;
@@ -307,12 +433,10 @@ export function SiteProposalCard({
   const colours = Object.values(proposal.tokens.colors ?? {});
   const heading = proposal.tokens.fonts?.heading;
   const body = proposal.tokens.fonts?.body;
-  return (
-    <section aria-labelledby={titleId} className="assistant-proposal site-proposal">
-      <h3 id={titleId} className="assistant-proposal__title">
-        {t('editor.assistant.site.proposalTitle', { name: proposal.world.name })}
-      </h3>
-      <p className="site-proposal__idea">{proposal.world.idea}</p>
+  // Once the site is made it is in the preview itself: its facts make room for what comes next.
+  const made = state === 'applied' || state === 'restoring';
+  const facts = (
+    <>
       <SitePreview
         proposal={proposal}
         title={t('editor.assistant.site.previewTitle', { name: proposal.world.name })}
@@ -367,6 +491,39 @@ export function SiteProposalCard({
           </div>
         )}
       </dl>
+    </>
+  );
+  return (
+    <section aria-labelledby={titleId} className="assistant-proposal site-proposal">
+      <h3 id={titleId} className="assistant-proposal__title">
+        {t('editor.assistant.site.proposalTitle', { name: proposal.world.name })}
+      </h3>
+      <p className="site-proposal__idea">{proposal.world.idea}</p>
+      {made ? (
+        <details className="site-why">
+          <summary>{t('editor.assistant.site.details')}</summary>
+          {facts}
+        </details>
+      ) : (
+        facts
+      )}
+
+      <details className="site-why">
+        <summary>{t('editor.assistant.site.why')}</summary>
+        <p>
+          {t('editor.assistant.site.whyText', {
+            world: proposal.world.name,
+            idea: proposal.world.idea,
+            direction: proposal.direction.name,
+            kit: proposal.kit.name,
+          })}
+          {proposal.landscape &&
+            ` ${t('editor.assistant.site.whyLand', {
+              land: t(`editor.assistant.site.land.${proposal.landscape.kind}`),
+              time: t(`editor.assistant.site.time.${proposal.landscape.time}`),
+            })}`}
+        </p>
+      </details>
 
       {state === 'applying' || state === 'restoring' ? (
         <p className="assistant-proposal__state" role="status">
@@ -389,7 +546,17 @@ export function SiteProposalCard({
             <Undo2 className="icon" aria-hidden="true" />
             {t('editor.assistant.site.undo')}
           </button>
+          <button
+            type="button"
+            className="button button--small"
+            onClick={() => replaySite(proposal.id, i18n.language, t)}
+          >
+            <Film className="icon" aria-hidden="true" />
+            {t('editor.assistant.site.replay')}
+          </button>
+          <StyleChoices proposal={proposal} projectId={projectId} />
           <PaintingProgress />
+          <PictureGallery />
         </div>
       ) : state === 'restored' || decision === 'discarded' ? (
         <p className="assistant-proposal__state">

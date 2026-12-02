@@ -562,10 +562,52 @@ describe('a page the model fails to write', () => {
       capabilities,
       wait: async () => undefined,
     });
-    expect(attempts).toBe(2);
+    // Asked, asked again with what was wrong, and once more for that part alone.
+    expect(attempts).toBe(3);
     expect(result.kind).toBe('site');
     if (result.kind === 'site')
       expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
+  });
+});
+
+describe('a part the model gets wrong twice', () => {
+  it('is asked for alone, so the page keeps it', async () => {
+    const asked: string[][] = [];
+    const answers: unknown[] = [
+      { ready: true, brief: { name: 'Нощен панаир', kind: 'събитие' } },
+      concept,
+    ];
+    const model: SiteModel = {
+      json: async ({ system }) => {
+        if (!system.startsWith('Write the words')) return answers.shift() ?? { rewrites: {} };
+        const list = JSON.parse(/The sections, in order: (.*)[.]$/m.exec(system)![1]!) as {
+          key: string;
+        }[];
+        const keys = list.map((section) => section.key);
+        asked.push(keys);
+        // Together with other parts the questions come out wrong; alone they are right.
+        return {
+          sections: words.sections.filter(
+            (section) =>
+              keys.includes(section.key) && (section.key !== 'vaprosi' || keys.length === 1),
+          ),
+        };
+      },
+    };
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за панаир' }],
+      language: 'bg',
+      model,
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(asked.at(-1)).toEqual(['vaprosi']);
+    expect(result.kind).toBe('site');
+    if (result.kind === 'site')
+      expect(
+        result.proposal.pages[0]!.blocks.some((block) => block.props.anchor === 'vaprosi'),
+      ).toBe(true);
   });
 });
 

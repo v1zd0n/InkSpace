@@ -991,7 +991,10 @@
             "mobile": "Changes how {{name}} looks on phones."
           },
           "updateMeta": "Changes the editor notes of {{name}}."
-        }
+        },
+        "endTour": "Stop the walk",
+        "tourEnded": "The walk around the site has stopped.",
+        "skipSketch": "Show the site at once"
       },
       "ops": {
         "insert": "Will add “{{type}}” {{place}}.",
@@ -1082,7 +1085,6 @@
         "left_one": "Then {{count}} more picture.",
         "left_other": "Then {{count}} more pictures.",
         "stopPainting": "Stop painting",
-        "paintingStarts": "I am starting to paint {{name}}.",
         "painted": "I painted {{name}}.",
         "paintedStep": "The snail painted {{name}}",
         "paintFailed": "I could not paint {{name}}: {{reason}} Its place stays as it is.",
@@ -1108,7 +1110,78 @@
           "partly": "I painted {{painted}} of {{total}}. The others are the template’s.",
           "none": "This time I could not paint the pictures. The template’s stay.",
           "stopped": "I stopped. The other pictures are the template’s."
-        }
+        },
+        "paintingStarts_one": "I am starting to paint {{count}} picture.",
+        "paintingStarts_other": "I am starting to paint {{count}} pictures at once.",
+        "paintingAgain": "I am painting {{name}} again.",
+        "brush": "The brush is {{name}}.",
+        "gallery": "The pictures of the site",
+        "paintAgain": "Paint again",
+        "picture": {
+          "scene": "The scene",
+          "character": "The character",
+          "prop1": "The first object",
+          "prop2": "The second object"
+        },
+        "pictureState": {
+          "starting": "getting the brush ready",
+          "queued": "in the queue, number {{position}} (about {{minutes}} min)",
+          "painting": "painting it",
+          "checking": "checking it",
+          "cutout": "cutting it out",
+          "drawing": "drawing it in front of you",
+          "done": "done",
+          "busy": "the queue is full",
+          "quality": "did not pass the check",
+          "other": "the service did not answer",
+          "stopped": "stopped"
+        },
+        "styles": "Another style",
+        "styled": "The site is in the style “{{name}}”.",
+        "styleStep": "Another style: {{name}}",
+        "replay": "Watch it being built again",
+        "why": "Why like this?",
+        "whyText": "The world “{{world}}”: {{idea}} So I chose the direction “{{direction}}” with its colours and fonts, and the pictures are in the style “{{kit}}”.",
+        "whyLand": "The land at the start is {{land}}, {{time}}, painted in the colours of the site.",
+        "land": {
+          "hills": "hills",
+          "city": "a town street",
+          "sea": "a sea with a lighthouse",
+          "forest": "a forest",
+          "mountains": "mountains",
+          "fair": "a fair",
+          "space": "a far planet"
+        },
+        "time": {
+          "dawn": "at dawn",
+          "day": "by day",
+          "dusk": "at dusk",
+          "night": "at night"
+        },
+        "letters": "Aa Bb Cc Dd – this is how the site will speak",
+        "steps": {
+          "brief": "Understanding the idea",
+          "concept": "Finding the world",
+          "words": "Writing the words",
+          "taste": "Looking for clichés",
+          "build": "Putting the site together"
+        },
+        "patterns": {
+          "hero": "Opening",
+          "band": "Band",
+          "story": "Story",
+          "services": "What we offer",
+          "steps": "Steps",
+          "numbers": "Numbers",
+          "quote": "Quote",
+          "menu": "Menu",
+          "schedule": "Programme",
+          "faq": "Questions",
+          "team": "People",
+          "cta": "Invitation",
+          "contact": "Contact"
+        },
+        "details": "Details of the site"
       }
     },
     "publishing": {

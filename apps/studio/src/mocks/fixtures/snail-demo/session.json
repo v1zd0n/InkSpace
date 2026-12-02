@@ -1,0 +1,792 @@
+{
+  "concept": {
+    "world": {
+      "name": "Утро на калдъръма",
+      "idea": "Улицата се събужда с миризмата на хляба, а котката Марта вече пази витрината."
+    },
+    "direction": {
+      "id": "morning-street",
+      "name": "Утринна улица"
+    },
+    "kit": {
+      "id": "gouache",
+      "name": "Гваш"
+    },
+    "landscape": {
+      "kind": "city",
+      "time": "dawn",
+      "space": "left"
+    },
+    "name": "Слънце",
+    "tokens": {
+      "colors": {
+        "primary": "#a3402a",
+        "secondary": "#3f6b4f",
+        "background": "#fbf6ee",
+        "text": "#2a211c",
+        "accent": "#8a5a12"
+      },
+      "fonts": {
+        "heading": "playfair-display",
+        "body": "jost"
+      },
+      "radii": {
+        "sm": 4,
+        "md": 10,
+        "lg": 18
+      },
+      "spacing": {
+        "unit": 0.25
+      }
+    },
+    "pages": [
+      {
+        "title": "Начало",
+        "sections": [
+          {
+            "key": "nachalo",
+            "pattern": "hero"
+          },
+          {
+            "key": "band",
+            "pattern": "band"
+          },
+          {
+            "key": "istoria",
+            "pattern": "story"
+          },
+          {
+            "key": "uslugi",
+            "pattern": "services"
+          },
+          {
+            "key": "meniu",
+            "pattern": "menu"
+          },
+          {
+            "key": "cta",
+            "pattern": "cta"
+          },
+          {
+            "key": "kontakti",
+            "pattern": "contact"
+          }
+        ]
+      }
+    ]
+  },
+  "text": "Измислих сайта като „Утро на калдъръма“ в посока „Утринна улица“. Строя го пред вас, после рисувам картините му.",
+  "proposal": {
+    "id": "6240c3f5-57e1-44e1-a213-592dbb5149b2",
+    "world": {
+      "name": "Утро на калдъръма",
+      "idea": "Улицата се събужда с миризмата на хляба, а котката Марта вече пази витрината."
+    },
+    "direction": {
+      "id": "morning-street",
+      "name": "Утринна улица"
+    },
+    "kit": {
+      "id": "gouache",
+      "name": "Гваш"
+    },
+    "landscape": {
+      "kind": "city",
+      "time": "dawn",
+      "space": "left"
+    },
+    "styles": [
+      {
+        "id": "ceramic",
+        "name": "Керамика",
+        "tokens": {
+          "colors": {
+            "primary": "#8b4a32",
+            "secondary": "#4f5f4a",
+            "background": "#f6f0e8",
+            "text": "#2b2420",
+            "accent": "#7a5520"
+          },
+          "fonts": {
+            "heading": "tenor-sans",
+            "body": "literata"
+          },
+          "radii": {
+            "sm": 8,
+            "md": 16,
+            "lg": 26
+          },
+          "spacing": {
+            "unit": 0.375
+          }
+        }
+      },
+      {
+        "id": "retro-poster",
+        "name": "Ретро афиш",
+        "tokens": {
+          "colors": {
+            "primary": "#8e2a2a",
+            "secondary": "#2e5a52",
+            "background": "#fbf3e2",
+            "text": "#2a1a14",
+            "accent": "#8a5a00"
+          },
+          "fonts": {
+            "heading": "yeseva-one",
+            "body": "oswald"
+          },
+          "radii": {
+            "sm": 4,
+            "md": 10,
+            "lg": 18
+          },
+          "spacing": {
+            "unit": 0.25
+          }
+        }
+      }
+    ],
+    "tokens": {
+      "colors": {
+        "primary": "#a3402a",
+        "secondary": "#3f6b4f",
+        "background": "#fbf6ee",
+        "text": "#2a211c",
+        "accent": "#8a5a12"
+      },
+      "fonts": {
+        "heading": "playfair-display",
+        "body": "jost"
+      },
+      "radii": {
+        "sm": 4,
+        "md": 10,
+        "lg": 18
+      },
+      "spacing": {
+        "unit": 0.25
+      }
+    },
+    "pages": [
+      {
+        "title": "Начало",
+        "blocks": [
+          {
+            "id": "batvcgqcb29z",
+            "type": "navigation",
+            "props": {
+              "links": "Нашата история | #istoria\nТри маси | #uslugi\nСтария Пловдив | #meniu\nДобре дошли в Пекарна Слънце | #cta\nСвържете се с нас | #kontakti",
+              "brand": "Слънце"
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "bayndc5a5b9x",
+            "type": "scene",
+            "props": {
+              "plaque": "paper",
+              "composition": "left",
+              "height": "screen",
+              "depth": "parallax",
+              "label": "Начало",
+              "anchor": "nachalo",
+              "atmosphere": "none"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "b58frc5zzbyz",
+                "type": "heading",
+                "props": {
+                  "text": "Хлябът е топъл от 6:30",
+                  "level": 1
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bdfiguz6x6ad",
+                "type": "text",
+                "props": {
+                  "text": "Отваряме в 6:30, ароматът на квасен хляб се носи по калдъръма"
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bidd80oopmmh",
+                "type": "button",
+                "props": {
+                  "label": "Виж предложения",
+                  "href": "#band",
+                  "newTab": false,
+                  "variant": "primary"
+                },
+                "style": {},
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "brbd2w2yayc3",
+            "type": "marquee",
+            "props": {
+              "text": "Хляб с квас от 1998\nБаници по рецепта на баба Станка\nКозунаци с домашен вкус\nТри маси на калдъръма",
+              "tone": "brand",
+              "tilt": true
+            },
+            "style": {},
+            "children": []
+          },
+          {
+            "id": "bf2ktgizklk2",
+            "type": "section",
+            "props": {
+              "label": "Традиции от Стария Пловдив",
+              "anchor": "istoria",
+              "tone": "soft",
+              "texture": "paper",
+              "motion": "rise",
+              "edge": "wave"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "demo-story",
+                "type": "columns",
+                "props": {},
+                "style": {},
+                "children": [
+                  {
+                    "id": "demo-story-words",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 7
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bgddlidycdsq",
+                        "type": "heading",
+                        "props": {
+                          "text": "Традиции от Стария Пловдив",
+                          "level": 2,
+                          "eyebrow": "01 · Нашата история",
+                          "accent": "Традиции",
+                          "accentStyle": "script"
+                        },
+                        "style": {},
+                        "children": []
+                      },
+                      {
+                        "id": "ba0pkaw07f48",
+                        "type": "text",
+                        "props": {
+                          "text": "Тук квасеният хляб се пече по старата рецепта на баба Станка, а ароматът му събужда улицата всяка сутрин."
+                        },
+                        "style": {},
+                        "children": []
+                      },
+                      {
+                        "id": "bgu07t0pogsh",
+                        "type": "text",
+                        "props": {
+                          "text": "Котка Марта пази витрината, докато трите маси на калдъръма чакат гостите ни."
+                        },
+                        "style": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "demo-story-picture",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 5
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "demo-basket",
+                        "type": "sticker",
+                        "props": {
+                          "src": "",
+                          "alt": "",
+                          "decorative": true,
+                          "pose": "tilt",
+                          "size": "l",
+                          "align": "center",
+                          "motion": "pop"
+                        },
+                        "style": {},
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "bdg3iu2ityf6",
+            "type": "section",
+            "props": {
+              "label": "Хляб, баници, козунаци",
+              "anchor": "uslugi",
+              "tone": "plain",
+              "motion": "rise",
+              "edge": "wave"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "bebzwdaxlclu",
+                "type": "heading",
+                "props": {
+                  "text": "Хляб, баници, козунаци",
+                  "level": 2,
+                  "eyebrow": "02 · Три маси"
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bpb2x8t6oxsa",
+                "type": "text",
+                "props": {
+                  "text": "От 6:30 ароматът се носи по калдъръма, а котка Марта пази витрината."
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "b2lqys524gq5",
+                "type": "columns",
+                "props": {},
+                "style": {},
+                "children": [
+                  {
+                    "id": "b3mu3pjkuwco",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 4
+                      },
+                      "tablet": {
+                        "span": 6
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bgwcwpyetel4",
+                        "type": "card",
+                        "props": {
+                          "variant": "raised",
+                          "look": "note"
+                        },
+                        "style": {},
+                        "children": [
+                          {
+                            "id": "bqubcwdpfz9o",
+                            "type": "heading",
+                            "props": {
+                              "text": "Квасен хляб",
+                              "level": 3
+                            },
+                            "style": {},
+                            "children": []
+                          },
+                          {
+                            "id": "b0ru8bvgp20d",
+                            "type": "text",
+                            "props": {
+                              "text": "С квас, по рецептата на баба Станка от 1998 г."
+                            },
+                            "style": {},
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "bylwfs8beu8g",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 4
+                      },
+                      "tablet": {
+                        "span": 6
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bf3nijv7c97y",
+                        "type": "card",
+                        "props": {
+                          "variant": "raised",
+                          "look": "note"
+                        },
+                        "style": {},
+                        "children": [
+                          {
+                            "id": "bc7177c40t5i",
+                            "type": "feature",
+                            "props": {
+                              "icon": "cake",
+                              "title": "Баница",
+                              "text": "Излизат от фурната преди улицата да се събуди.",
+                              "level": 3,
+                              "layout": "stacked"
+                            },
+                            "style": {},
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "basbhdknn34u",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 4
+                      },
+                      "tablet": {
+                        "span": 6
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bwouhfgs2dkr",
+                        "type": "card",
+                        "props": {
+                          "variant": "raised",
+                          "look": "note"
+                        },
+                        "style": {},
+                        "children": [
+                          {
+                            "id": "bdvzt32w8mfa",
+                            "type": "feature",
+                            "props": {
+                              "icon": "coffee",
+                              "title": "Козунак",
+                              "text": "Както ги месеше баба Станка.",
+                              "level": 3,
+                              "layout": "stacked"
+                            },
+                            "style": {},
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "b69gcpj49p8d",
+            "type": "section",
+            "props": {
+              "label": "Нашите специалитети: хляб, баници и козунаци",
+              "anchor": "meniu",
+              "tone": "soft",
+              "texture": "paper",
+              "motion": "rise",
+              "edge": "wave"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "b2cier5bnhhg",
+                "type": "heading",
+                "props": {
+                  "text": "Нашите специалитети: хляб, баници и козунаци",
+                  "level": 2,
+                  "eyebrow": "03 · Стария Пловдив"
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bvefbjwaqp9s",
+                "type": "columns",
+                "props": {},
+                "style": {},
+                "children": [
+                  {
+                    "id": "bc354wrwdife",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 12
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bnwlv5mtwqcl",
+                        "type": "card",
+                        "props": {
+                          "variant": "raised",
+                          "look": "board"
+                        },
+                        "style": {},
+                        "children": [
+                          {
+                            "id": "bnzfkklqot43",
+                            "type": "text",
+                            "props": {
+                              "text": "Хляб с квас по рецепта на баба Станка"
+                            },
+                            "style": {},
+                            "children": []
+                          },
+                          {
+                            "id": "b9o9lmnv9rp4",
+                            "type": "text",
+                            "props": {
+                              "text": "Баници по традиционната рецепта"
+                            },
+                            "style": {},
+                            "children": []
+                          },
+                          {
+                            "id": "blu7n0xsndjx",
+                            "type": "text",
+                            "props": {
+                              "text": "Козунаци по рецепта от 1998 г."
+                            },
+                            "style": {},
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "bpjwvd1khd7y",
+            "type": "section",
+            "props": {
+              "label": "Марта ви чака на витрината",
+              "anchor": "cta",
+              "tone": "brand",
+              "motion": "rise",
+              "edge": "wave"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "b1b0d9dyohax",
+                "type": "heading",
+                "props": {
+                  "text": "Марта ви чака на витрината",
+                  "level": 2
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bmcyf74k1t3u",
+                "type": "text",
+                "props": {
+                  "text": "Хляб с квас от баба Станка, Баници и козунаци по рецепта от 1998, Три маси на калдъръма, Котка Марта пази витрината"
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "bgdbnld4rprm",
+                "type": "button",
+                "props": {
+                  "label": "Виж менюто",
+                  "href": "#meniu",
+                  "newTab": false,
+                  "variant": "primary"
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "b5bansotxet2",
+                "type": "sticker",
+                "props": {
+                  "src": "",
+                  "alt": "",
+                  "decorative": true,
+                  "pose": "stand",
+                  "size": "m",
+                  "align": "center",
+                  "motion": "float"
+                },
+                "style": {},
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "bkeygxcijq7k",
+            "type": "section",
+            "props": {
+              "label": "Свържете се с нас",
+              "anchor": "kontakti",
+              "tone": "soft",
+              "texture": "paper",
+              "motion": "rise"
+            },
+            "style": {},
+            "children": [
+              {
+                "id": "bxpckui66tlx",
+                "type": "heading",
+                "props": {
+                  "text": "Свържете се с нас",
+                  "level": 2
+                },
+                "style": {},
+                "children": []
+              },
+              {
+                "id": "b9qsijhx7vl3",
+                "type": "columns",
+                "props": {},
+                "style": {},
+                "children": [
+                  {
+                    "id": "bzvafwv3g82m",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 5
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bogx3oc72m63",
+                        "type": "text",
+                        "props": {
+                          "text": "Отваряме в 6:30 в сърцето на Стария Пловдив. Три маси на калдъръма, къща с аромат на квасен хляб и баници по рецепта на баба Станка. Котка Марта пази витрината, а в печката се вдига топлината на традицията."
+                        },
+                        "style": {},
+                        "children": []
+                      },
+                      {
+                        "id": "bf2izsqh2mrw",
+                        "type": "text",
+                        "props": {
+                          "text": "hlyab@slantse.bg\nот 6:30"
+                        },
+                        "style": {},
+                        "children": []
+                      },
+                      {
+                        "id": "byq57cahdyf6",
+                        "type": "illustration",
+                        "props": {
+                          "art": "envelope",
+                          "motion": "scroll",
+                          "decorative": true,
+                          "alt": ""
+                        },
+                        "style": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "bzs6g3gquevw",
+                    "type": "column",
+                    "props": {},
+                    "style": {
+                      "base": {
+                        "span": 7
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "bgiekz9ws3cl",
+                        "type": "contact-form",
+                        "props": {
+                          "submitLabel": "Изпрати"
+                        },
+                        "style": {},
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "bcs4hf7dfl6h",
+            "type": "footer",
+            "props": {
+              "text": "© 2026 Слънце"
+            },
+            "style": {},
+            "children": []
+          }
+        ]
+      }
+    ],
+    "art": [
+      {
+        "slot": "scene",
+        "page": 0,
+        "blockId": "bayndc5a5b9x",
+        "prop": "backdrop",
+        "kind": "scene",
+        "subject": "Wide view of the cobbled street of the Old Plovdiv at early dawn, warm golden light spilling over the stone facades, with a quiet shop front where the headline will be placed on the left side of the image.",
+        "kit": "gouache",
+        "palette": "cream, terracotta, sage green and warm gold",
+        "space": "left"
+      },
+      {
+        "slot": "character",
+        "page": 0,
+        "blockId": "bayndc5a5b9x",
+        "prop": "character",
+        "kind": "cutout",
+        "subject": "A fluffy orange cat named Marta perched on the windowsill, looking out protectively over the display case.",
+        "kit": "gouache",
+        "palette": "cream, terracotta, sage green and warm gold",
+        "more": [
+          {
+            "blockId": "b5bansotxet2",
+            "prop": "src"
+          }
+        ]
+      },
+      {
+        "slot": "prop1",
+        "page": 0,
+        "blockId": "demo-basket",
+        "prop": "src",
+        "kind": "cutout",
+        "subject": "A basket of fresh bread.",
+        "kit": "gouache",
+        "palette": "cream, terracotta, sage green and warm gold"
+      }
+    ]
+  }
+}
