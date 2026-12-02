@@ -265,7 +265,7 @@ describe('the taste check', () => {
     hero.lead = 'Добре дошли на нашия сайт! Предлагаме индивидуален подход 🎉';
     hero.cta!.label = 'Научете повече';
     const reasons = tasteIssues([page]).map((issue) => `${issue.path}: ${issue.reason}`);
-    expect(reasons).toContain('page 0/nachalo/lead: a welcome to the site itself');
+    expect(reasons).toContain('page 0/nachalo/lead: a welcome that says nothing');
     expect(reasons).toContain('page 0/nachalo/lead: a phrase every business uses');
     expect(reasons).toContain('page 0/nachalo/lead: emoji');
     expect(reasons).toContain('page 0/nachalo/cta/label: a button should say where it leads');

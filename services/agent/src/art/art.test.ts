@@ -191,6 +191,30 @@ describe('a request to AI Horde', () => {
     expect(waits).toEqual([3000, 3000]);
   });
 
+  it('keeps its place in the queue while the connection is lost, but not for ever', async () => {
+    const picture = (await png(64, 64)).toString('base64');
+    let asks = 0;
+    const waits: number[] = [];
+    const answering = (lostAsks: number) =>
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === 'POST') return Response.json({ id: 'job-4' }, { status: 202 });
+        if (init?.method === 'DELETE') return Response.json({});
+        if (String(url).includes('/generate/check/')) {
+          if (asks++ < lostAsks) throw new TypeError('fetch failed');
+          return Response.json({ done: true });
+        }
+        return Response.json({ generations: [{ img: picture, model: 'm' }] });
+      }) as unknown as typeof fetch;
+    const pause = async (ms: number) => void waits.push(ms);
+    // Each reading tries three times by itself; four readings are lost here.
+    expect(await runArtJob(job(), settings, { send: answering(12), pause })).toHaveLength(1);
+    expect(waits.filter((ms) => ms === 15_000)).toHaveLength(4);
+    asks = 0;
+    await expect(runArtJob(job(), settings, { send: answering(Infinity), pause })).rejects.toThrow(
+      'drawing_network_error',
+    );
+  });
+
   it('withdraws a job that fails, so no kudos go to pictures nobody waits for', async () => {
     const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       if (init?.method === 'POST') return Response.json({ id: 'job-2' }, { status: 202 });
