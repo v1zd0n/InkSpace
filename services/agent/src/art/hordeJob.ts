@@ -2,6 +2,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import sharp from 'sharp';
 import { z } from 'zod';
 
+import type { BrushName } from './brush.js';
+
 import { hordeBase, type HordeSettings, readJob, resultSchema } from '../drawing/horde.js';
 import { DrawingProviderError } from '../drawing/provider.js';
 import type { ArtPrompt } from './kits.js';
@@ -31,6 +33,8 @@ export interface ArtProgress {
   phase: 'queued' | 'painting' | 'done';
   position?: number;
   seconds?: number;
+  /** The model that paints it (paintSlot says it, for people). */
+  brush?: BrushName;
 }
 
 /** Sides are multiples of 64 between 64 and 3072, as AI Horde takes them. */

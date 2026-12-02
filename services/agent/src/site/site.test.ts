@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { kits } from '../art/kits.js';
 import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
 import { bulgarianForms, directionIds, directions, pickFont } from './directions.js';
-import { fallbackSection, makeSite, patient, type SiteModel, withOpening } from './maker.js';
+import {
+  fallbackSection,
+  makeSite,
+  patient,
+  type SiteConceptData,
+  type SiteModel,
+  withOpening,
+} from './maker.js';
 import {
   checkPageWords,
   type Concept,
@@ -322,6 +329,7 @@ describe('making a site in conversation', () => {
 
   it('then finds the world, writes each page, checks its taste and builds a proposal', async () => {
     const phases: string[] = [];
+    const concepts: SiteConceptData[] = [];
     const tasteless = structuredClone(words);
     (tasteless.sections[0]!.content as { lead: string }).lead = 'Добре дошли на нашия сайт.';
     const model = scripted([
@@ -339,10 +347,31 @@ describe('making a site in conversation', () => {
       registry,
       capabilities,
       onPhase: (phase) => phases.push(phase),
+      onConcept: (found) => {
+        // Before any word is written, so the studio can sketch the site meanwhile.
+        expect(phases).toEqual(['brief', 'concept']);
+        concepts.push(found);
+      },
       year: 2026,
       id: () => 'site-1',
     });
     expect(phases).toEqual(['brief', 'concept', 'words', 'taste', 'build']);
+    expect(concepts).toHaveLength(1);
+    expect(concepts[0]).toMatchObject({
+      name: 'Нощен панаир',
+      direction: { id: 'night-fair' },
+      landscape: { kind: 'fair', time: 'night', space: 'center' },
+      tokens: { colors: directions['night-fair'].colors },
+    });
+    expect(concepts[0]!.pages[0]!.sections[0]).toEqual({ key: 'nachalo', pattern: 'hero' });
+    if (result.kind === 'site') {
+      expect(result.proposal.landscape).toEqual(concepts[0]!.landscape);
+      expect(result.proposal.styles.map((style) => style.id)).toEqual([
+        'retro-poster',
+        'lantern-night',
+      ]);
+      expect(result.proposal.tokens).toEqual(concepts[0]!.tokens);
+    }
     const wordCalls = model.calls.filter((call) => call.system.startsWith('Write the words'));
     expect(wordCalls).toHaveLength(2);
     expect(wordCalls[1]!.system).toContain('"key":"za-panaira"');

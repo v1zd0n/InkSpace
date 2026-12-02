@@ -1,8 +1,9 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import sharp from 'sharp';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { forgetQueues } from '../art/brush.js';
 import type { ArtResult } from '../art/hordeJob.js';
 import { createDrawingServer } from '../drawing/http.js';
 import type { HordeSettings } from '../drawing/horde.js';
@@ -60,6 +61,7 @@ describe('painting one picture of a site', () => {
       signal: new AbortController().signal,
       check,
       run,
+      queues: async () => new Map(),
     });
     expect(check).toHaveBeenCalledTimes(2);
     expect(art.slot).toBe('scene');
@@ -78,7 +80,12 @@ describe('painting one picture of a site', () => {
     const run = vi.fn(async (): Promise<ArtResult[]> => [{ bytes: await painting(), model: 'x' }]);
     const check = vi.fn().mockResolvedValue({ ok: false, issues: ['a melted face'] });
     await expect(
-      paintSlot(request, horde, { signal: new AbortController().signal, check, run }),
+      paintSlot(request, horde, {
+        signal: new AbortController().signal,
+        check,
+        run,
+        queues: async () => new Map(),
+      }),
     ).rejects.toThrow('drawing_quality_rejected');
   });
 });
@@ -225,6 +232,8 @@ describe('a ready-made picture painted again for one site', () => {
 });
 
 describe('the agent server and sites', { timeout: 30_000 }, () => {
+  beforeEach(() => forgetQueues());
+
   async function serve(send: typeof fetch) {
     const server = createDrawingServer({
       settings: {
@@ -333,6 +342,47 @@ describe('the agent server and sites', { timeout: 30_000 }, () => {
       expect(answer.art!.strokes.length).toBeGreaterThan(0);
       // A finished picture is given once; an unknown job is not there.
       expect((await fetch(`${base}/art/no-such-job`)).status).toBe(404);
+    } finally {
+      await close();
+    }
+  });
+
+  it('paints up to four pictures at once, keeps a finished one for a lost answer, and refuses a fifth', async () => {
+    const picture = (await painting(320, 192)).toString('base64');
+    let finished = false;
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const address = String(url);
+      if (address.includes('api.groq.com')) return groqAnswer({ ok: true, issues: [] });
+      if (init?.method === 'POST') return Response.json({ id: 'art' }, { status: 202 });
+      if (address.includes('/generate/check/'))
+        return Response.json(finished ? { done: true } : { done: false, queue_position: 4 });
+      return Response.json({ generations: [{ img: picture, model: 'm' }] });
+    });
+    const { base, close } = await serve(send as unknown as typeof fetch);
+    const start = () =>
+      fetch(`${base}/art`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+    try {
+      const started = await Promise.all([start(), start(), start(), start()]);
+      expect(started.map((answer) => answer.status)).toEqual([202, 202, 202, 202]);
+      expect((await start()).status).toBe(429);
+      const { id } = (await started[0]!.json()) as { id: string };
+      const ask = async () =>
+        (await (await fetch(`${base}/art/${id}`)).json()) as {
+          state: string;
+          progress?: { brush?: string };
+        };
+      await vi.waitFor(async () => expect((await ask()).progress?.brush).toBe('flux'), 5000);
+      finished = true;
+      await vi.waitFor(async () => expect((await ask()).state).toBe('done'), 20_000);
+      expect((await ask()).state).toBe('done');
+      for (const answer of started.slice(1)) {
+        const other = (await answer.json()) as { id: string };
+        await fetch(`${base}/art/${other.id}`, { method: 'DELETE' });
+      }
     } finally {
       await close();
     }

@@ -1,6 +1,6 @@
 // Paints the pictures of a manifest on AI Horde, with the key from the root .env:
 //
-//   pnpm --filter @ssb/agent art <manifest.json> [--dry-run] [--only id,id]
+//   pnpm --filter @ssb/agent art <manifest.json> [--dry-run] [--only id,id] [--brush sdxl]
 //   pnpm --filter @ssb/agent art <manifest.json> --pick id=2 [--pick id=1]
 //
 // Candidates go to .local/art/<manifest name>/<id>/ (1.png, 2.png, … and sheet.png to compare
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { removeBackground } from '../drawing/background.js';
 import { hasCutoutAlpha, hordeSettings } from '../drawing/horde.js';
+import { brushes, type BrushName, brushNames } from './brush.js';
 import { type ArtJob, kudosCost, runArtJob } from './hordeJob.js';
 import { artPrompt } from './kits.js';
 import {
@@ -29,6 +30,8 @@ export interface ArtArgs {
   dryRun: boolean;
   only: string[];
   picks: { id: string; candidate: number }[];
+  /** Another model than the style's own (its candidates go to a folder of their own). */
+  brush?: BrushName;
   /** How many pictures wait in the queue of AI Horde at once. */
   parallel: number;
 }
@@ -40,7 +43,11 @@ export function parseArgs(argv: readonly string[]): ArtArgs {
     const arg = argv[index]!;
     if (arg === '--dry-run') args.dryRun = true;
     else if (arg === '--only') args.only.push(...(argv[++index] ?? '').split(',').filter(Boolean));
-    else if (arg === '--parallel') {
+    else if (arg === '--brush') {
+      const name = argv[++index] as BrushName;
+      if (!brushNames.includes(name)) throw new Error(`--brush takes ${brushNames.join(' or ')}`);
+      args.brush = name;
+    } else if (arg === '--parallel') {
       const count = Number(argv[++index]);
       if (!Number.isInteger(count) || count < 1 || count > 16)
         throw new Error('--parallel takes a number from 1 to 16');
@@ -57,9 +64,9 @@ export function parseArgs(argv: readonly string[]): ArtArgs {
 }
 
 /** The job of one picture of a manifest: its prompt, size, candidates and upscaling. */
-export function jobOf(image: ArtImage): ArtJob {
+export function jobOf(image: ArtImage, brush?: BrushName): ArtJob {
   return {
-    ...artPrompt(image),
+    ...artPrompt(image, brush && brushes[brush]),
     ...paintedSize(image),
     count: image.candidates,
     transparent: image.kind === 'cutout',
@@ -67,13 +74,18 @@ export function jobOf(image: ArtImage): ArtJob {
   };
 }
 
-const folderOf = (manifest: ArtManifest, id: string) =>
-  join(root, '.local', 'art', manifest.name, id);
+const folderOf = (manifest: ArtManifest, id: string, brush?: BrushName) =>
+  join(root, '.local', 'art', brush ? `${manifest.name}-${brush}` : manifest.name, id);
 
-async function paint(manifest: ArtManifest, image: ArtImage, signal: AbortSignal) {
+async function paint(
+  manifest: ArtManifest,
+  image: ArtImage,
+  signal: AbortSignal,
+  brush?: BrushName,
+) {
   const settings = hordeSettings();
-  const job = jobOf(image);
-  const folder = folderOf(manifest, image.id);
+  const job = jobOf(image, brush);
+  const folder = folderOf(manifest, image.id, brush);
   await mkdir(folder, { recursive: true });
   const started = Date.now();
   let last = '';
@@ -156,7 +168,7 @@ async function main() {
   if (args.dryRun) {
     let total = 0;
     for (const image of images) {
-      const kudos = await kudosCost(jobOf(image), hordeSettings());
+      const kudos = await kudosCost(jobOf(image, args.brush), hordeSettings());
       total += kudos;
       console.log(`${image.id}: ${kudos} kudos`);
       // AI Horde answers a few requests a second; a short wait keeps it answering.
@@ -172,7 +184,7 @@ async function main() {
   const worker = async () => {
     for (let image = queue.shift(); image; image = queue.shift()) {
       try {
-        await paint(manifest, image, controller.signal);
+        await paint(manifest, image, controller.signal, args.brush);
       } catch (error) {
         if (controller.signal.aborted) throw error;
         console.error(

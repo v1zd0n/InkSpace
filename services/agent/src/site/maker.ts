@@ -8,6 +8,15 @@ import { type KitId, kitIds, kits } from '../art/kits.js';
 import { type ArtSlot, buildSite, type Capabilities } from './build.js';
 import { directionCatalogue, directions } from './directions.js';
 import {
+  dayTimes,
+  directionLand,
+  directionTokens,
+  type Landscape,
+  landscapeKinds,
+  otherStyles,
+  type StyleChoice,
+} from './looks.js';
+import {
   type Brief,
   checkPageWords,
   type Concept,
@@ -45,11 +54,26 @@ export interface SiteModel {
 
 export type SitePhase = 'brief' | 'concept' | 'words' | 'taste' | 'build';
 
-export interface SiteProposalData {
-  id: string;
+/** How the site will look, known from its concept on. */
+export interface SiteLook {
   world: { name: string; idea: string };
   direction: { id: string; name: string };
   kit: { id: KitId; name: string };
+  /** The land behind the opening, and where the words stand on it. */
+  landscape: Landscape & { space: 'left' | 'center' | 'right' };
+}
+
+/** What the snail thought of before it writes the words: the studio sketches it meanwhile. */
+export interface SiteConceptData extends SiteLook {
+  name: string;
+  tokens: TokensPatch;
+  pages: { title: string; sections: { key: string; pattern: PatternId }[] }[];
+}
+
+export interface SiteProposalData extends SiteLook {
+  id: string;
+  /** Other styles the site can be shown in with one press. */
+  styles: StyleChoice[];
   tokens: TokensPatch;
   pages: { title: string; blocks: Block[] }[];
   art: ArtSlot[];
@@ -103,7 +127,8 @@ Plan the pages: ONE page unless the brief has real material for more (every extr
 ${patterns}
 Rules: the home page starts with hero; at most one band per page; never two sections of the same pattern in a row; end each page with contact or cta; use numbers, quote, team, menu or schedule only when the brief has real material for them. ${noFakes}
 Describe the pictures in English for an illustrator, without style words (the style comes from the kit): the opening scene (a wide view of the world at a fitting time of day, with depth and a calm part where the words will stand: left, center or right), the character (an animal or a thing with a personality, whole figure, doing something that fits the world; leave it out if the world has none) and up to 2 props (objects of the world). No text, letters, signs with words, logos or brands in the pictures; people only small and far away.
-Return JSON {"world":{"name":"","idea":""},"direction":"","kit":"","pages":[{"title":"","sections":[{"key":"","pattern":""}]}],"art":{"scene":"","space":"left|center|right","character":"","props":[""]}}. world.name (2–4 words), world.idea (one sentence) and page titles in ${language}; section keys are short latin kebab-case words that become addresses (nachalo, programa, kontakti).`;
+Name the land of that opening scene (kind: ${landscapeKinds.join(', ')}; time: ${dayTimes.join(', ')}); leave it out if none of them fits.
+Return JSON {"world":{"name":"","idea":""},"direction":"","kit":"","pages":[{"title":"","sections":[{"key":"","pattern":""}]}],"art":{"scene":"","space":"left|center|right","character":"","props":[""]},"land":{"kind":"","time":""}}. world.name (2–4 words), world.idea (one sentence) and page titles in ${language}; section keys are short latin kebab-case words that become addresses (nachalo, programa, kontakti).`;
 }
 
 /** The shape of the words of each pattern, as the model is told (only those on the page). */
@@ -259,6 +284,8 @@ export interface MakeSiteInput {
   registry: BlockRegistry;
   capabilities: Capabilities;
   onPhase?: (phase: SitePhase, detail?: { page: number; pages: number }) => void;
+  /** What the snail thought of, as soon as it is known and long before the words are written. */
+  onConcept?: (concept: SiteConceptData) => void;
   year?: number;
   id?: () => string;
   /** How a busy model is waited for (tests wait no time). */
@@ -272,6 +299,7 @@ export async function makeSite({
   registry,
   capabilities,
   onPhase = () => undefined,
+  onConcept = () => undefined,
   year,
   id = () => crypto.randomUUID(),
   wait,
@@ -339,6 +367,23 @@ export async function makeSite({
     ),
   );
   const direction = directions[concept.direction];
+  const kit = concept.kit ?? direction.kit;
+  const land = concept.land ?? directionLand[direction.id];
+  const look = {
+    world: concept.world,
+    direction: { id: direction.id, name: direction.name[language] },
+    kit: { id: kit, name: kits[kit].name[language] },
+    landscape: {
+      ...land,
+      space: direction.plaque === 'marquee' ? ('center' as const) : concept.art.space,
+    },
+  };
+  onConcept({
+    ...look,
+    name: brief.name.slice(0, 80),
+    tokens: directionTokens(direction, capabilities.fonts),
+    pages: concept.pages.map(({ title, sections }) => ({ title, sections })),
+  });
 
   const pages: PlannedPage[] = [];
   for (const [index, wholePage] of concept.pages.entries()) {
@@ -440,15 +485,13 @@ export async function makeSite({
     language,
     ...(year ? { year } : {}),
   });
-  const kit = concept.kit ?? direction.kit;
   return {
     kind: 'site',
     text: texts[language].site(concept.world.name, direction.name[language], site.pages.length),
     proposal: {
       id: id(),
-      world: concept.world,
-      direction: { id: direction.id, name: direction.name[language] },
-      kit: { id: kit, name: kits[kit].name[language] },
+      ...look,
+      styles: otherStyles(direction, capabilities.fonts, language),
       tokens: site.tokens,
       pages: site.pages,
       art: site.art,
