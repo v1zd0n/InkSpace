@@ -8,7 +8,11 @@ export interface FontInfo {
   readonly name: string;
   /** CSS font-family list, with fallbacks. */
   readonly family: string;
-  readonly category: 'sans' | 'serif' | 'mono';
+  /**
+   * Text fonts are offered for headings and body text; a script font only writes the handwritten
+   * word of a heading (the heading block's accent), so the theme editor does not offer it.
+   */
+  readonly category: 'sans' | 'serif' | 'mono' | 'script';
   /** "system" fonts are already on the visitor's device and need no download. */
   readonly licence: 'system' | 'OFL-1.1' | 'Apache-2.0';
   /**
@@ -18,13 +22,26 @@ export interface FontInfo {
   readonly webFont?: { readonly package: string; readonly weights: readonly FontWeight[] };
 }
 
-const webFont = (id: string, name: string, category: 'sans' | 'serif'): FontInfo => ({
+/** What the browser uses until a web font has loaded, or when it cannot load. */
+const fallbacks = {
+  sans: 'system-ui, sans-serif',
+  serif: "Georgia, 'Times New Roman', serif",
+  script: "'Segoe Print', 'Bradley Hand', cursive",
+} as const;
+
+/** A Fontsource web font; display fonts that are drawn in one weight only come in regular. */
+const webFont = (
+  id: string,
+  name: string,
+  category: keyof typeof fallbacks,
+  weights: readonly FontWeight[] = [400, 700],
+): FontInfo => ({
   id,
   name,
-  family: `'${name}', ${category === 'sans' ? 'system-ui, sans-serif' : "Georgia, 'Times New Roman', serif"}`,
+  family: `'${name}', ${fallbacks[category]}`,
   category,
   licence: 'OFL-1.1',
-  webFont: { package: `@fontsource/${id}`, weights: [400, 700] },
+  webFont: { package: `@fontsource/${id}`, weights },
 });
 
 /**
@@ -60,7 +77,38 @@ export const fonts: readonly FontInfo[] = [
   webFont('comfortaa', 'Comfortaa', 'sans'),
   webFont('pt-serif', 'PT Serif', 'serif'),
   webFont('lora', 'Lora', 'serif'),
+  // For sites with a character of their own: display faces for titles and text faces that
+  // carry them (the snail's design directions pair them; see docs/fonts.md).
+  webFont('unbounded', 'Unbounded', 'sans'),
+  webFont('dela-gothic-one', 'Dela Gothic One', 'sans', [400]),
+  webFont('playfair-display', 'Playfair Display', 'serif'),
+  webFont('cormorant-garamond', 'Cormorant Garamond', 'serif'),
+  webFont('prata', 'Prata', 'serif', [400]),
+  webFont('yeseva-one', 'Yeseva One', 'serif', [400]),
+  webFont('alegreya', 'Alegreya', 'serif'),
+  webFont('literata', 'Literata', 'serif'),
+  webFont('rubik', 'Rubik', 'sans'),
+  webFont('onest', 'Onest', 'sans'),
+  webFont('manrope', 'Manrope', 'sans'),
+  webFont('jost', 'Jost', 'sans'),
+  webFont('tenor-sans', 'Tenor Sans', 'sans', [400]),
+  webFont('oswald', 'Oswald', 'sans'),
+  // Handwriting, only for the accent word of a heading.
+  webFont('caveat', 'Caveat', 'script'),
+  webFont('marck-script', 'Marck Script', 'script', [400]),
 ];
+
+/** The fonts the theme editor offers for headings and body text (not the script fonts). */
+export const textFonts: readonly FontInfo[] = fonts.filter((font) => font.category !== 'script');
+
+/**
+ * The weight of headings in a font: bold where the font has a bold, else its one weight – a
+ * display face drawn in one weight must not be made bold by the browser.
+ */
+export function headingWeight(id: string): FontWeight {
+  const weights = fontById(id).webFont?.weights;
+  return !weights || weights.includes(700) ? 700 : 400;
+}
 
 const fallbackFont = fonts[0] as FontInfo;
 

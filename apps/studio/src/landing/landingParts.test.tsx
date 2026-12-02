@@ -622,25 +622,53 @@ describe('the questions on index cards', () => {
 });
 
 describe('the templates on the line', () => {
-  it('shows the cards, features and two-column openings of the actual templates', async () => {
+  it('shows the cards, features, cut-outs and painted openings of the actual templates', async () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1 });
     expect(document.querySelectorAll('.line .sheet__card').length).toBeGreaterThan(10);
     expect(document.querySelectorAll('.line .sheet__feature').length).toBeGreaterThan(10);
-    const opening = document.querySelector('.line .sheet__section .sheet__columns');
-    expect(opening?.children).toHaveLength(2);
-    expect((opening?.firstElementChild as HTMLElement).style.getPropertyValue('--sheet-span')).toBe(
-      '7',
-    );
+    expect(document.querySelectorAll('.line .sheet__art').length).toBeGreaterThanOrEqual(5);
+    // Each opens on its painted scene: a band in the main colour with the title on it.
+    const pages = [...document.querySelectorAll('.line .sheet__page')];
+    expect(pages).toHaveLength(5);
+    for (const page of pages) {
+      const opening = page.children[1];
+      expect(opening).toHaveAttribute('data-tone', 'brand');
+      expect(opening?.querySelector('.sheet__title')).not.toBeNull();
+    }
   });
-  it('names the parts of each template from its own sections, in its own palette', () => {
-    expect(templateSections(templates.blog)).toEqual(['Начало', 'Статии', 'За мен', 'Контакти']);
-    expect(templateSections(templates.event)).toEqual(['Начало', 'Програма', 'Място', 'Контакти']);
+  it('names the parts of each template from its own sections, in its own theme', () => {
+    expect(templateSections(templates.blog)).toEqual([
+      'Начало',
+      'Статии',
+      'Мисъл',
+      'За мен',
+      'Контакти',
+    ]);
+    expect(templateSections(templates.event)).toEqual([
+      'Начало',
+      'Програма',
+      'Място',
+      'Въпроси',
+      'Контакти',
+    ]);
     expect(sheetStyle(templates.event)).toMatchObject({
-      '--sheet-bg': '#fffaf3',
+      '--sheet-bg': '#fff8ef',
       '--sheet-primary': '#c2352b',
     });
-    expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '8px' });
+    expect(sheetStyle(templates.blog)).toMatchObject({ '--sheet-bg': '#161d29' });
+    expect(sheetStyle(templates.portfolio)).toMatchObject({ '--sheet-radius': '4px' });
+  });
+
+  it('names a painted opening scene among the parts of a template', () => {
+    const withScene = {
+      ...templates.event,
+      blocks: [
+        { id: 'start', type: 'scene', props: { label: 'Начало' }, style: {}, children: [] },
+        ...templates.event.blocks.filter((block) => block.props.label !== 'Начало'),
+      ],
+    };
+    expect(templateSections(withScene)[0]).toBe('Начало');
   });
 });
 

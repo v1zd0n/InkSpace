@@ -13,7 +13,7 @@ export default defineBlock({
   category: 'structure',
   props: z.object({}),
   defaults: {},
-  allowedChildren: ['navigation', 'section', 'columns', 'spacer', 'footer'],
+  allowedChildren: ['navigation', 'scene', 'section', 'marquee', 'columns', 'spacer', 'footer'],
   styles: [],
   render: (block, ctx) => {
     const outside = new Set(['navigation', 'footer']);
@@ -28,7 +28,8 @@ export default defineBlock({
       footers.map((child) => ctx.render(child)).join('')
     );
   },
-  css: ':where(.t-page) { display: block; }\n:where(.t-page:focus) { outline: none; }',
+  // Bands and edges may reach past the sides: they are cut there, never scroll the page sideways.
+  css: ':where(.t-page) { display: block; overflow-x: clip; }\n:where(.t-page:focus) { outline: none; }',
   a11y: [
     {
       id: 'page-one-h1',

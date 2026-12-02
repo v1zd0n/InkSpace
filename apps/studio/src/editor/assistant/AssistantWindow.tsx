@@ -48,7 +48,8 @@ import {
 } from './proposal';
 import { useVoiceStore } from '../voice/voiceStore';
 import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
-import { SiteProposalCard, SiteQuestionsCard } from './SiteCards';
+import { useSiteArt } from './siteArt';
+import { SiteProposalCard, SiteQuestionsCard, TemplatePaintingCard } from './SiteCards';
 import { questionsAsText, siteDataSchemas } from './siteParts';
 
 /** Requests for beginners, sent with one click. */
@@ -513,6 +514,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const drawingInProgress = usePaintBridge((state) => state.drawingInProgress);
   const siteProgress = useAssistantStore((state) => state.siteProgress);
   const siteMode = useAssistantStore((state) => state.siteMode);
+  const templatePainting = useSiteArt((state) => state.source === 'template');
   const progress = usePaintBridge((state) => state.generationProgress);
   const networkBusy = status === 'submitted' || status === 'streaming';
   const busy = networkBusy || drawingInProgress;
@@ -650,6 +652,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
             )}
           </div>
         )}
+        {templatePainting && <TemplatePaintingCard />}
         <div role="log" aria-label={t('editor.assistant.log')} className="assistant__log">
           <ol>
             {finished.map((message, index) => (

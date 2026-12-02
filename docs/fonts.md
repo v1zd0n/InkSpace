@@ -2,18 +2,36 @@
 
 Fonts sites can use (`packages/blocks/src/fonts.ts`). Every font has Cyrillic letters.
 
-| Font                       | Kind           | Licence                   | Source                   |
-| -------------------------- | -------------- | ------------------------- | ------------------------ |
-| System Sans / Serif / Mono | system         | – (already on the device) | –                        |
-| Noto Sans                  | sans           | SIL OFL 1.1               | `@fontsource/noto-sans`  |
-| PT Sans                    | sans           | SIL OFL 1.1               | `@fontsource/pt-sans`    |
-| Montserrat                 | sans           | SIL OFL 1.1               | `@fontsource/montserrat` |
-| Comfortaa                  | sans (rounded) | SIL OFL 1.1               | `@fontsource/comfortaa`  |
-| PT Serif                   | serif          | SIL OFL 1.1               | `@fontsource/pt-serif`   |
-| Lora                       | serif          | SIL OFL 1.1               | `@fontsource/lora`       |
+| Font                       | Kind                                  | Licence                   | Source                           |
+| -------------------------- | ------------------------------------- | ------------------------- | -------------------------------- |
+| System Sans / Serif / Mono | system                                | – (already on the device) | –                                |
+| Noto Sans                  | sans                                  | SIL OFL 1.1               | `@fontsource/noto-sans`          |
+| PT Sans                    | sans                                  | SIL OFL 1.1               | `@fontsource/pt-sans`            |
+| Montserrat                 | sans                                  | SIL OFL 1.1               | `@fontsource/montserrat`         |
+| Comfortaa                  | sans (rounded)                        | SIL OFL 1.1               | `@fontsource/comfortaa`          |
+| PT Serif                   | serif                                 | SIL OFL 1.1               | `@fontsource/pt-serif`           |
+| Lora                       | serif                                 | SIL OFL 1.1               | `@fontsource/lora`               |
+| Unbounded                  | sans (display, round)                 | SIL OFL 1.1               | `@fontsource/unbounded`          |
+| Dela Gothic One            | sans (display, one weight)            | SIL OFL 1.1               | `@fontsource/dela-gothic-one`    |
+| Playfair Display           | serif (display)                       | SIL OFL 1.1               | `@fontsource/playfair-display`   |
+| Cormorant Garamond         | serif (display)                       | SIL OFL 1.1               | `@fontsource/cormorant-garamond` |
+| Prata                      | serif (display, one weight)           | SIL OFL 1.1               | `@fontsource/prata`              |
+| Yeseva One                 | serif (display, one weight)           | SIL OFL 1.1               | `@fontsource/yeseva-one`         |
+| Alegreya                   | serif                                 | SIL OFL 1.1               | `@fontsource/alegreya`           |
+| Literata                   | serif                                 | SIL OFL 1.1               | `@fontsource/literata`           |
+| Rubik                      | sans                                  | SIL OFL 1.1               | `@fontsource/rubik`              |
+| Onest                      | sans                                  | SIL OFL 1.1               | `@fontsource/onest`              |
+| Manrope                    | sans                                  | SIL OFL 1.1               | `@fontsource/manrope`            |
+| Jost                       | sans (geometric)                      | SIL OFL 1.1               | `@fontsource/jost`               |
+| Tenor Sans                 | sans (one weight)                     | SIL OFL 1.1               | `@fontsource/tenor-sans`         |
+| Oswald                     | sans (condensed)                      | SIL OFL 1.1               | `@fontsource/oswald`             |
+| Caveat                     | handwriting (accent only)             | SIL OFL 1.1               | `@fontsource/caveat`             |
+| Marck Script               | handwriting (accent only, one weight) | SIL OFL 1.1               | `@fontsource/marck-script`       |
 
 - The files come from the Fontsource npm packages and are served with the site itself: no requests to Google or other font services, so visitors' addresses are not sent anywhere.
-- Each web font has a Cyrillic and a Latin file for regular (400) and bold (700); `fontFiles()` lists them and `fontFaceCss()` writes the `@font-face` rules with `unicode-range`, so browsers download only the parts a page needs.
+- Each web font has a Cyrillic and a Latin file for regular (400) and bold (700); `fontFiles()` lists them and `fontFaceCss()` writes the `@font-face` rules with `unicode-range`, so browsers download only the parts a page needs. Display faces drawn in one weight (Dela Gothic One, Prata, Yeseva One, Tenor Sans, Marck Script) come in regular only, and headings set in them stay regular (`--font-heading-weight`), so the browser never fakes a bold.
+- The display faces and the text faces that carry them give sites a character of their own; the snail's design directions pair them (one for titles, one for text).
+- Caveat and Marck Script are handwriting: the theme editor does not offer them for headings or text (`textFonts`). They only write the accent word of a heading ("Хлябът на _нашата улица_"); `siteFontIds()` adds one to a site only when a heading uses it, and the editor preview and the build load exactly those fonts.
 - The SIL Open Font License allows using, embedding and redistributing the fonts with any software, also GPL software; the only conditions are to keep the licence with the font files and not to sell the fonts on their own. The licence text is in each package's `LICENSE` file and must be shipped with published sites that use the font (task B5, the compiler).
 - With `lang="bg"` browsers use the Bulgarian letter forms where a font has them (Lora, for example).
 

@@ -224,7 +224,7 @@ describe('a ready-made picture painted again for one site', () => {
   });
 });
 
-describe('the agent server and sites', () => {
+describe('the agent server and sites', { timeout: 30_000 }, () => {
   async function serve(send: typeof fetch) {
     const server = createDrawingServer({
       settings: {
@@ -256,7 +256,9 @@ describe('the agent server and sites', () => {
     expect(started.status).toBe(202);
     const { id } = (await started.json()) as { id: string };
     const seen: unknown[] = [];
-    for (let attempt = 0; attempt < 200; attempt += 1) {
+    // A busy computer (CI) paints slowly: the picture has time, not a number of tries.
+    const deadline = Date.now() + 20_000;
+    while (Date.now() < deadline) {
       const answer = (await (await fetch(`${base}/art/${id}`)).json()) as {
         state: string;
         progress?: unknown;

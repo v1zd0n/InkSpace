@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { fontById, registry, renderDocument } from '@ssb/blocks';
+import { fontById, registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { createPage, tokensSchema } from '@ssb/schema';
 import { CircleCheck, CircleSlash, Paintbrush, Undo2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -126,6 +126,75 @@ export function SiteQuestionsCard({
   );
 }
 
+/**
+ * Where the painting of a site's pictures is – the place, the queue and the minutes, or the
+ * snail drawing it – and how many are left, with a way to stop. Nothing while none is painted.
+ */
+function PaintingProgress() {
+  const { t } = useTranslation();
+  const waiting = useSiteArt((state) => state.waiting);
+  const left = useSiteArt((state) => state.left);
+  const showing = useSiteArt((state) => state.showing);
+  if (!waiting && !showing) return null;
+  return (
+    <>
+      <p className="site-proposal__painting">
+        <Paintbrush className="icon" aria-hidden="true" />
+        {showing
+          ? t('editor.assistant.site.drawingNow', { name: showing.name })
+          : waiting
+            ? t(`editor.assistant.site.wait.${waiting.phase}`, {
+                name: t(`editor.assistant.site.slots.${waiting.slot.slot}`),
+                position: waiting.position ?? 0,
+                minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
+              })
+            : ''}
+        {left > 0 && ` ${t('editor.assistant.site.left', { count: left })}`}
+      </p>
+      <button
+        type="button"
+        className="button button--ghost button--small"
+        onClick={() => useSiteArt.getState().stop()}
+      >
+        {t('editor.assistant.site.stopPainting')}
+      </button>
+    </>
+  );
+}
+
+/**
+ * A ready-made site's pictures being painted again for it (from "Нов сайт"): what the snail is
+ * doing and, at the end, how it went. The template's pictures stay until each new one is in.
+ */
+export function TemplatePaintingCard() {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const running = useSiteArt((state) => state.controller !== null);
+  const painted = useSiteArt((state) => state.painted);
+  const total = useSiteArt((state) => state.total);
+  const stopped = useSiteArt((state) => state.stopped);
+  const result = stopped ? 'stopped' : painted === total ? 'done' : painted > 0 ? 'partly' : 'none';
+  return (
+    <section aria-labelledby={titleId} className="assistant-proposal site-proposal">
+      <h3 id={titleId} className="assistant-proposal__title">
+        {t('editor.assistant.site.template.title')}
+      </h3>
+      {running ? (
+        <>
+          <p className="site-proposal__idea">{t('editor.assistant.site.template.intro')}</p>
+          <div className="assistant-proposal__actions site-proposal__made">
+            <PaintingProgress />
+          </div>
+        </>
+      ) : (
+        <p className="assistant-proposal__state">
+          {t(`editor.assistant.site.template.${result}`, { painted, total })}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The home page of a proposal with its theme, small, as the site will look. */
 function SitePreview({ proposal, title }: { proposal: SiteProposal; title: string }) {
   const site = useEditorStore((state) => state.site);
@@ -143,8 +212,8 @@ function SitePreview({ proposal, title }: { proposal: SiteProposal; title: strin
     title: proposal.pages[0]!.title,
     children: proposal.pages[0]!.blocks,
   });
-  // The theme's two fonts (a handwritten accent word shows in its fallback here).
-  const fontIds = tokens ? [tokens.fonts.heading, tokens.fonts.body].join(' ') : '';
+  // The theme's two fonts, and the handwritten one when a heading has a word in it.
+  const fontIds = tokens ? siteFontIds(tokens, [page], registry).join(' ') : '';
   useEffect(() => {
     if (!fontIds) return;
     let current = true;
@@ -188,9 +257,6 @@ export function SiteProposalCard({
   const titleId = useId();
   const run = useSiteRuns((state) => state.runs[proposal.id]);
   const decision = useAssistantStore((state) => state.decisions[proposal.id]);
-  const waiting = useSiteArt((state) => state.waiting);
-  const left = useSiteArt((state) => state.left);
-  const showing = useSiteArt((state) => state.showing);
   const undoRef = useRef<HTMLButtonElement>(null);
   const state = run?.state;
 
@@ -241,7 +307,6 @@ export function SiteProposalCard({
   const colours = Object.values(proposal.tokens.colors ?? {});
   const heading = proposal.tokens.fonts?.heading;
   const body = proposal.tokens.fonts?.body;
-  const painting = state === 'applied' && (waiting || showing);
   return (
     <section aria-labelledby={titleId} className="assistant-proposal site-proposal">
       <h3 id={titleId} className="assistant-proposal__title">
@@ -324,30 +389,7 @@ export function SiteProposalCard({
             <Undo2 className="icon" aria-hidden="true" />
             {t('editor.assistant.site.undo')}
           </button>
-          {painting && (
-            <>
-              <p className="site-proposal__painting">
-                <Paintbrush className="icon" aria-hidden="true" />
-                {showing
-                  ? t('editor.assistant.site.drawingNow', { name: showing.name })
-                  : waiting
-                    ? t(`editor.assistant.site.wait.${waiting.phase}`, {
-                        name: t(`editor.assistant.site.slots.${waiting.slot.slot}`),
-                        position: waiting.position ?? 0,
-                        minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
-                      })
-                    : ''}
-                {left > 0 && ` ${t('editor.assistant.site.left', { count: left })}`}
-              </p>
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => useSiteArt.getState().stop()}
-              >
-                {t('editor.assistant.site.stopPainting')}
-              </button>
-            </>
-          )}
+          <PaintingProgress />
         </div>
       ) : state === 'restored' || decision === 'discarded' ? (
         <p className="assistant-proposal__state">

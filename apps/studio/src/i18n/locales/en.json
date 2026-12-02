@@ -1100,7 +1100,15 @@
         },
         "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
         "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be.",
-        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works."
+        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works.",
+        "template": {
+          "title": "Pictures for your site only",
+          "intro": "I am painting the site’s pictures again, from your description. Until then the template’s stay.",
+          "done": "Done: the site’s pictures are its own.",
+          "partly": "I painted {{painted}} of {{total}}. The others are the template’s.",
+          "none": "This time I could not paint the pictures. The template’s stay.",
+          "stopped": "I stopped. The other pictures are the template’s."
+        }
       }
     },
     "publishing": {
@@ -2563,12 +2571,14 @@
       },
       "portfolio": {
         "works": "Projects",
-        "skills": "Skills"
+        "skills": "Skills",
+        "reviews": "Reviews"
       },
       "business": {
         "services": "Services",
         "about": "About us",
-        "hours": "Opening hours and address"
+        "hours": "Opening hours and address",
+        "faq": "Frequent questions"
       },
       "organisation": {
         "mission": "Mission",
@@ -2577,7 +2587,8 @@
       },
       "event": {
         "programme": "Programme",
-        "place": "Place and date"
+        "place": "Place and date",
+        "faq": "Questions and answers"
       }
     },
     "fields": {
@@ -2642,7 +2653,11 @@
       "text": "Describe your idea in words. The snail asks a few questions and makes the whole site – with pictures, effects and words.",
       "name": "The snail’s site"
     },
-    "programmeHint": "One session per line. Use “time and title | speaker or details” to make an expandable programme."
+    "programmeHint": "One session per line. Use “time and title | speaker or details” to make an expandable programme.",
+    "paint": {
+      "title": "Let the snail paint the pictures for your site only",
+      "text": "The site is ready at once, with the template’s pictures. Then the snail paints them again from your description, one by one, in front of you. Each takes a few minutes."
+    }
   },
   "preview": {
     "title": "Preview of “{{name}}”",
@@ -4462,7 +4477,12 @@
         "siteCheck": "A check of the published site: broken links, missing headings and heavy pages, with a way to each problem.",
         "templates": "“Save as template” and a new site from “My templates”.",
         "download": "“Download the site (.zip)” to host it wherever you like.",
-        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu."
+        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu.",
+        "siteStarters": "The ready-made sites are all new: each with its own layout, drawings and theme, with no question about colours.",
+        "drawings": "A new “Illustration” block: hand-drawn pictures in the colours of the theme that draw themselves in.",
+        "snailSite": "The snail makes a whole site: tell it your idea, it asks what is missing and offers the site with its theme, words and pictures.",
+        "snailDraws": "The snail paints the site’s pictures in front of you: a sketch first, then colour.",
+        "siteWorlds": "The ready-made sites are worlds: a painted scene at the top, a character, tickets, notes and bands, each with its own theme and fonts."
       }
     }
   }

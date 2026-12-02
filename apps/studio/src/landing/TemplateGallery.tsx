@@ -11,13 +11,14 @@ import { numbered } from './chapters';
 export function templateSections(template: WizardTemplate): string[] {
   return template.blocks.flatMap((block) => {
     const label = block.props.label;
-    return block.type === 'section' && typeof label === 'string' && label ? [label] : [];
+    const part = block.type === 'section' || block.type === 'scene';
+    return part && typeof label === 'string' && label ? [label] : [];
   });
 }
 
-/** The colours and corners of a template's own palette, for its little page. */
+/** The colours and corners of a template's own theme, for its little page. */
 export function sheetStyle(template: WizardTemplate): CSSProperties {
-  const { colors, radii } = presets[template.palette];
+  const { colors, radii } = template.theme ?? presets[template.palette];
   return {
     '--sheet-bg': colors.background,
     '--sheet-text': colors.text,
@@ -49,6 +50,15 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
           {children}
         </span>
       );
+    case 'scene':
+      // A painted opening: a band in the main colour with its plaque of words in it.
+      return (
+        <span className="sheet__section" data-tone="brand">
+          {children}
+        </span>
+      );
+    case 'marquee':
+      return <span className="sheet__divider" />;
     case 'columns':
       return <span className="sheet__columns">{children}</span>;
     case 'column':
@@ -85,6 +95,30 @@ function SheetBlock({ block }: { block: Block }): ReactNode {
       );
     case 'divider':
       return <span className="sheet__divider" />;
+    case 'illustration':
+    case 'sticker':
+      // A hand-drawn picture: a loose outline with a patch of colour beside it.
+      return (
+        <span className="sheet__art">
+          <span className="sheet__art-patch" />
+        </span>
+      );
+    case 'stats':
+      return (
+        <span className="sheet__stats">
+          <span />
+          <span />
+          <span />
+        </span>
+      );
+    case 'faq':
+      return (
+        <span className="sheet__faq">
+          <span />
+          <span />
+          <span />
+        </span>
+      );
     case 'heading':
       return <span className={block.props.level === 1 ? 'sheet__title' : 'sheet__heading'} />;
     case 'text':

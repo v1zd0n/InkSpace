@@ -40,6 +40,7 @@ export function snailPhase(state: {
   status: string;
   drawing: boolean;
   generating: boolean;
+  /** The microphone is on: it is being spoken to. */
   listening?: boolean;
   speaking?: boolean;
 }): SnailPhase {
