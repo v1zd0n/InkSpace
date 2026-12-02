@@ -47,6 +47,7 @@ import {
   proposalSchema,
 } from './proposal';
 import { useVoiceStore } from '../voice/voiceStore';
+import { useBuildShow } from './buildShowFrames';
 import { afterWork, snailPhase, snailShow, useSnailMood } from './snailMood';
 import { useSiteArt } from './siteArt';
 import { SiteProposalCard, SiteQuestionsCard, TemplatePaintingCard } from './SiteCards';
@@ -537,6 +538,8 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   const listening = useVoiceStore((state) => state.handsFree && state.listening);
   const speaking = useVoiceStore((state) => state.speaking);
 
+  const building = useBuildShow((state) => state.show !== null);
+
   // The snail shows what the assistant does, here, in the head of the chat and on its button.
   const phase = snailPhase({
     connected,
@@ -544,6 +547,7 @@ export function AssistantChat({ projectId }: { projectId: string }) {
     status,
     drawing: drawingInProgress,
     generating: drawingInProgress && !!progress,
+    building,
     listening,
     speaking,
   });

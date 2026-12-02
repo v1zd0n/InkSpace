@@ -176,7 +176,7 @@
             "id": "batvcgqcb29z",
             "type": "navigation",
             "props": {
-              "links": "Нашата история | #istoria\nТри маси | #uslugi\nСтария Пловдив | #meniu\nДобре дошли в Пекарна Слънце | #cta\nСвържете се с нас | #kontakti",
+              "links": "Историята | #istoria\nТри маси | #uslugi\nСтария Пловдив | #meniu\nЕлате | #cta\nПишете ни | #kontakti",
               "brand": "Слънце"
             },
             "style": {},
@@ -646,7 +646,7 @@
             "id": "bkeygxcijq7k",
             "type": "section",
             "props": {
-              "label": "Свържете се с нас",
+              "label": "Пишете ни",
               "anchor": "kontakti",
               "tone": "soft",
               "texture": "paper",
@@ -658,7 +658,7 @@
                 "id": "bxpckui66tlx",
                 "type": "heading",
                 "props": {
-                  "text": "Свържете се с нас",
+                  "text": "Пишете ни",
                   "level": 2
                 },
                 "style": {},

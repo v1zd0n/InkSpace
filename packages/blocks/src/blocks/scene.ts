@@ -182,6 +182,16 @@ export default defineBlock({
     ':where(.t-scene--parallax .t-scene__layer--front) { animation: t-scene-near linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }',
     '}',
     '}',
+    // After the mouse (interactions.ts): far layers lean away from it, near ones towards it. The
+    // scroll moves 'translate', the mouse 'transform', so the two add up. A little bigger than
+    // their place, so no edge shows.
+    '@media (prefers-reduced-motion: no-preference) {',
+    ':where(.t-scene--follow) :where(.t-scene__backdrop, .t-scene__layer, .t-scene__character) { transition: transform 0.35s ease-out; }',
+    ':where(.t-scene--follow .t-scene__backdrop) { transform: translate(calc(var(--scene-x, 0) * -14px), calc(var(--scene-y, 0) * -8px)) scale(1.03); }',
+    ':where(.t-scene--follow .t-scene__layer--mid) { transform: translate(calc(var(--scene-x, 0) * 18px), calc(var(--scene-y, 0) * 6px)) scale(1.03); transform-origin: 50% 100%; }',
+    ':where(.t-scene--follow .t-scene__layer--front) { transform: translate(calc(var(--scene-x, 0) * 44px), calc(var(--scene-y, 0) * 10px)) scale(1.06); transform-origin: 50% 100%; }',
+    ':where(.t-scene--follow .t-scene__character) { transform: translate(calc(var(--scene-x, 0) * 26px), calc(var(--scene-y, 0) * 8px)); }',
+    '}',
     atmosphereCss,
   ].join('\n'),
   a11y: [

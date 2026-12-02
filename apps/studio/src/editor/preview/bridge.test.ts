@@ -114,6 +114,69 @@ describe('previewBridge (inside the preview frame)', () => {
     expect(document.querySelectorAll('.ssb-sim')).toHaveLength(0);
   });
 
+  it('spreads a new part like ink and slides the layers of a scene in, without changing the page', () => {
+    const { send } = setup();
+    const started: { element: HTMLElement; frames: Keyframe[]; animation: Animation }[] = [];
+    HTMLElement.prototype.animate = function (this: HTMLElement, frames: unknown) {
+      const animation = {} as Animation;
+      started.push({ element: this, frames: frames as Keyframe[], animation });
+      return animation;
+    };
+    const html =
+      '<section data-block-id="new">Ново</section>' +
+      '<section data-block-id="scene"><img class="t-scene__layer--mid" alt=""></section>';
+    send({ source: 'ssb-studio', type: 'render', html, css: '', ink: 'new' });
+    expect(started).toHaveLength(1);
+    const part = document.querySelector<HTMLElement>('[data-block-id="new"]')!;
+    expect(started[0]!.element).toBe(part);
+    expect(part.style.getPropertyValue('mask-image')).toContain('svg');
+    started[0]!.animation.onfinish!(null as never);
+    expect(part.style.getPropertyValue('mask-image')).toBe('');
+
+    const layer = { id: 'scene', layer: 'midground' };
+    send({ source: 'ssb-studio', type: 'render', html, css: '', layer });
+    expect(started[1]!.element.className).toBe('t-scene__layer--mid');
+    // What is not there is left alone.
+    send({ source: 'ssb-studio', type: 'render', html, css: '', ink: 'gone' });
+    send({
+      source: 'ssb-studio',
+      type: 'render',
+      html,
+      css: '',
+      layer: { id: 'scene', layer: 'x' },
+    });
+    expect(started).toHaveLength(2);
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  });
+
+  it('brings a place into view, and walks down the page until people do something', () => {
+    const { send } = setup();
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .mockImplementation(() => undefined);
+    send({ source: 'ssb-studio', type: 'look', id: 'hero-title', smooth: true });
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'center', behavior: 'smooth' });
+    send({ source: 'ssb-studio', type: 'look', id: 'hero-title', smooth: false });
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'center', behavior: 'auto' });
+
+    const page = document.scrollingElement ?? document.documentElement;
+    Object.defineProperty(page, 'scrollHeight', { configurable: true, value: 5000 });
+    const steps: FrameRequestCallback[] = [];
+    const ask = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((step) => steps.push(step));
+    send({ source: 'ssb-studio', type: 'tour', ms: 1000 });
+    steps.at(-1)!(100);
+    steps.at(-1)!(500);
+    expect(page.scrollTop).toBeGreaterThan(0);
+    const count = steps.length;
+    window.dispatchEvent(new Event('wheel'));
+    send({ source: 'ssb-studio', type: 'tour', ms: 0 });
+    expect(steps).toHaveLength(count);
+    ask.mockRestore();
+    scroll.mockRestore();
+  });
+
   it('outlines the blocks of a proposal and shows the first one once', () => {
     const { send } = setup();
     const scroll = vi

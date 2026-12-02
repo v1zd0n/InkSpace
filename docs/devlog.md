@@ -2,6 +2,14 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-12-02
+
+- The snail's show (apps/studio, services/agent): while it writes, the snail sketches the plan of the site on paper in its colours; then the opening is put together layer by layer, every other part spreads like ink, the snail leads its crew with a trail, and at the end people are shown around. "Друг стил" restyles the site with one press, its pictures have a gallery, and the building can be watched again.
+- A landscape for every site at once (apps/studio/src/art/landscape): seven kinds of land at four times of the day, drawn on a canvas in under a second from the site's own five colours, in three layers that move apart. Up to four pictures wait in AI Horde's queue together, painted by the freest model.
+- Decisions: no new dependency and no GSAP (its licence excludes builders like this one); the ink spreads inside the preview frame, so nothing flashes; an empty page is built without asking (it can be taken back). One conversation is kept in the mock, so the whole show runs with no internet.
+- Hard: the words of a site come in four seconds, sooner than its sketch, so the site waits for the pencil; the model copies empty lists from the shapes it is shown, so a part it gets wrong twice is asked for alone; the queue's estimate is for people with kudos, we wait about 20 minutes whatever the model.
+- CI is green again: the browser tests of the assistant, the dock and the painted artwork follow the editor as it is now, and the build show got a landmark and readable labels.
+
 ## 2026-11-19
 
 - The snail makes a whole site (services/agent, apps/studio): from an idea told in the chat or from "Разкажи на охлюва" in "Нов сайт", it asks once about what is missing (buttons, own answer, "Реши ти"), finds the site's world and one of 16 design directions, writes each page as a Bulgarian copywriter would and builds the pages in code, so the rhythm (tones, one signature part, numbered chapters, edges) is a designer's. "Приеми" applies it with operations and "Върни както беше" takes it back. Then it paints 1 big and up to 3 small pictures in AI Horde, one by one, checks each with a vision model and, in the editor only, sketches its lines over the place and colours it in. See `docs/site-maker.md`.

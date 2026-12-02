@@ -4,7 +4,15 @@ import type { SnailFeeling, SnailMoveName } from '../../art/snail/snailMoves';
 
 /** What the assistant is doing, as the snail shows it. */
 export type SnailPhase =
-  'idle' | 'listening' | 'thinking' | 'talking' | 'drawing' | 'generating' | 'error' | 'offline';
+  | 'idle'
+  | 'listening'
+  | 'thinking'
+  | 'talking'
+  | 'drawing'
+  | 'generating'
+  | 'building'
+  | 'error'
+  | 'offline';
 
 /** What the snail shows: moves to play, or a feeling held still. */
 export type SnailShow =
@@ -40,6 +48,8 @@ export function snailPhase(state: {
   status: string;
   drawing: boolean;
   generating: boolean;
+  /** A site or a change is being built in front of people. */
+  building?: boolean;
   /** The microphone is on: it is being spoken to. */
   listening?: boolean;
   speaking?: boolean;
@@ -48,6 +58,7 @@ export function snailPhase(state: {
   if (state.error) return 'error';
   if (state.generating) return 'generating';
   if (state.drawing) return 'drawing';
+  if (state.building) return 'building';
   if (state.status === 'submitted') return 'thinking';
   if (state.status === 'streaming' || state.speaking) return 'talking';
   if (state.listening) return 'listening';
@@ -65,6 +76,8 @@ export function snailShow(phase: SnailPhase, reaction: SnailShow): SnailShow {
       return { play: ['paint'] };
     case 'drawing':
       return { play: ['paint'] };
+    case 'building':
+      return { play: ['crawl'] };
     case 'thinking':
       return { play: ['think'] };
     case 'listening':
@@ -79,7 +92,8 @@ export function snailShow(phase: SnailPhase, reaction: SnailShow): SnailShow {
 /** How the snail takes the end of some work: joy after a drawing, a calm breath after words. */
 export function afterWork(previous: SnailPhase, next: SnailPhase): SnailShow | null {
   if (next !== 'idle') return null;
-  if (previous === 'drawing' || previous === 'generating') return { play: ['happy'] };
+  if (previous === 'drawing' || previous === 'generating' || previous === 'building')
+    return { play: ['happy'] };
   if (previous === 'talking' || previous === 'thinking') return { play: ['idle'] };
   return null;
 }

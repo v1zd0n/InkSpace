@@ -25,7 +25,12 @@ export default defineBlock({
       .join('');
     return `<div class="${ctx.cls(block)}"${ctx.attrs(block)}>${html}</div>`;
   },
-  css: ':where(.t-text p:last-child) { margin-bottom: 0; }',
+  css: [
+    ':where(.t-text p:last-child) { margin-bottom: 0; }',
+    // Words leave a breath before what follows them.
+    ':where(.t-text + .t-columns, .t-text + .t-stats, .t-text + .t-faq) { margin-top: var(--space-6); }',
+    ':where(.t-text + .t-button, .t-text + .t-button + .t-button) { margin-top: var(--space-4); }',
+  ].join('\n'),
   a11y: [
     {
       id: 'text-empty',
