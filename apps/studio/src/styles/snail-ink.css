@@ -402,6 +402,15 @@
   }
 }
 
+/* The line that says where the snail is: the red of the brand is too dark on the dark chat. */
+:root[data-theme='dark'] .assistant__status {
+  color: var(--color-text);
+}
+
+:root[data-theme='dark'] .site-thinking__colours span {
+  border-color: rgb(255 255 255 / 60%);
+}
+
 /* --- The card of a site: other styles and its pictures --- */
 
 .site-styles {
