@@ -279,6 +279,17 @@
   border: 0;
 }
 
+/* Beside the site a column keeps room for its edge, so the edge lies over nothing. */
+@media (width > 68rem) {
+  .editor .dock--right:not([data-collapsed='true']) {
+    padding-left: 1.25rem;
+  }
+
+  .editor .dock--left:not([data-collapsed='true']) {
+    padding-right: 1.25rem;
+  }
+}
+
 /* The rail of sections: a white strip of coloured tiles. */
 .editor .dock-buttons {
   width: 5.2rem;
@@ -392,10 +403,10 @@
   background: var(--ed-tile);
 }
 
-/* The corner: "Заедно" in teal, the assistant in pink, as plain outlined circles. */
+/* The corner: "Заедно" in teal, the assistant in the snail's red, as plain outlined circles. */
 .editor .dock__corner .chat-launcher {
-  background: var(--ed-pink-tint);
-  border: 2px solid var(--ed-pink);
+  background: var(--ed-red-tint);
+  border: 2px solid var(--ed-red);
   box-shadow: none;
 }
 
@@ -469,10 +480,9 @@
   background: var(--ed-tile);
 }
 
-.editor .dock-splitter__grip {
-  color: var(--ed-muted);
-  background: var(--ed-bar);
-  border-color: var(--ed-line);
+/* The edge itself is see-through and under the top bar's menus; only its handle shows. */
+.editor .dock-splitter {
+  z-index: 2;
 }
 
 .editor .editor-panel__title,
@@ -909,6 +919,10 @@
   .editor .editor__workspace--dock {
     display: flex;
     flex-direction: column;
+  }
+  /* The columns lie under the site here: there is no edge to pull. */
+  .editor .dock-splitter {
+    display: none;
   }
   .editor .dock-center {
     order: 0;
