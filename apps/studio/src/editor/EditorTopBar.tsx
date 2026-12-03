@@ -52,11 +52,11 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
           <PageHeading className="editor-topbar__title">{title}</PageHeading>
         </div>
         <PagesMenu projectId={projectId} />
-        <GitHubButton projectId={projectId} />
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">
         <CommandPalette />
+        <GitHubButton projectId={projectId} />
         <SaveStatusText />
         <WorkspaceButton />
         <DisplaySettingsButton compact />

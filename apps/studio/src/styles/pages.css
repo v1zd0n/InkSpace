@@ -1657,7 +1657,25 @@
 }
 
 .github-button {
+  position: relative;
   flex: none;
+}
+
+/* Changes that did not go to GitHub: a "!" on the mark (its name says it in words). */
+.github-button:is([data-state='failed'], [data-state='unsent'])::after {
+  content: '!';
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: #b2321f;
+  border-radius: 50%;
 }
 
 .auth-providers .field__hint {

@@ -277,7 +277,7 @@ describe('"GitHub" in the editor', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Затвори' }));
     expect(screen.queryByRole('dialog', { name: 'GitHub репо' })).toBeNull();
     expect(screen.getByRole('button', { name: /^GitHub/ })).toHaveFocus();
-    expect(screen.getByRole('button', { name: /^GitHub/ })).toHaveTextContent('пратено');
+    expect(screen.getByRole('button', { name: /^GitHub/ })).toHaveAccessibleName('GitHub: пратено');
   });
 
   it('opens by itself when GitHub sends the person back, and says if it did not connect', async () => {

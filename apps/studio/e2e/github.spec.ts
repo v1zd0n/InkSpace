@@ -33,7 +33,7 @@ test.describe('the GitHub repository of a site', () => {
     await page.keyboard.press('Escape');
     const button = page.getByRole('button', { name: /^GitHub/ });
     await expect(button).toBeFocused();
-    await expect(button).toContainText('пратено');
+    await expect(button).toHaveAccessibleName('GitHub: пратено');
   });
 
   test('connects GitHub to an account that signs in with a password', async ({ page }) => {

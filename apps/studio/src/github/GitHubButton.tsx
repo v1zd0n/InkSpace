@@ -1,17 +1,18 @@
 import { announce } from '@ssb/a11y';
-import { FolderGit2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
 import { useFocusWrap } from '../components/useFocusWrap';
 import { useProjectData } from '../projects/loaders';
+import { GitHubMark } from './GitHubMark';
 import { GitHubRepository } from './GitHubRepository';
 import { useGitHub } from './githubStore';
 import { useGitHubSync } from './useGitHubSync';
 
 /**
- * "GitHub" in the editor's top bar: makes the site's repository, and then says where its changes
+ * The GitHub mark in the editor's top bar: makes the site's repository, and then says where its changes
  * are. Opens by itself when GitHub sends the person back (`?github=…`). Not for viewers.
  */
 export function GitHubButton({ projectId }: { projectId: string }) {
@@ -73,23 +74,23 @@ function GitHubControl({
     );
   };
 
+  const label = repository
+    ? `${t('manage.github.button')}: ${t(`manage.github.states.${state}`)}`
+    : t('manage.github.buttonNew');
+
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
-        className="pages-menu__button github-button"
+        className="button button--ghost button--icon github-button"
         data-state={repository ? state : 'none'}
         aria-haspopup="dialog"
+        title={label}
         onClick={() => useGitHub.setState({ open: true })}
       >
-        <FolderGit2 className="icon" aria-hidden="true" />
-        <span>{t(repository ? 'manage.github.button' : 'manage.github.buttonNew')}</span>
-        {repository && (
-          <span className="pages-menu__count github-button__state">
-            {t(`manage.github.states.${state}`)}
-          </span>
-        )}
+        <GitHubMark />
+        <span className="visually-hidden">{label}</span>
       </button>
       <dialog
         ref={dialogRef}
