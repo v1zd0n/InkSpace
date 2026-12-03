@@ -14,6 +14,8 @@ export function sitemapPaths(): string[] {
     paths.help,
     ...helpArticles.map((article) => paths.helpArticle(article.id)),
     paths.accessibility,
+    paths.privacy,
+    paths.terms,
     paths.register,
   ];
 }

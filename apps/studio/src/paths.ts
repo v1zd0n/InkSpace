@@ -7,6 +7,8 @@ export const paths = {
   labLabel: '/lab/label',
   labSession: '/lab/session',
   accessibility: '/accessibility',
+  privacy: '/privacy',
+  terms: '/terms',
   help: '/help',
   helpArticle: (articleId: string) => generatePath('/help/:articleId', { articleId }),
   login: '/login',

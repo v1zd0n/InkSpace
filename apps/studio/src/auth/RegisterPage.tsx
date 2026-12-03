@@ -65,6 +65,10 @@ export function RegisterPage() {
             hint={t('auth.fields.newPasswordHint')}
             error={fieldError('password')}
           />
+          <p className="field__hint">
+            {t('legal.registerNote')} <Link to={paths.terms}>{t('legal.registerTerms')}</Link>{' '}
+            {t('legal.registerAnd')} <Link to={paths.privacy}>{t('legal.registerPrivacy')}</Link>.
+          </p>
           <button type="submit" className="button button--primary">
             {submitting ? t('auth.register.submitting') : t('auth.register.submit')}
           </button>

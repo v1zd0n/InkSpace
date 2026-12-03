@@ -2867,6 +2867,146 @@
     "date": "This statement was prepared on {{date}} and is reviewed with every new version.",
     "link": "Accessibility statement"
   },
+  "legal": {
+    "privacyLink": "Privacy",
+    "termsLink": "Terms of use",
+    "date": "Last changed: {{date}}.",
+    "registerNote": "By creating a profile you accept the",
+    "registerAnd": "and the",
+    "registerTerms": "Terms of use",
+    "registerPrivacy": "privacy rules",
+    "contact": {
+      "title": "Contact us",
+      "text": "Questions, requests about your data or a report of a violation? Write to us with",
+      "link": "the “Report a problem” form."
+    },
+    "privacy": {
+      "title": "Privacy and cookies",
+      "lead": "What data we keep, why, for how long, and what you can do about it. In short: we keep only what InkSpace needs to work, we do not track you and we sell nothing.",
+      "sections": {
+        "who": {
+          "title": "Who is responsible for the data",
+          "text": "InkSpace is a student project made for the national autumn IT tournament “John Atanasoff”. Its authors are the controller of the personal data of people with an InkSpace profile. How to contact us is at the bottom of this page."
+        },
+        "collect": {
+          "title": "What we keep",
+          "text": "Only what you give us yourself, or what the service cannot work without:",
+          "items": {
+            "account": "Profile: email, username, display name, and optionally a short bio and a picture. Supabase keeps the password only as a hash: we never see it.",
+            "sites": "Your sites: the pages with all their versions, publications, the blog and uploaded pictures. We remove the hidden data in pictures, such as where they were taken.",
+            "social": "Friends, invitations, rooms for drawing together and their messages.",
+            "team": "Invitations to a site's team: the invited person's email.",
+            "reports": "The messages you send us, and your email if you leave it.",
+            "logs": "Technical server logs, which may contain an IP address. They serve only security and finding errors, and are kept only as long as needed for that."
+          }
+        },
+        "why": {
+          "title": "Why",
+          "text": "To run the service you asked for (contract, Art. 6(1)(b) of the General Data Protection Regulation, GDPR), and to protect it from attacks and abuse (legitimate interest, Art. 6(1)(f)). We do not use your data for advertising, do not profile you and do not sell it."
+        },
+        "cookies": {
+          "title": "Cookies and data in the browser",
+          "text": "We use no cookies for tracking, advertising or statistics, so we do not ask for consent. In the browser we keep only what is necessary:",
+          "items": {
+            "session": "Sign-in: your session, so you stay signed in.",
+            "drafts": "Drafts: unsaved changes and sketches, so a crash or a lost connection costs you no work.",
+            "settings": "Settings you choose yourself: the accessibility modes, the language and recent colours.",
+            "cloudflare": "Cloudflare, which protects the site from attacks, may set a technical cookie to tell people from bots."
+          },
+          "after": "You can delete them in your browser's settings. You will then have to sign in again, and unsaved drafts will be lost."
+        },
+        "sites": {
+          "title": "Sites made with InkSpace",
+          "text": "Published sites set no cookies. Visits are counted without cookies, IP addresses or browser details. YouTube videos load from youtube-nocookie.com only when the visitor plays them. So the sites need no cookie banner. The owner of a site is responsible for the messages from its forms and the orders in its shop; we keep them on the owner's behalf."
+        },
+        "others": {
+          "title": "Who else processes data",
+          "text": "We use trusted providers, only as far as needed:",
+          "items": {
+            "aws": "Amazon Web Services: the server in Frankfurt, Germany, with the database, pictures and sites.",
+            "supabase": "Supabase: profiles, sign-in and drawing together.",
+            "cloudflare": "Cloudflare: protection and fast delivery of the sites.",
+            "ai": "Groq and AI Horde: the artificial intelligence (“the snail”). They receive only what you write or draw with it. AI Horde runs on volunteers' computers, so do not put personal data in requests to the snail.",
+            "speech": "Speech recognition: your browser (in Chrome this goes through Google) or Microsoft Azure, when it is turned on.",
+            "stripe": "Stripe: payments in shops. Card details go straight to Stripe and we never see them.",
+            "mail": "The email provider: invitation emails and messages from forms.",
+            "login": "Google and GitHub: only if you choose to sign in with them."
+          },
+          "after": "Some of them are outside the European Union, for example in the USA. Data goes there only with the safeguards the GDPR requires, such as standard contractual clauses or the EU–US Data Privacy Framework."
+        },
+        "keep": {
+          "title": "How long we keep it",
+          "text": "As long as you have a profile. When you delete it (“Delete profile” in your profile), your data disappears from the database at once, and from backups within 14 days, when those backups are deleted. Sites with another owner stay with that owner."
+        },
+        "rights": {
+          "title": "Your rights",
+          "text": "You have the right to see your data, correct it, delete it, get it as a file, restrict its processing and object to it. You can do most of this yourself: change your profile in “Profile”, download any site as a ZIP file from “Management”, and delete everything with “Delete profile”. For anything else, write to us. You also have the right to complain to the Commission for Personal Data Protection (www.cpdp.bg)."
+        },
+        "children": {
+          "title": "Children",
+          "text": "If you are under 14, you need the consent of a parent or guardian to have a profile."
+        },
+        "security": {
+          "title": "Security",
+          "text": "The connection is always encrypted (HTTPS). Access to every project is checked on every request, keys are kept only as hashes, and a backup is made every night."
+        },
+        "changes": {
+          "title": "Changes",
+          "text": "If we change this page, we change the date at the bottom. We will tell you about important changes in the studio."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lead": "The rules for using InkSpace. By creating a profile you accept them and the “Privacy and cookies” page.",
+      "sections": {
+        "service": {
+          "title": "What InkSpace is",
+          "text": "InkSpace is a free service for making and publishing accessible websites by drawing, speaking or answering a few questions. It is a student project: we do our best to keep it running, but cannot promise it will never stop or lose data. Keep a copy of what matters: every site can be downloaded as a ZIP file."
+        },
+        "account": {
+          "title": "Your profile",
+          "text": "One profile is for one person. Keep your password safe. If you are under 14, you need the consent of a parent or guardian. You can delete your profile at any time."
+        },
+        "content": {
+          "title": "Your content",
+          "text": "The texts, pictures and sites you make are yours. You give us the right to store, process and publish them only as far as needed to run the service. You are responsible for having the rights to everything you upload. Review texts and pictures from the artificial intelligence before publishing them: they may contain mistakes."
+        },
+        "rules": {
+          "title": "What is not allowed",
+          "text": "Do not publish or send through InkSpace:",
+          "items": {
+            "illegal": "illegal content, hate speech or incitement to violence;",
+            "rights": "other people's texts, pictures or trademarks without permission;",
+            "fraud": "scams, phishing or sites that pretend to be someone else;",
+            "malware": "viruses or other harmful code;",
+            "spam": "spam, or collecting personal data without a legal basis;",
+            "attacks": "attempts to break into or overload the service."
+          }
+        },
+        "report": {
+          "title": "Reporting a violation",
+          "text": "If you see a site or content on InkSpace that breaks these rules or the law, write to us with the form at the bottom: give the address and why you think it is a violation. We will review it, and if you leave an email, we will answer."
+        },
+        "removal": {
+          "title": "If the rules are broken",
+          "text": "We may hide content or suspend a site or profile that breaks the rules or the law. We will tell the owner what and why, and they can answer us if they disagree."
+        },
+        "owners": {
+          "title": "If your site collects data",
+          "text": "If your site has a contact form or a shop, you are responsible for your visitors' data: tell them what you collect and why, for example on a page of the site. In a shop you are the seller and are responsible to buyers under consumer protection law; payments go through Stripe."
+        },
+        "licence": {
+          "title": "Licence",
+          "text": "InkSpace's code is free software under the GNU GPL v3 licence. The sites you make are not bound by it: they are yours."
+        },
+        "changes": {
+          "title": "Changes",
+          "text": "We may change these terms. We will then change the date at the bottom and tell you about important changes in the studio. Bulgarian law applies."
+        }
+      }
+    }
+  },
   "lab": {
     "eyebrow": "Measuring accuracy",
     "collect": {

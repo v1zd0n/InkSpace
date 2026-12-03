@@ -204,6 +204,16 @@ export function DeskMenu({ chapters }: { chapters?: readonly MenuChapter[] }) {
                   {t('statement.link')}
                 </NavLink>
               </li>
+              <li>
+                <NavLink to={paths.privacy} onClick={leave}>
+                  {t('legal.privacyLink')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to={paths.terms} onClick={leave}>
+                  {t('legal.termsLink')}
+                </NavLink>
+              </li>
             </ul>
           </nav>
 
