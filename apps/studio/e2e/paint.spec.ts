@@ -67,7 +67,15 @@ test('the mouse paints with brushes, shapes and the bucket; undo takes a step ba
   // The bucket stops at the edge of the circle.
   expect(await pixel(page, 800, 400)).toEqual([255, 212, 90, 255]);
 
-  await page.getByRole('radio', { name: 'Четка' }).check();
+  const tools = page.getByRole('group', { name: 'Инструмент' });
+  await tools.getByRole('radio', { name: 'Капкомер' }).check();
+  const middle = await paintingPoint(page, 800, 400);
+  await page.mouse.click(middle.x, middle.y);
+  await expect(tools.getByRole('radio', { name: 'Четка', exact: true })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Цвят #ffd45a' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('radio', { name: 'Маркер' }).check();
   await drag(page, [100, 800], [1500, 820]);
   await expect(description(page)).toContainText('1 щрих');
