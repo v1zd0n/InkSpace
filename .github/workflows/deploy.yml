@@ -142,4 +142,7 @@ jobs:
       - if: steps.changed.outputs.deploy == 'true'
         run: |
           npx --yes wrangler@4 deploy --config infra/cloudflare/sites/wrangler.jsonc
+          # The status page's tables first: the new Worker reads them (schema.sql is safe to rerun).
+          npx --yes wrangler@4 d1 execute inkspace-status --remote \
+            --file infra/cloudflare/status/schema.sql
           npx --yes wrangler@4 deploy --config infra/cloudflare/status/wrangler.jsonc
