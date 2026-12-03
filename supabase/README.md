@@ -41,5 +41,8 @@ types can be generated for the studio.
 - Google and GitHub: an OAuth client whose redirect URI is
   `https://<project ref>.supabase.co/auth/v1/callback`; its client id and secret go into the
   provider's settings in Supabase, never into the repository.
+- Authentication → Sign In / Providers → "Allow manual linking": on, so an account that signs in with
+  a password or Google can add GitHub ("Свържи GitHub"). Without it the studio says to sign in with
+  GitHub instead.
 - Realtime: "Allow public access" off, so only private channels with their policies work (a
   room's channel is `room:<id>`; only its members receive and send).

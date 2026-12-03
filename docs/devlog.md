@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-12-03
+
+- A site's GitHub repository (services/deploy, services/api, apps/studio/src/github): a button in the editor's top bar makes it with a licence and a README about the site, and changes then go to `main` by themselves as commits that name the pages. Signing in with GitHub asks for the permission at once; other accounts get GitHub linked.
+- Decided: the repository itself lists the files InkSpace wrote, so files people add stay; no token is kept on the server, so the open tab sends the changes. Hard: project sites of GitHub Pages are in a folder, so the pushed files have relative addresses.
+
 ## 2026-12-02
 
 - The snail's show (apps/studio, services/agent): while it writes, the snail sketches the plan of the site on paper in its colours; then the opening is put together layer by layer, every other part spreads like ink, the snail leads its crew with a trail, and at the end people are shown around. "Друг стил" restyles the site with one press, its pictures have a gallery, and the building can be watched again.
