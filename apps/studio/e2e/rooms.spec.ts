@@ -99,6 +99,7 @@ test('two friends draw together: a room, the chat, the sketch both ways and the 
   // The voice: both join, and each hears the other.
   await room.getByRole('button', { name: 'Включи се в разговора' }).click();
   const hostVoice = room.getByRole('region', { name: 'Разговор' });
+  await hostVoice.getByRole('button', { name: 'Настройки на разговора' }).click();
   const captions = hostVoice.getByRole('switch', { name: 'Живи надписи' });
   const captionNote = hostVoice.getByText('В Chrome разпознаването', { exact: false });
   await expect(captions).toBeVisible();
@@ -108,12 +109,22 @@ test('two friends draw together: a room, the chat, the sketch both ways and the 
   expect(noteBox.y).toBeGreaterThanOrEqual(switchBox.y + switchBox.height);
   const guestVoice = guest.getByRole('region', { name: 'Разговор' });
   await guestVoice.getByRole('button', { name: 'Включи се в разговора' }).click();
+  await guestVoice.getByRole('button', { name: 'Настройки на разговора' }).click();
   await expect(guestVoice.getByRole('slider', { name: `Сила на звука: ${owner}` })).toBeVisible({
     timeout: 30_000,
   });
   await expect(room.getByRole('slider', { name: `Сила на звука: ${boris.name}` })).toBeVisible({
     timeout: 30_000,
   });
+  const participants = hostVoice.getByRole('list', { name: 'Участници в разговора' });
+  const profiles = participants.getByRole('listitem');
+  await expect(profiles).toHaveCount(2);
+  const [first, second] = await Promise.all([
+    profiles.nth(0).boundingBox(),
+    profiles.nth(1).boundingBox(),
+  ]);
+  expect(second!.x).toBeGreaterThan(first!.x);
+  expect(second!.y).toBe(first!.y);
 
   // The owner ends it for everyone.
   await room.getByRole('button', { name: 'Край на рисуването' }).click();

@@ -779,47 +779,129 @@ img.avatar {
   outline-offset: 2px;
 }
 
-.together-voice__buttons {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+.together-channel-title {
+  display: flex;
   gap: 0.5rem;
+  align-items: center;
 }
 
 .together-voice {
-  gap: 0.75rem;
-  padding: 0.85rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
+  --voice-base: #24232b;
+  --voice-bar: #302e39;
+  --voice-line: #514d60;
+  --voice-text: #f5f2fb;
+  --voice-muted: #c8c3d5;
+  --voice-accent: #ded0ff;
+  --voice-speaking: #85d9b2;
+  --voice-danger: #ffabb7;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  color: var(--voice-text);
+  background: var(--voice-base);
+  border: 1px solid var(--voice-line);
+  border-radius: 0.85rem;
 }
 
-.together-voice__header {
+.together-voice .together-channel-title {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.together-voice .together-channel-title .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--voice-muted);
+}
+
+.together-voice__people {
   display: flex;
-  gap: 0.65rem;
-  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.25rem 0.65rem 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.together-voice__person {
+  display: grid;
+  flex: 0 0 3.2rem;
+  justify-items: center;
+  gap: 0.3rem;
   min-width: 0;
 }
 
-.together-voice__icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  color: var(--color-text);
-  background: var(--color-surface-2);
-  border-radius: 0.65rem;
+.together-voice__portrait {
+  position: relative;
+  display: flex;
+  padding: 0.2rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
 }
 
-.together-voice[data-connected='true'] .together-voice__icon {
-  color: var(--color-success);
-  background: color-mix(in srgb, currentColor 12%, var(--color-surface));
+.together-voice__person[data-speaking] .together-voice__portrait {
+  border-color: var(--voice-speaking);
+}
+
+.together-voice__portrait .avatar {
+  width: 2rem;
+  height: 2rem;
+  color: #24232b;
+  background: var(--voice-accent);
+  border: 0;
+}
+
+.together-voice__mute-badge {
+  position: absolute;
+  inset-inline-end: -0.15rem;
+  bottom: -0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--voice-danger);
+  background: var(--voice-bar);
+  border: 1px solid var(--voice-line);
+  border-radius: 50%;
+}
+
+.together-voice__mute-badge svg {
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.together-voice__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--voice-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.together-voice__bar {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.45rem;
+  background: var(--voice-bar);
+  border-top: 1px solid var(--voice-line);
+  border-radius: 0 0 0.8rem 0.8rem;
 }
 
 .together-voice__status {
-  margin: 0.1rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-success);
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 0.2rem;
+  color: var(--voice-speaking);
+  font-size: 0.75rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .together-voice__status::first-letter {
@@ -827,37 +909,40 @@ img.avatar {
 }
 
 .together-voice__status[data-muted='true'] {
-  color: var(--color-muted);
+  color: var(--voice-muted);
 }
 
-.together-channel-title {
-  display: flex;
+.together-voice__action,
+.together-voice__join {
+  display: inline-flex;
+  gap: 0.45rem;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.together-voice__buttons .button,
-.together-voice .together-voice__join {
   justify-content: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  min-width: 0;
-  padding: 0.45rem 0.55rem;
+  min-height: 2.4rem;
+  color: var(--voice-text);
+  font: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  cursor: pointer;
+}
+
+.together-voice__action {
+  flex: 0 0 2.25rem;
+  padding: 0;
+}
+
+.together-voice__join {
+  flex: 1 1 8rem;
+  justify-content: start;
+  padding: 0.35rem 0.6rem;
+  color: var(--voice-accent);
   font-size: var(--text-sm);
-  text-align: center;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--color-border);
-  border-radius: 0.65rem;
-  box-shadow: none;
+  font-weight: 650;
+  text-align: start;
 }
 
-.together-voice__buttons .button:hover,
-.together-voice .together-voice__join:hover {
-  box-shadow: none;
-  transform: none;
-}
-
-.together-voice__buttons .icon,
+.together-voice__action .icon,
 .together-voice__join .icon,
 .together-voice__caption-setting .icon {
   flex: none;
@@ -865,48 +950,46 @@ img.avatar {
   height: 1rem;
 }
 
-.together-voice__control[aria-pressed='true'],
-.together-voice__control[aria-pressed='true']:hover,
-.together-voice__buttons .together-voice__hangup {
-  color: var(--color-danger);
-  background: color-mix(in srgb, currentColor 8%, var(--color-surface));
-  border-color: color-mix(in srgb, currentColor 30%, var(--color-border));
+.together-voice__action:hover,
+.together-voice__join:hover,
+.together-voice__action[aria-expanded='true'] {
+  background: var(--voice-line);
 }
 
-.together-voice__buttons .together-voice__hangup:hover {
-  background: color-mix(in srgb, currentColor 15%, var(--color-surface));
+.together-voice__action:focus-visible,
+.together-voice__join:focus-visible,
+.together-voice__settings input:focus-visible {
+  outline: 2px solid var(--voice-accent);
+  outline-offset: 1px;
 }
 
-.together-voice__people {
+.together-voice__action[aria-pressed='true'],
+.together-voice__hangup {
+  color: var(--voice-danger);
+  background: #482d3a;
+}
+
+.together-voice__hangup:hover,
+.together-voice__action[aria-pressed='true']:hover {
+  background: #603747;
+}
+
+.together-voice:has(.together-voice__settings:not([hidden])) .together-voice__bar {
+  border-radius: 0;
+}
+
+.together-voice__settings:not([hidden]) {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--voice-line);
 }
 
-.together-voice__person {
+.together-voice__volume,
+.together-voice__captions {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.2rem 0.6rem;
-  align-items: center;
-  padding: 0.55rem;
-  background: var(--color-surface-2);
-  border-radius: 0.65rem;
-}
-
-.together-voice__volume {
-  display: flex;
-  grid-column: 2;
-  gap: 0.4rem;
-  align-items: center;
-  color: var(--color-muted);
-}
-
-.together-voice__volume .icon {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
 }
 
 .together-voice__volume input {
@@ -914,46 +997,27 @@ img.avatar {
   min-width: 0;
   min-height: 1.5rem;
   margin: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--voice-accent);
 }
 
-.together-voice__person-name {
-  display: grid;
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-}
-
-.together-voice__person-name span {
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}
-
-.together-voice__person[data-speaking] .avatar {
-  outline: 2px solid var(--color-success);
-  outline-offset: 2px;
-}
-
-.together-voice__captions {
-  display: grid;
-  gap: 0.4rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--color-border-soft);
+.together-voice__caption-setting,
+.together-voice__caption-setting span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .together-voice__caption-setting {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
   justify-content: space-between;
-  min-height: 2rem;
+  cursor: pointer;
 }
 
-.together-voice__caption-setting label {
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
-  font-size: var(--text-sm);
-  cursor: pointer;
+.together-voice__settings .together-note {
+  color: var(--voice-muted);
+}
+
+.together-voice > .form-alert {
+  margin: 0.6rem;
 }
 
 .room-captions {
