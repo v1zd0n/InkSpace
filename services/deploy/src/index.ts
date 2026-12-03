@@ -20,12 +20,23 @@ export {
   createGitHubRepository,
   type GitHubRepository,
   isValidRepositoryName,
+  type LicenceKey,
+  licenceKeys,
   type NewRepositoryOptions,
   publishToNewGitHubRepository,
   type PublishToNewRepositoryOptions,
   type PublishToNewRepositoryResult,
   RepositoryCreatedError,
 } from './githubRepository.js';
+export { pagesBase, relativeHtml, relativeSite } from './relative.js';
+export {
+  manifestPath,
+  mergeReadme,
+  type SyncChanges,
+  syncGitHubRepository,
+  type SyncOptions,
+  type SyncResult,
+} from './githubSync.js';
 export {
   bundleSite,
   cloudflareSitesAdapter,
