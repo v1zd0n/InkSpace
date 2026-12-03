@@ -336,6 +336,7 @@
 
 /* Hidden like .visually-hidden: the words stay the accessible name of the control. */
 @media (max-width: 96rem) {
+  .editor-topbar .button-group .button__text,
   .editor-topbar .segmented__text {
     position: absolute;
     width: 1px;

@@ -108,7 +108,8 @@
   position: relative;
   z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The tabs keep their width on one line; the tools wrap. */
+  grid-template-columns: auto minmax(0, 1fr);
   /* Like a document app: the project on its own row, then its tabs with the tools beside them. */
   grid-template-areas: 'project project' 'navigation actions';
   align-items: end;
@@ -172,6 +173,7 @@
 .editor .editor-topbar .project-nav .nav-link {
   min-height: 2.35rem;
   padding: 0 0.9rem;
+  white-space: nowrap;
   color: var(--ed-muted);
   font-weight: 700;
   background: transparent;
@@ -650,6 +652,7 @@
 }
 
 .editor .dock-section__body .button--primary:hover:not(:disabled) {
+  color: var(--sec-on, #ffffff);
   background: var(--sec, var(--ed-text));
   transform: none;
 }
@@ -980,6 +983,8 @@
     flex-wrap: wrap;
   }
   .editor .editor-topbar__tools {
+    /* The hidden words of its buttons scroll with it, instead of widening the page. */
+    position: relative;
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 0.2rem;
