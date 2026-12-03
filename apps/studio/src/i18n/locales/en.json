@@ -4160,6 +4160,8 @@
       "join": "Join the voice chat",
       "mute": "Mute the microphone",
       "leave": "Leave the voice chat",
+      "microphone": "Microphone",
+      "disconnect": "Leave",
       "joined": "You joined the voice chat.",
       "left": "You left the voice chat.",
       "mutedNow": "The microphone is muted.",
@@ -4189,7 +4191,7 @@
     },
     "captions": {
       "toggle": "Live captions",
-      "note": "What you say is written down and the others see it. In Chrome, speech recognition goes through Google.",
+      "note": "Everyone in the room can see the captions. In Chrome, speech recognition goes through Google.",
       "on": "Live captions are on.",
       "denied": "The browser did not allow speech recognition.",
       "unsupported": "This browser cannot write down what is said.",

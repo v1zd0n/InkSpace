@@ -461,7 +461,6 @@ img.avatar {
 
 .together__head h2 {
   margin: 0;
-  overflow-wrap: anywhere;
   font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
@@ -782,19 +781,53 @@ img.avatar {
 
 .together-voice__buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0.5rem;
 }
 
 .together-voice {
-  padding: 0.75rem;
+  gap: 0.75rem;
+  padding: 0.85rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
 }
 
-.together-voice[data-connected='true'] {
-  border-inline-start: 3px solid var(--color-success);
+.together-voice__header {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.together-voice__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-text);
+  background: var(--color-surface-2);
+  border-radius: 0.65rem;
+}
+
+.together-voice[data-connected='true'] .together-voice__icon {
+  color: var(--color-success);
+  background: color-mix(in srgb, currentColor 12%, var(--color-surface));
+}
+
+.together-voice__status {
+  margin: 0.1rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-success);
+}
+
+.together-voice__status::first-letter {
+  text-transform: uppercase;
+}
+
+.together-voice__status[data-muted='true'] {
+  color: var(--color-muted);
 }
 
 .together-channel-title {
@@ -803,18 +836,45 @@ img.avatar {
   gap: 0.5rem;
 }
 
-.together-voice__buttons .button {
+.together-voice__buttons .button,
+.together-voice .together-voice__join {
   justify-content: center;
-  min-height: 2.4rem;
-  font-size: 0.8rem;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  font-size: var(--text-sm);
   text-align: center;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  box-shadow: none;
+}
+
+.together-voice__buttons .button:hover,
+.together-voice .together-voice__join:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.together-voice__buttons .icon,
+.together-voice__join .icon,
+.together-voice__caption-setting .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 
 .together-voice__control[aria-pressed='true'],
-.together-voice__hangup {
-  color: var(--at-coral-ink);
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  border-color: color-mix(in srgb, currentColor 24%, transparent);
+.together-voice__control[aria-pressed='true']:hover,
+.together-voice__buttons .together-voice__hangup {
+  color: var(--color-danger);
+  background: color-mix(in srgb, currentColor 8%, var(--color-surface));
+  border-color: color-mix(in srgb, currentColor 30%, var(--color-border));
+}
+
+.together-voice__buttons .together-voice__hangup:hover {
+  background: color-mix(in srgb, currentColor 15%, var(--color-surface));
 }
 
 .together-voice__people {
@@ -827,15 +887,34 @@ img.avatar {
 
 .together-voice__person {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(3.5rem, 28%);
-  gap: 0.5rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.2rem 0.6rem;
   align-items: center;
-  padding: 0.25rem;
+  padding: 0.55rem;
+  background: var(--color-surface-2);
+  border-radius: 0.65rem;
 }
 
-.together-voice__person input[type='range'] {
+.together-voice__volume {
+  display: flex;
+  grid-column: 2;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--color-muted);
+}
+
+.together-voice__volume .icon {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.together-voice__volume input {
   width: 100%;
+  min-width: 0;
   min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-primary);
 }
 
 .together-voice__person-name {
@@ -852,6 +931,29 @@ img.avatar {
 .together-voice__person[data-speaking] .avatar {
   outline: 2px solid var(--color-success);
   outline-offset: 2px;
+}
+
+.together-voice__captions {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.together-voice__caption-setting {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+}
+
+.together-voice__caption-setting label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
 .room-captions {

@@ -1,4 +1,4 @@
-import { Headphones, Mic, MicOff, PhoneOff } from 'lucide-react';
+import { Captions, Headphones, Mic, MicOff, PhoneOff, Volume2 } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +14,6 @@ import { useVoice } from './voice';
 export function RoomVoice() {
   const { t } = useTranslation();
   const members = useRoom((state) => state.room?.members);
-  const me = useRoom((state) => state.me);
   const microphone = useVoice((state) => state.microphone);
   const muted = useVoice((state) => state.muted);
   const problem = useVoice((state) => state.problem);
@@ -24,7 +23,7 @@ export function RoomVoice() {
   const captionsOn = useVoice((state) => state.captions);
   const { join, setMuted, leave, setVolume, setCaptions } = useVoice.getState();
   const id = useId();
-  const heard = [...(microphone && me ? [me] : []), ...Object.keys(voices)];
+  const heard = Object.keys(voices);
 
   return (
     <section
@@ -32,15 +31,25 @@ export function RoomVoice() {
       aria-labelledby={`${id}-title`}
       data-connected={Boolean(microphone)}
     >
-      <h3 id={`${id}-title`} className="together-channel-title">
-        <Headphones className="icon" aria-hidden="true" />
-        {t('rooms.voice.title')}
-      </h3>
+      <header className="together-voice__header">
+        <span className="together-voice__icon" aria-hidden="true">
+          <Headphones className="icon" />
+        </span>
+        <div>
+          <h3 id={`${id}-title`}>{t('rooms.voice.title')}</h3>
+          {microphone && (
+            <p className="together-voice__status" data-muted={muted}>
+              {t(muted ? 'rooms.voice.mutedState' : 'rooms.voice.inState')}
+            </p>
+          )}
+        </div>
+      </header>
       {microphone ? (
         <div className="together-voice__buttons">
           <button
             type="button"
             className="button together-voice__control"
+            aria-label={t('rooms.voice.mute')}
             aria-pressed={muted}
             onClick={() => setMuted(!muted)}
           >
@@ -49,15 +58,24 @@ export function RoomVoice() {
             ) : (
               <Mic className="icon" aria-hidden="true" />
             )}
-            {t('rooms.voice.mute')}
+            {t('rooms.voice.microphone')}
           </button>
-          <button type="button" className="button together-voice__hangup" onClick={leave}>
+          <button
+            type="button"
+            className="button together-voice__hangup"
+            aria-label={t('rooms.voice.leave')}
+            onClick={leave}
+          >
             <PhoneOff className="icon" aria-hidden="true" />
-            {t('rooms.voice.leave')}
+            {t('rooms.voice.disconnect')}
           </button>
         </div>
       ) : (
-        <button type="button" className="button button--primary" onClick={() => void join()}>
+        <button
+          type="button"
+          className="button button--primary together-voice__join"
+          onClick={() => void join()}
+        >
           <Mic className="icon" aria-hidden="true" />
           {t('rooms.voice.join')}
         </button>
@@ -84,9 +102,9 @@ export function RoomVoice() {
                 <div className="together-voice__person-name">
                   <strong>{name}</strong>
                   {speaking[person] && <span>{t('rooms.voice.speaking')}</span>}
-                  {person === me && muted && <span>{t('rooms.voice.mutedState')}</span>}
                 </div>
-                {person !== me && (
+                <div className="together-voice__volume">
+                  <Volume2 className="icon" aria-hidden="true" />
                   <input
                     type="range"
                     min={0}
@@ -97,7 +115,7 @@ export function RoomVoice() {
                     aria-valuetext={`${volume} %`}
                     onChange={(event) => setVolume(person, Number(event.target.value) / 100)}
                   />
-                )}
+                </div>
               </li>
             );
           })}
@@ -105,19 +123,22 @@ export function RoomVoice() {
       )}
 
       {microphone && (
-        <div className="field__switch">
-          <input
-            id={`${id}-captions`}
-            type="checkbox"
-            role="switch"
-            className="field__switch-input"
-            checked={captionsOn}
-            aria-describedby={`${id}-captions-note`}
-            onChange={(event) => setCaptions(event.target.checked)}
-          />
-          <label htmlFor={`${id}-captions`} className="field__label">
-            {t('rooms.captions.toggle')}
-          </label>
+        <div className="together-voice__captions">
+          <div className="together-voice__caption-setting">
+            <label htmlFor={`${id}-captions`} className="field__label">
+              <Captions className="icon" aria-hidden="true" />
+              {t('rooms.captions.toggle')}
+            </label>
+            <input
+              id={`${id}-captions`}
+              type="checkbox"
+              role="switch"
+              className="field__switch-input"
+              checked={captionsOn}
+              aria-describedby={`${id}-captions-note`}
+              onChange={(event) => setCaptions(event.target.checked)}
+            />
+          </div>
           <p id={`${id}-captions-note`} className="together-note">
             {t('rooms.captions.note')}
           </p>

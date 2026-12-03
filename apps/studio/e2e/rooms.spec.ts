@@ -98,6 +98,14 @@ test('two friends draw together: a room, the chat, the sketch both ways and the 
 
   // The voice: both join, and each hears the other.
   await room.getByRole('button', { name: 'Включи се в разговора' }).click();
+  const hostVoice = room.getByRole('region', { name: 'Разговор' });
+  const captions = hostVoice.getByRole('switch', { name: 'Живи надписи' });
+  const captionNote = hostVoice.getByText('В Chrome разпознаването', { exact: false });
+  await expect(captions).toBeVisible();
+  await expect(captionNote).toBeVisible();
+  const switchBox = (await captions.boundingBox())!;
+  const noteBox = (await captionNote.boundingBox())!;
+  expect(noteBox.y).toBeGreaterThanOrEqual(switchBox.y + switchBox.height);
   const guestVoice = guest.getByRole('region', { name: 'Разговор' });
   await guestVoice.getByRole('button', { name: 'Включи се в разговора' }).click();
   await expect(guestVoice.getByRole('slider', { name: `Сила на звука: ${owner}` })).toBeVisible({
