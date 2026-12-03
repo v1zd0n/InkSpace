@@ -23,7 +23,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "lefthook install",
-    "test:scripts": "vitest run --dir scripts && vitest run --dir tools",
+    "test:scripts": "vitest run --dir scripts && vitest run --dir tools && vitest run --dir infra",
     "check:licences": "node scripts/check-licences.mjs"
   },
   "devDependencies": {

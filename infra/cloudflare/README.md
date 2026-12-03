@@ -38,10 +38,17 @@ status.inkspace.app ─▶ │ inkspace-status → D1 checks                    
 
 Every 5 minutes it asks the studio (`https://inkspace.app/`), the API (`/api/health`), the
 runtime (`https://forms.inkspace.app/health`) and the sites Worker (`/health`, through a service
-binding), and writes one row per service into D1 (`schema.sql`), kept for 30 days. The page
-shows the last check, 48 half-hour bars of the last day and the uptime of the last day and week.
-`/api/status` gives the same as JSON. It runs on Cloudflare, so it still answers when the server
-is down.
+binding), and keeps the results in D1 (`schema.sql`): one row per service in `checks` (30 days),
+the totals of each half hour in `buckets` (8 days), and in `summary` what the page shows, as
+JSON. The page shows the last check, 48 half-hour bars of the last day and the uptime of the last
+day and week; `/api/status` gives the same as JSON. It runs on Cloudflare, so it still answers
+when the server is down, and when D1 cannot be read it says so instead of failing.
+
+D1 counts every row a query reads, so a visit reads only the one `summary` row: the page reloads
+itself every minute, and working the numbers out from `checks` on each visit (as it did at
+first) used up the daily 5 million with one tab left open. Making the summary reads at most the
+last week's half hours (4 × 336 rows), about 400,000 rows a day in all. Tests:
+`pnpm test:scripts` (`status.test.js`, with the schema on SQLite).
 
 ## Deploying
 
@@ -51,6 +58,8 @@ Edit_, _Workers KV Storage: Edit_ and _D1: Edit_ on the account and the zone). B
 
 ```sh
 npx wrangler@4 deploy --config infra/cloudflare/sites/wrangler.jsonc
+# the status page's tables, before its Worker (safe to run again):
+npx wrangler@4 d1 execute inkspace-status --remote --file infra/cloudflare/status/schema.sql
 npx wrangler@4 deploy --config infra/cloudflare/status/wrangler.jsonc
 # once, or to change it (then change SITES_CLOUDFLARE_TOKEN on the server to match):
 npx wrangler@4 secret put DEPLOY_TOKEN --config infra/cloudflare/sites/wrangler.jsonc
@@ -60,6 +69,7 @@ npx wrangler@4 secret put DEPLOY_TOKEN --config infra/cloudflare/sites/wrangler.
 
 - Workers: 100,000 requests a day for the whole account (sites and status page together).
 - KV: 100,000 reads and 1,000 writes a day, 1 GB. Each publish is one write.
-- D1: 5 GB, 5 million rows read and 100,000 written a day; the status page writes about 1,150.
+- D1: 5 GB, 5 million rows read and 100,000 written a day; the status page reads about 400,000
+  and writes about 13,000 (indexes count too), plus one row read per visit.
 - R2 would lift the write limit (and the 25 MiB per site). It needs to be turned on in the
   dashboard first.

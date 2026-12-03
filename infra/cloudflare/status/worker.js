@@ -1,114 +1,12 @@
 // The status page at https://status.inkspace.app/: every 5 minutes (a cron trigger) it checks
 // the studio, the API, the runtime of published sites (forms) and the sites Worker, keeps the
-// results in D1 for 30 days, and shows them. It runs on Cloudflare, so it still answers when the
-// server on AWS is down.
+// results in D1 and shows them. It runs on Cloudflare, so it still answers when the server on
+// AWS is down. A visit reads one row of D1, the summary each check leaves (status.js).
 //
 // Bindings (infra/cloudflare/README.md): DB (D1, schema.sql), SITES (service binding to the
 // sites Worker), BASE_DOMAIN (e.g. inkspace.app).
 
-const DAY = 24 * 60 * 60 * 1000;
-
-function services(env) {
-  const base = env.BASE_DOMAIN;
-  return [
-    { id: 'studio', name: 'Студиото', url: `https://${base}/` },
-    { id: 'api', name: 'API', url: `https://${base}/api/health` },
-    { id: 'forms', name: 'Формите и посещенията', url: `https://forms.${base}/health` },
-    {
-      id: 'sites',
-      name: 'Публикуваните сайтове',
-      binding: 'SITES',
-      url: 'https://inkspace-sites.workers.dev/health',
-    },
-  ];
-}
-
-async function check(env, service) {
-  const started = Date.now();
-  try {
-    const request = new Request(service.url, {
-      headers: { 'user-agent': 'InkSpace-Status/1' },
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
-    });
-    const response = service.binding
-      ? await env[service.binding].fetch(request)
-      : await fetch(request);
-    await response.body?.cancel();
-    return {
-      ok: response.status >= 200 && response.status < 400,
-      code: response.status,
-      ms: Date.now() - started,
-    };
-  } catch {
-    return { ok: false, code: 0, ms: Date.now() - started };
-  }
-}
-
-async function runChecks(env) {
-  const now = Date.now();
-  const results = await Promise.all(
-    services(env).map(async (s) => ({ s, r: await check(env, s) })),
-  );
-  await env.DB.batch([
-    ...results.map(({ s, r }) =>
-      env.DB.prepare('INSERT INTO checks (ts, service, ok, code, ms) VALUES (?, ?, ?, ?, ?)').bind(
-        now,
-        s.id,
-        r.ok ? 1 : 0,
-        r.code,
-        r.ms,
-      ),
-    ),
-    env.DB.prepare('DELETE FROM checks WHERE ts < ?').bind(now - 30 * DAY),
-  ]);
-}
-
-async function summary(env) {
-  const now = Date.now();
-  const bucket = 30 * 60 * 1000; // 48 bars of half an hour each
-  const [latest, day, week, bars] = await Promise.all([
-    env.DB.prepare(
-      'SELECT service, ok, code, ms, ts FROM checks WHERE ts = (SELECT MAX(ts) FROM checks)',
-    ).all(),
-    env.DB.prepare(
-      'SELECT service, AVG(ok) AS up, AVG(ms) AS ms FROM checks WHERE ts >= ? GROUP BY service',
-    )
-      .bind(now - DAY)
-      .all(),
-    env.DB.prepare('SELECT service, AVG(ok) AS up FROM checks WHERE ts >= ? GROUP BY service')
-      .bind(now - 7 * DAY)
-      .all(),
-    env.DB.prepare(
-      'SELECT service, CAST((ts - ?) / ? AS INTEGER) AS b, MIN(ok) AS ok FROM checks WHERE ts >= ? GROUP BY service, b',
-    )
-      .bind(now - DAY, bucket, now - DAY)
-      .all(),
-  ]);
-  const by = (rows) => Object.fromEntries(rows.results.map((row) => [row.service, row]));
-  const l = by(latest);
-  const d = by(day);
-  const w = by(week);
-  return {
-    checkedAt: latest.results[0]?.ts ?? null,
-    services: services(env).map((s) => {
-      const line = new Array(48).fill(null);
-      for (const row of bars.results) {
-        if (row.service === s.id && row.b >= 0 && row.b < 48) line[row.b] = row.ok;
-      }
-      return {
-        id: s.id,
-        name: s.name,
-        ok: l[s.id] ? l[s.id].ok === 1 : null,
-        code: l[s.id]?.code ?? null,
-        ms: l[s.id]?.ms ?? null,
-        uptimeDay: d[s.id]?.up ?? null,
-        uptimeWeek: w[s.id]?.up ?? null,
-        bars: line,
-      };
-    }),
-  };
-}
+import { readSummary, runChecks } from './status.js';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const percent = (value) =>
@@ -117,11 +15,13 @@ const percent = (value) =>
 function page(data, base) {
   const allOk = data.services.every((s) => s.ok);
   const anyKnown = data.services.some((s) => s.ok !== null);
-  const headline = !anyKnown
-    ? 'Още няма проверки'
-    : allOk
-      ? 'Всичко работи'
-      : 'Някои услуги не работят';
+  const headline = data.unavailable
+    ? 'Данните за състоянието временно не са достъпни'
+    : !anyKnown
+      ? 'Още няма проверки'
+      : allOk
+        ? 'Всичко работи'
+        : 'Някои услуги не работят';
   const state = !anyKnown ? 'unknown' : allOk ? 'up' : 'down';
   const when = data.checkedAt
     ? new Date(data.checkedAt).toLocaleString('bg-BG', { timeZone: 'Europe/Sofia' })
@@ -191,14 +91,25 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
     }
-    const data = await summary(env);
+    if (url.pathname !== '/' && url.pathname !== '/api/status') {
+      return new Response('Not found', { status: 404 });
+    }
+    // When D1 cannot be read (its daily limit, an outage), the page still answers and says so.
+    let data;
+    try {
+      data = await readSummary(env);
+    } catch {
+      data = { unavailable: true, checkedAt: null, services: [] };
+    }
+    const status = data.unavailable ? 503 : 200;
     if (url.pathname === '/api/status') {
       return Response.json(data, {
+        status,
         headers: { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' },
       });
     }
-    if (url.pathname !== '/') return new Response('Not found', { status: 404 });
     return new Response(page(data, env.BASE_DOMAIN), {
+      status,
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-cache',
