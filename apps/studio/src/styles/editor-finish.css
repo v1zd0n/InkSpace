@@ -88,6 +88,7 @@
 .editor [data-section='paint'] {
   --sec: var(--ed-coral);
   --sec-ink: var(--ed-coral-ink);
+  --sec-hover: color-mix(in srgb, var(--sec-ink) 90%, black);
   --sec-tint: var(--ed-coral-tint);
   --sec-on: var(--ed-on-coral);
 }
@@ -277,6 +278,16 @@
   padding: 0.5rem;
   background: var(--ed-frame);
   border: 0;
+}
+
+@media (width > 68rem) {
+  .editor .dock--right:not([data-collapsed='true']) {
+    padding-left: 1.25rem;
+  }
+
+  .editor .dock--left:not([data-collapsed='true']) {
+    padding-right: 1.25rem;
+  }
 }
 
 /* The rail of sections: a white strip of coloured tiles. */
@@ -640,7 +651,7 @@
 }
 
 .editor .dock-section__body .button--primary:hover:not(:disabled) {
-  background: var(--sec, var(--ed-text));
+  background: var(--sec-hover, var(--sec, var(--ed-text)));
   transform: none;
 }
 
@@ -924,6 +935,9 @@
   .editor .dock {
     flex-direction: column;
     overflow: visible;
+  }
+  .editor .dock-splitter {
+    display: none;
   }
   .editor .dock-buttons {
     flex-direction: row;
