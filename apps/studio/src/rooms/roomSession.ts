@@ -40,6 +40,10 @@ export interface SurfaceAdapter {
   step(author: string, seq: number, change: Change): void;
   /** What someone is doing right now. */
   live(author: string, event: LiveEvent): void;
+  /** Finish an in-progress gesture or image upload before explicitly leaving. */
+  settle?(): Promise<void>;
+  /** Apply committed steps already received before closing the surface. */
+  drain?(): Promise<void>;
 }
 
 /** How someone of the room is now. */
@@ -111,6 +115,7 @@ interface Wiring {
   /** My steps not yet kept in the database. */
   unsaved: Record<Surface, { seq: number; change: Change }[]>;
   saving: ReturnType<typeof setTimeout> | null;
+  savingBatch?: Promise<void>;
   status: PersonNow;
   lastChannelLive: number;
   stop: (() => void)[];
@@ -178,22 +183,44 @@ function scheduleCatchUp(attempt = 0): void {
 }
 
 /** My steps are kept in the database a moment after they are made, a few at once. */
+function saveSteps(wired: Wiring, roomId: string): Promise<void> {
+  if (wired.savingBatch) return wired.savingBatch;
+  wired.savingBatch = (async () => {
+    for (const surface of ['paint', 'sketch'] as const) {
+      while (wired.unsaved[surface].length) {
+        const batch = wired.unsaved[surface].slice(0, 50);
+        await addSteps(roomId, surface, batch);
+        wired.unsaved[surface].splice(0, batch.length);
+      }
+    }
+  })().finally(() => {
+    wired.savingBatch = undefined;
+  });
+  return wired.savingBatch;
+}
+
+async function settleRoom(wired: Wiring, roomId: string): Promise<void> {
+  await Promise.all([...wired.adapters].map((adapter) => adapter.settle?.()));
+  if (wired.saving) clearTimeout(wired.saving);
+  wired.saving = null;
+  await saveSteps(wired, roomId);
+  // An in-flight batch may have passed one surface before a last step was queued there.
+  if (wired.unsaved.paint.length || wired.unsaved.sketch.length) await saveSteps(wired, roomId);
+}
+
 function scheduleSave(): void {
   const wired = wiring;
   const room = useRoom.getState().room;
   if (!wired || !room || wired.saving) return;
   wired.saving = setTimeout(() => {
     wired.saving = null;
-    for (const surface of ['paint', 'sketch'] as const) {
-      const batch = wired.unsaved[surface].splice(0, 50);
-      if (batch.length === 0) continue;
-      void addSteps(room.id, surface, batch).catch(() => {
-        // Kept for the next try.
-        wired.unsaved[surface].unshift(...batch);
-        scheduleSave();
+    void saveSteps(wired, room.id)
+      .catch(() => undefined)
+      .finally(() => {
+        if (wiring === wired && (wired.unsaved.paint.length || wired.unsaved.sketch.length)) {
+          scheduleSave();
+        }
       });
-    }
-    if (wired.unsaved.paint.length || wired.unsaved.sketch.length) scheduleSave();
   }, 400);
 }
 
@@ -262,9 +289,20 @@ let lastCaption = 0;
 export function sendCaption(text: string, final: boolean): void {
   const wired = wiring;
   const now = Date.now();
+  const { me } = useRoom.getState();
+  if (wired && me) showCaption(me, text.slice(0, 500));
   if (!wired || (!final && now - lastCaption < 250)) return;
   lastCaption = now;
   wired.channel.send({ t: 'caption', text: text.slice(0, 500), final });
+}
+
+function showCaption(author: string, text: string): void {
+  useRoom.setState((state) => {
+    const captions = { ...state.captions };
+    if (text) captions[author] = { text, at: Date.now() };
+    else delete captions[author];
+    return { captions };
+  });
 }
 
 /** Which surface I am on now (the others see it beside my name). */
@@ -315,13 +353,7 @@ function onEvent(event: RoomEvent, from: string): void {
       }));
       break;
     case 'caption':
-      useRoom.setState((state) => {
-        const captions = { ...state.captions };
-        // A finished phrase goes to the chat (it comes as a message); the line is cleared.
-        if (event.final || !event.text) delete captions[from];
-        else captions[from] = { text: event.text, at: Date.now() };
-        return { captions };
-      });
+      showCaption(from, event.text);
       break;
     case 'chat': {
       const state = useRoom.getState();
@@ -345,8 +377,16 @@ function onEvent(event: RoomEvent, from: string): void {
     case 'room': {
       const { me, room } = useRoom.getState();
       if (from !== room?.owner.id) break;
-      if (event.kind === 'closed') end('closed');
-      else if (event.kind === 'removed' && event.person === me) end('removed');
+      if (event.kind === 'closed') {
+        const drains = [...wired.adapters].flatMap((adapter) =>
+          adapter.drain ? [adapter.drain()] : [],
+        );
+        if (drains.length === 0) end('closed');
+        else
+          void Promise.allSettled(drains).then(() => {
+            if (wiring === wired) end('closed');
+          });
+      } else if (event.kind === 'removed' && event.person === me) end('removed');
       else void refreshRoom();
       break;
     }
@@ -405,13 +445,11 @@ function end(reason: RoomEnd): void {
     wired.mesh?.close();
     wired.channel.close();
   }
-  useRoom.setState({ phase: 'ended', ended: reason, here: [] });
+  useRoom.setState({ phase: 'ended', ended: reason, here: [], captions: {} });
   announce(t(`rooms.ended.${reason}`));
 }
 
-/** Everything kept of the room, page after page of steps. */
-async function history(roomId: string) {
-  const [snapshots, messages] = await Promise.all([snapshotsOf(roomId), messagesOf(roomId)]);
+async function persistedSteps(roomId: string): Promise<RoomStep[]> {
   const steps: RoomStep[] = [];
   for (let after = 0; ;) {
     const page = await stepsSince(roomId, after);
@@ -419,6 +457,16 @@ async function history(roomId: string) {
     if (page.length < 500) break;
     after = page.at(-1)?.id ?? after;
   }
+  return steps;
+}
+
+/** Everything kept of the room, page after page of steps. */
+async function history(roomId: string) {
+  const [snapshots, messages, steps] = await Promise.all([
+    snapshotsOf(roomId),
+    messagesOf(roomId),
+    persistedSteps(roomId),
+  ]);
   return { snapshots, steps, messages };
 }
 
@@ -432,8 +480,13 @@ export function leaveSoon(): void {
   if (leaving) clearTimeout(leaving);
   leaving = setTimeout(() => {
     leaving = null;
-    if (useRoom.getState().phase !== 'idle') void useRoom.getState().leave();
-    useRoom.getState().reset();
+    const { room, phase, leave, reset } = useRoom.getState();
+    if (phase === 'idle' || phase === 'ended') reset();
+    else
+      void leave().then(() => {
+        const current = useRoom.getState();
+        if (current.room?.id === room?.id && current.phase === 'ended') current.reset();
+      });
   }, 0);
 }
 
@@ -506,17 +559,27 @@ export const useRoom = create<RoomStateData & RoomActions>()((set, get) => ({
 
   async leave() {
     const { room, me } = get();
+    const wired = wiring;
     const owner = room?.owner.id === me;
+    if (room && wired) await settleRoom(wired, room.id).catch(() => undefined);
+    if (wiring !== wired) return;
     end('left');
     if (room && !owner) await leaveRoom(room.id).catch(() => undefined);
   },
 
   async close() {
     const { room } = get();
-    if (!room || !wiring) return;
+    const wired = wiring;
+    if (!room || !wired) return;
+    await settleRoom(wired, room.id);
+    const steps = await persistedSteps(room.id);
+    if (wiring !== wired) return;
+    for (const step of steps) deliver(step);
+    await Promise.all([...wired.adapters].map((adapter) => adapter.drain?.()));
     await closeRoom(room.id);
-    wiring?.channel.send({ t: 'room', kind: 'closed' });
-    end('finished');
+    wired.channel.send({ t: 'room', kind: 'closed' });
+    await Promise.allSettled([...wired.adapters].map((adapter) => adapter.drain?.()));
+    if (wiring === wired) end('finished');
   },
 
   async invite(people) {

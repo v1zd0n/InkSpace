@@ -179,6 +179,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     if (!microphone) return;
     for (const track of microphone.getAudioTracks()) track.enabled = !muted;
     set({ muted });
+    if (muted && get().captions) sendCaption('', true);
     setVoice({ on: true, muted });
     announce(t(muted ? 'rooms.voice.mutedNow' : 'rooms.voice.unmutedNow'));
   },
@@ -204,6 +205,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     if (!on) {
       stopCaptions();
       set({ captions: false });
+      sendCaption('', true);
       return;
     }
     if (!startCaptions()) {

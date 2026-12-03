@@ -23,6 +23,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useElementSize } from '../editor/preview/previewScale';
+import { RoomCaptions } from '../rooms/RoomCaptions';
 import { drawSketch, toSketchPoint } from './drawSketch';
 import { moveStroke, strokeAt } from './sketchMove';
 import { shapeLabel } from './sketchTexts';
@@ -419,6 +420,7 @@ export function SketchBoard({
         aria-hidden="true"
         style={{ width: `${visible.width}px`, height: `${visible.height}px` }}
       />
+      <RoomCaptions />
     </div>
   );
 }

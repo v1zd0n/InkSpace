@@ -12,6 +12,7 @@ import { blockName } from '../editor/blockLabels';
 import { useDockSlot } from '../editor/dock/Dock';
 import { useEditorStore } from '../editor/editorStore';
 import { insertPlace } from '../editor/library/insertPlace';
+import { autosaver } from '../editor/save/autosave';
 import { historyShortcut } from '../editor/useHistory';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { LivePanel } from './live/LivePanel';
@@ -166,7 +167,11 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           setVersion((count) => count + 1);
         },
         pick: (color) => {
-          setOptions((current) => ({ ...current, paint: { ...current.paint, color } }));
+          setOptions((current) => ({
+            ...current,
+            tool: 'brush',
+            paint: { ...current.paint, color },
+          }));
           announce(t('paint.picked', { color }));
         },
         askText: (point) => setTextPoint(point),
@@ -189,8 +194,18 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   useEffect(() => {
     surfaceRef.current = surface;
   }, [surface]);
-  // In a room the painting over the site is everyone's: each on a layer of their own.
-  const together = usePaintRoom({ engine, ready: onSite && site.ready, mine: 'here' });
+  const { save: saveSite, isDirty: isSiteDirty } = site;
+  const keepRoomPainting = useCallback(async () => {
+    if (!isSiteDirty()) return;
+    if (!(await saveSite())) throw new Error('Could not save the room painting');
+    await autosaver.flush();
+  }, [isSiteDirty, saveSite]);
+  const together = usePaintRoom({
+    engine,
+    ready: onSite && site.ready,
+    mine: 'here',
+    keep: keepRoomPainting,
+  });
 
   useEffect(() => () => engine?.destroy(), [engine]);
   // The assistant reaches the painting through the bridge while the mode is open and its
@@ -623,7 +638,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
         onRedo={() => step('redo')}
         zoom={zoom}
         onZoom={setZoom}
-        canClear={(state?.actions.length ?? 0) > 0}
+        canClear={engine.hasPaint}
         onClear={() => setConfirmClear(true)}
         live={
           liveInUse && (
@@ -717,7 +732,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
           onFloatingAction={(action) => void pieceAction(action)}
           onAnnounce={announce}
           fit={onSite ? 'width' : 'whole'}
-          busy={onSite && !site.ready}
+          busy={onSite && (!site.ready || together?.loading)}
           placeOf={onSite ? placeOf : undefined}
           // A picture of its own grows downwards with "+" at its end; over the site the painting
           // is as tall as the site.
@@ -796,8 +811,8 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
       />
       <ConfirmDialog
         open={confirmClear}
-        title={t('paint.clear.title')}
-        description={t('paint.clear.text')}
+        title={t(together && onSite ? 'rooms.paint.clearTitle' : 'paint.clear.title')}
+        description={t(together && onSite ? 'rooms.paint.clearText' : 'paint.clear.text')}
         confirmLabel={t('paint.clear.confirm')}
         cancelLabel={t('common.cancel')}
         onConfirm={() => {

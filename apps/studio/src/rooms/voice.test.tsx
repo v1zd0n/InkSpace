@@ -156,8 +156,12 @@ describe('the voice chat of a room', () => {
     );
 
     channel.send({ t: 'caption', text: 'Добре, а аз небето', final: false });
-    expect(await within(voice).findByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
+    const overlay = await screen.findByRole('group', { name: 'Казва се сега' });
+    expect(overlay.closest('.sketch-stage')).not.toBeNull();
+    expect(within(overlay).getByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
     channel.send({ t: 'caption', text: 'Добре, а аз небето', final: true });
-    await waitFor(() => expect(within(voice).queryByText(/небето/)).toBeNull());
+    expect(within(overlay).getByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
+    channel.send({ t: 'caption', text: '', final: true });
+    await waitFor(() => expect(within(overlay).queryByText(/небето/)).toBeNull());
   });
 });

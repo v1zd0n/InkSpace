@@ -4184,8 +4184,8 @@
       "cleared": "Your lines and shapes are cleared."
     },
     "paint": {
-      "clearTitle": "Clear your painting?",
-      "clearText": "Only your layer goes. What the others painted stays."
+      "clearTitle": "Clear the shared painting?",
+      "clearText": "This clears the canvas for everyone in the room."
     },
     "captions": {
       "toggle": "Live captions",

@@ -569,55 +569,71 @@ img.avatar {
 }
 
 .together-chat__log {
-  display: grid;
-  gap: var(--space-2);
+  max-height: min(44vh, 23rem);
   margin: 0;
-  padding: 0;
+  padding: 0.4rem 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
 .together-chat__message {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  align-items: baseline;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border: 2px solid rgb(42 37 34 / 18%);
-  border-radius: 0.75rem;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.55rem 0.35rem 0.15rem;
+  border-radius: 0.4rem;
 }
 
-/* Said aloud (live captions): a dashed frame, and "казано на глас" in words. */
-.together-chat__message--caption {
-  border-style: dashed;
+.together-chat__message[data-continued] {
+  padding-top: 0.1rem;
+}
+
+.together-chat__message:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.together-chat__body {
+  grid-column: 2;
 }
 
 .together-chat__message p {
-  flex-basis: 100%;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.together-chat__author {
-  font-weight: 700;
+.together-chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+  align-items: baseline;
+  font-size: 0.9rem;
 }
 
 .together-chat__kind,
-.together-chat__time {
-  font-size: var(--text-sm);
+.together-chat__meta time {
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
 .together-chat__form {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.75rem;
 }
 
 .together-chat__form .field__input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
+  background: transparent;
+  border-color: transparent;
 }
 
 .together__end {
@@ -763,9 +779,40 @@ img.avatar {
 }
 
 .together-voice__buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+.together-voice {
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.85rem;
+}
+
+.together-voice[data-connected='true'] {
+  border-inline-start: 3px solid var(--color-success);
+}
+
+.together-channel-title {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.together-voice__buttons .button {
+  justify-content: center;
+  min-height: 2.4rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.together-voice__control[aria-pressed='true'],
+.together-voice__hangup {
+  color: var(--at-coral-ink);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
 }
 
 .together-voice__people {
@@ -778,7 +825,10 @@ img.avatar {
 
 .together-voice__person {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: auto minmax(0, 1fr) minmax(3.5rem, 28%);
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem;
 }
 
 .together-voice__person input[type='range'] {
@@ -786,19 +836,41 @@ img.avatar {
   min-height: 1.5rem;
 }
 
-.together-voice__speaking {
-  font-weight: 700;
-}
-
-.together-voice__captions h4 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-md);
-}
-
-.together-voice__captions ul {
+.together-voice__person-name {
   display: grid;
-  gap: var(--space-1);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.together-voice__person-name span {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.together-voice__person[data-speaking] .avatar {
+  outline: 2px solid var(--color-success);
+  outline-offset: 2px;
+}
+
+.room-captions {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+
+.room-captions p {
+  max-width: min(100%, 36rem);
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 0.35rem 0.75rem;
+  color: #fff;
+  background: rgb(22 27 25 / 94%);
+  border-radius: 0.45rem;
+  font-size: clamp(0.85rem, 2vw, 1rem);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
