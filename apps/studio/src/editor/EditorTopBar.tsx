@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Logo } from '../components/Logo';
 import { WorkspaceButton } from '../workspace/WorkspaceDialog';
 import { CommandPalette } from '../workspace/CommandPalette';
+import { GitHubButton } from '../github/GitHubButton';
 import { PageHeading } from '../components/PageHeading';
 import { NotificationsButton } from '../friends/NotificationsButton';
 import { DisplaySettingsButton } from '../display/DisplaySettings';
@@ -51,6 +52,7 @@ export function EditorTopBar({ projectId, title, mode }: EditorTopBarProps) {
           <PageHeading className="editor-topbar__title">{title}</PageHeading>
         </div>
         <PagesMenu projectId={projectId} />
+        <GitHubButton projectId={projectId} />
       </div>
       <ProjectNav projectId={projectId} />
       <div className="editor-topbar__tools">

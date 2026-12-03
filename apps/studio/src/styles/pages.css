@@ -1612,3 +1612,54 @@
 .publish-dialog__check {
   margin: var(--space-3) 0 0;
 }
+
+/* The GitHub repository of a site: in Publishing, and in a dialog of the editor. */
+.github-links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.github-links a {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.github-modes {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.github-dialog {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+
+.github-dialog__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.github-dialog__head h2 {
+  margin: 0;
+}
+
+.github-button {
+  flex: none;
+}
+
+.auth-providers .field__hint {
+  margin: var(--space-3) 0 0;
+}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PublishResult } from '../../api/client';
 import { publishProject } from '../../api/projects';
+import { pushAfterPublish } from '../../github/githubStore';
 import { autosaver, type SaveStatus, useSaveStatus } from '../save/autosave';
 
 export type PublishOutcome =
@@ -33,6 +34,8 @@ export function usePublish(projectId: string) {
         next = { kind: 'unsaved', status };
       } else {
         next = { kind: 'published', result: await publishProject(projectId) };
+        // What went online goes to GitHub too; it never holds publishing up.
+        void pushAfterPublish(projectId);
       }
     } catch {
       next = { kind: 'failed' };

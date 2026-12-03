@@ -150,7 +150,13 @@ export function ResetPasswordPage() {
  */
 export async function authCallbackLoader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
-  if (url.searchParams.has('error')) return { failed: true };
+  if (url.searchParams.has('error')) {
+    // Somebody already signed in only wanted to connect GitHub: back to where they were.
+    const back = new URL(safeRedirectPath(url.searchParams.get('redirectTo')), url.origin);
+    if (!back.searchParams.has('github') || !(await currentAccount())) return { failed: true };
+    back.searchParams.set('github', 'failed');
+    throw redirect(`${back.pathname}${back.search}`);
+  }
   // GitHub's own token comes only now (for "Създай GitHub репо"); it is kept for this tab.
   keepGitHubToken((await supabase().auth.getSession()).data.session);
   const account = await currentAccount();

@@ -22,6 +22,7 @@ import {
 } from '../api/blog';
 import { PageHeading } from '../components/PageHeading';
 import { useDocumentTitle } from '../components/useDocumentTitle';
+import { pushAfterPublish } from '../github/githubStore';
 import { useApiData } from '../manage/useApiData';
 import { paths } from '../paths';
 import { useProjectData } from '../projects/loaders';
@@ -380,6 +381,7 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
     try {
       if (!(await saver.save())) return t('blog.publish.saveFirst');
       const next = await publishPost(projectId, post.id, at);
+      void pushAfterPublish(projectId);
       saver.based(next);
       setPost(next);
       if (scheduling) {
@@ -400,6 +402,7 @@ function PostEditor({ projectId, initial, knownCategories, onLoadOther }: PostEd
     setBusy(true);
     try {
       const next = await unpublishPost(projectId, post.id);
+      void pushAfterPublish(projectId);
       saver.based(next);
       setPost(next);
       // Its button goes away with the published state; "Публикувай сега" takes the focus.

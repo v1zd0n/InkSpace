@@ -335,7 +335,8 @@
       "or": "or",
       "continue": "Continue with {{provider}}",
       "opening": "Opening the sign-in with {{provider}}…",
-      "openingShort": "Opening {{provider}}…"
+      "openingShort": "Opening {{provider}}…",
+      "githubHint": "GitHub will ask whether InkSpace may create repositories, so you can keep your sites there with one button."
     },
     "forgot": {
       "title": "Forgotten password",
@@ -2212,9 +2213,42 @@
     },
     "github": {
       "title": "GitHub repository",
-      "intro": "Put the site in a new repository on your GitHub account. The files are the finished site, exactly as it goes online.",
+      "button": "GitHub",
+      "buttonNew": "Create GitHub repository",
+      "close": "Close",
+      "states": {
+        "idle": "sent",
+        "waiting": "waits a moment",
+        "pushing": "sending…",
+        "failed": "not sent",
+        "unsent": "unsent"
+      },
+      "intro": "Put the site in a new repository on your GitHub account. InkSpace adds a licence and a detailed README, and then sends every finished change to main.",
       "name": "Repository name",
       "nameHint": "Latin letters, digits, dot, underscore and hyphen, up to 100 characters.",
+      "licence": "Licence",
+      "licences": {
+        "mit": {
+          "name": "MIT (recommended)",
+          "short": "MIT",
+          "text": "Anyone may use and change the files, as long as your name is kept."
+        },
+        "apache20": {
+          "name": "Apache 2.0",
+          "short": "Apache 2.0",
+          "text": "Anyone may use and change the files, but must note what they changed."
+        },
+        "gpl30": {
+          "name": "GPL 3.0",
+          "short": "GPL 3.0",
+          "text": "Whoever shares their version must make it open under the same licence."
+        },
+        "cc010": {
+          "name": "CC0 1.0",
+          "short": "CC0 1.0",
+          "text": "You give up your rights: anyone may do anything with the files."
+        }
+      },
       "private": "Private repository (only you see it)",
       "pages": "Turn on GitHub Pages (a free address for the site on GitHub)",
       "pagesPrivateHint": "GitHub Pages on a private repository needs a paid GitHub plan.",
@@ -2222,23 +2256,47 @@
       "creating": "Creating the repository…",
       "connectText": "To create a repository, InkSpace needs GitHub's permission. You will go to GitHub and come back here.",
       "connectPrivateText": "For a private repository GitHub asks for a wider permission. You will go to GitHub and come back here.",
+      "reconnectText": "In this tab InkSpace does not have GitHub's permission yet, so the changes wait. Connect GitHub and they will be sent.",
       "connect": "Connect GitHub",
       "connecting": "Opening GitHub…",
       "done": "The repository {{name}} is created.",
       "doneWithPages": "The repository {{name}} is created. The site will be at {{url}} in a minute or two.",
       "repoLink": "The repository on GitHub",
       "pagesLink": "The site on GitHub Pages",
-      "pagesSoon": "GitHub is preparing the site – the address works in a minute or two.",
+      "lastCommit": "Last sent to {{branch}}: {{when}}",
+      "holds": "The repository has a README about the site and the {{licence}} licence. Files you add on GitHub yourself are left alone.",
+      "when": "When changes go to main",
+      "modes": {
+        "auto": "By themselves, when I stop working for a moment",
+        "publish": "When I publish the site",
+        "manual": "Only when I press the button"
+      },
+      "modeSaved": "When changes are sent is saved.",
+      "pushNow": "Send changes now",
+      "pushing": "Sending the changes…",
+      "pushed": "The changes are on GitHub.",
+      "same": "GitHub already has this version.",
+      "unsent": "The changes are not on GitHub yet: connect it with the “GitHub” button.",
+      "unlink": "Disconnect",
+      "unlinkTitle": "Disconnect the repository?",
+      "unlinkText": "Changes will no longer go to {{name}}. The repository stays on GitHub with everything in it.",
+      "unlinked": "The repository is disconnected.",
       "newTab": "(opens in a new tab)",
       "errors": {
         "nameInvalid": "The name may only have Latin letters, digits, dot, underscore and hyphen (up to 100 characters) and may not end in .git.",
         "nameTaken": "You already have a repository with this name on GitHub. Choose another name.",
+        "alreadyLinked": "The site has a repository already.",
         "tokenExpired": "The connection to GitHub has expired or was revoked. Connect GitHub again.",
-        "noPermission": "GitHub did not allow creating a repository. Connect GitHub again and give permission.",
+        "noPermission": "GitHub gave no permission for this repository. Connect GitHub again and give permission.",
+        "repositoryGone": "The repository is gone from GitHub, or you have no access to it. Disconnect it and create a new one.",
+        "siteInvalid": "The site has a mistake and cannot be prepared. See the check when publishing.",
         "network": "GitHub does not answer. Check the internet connection and try again.",
         "partial": "The repository was created, but the site's files did not go up. Delete it on GitHub or try another name.",
         "pagesFailed": "The files are in the repository, but GitHub did not turn on GitHub Pages (a private repository needs a paid plan).",
         "connectFailed": "GitHub could not be opened. Try again.",
+        "linkFailed": "GitHub was not connected. If this GitHub account belongs to another InkSpace account, sign out and choose “Continue with GitHub”.",
+        "linkingOff": "GitHub cannot be added to this account. Sign out and choose “Continue with GitHub”. With the same e-mail you will see the same sites.",
+        "pushFailed": "The changes were not sent to GitHub. Try again in a moment.",
         "failed": "The repository was not created. Try again in a moment."
       }
     },

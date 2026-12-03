@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { listForms } from '../../api/manage';
 import { publishProject } from '../../api/projects';
 import { paths } from '../../paths';
+import { pushAfterPublish } from '../../github/githubStore';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
@@ -29,6 +30,7 @@ export function OverviewPanel() {
     setPublishing('busy');
     try {
       const result = await publishProject(project.id);
+      void pushAfterPublish(project.id);
       setState(result);
       setPublishing('idle');
       announce(t('manage.overview.published', { url: result.url }));

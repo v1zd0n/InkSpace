@@ -43,6 +43,9 @@ describe('ProviderButtons', () => {
     render(<RouterProvider router={router} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Продължи с GitHub' }));
     await waitFor(() => expect(go).toHaveBeenCalledOnce());
-    expect(window.sessionStorage.getItem('ssb.github.pending')).toBe('');
+    expect(window.sessionStorage.getItem('ssb.github.pending')).toBe('public_repo');
+    // The permission to make repositories comes with signing in.
+    const target = new URL(String(go.mock.calls[0]?.[0]));
+    expect(target.searchParams.get('scopes')).toBe('public_repo');
   });
 });
