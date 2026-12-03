@@ -54,7 +54,7 @@ test('the edge beside the site lies over neither the chat nor the list of pages'
   expect((await chat.boundingBox())!.x).toBeGreaterThanOrEqual(edge.x + edge.width - 1);
 
   // The list of pages opens over the edge of the left column, never under it.
-  await page.locator('.pages-menu__button').click();
+  await page.locator('.pages-menu .pages-menu__button').click();
   const panel = page.locator('.pages-menu__panel');
   await expect(panel).toBeVisible();
   const leftEdge = (await page.locator('.dock-splitter--left').boundingBox())!;
