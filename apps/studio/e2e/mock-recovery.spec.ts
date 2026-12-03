@@ -18,10 +18,10 @@ test('the mock API comes back after the browser stops its service worker', async
     if (response.url().includes('/assistant/chat')) statuses.push(response.status());
   });
   await page.getByRole('button', { name: 'Попитай асистента' }).click();
-  await page.getByRole('textbox', { name: 'Вашата молба' }).fill('нарисувай ракета');
+  await page.getByRole('textbox', { name: 'Вашата молба' }).fill('Добави форма за контакт');
   await page.keyboard.press('Enter');
 
   const log = page.getByRole('log', { name: 'Разговор с асистента' });
-  await expect(log.getByRole('region', { name: 'Нарисувах: Ракета' })).toBeVisible();
+  await expect(log.getByRole('region', { name: 'Предложена промяна' })).toBeVisible();
   expect(statuses.at(-1)).toBe(200);
 });
