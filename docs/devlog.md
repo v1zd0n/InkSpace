@@ -2,6 +2,11 @@
 
 Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
+## 2026-12-04
+
+- "Ръка и глас", a section of its own beside "Рисунка": painting with the hand, the voice and the swarm, the kinds of brush as tiles, a colour said in Bulgarian or English, the brush's size by how high the voice is and its colour by the mood of the face. The ways of working are on the left and the settings on the right for everyone once again.
+- Hard: speech recognition in Bulgarian writes English colours in Cyrillic ("блу"), so those words are understood too; the pitch is found by autocorrelation, which takes some care to pick the voice's own period and not twice it.
+
 ## 2026-12-03
 
 - A site's GitHub repository (services/deploy, services/api, apps/studio/src/github): a button in the editor's top bar makes it with a licence and a README about the site, and changes then go to `main` by themselves as commits that name the pages. Signing in with GitHub asks for the permission at once; other accounts get GitHub linked.
