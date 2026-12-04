@@ -2231,7 +2231,13 @@
       "restoreLabel": "Bring this version back, from {{date}}",
       "restored": "The version of {{date}} is online again.",
       "confirmTitle": "Bring back the earlier version?",
-      "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back."
+      "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back.",
+      "takeDown": "Take the site offline",
+      "takeDownNote": "The site is online. If you take it offline, its address stops showing it. Nothing is deleted: the pages, the history, the address and the own domain stay, and you can publish again.",
+      "takeDownConfirmTitle": "Take the site offline?",
+      "takeDownConfirmText": "{{url}} (and the own domain, if there is one) stops showing the site. Publish again or bring back a version from the history when you want it online again.",
+      "takenDown": "The site is offline. You can publish it again at any time.",
+      "offline": "The site is not online. Publish it, or bring back a version from the history."
     },
     "github": {
       "title": "GitHub repository",
@@ -3798,7 +3804,7 @@
     },
     "keys": {
       "title": "Painting with the keyboard",
-      "help": "The arrow keys move the cursor (Shift: a big step, Alt: one pixel). Space lowers and raises the brush, the eraser and the particles: while lowered, the arrow keys paint. Enter acts where the cursor is: once for the bucket, the burst, the text and the eyedropper; twice – start and end – for a line, a shape and a selection. The voice paints where the cursor is. Escape cancels.",
+      "help": "The arrow keys move the cursor (Shift: a big step, Alt: one pixel). Space lowers and raises the brush and the eraser: while lowered, the arrow keys paint. Enter acts where the cursor is: once for the bucket, the burst, the text and the eyedropper; twice – start and end – for a line, a shape and a selection. The voice paints where the cursor is. Escape cancels.",
       "position": "{{x}}, {{y}} – {{where}}",
       "start": "Start: {{where}}. Go to the end and press Enter.",
       "done": {
@@ -4004,7 +4010,6 @@
     "live": {
       "title": "Camera and voice",
       "intro": {
-        "particles": "A swarm of particles paints around the mouse or your hand.",
         "hand": "Pinch your thumb and index finger to paint. Open them to stop.",
         "voice": "Speak or sing: your voice paints where the mouse is."
       },
@@ -4172,10 +4177,19 @@
       "handSettings": "Hand settings",
       "pinchSize": {
         "button": "Size with fingers",
-        "help": "Move your thumb and index finger apart, other fingers folded. An open hand (“stop”) keeps the size.",
-        "started": "You set the size with your fingers. An open hand keeps it.",
+        "help": "With one hand, move your thumb and index finger apart. Show an open palm (“stop”) with the other hand to keep the size.",
+        "started": "You set the size with your thumb and index finger. An open palm with the other hand keeps it.",
         "stopped": "You stopped setting the size.",
-        "kept": "The size is {{size}} pixels."
+        "kept": "The size is {{size}} pixels.",
+        "nowSize": "Size: {{size}} pixels. Show your other hand too, to keep it.",
+        "nowStop": "Size: {{size}} pixels. Open your other hand (“stop”) to keep it."
+      },
+      "colours": {
+        "started": "Listening for colours. Say a colour.",
+        "stopped": "Stopped listening for colours.",
+        "denied": "No permission for the microphone.",
+        "notAColour": "No colour heard in “{{said}}”.",
+        "heard": "Heard: “{{said}}”"
       }
     },
     "extend": {

@@ -231,6 +231,18 @@ export function manageMethods(
       return { publishedAt: found.project.publishedAt, url: publication.url };
     },
 
+    /** Takes the site offline: no publication is current, the project has no address online. */
+    unpublish(userId: string, projectId: string): 'done' | 'not_published' | undefined {
+      const found = managed(userId, projectId);
+      if (!found) return undefined;
+      if (!found.data.currentPublication || !found.project.publishedAt) return 'not_published';
+      found.data.currentPublication = null;
+      found.project.publishedAt = null;
+      found.project.url = null;
+      save();
+      return 'done';
+    },
+
     savePageSeo(
       userId: string,
       projectId: string,

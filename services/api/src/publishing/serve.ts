@@ -59,6 +59,15 @@ async function readIfFile(file: string): Promise<Buffer | null> {
 }
 
 /**
+ * The page for an address that shows no site: a domain still pointed at us after it was removed,
+ * or a site taken offline. The same words as the sites Worker's page on Cloudflare.
+ */
+export function noSitePage(homeUrl: string): string {
+  const home = homeUrl.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  return `<!doctype html><html lang="bg"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Няма такъв сайт</title><body style="font-family:system-ui;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.5"><h1>Няма такъв сайт</h1><p>Този адрес не е на публикуван сайт в InkSpace.</p><p><a href="${home}">Направете своя сайт в InkSpace</a></p></body></html>`;
+}
+
+/**
  * Answers requests for `<name>.<baseDomain>` with the files of the published site, and with
  * `ownDomains` also the sites' own domains (`www.<name>`; `<name>` itself moves to `www.`).
  */
@@ -101,7 +110,7 @@ export function serveSites(
     return reply
       .code(404)
       .header('content-type', 'text/html; charset=utf-8')
-      .send(notFoundPage ?? 'Not found');
+      .send(notFoundPage ?? noSitePage(homeOf(baseDomain)));
   });
 }
 
@@ -125,4 +134,10 @@ export function matches(ifNoneMatch: string | undefined, etag: string): boolean 
         .replace(/-(gzip|zstd|br)"$/, '"'),
     )
     .some((tag) => tag === '*' || tag === etag);
+}
+
+/** The studio's address for the link on the "no site" page: the sites' base domain itself. */
+function homeOf(baseDomain: string): string {
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseDomain);
+  return `${local ? 'http' : 'https'}://${baseDomain}/`;
 }

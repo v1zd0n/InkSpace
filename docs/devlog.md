@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-12-04
 
+- "Ръка и глас": the size is set with one hand and kept with the other hand's open palm; listening for colours has a recognizer of its own (no assistant, no snail microphone) with many more colour words, also in a sentence; the particles are gone; the camera stays in view while the section scrolls.
+- Hard: with two hands in view the camera lists them in either order, so the painting hand is the one nearest to where it was.
+
 - "Ръка и глас" tidied: the camera at the top, the hand's settings and the voice commands folded, shorter texts. The hand got an eraser, the brush's size can be set with the gap between the thumb and the index finger until an open hand says "stop", and people choose their own colour for each emotion. The section's icons are drawn now.
 - Hard: an open hand widens the gap between the fingers, so the size set just before the hand opened is the one kept.
 

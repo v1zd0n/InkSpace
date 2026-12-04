@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -127,6 +127,53 @@ describe('publishing', () => {
     expect(after.find((item: { current: boolean }) => item.current).id).toBe(older.id);
   });
 
+  it('takes the site offline and keeps the project, its publications and its address', async () => {
+    const owner = await registerUser(app);
+    const project = await projectWithHeading(owner, 'Ателие', 'Ръчна керамика');
+    await post(owner, `/projects/${project.id}/publish`);
+    expect((await visit('atelie')).statusCode).toBe(200);
+
+    const offline = await post(owner, `/projects/${project.id}/unpublish`);
+    expect(offline.statusCode).toBe(204);
+    expect(existsSync(join(root, 'atelie'))).toBe(false);
+    expect((await visit('atelie')).statusCode).toBe(404);
+    const view = (await get(owner, `/projects/${project.id}`)).json();
+    expect(view).toMatchObject({ url: null, publishedAt: null });
+    const list = (await get(owner, `/projects/${project.id}/publications`)).json().items;
+    expect(list).toHaveLength(1);
+    expect(list[0].current).toBe(false);
+
+    // Nothing is online now, so there is nothing to take down.
+    const again = await post(owner, `/projects/${project.id}/unpublish`);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('not_published');
+
+    // Publishing again brings it back at the same address.
+    const back = await post(owner, `/projects/${project.id}/publish`);
+    expect(back.json().url).toBe('http://atelie.localhost:3000/');
+    expect((await visit('atelie')).body).toContain('Ръчна керамика');
+  });
+
+  it('lets editors take the site offline, not viewers or strangers', async () => {
+    const owner = await registerUser(app);
+    const editor = await registerUser(app);
+    const viewer = await registerUser(app);
+    const stranger = await registerUser(app);
+    const project = await createProject(app, owner, 'Отбор офлайн');
+    await addProjectMember(context.db, project.id, editor.id, 'editor');
+    await addProjectMember(context.db, project.id, viewer.id, 'viewer');
+    await post(owner, `/projects/${project.id}/publish`);
+
+    expect((await post(viewer, `/projects/${project.id}/unpublish`)).statusCode).toBe(403);
+    expect((await post(stranger, `/projects/${project.id}/unpublish`)).statusCode).toBe(404);
+    const anonymous = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/unpublish`,
+    });
+    expect(anonymous.statusCode).toBe(401);
+    expect((await post(editor, `/projects/${project.id}/unpublish`)).statusCode).toBe(204);
+  });
+
   it("copies the project's own pictures and never another project's", async () => {
     const owner = await registerUser(app);
     const project = await createProject(app, owner, 'Галерия');
@@ -230,6 +277,41 @@ describe('publishing when it cannot go online', () => {
     const answer = await publish();
     expect(answer.statusCode).toBe(503);
     expect(answer.json().code).toBe('publishing_unavailable');
+    await app.close();
+  });
+
+  it('answers 502 and still says the site is online when the host does not remove it', async () => {
+    const stuck: Publisher = {
+      urlOf: (name) => `https://${name}.example.bg/`,
+      deploy: async (name) => `https://${name}.example.bg/`,
+      remove: () => Promise.reject(new Error('The host is down')),
+    };
+    const { app, owner, project, publish } = await setup(stuck);
+    expect((await publish()).statusCode).toBe(200);
+    const answer = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/unpublish`,
+      cookies: owner.cookies,
+    });
+    expect(answer.statusCode).toBe(502);
+    expect(answer.json().code).toBe('unpublish_failed');
+    const view = await app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}`,
+      cookies: owner.cookies,
+    });
+    expect(view.json().url).toBe('https://sayt.example.bg/');
+    await app.close();
+  });
+
+  it('answers 503 to taking a site offline when publishing is not set up', async () => {
+    const { app, owner, project } = await setup(null);
+    const answer = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/unpublish`,
+      cookies: owner.cookies,
+    });
+    expect(answer.statusCode).toBe(503);
     await app.close();
   });
 

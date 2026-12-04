@@ -37,6 +37,8 @@ import { DrawnIcon } from '../art/DrawnIcon';
 
 /** The tools without the hand, the voice and the swarm, which the editor shows in "Ръка и глас". */
 const deskTools = paintTools.filter((tool) => !liveTools.has(tool));
+/** Every tool a guest gets, with the hand and the voice (the swarm of particles is gone). */
+const allTools = paintTools.filter((tool) => tool !== 'particles');
 
 const toolIcons: Record<PaintTool, LucideIcon> = {
   brush: Paintbrush,
@@ -174,7 +176,7 @@ export function PaintTools(props: PaintToolsProps) {
         legend={t('paint.toolsLegend')}
         hiddenLegend
         className="paint-choices--tools"
-        options={(props.live === undefined ? deskTools : paintTools).map((tool) => ({
+        options={(props.live === undefined ? deskTools : allTools).map((tool) => ({
           id: tool,
           label: t(`paint.tools.${tool}`),
           icon: icon(toolIcons[tool], `tool-${tool}`),

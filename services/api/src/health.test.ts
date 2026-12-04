@@ -33,4 +33,17 @@ describe('GET /api/health', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toMatchObject({ code: 'not_found' });
   });
+
+  it('shows a page, not JSON, to a browser on a domain that leads to no site', async () => {
+    const page = await context.app.inject({
+      method: 'GET',
+      url: '/',
+      headers: { host: 'www.removed-domain.bg' },
+    });
+    expect(page.statusCode).toBe(404);
+    expect(page.headers['content-type']).toMatch(/text\/html/);
+    expect(page.body).toContain('Няма такъв сайт');
+    const posted = await context.app.inject({ method: 'POST', url: '/kontakti' });
+    expect(posted.json()).toMatchObject({ code: 'not_found' });
+  });
 });

@@ -15,7 +15,7 @@ import { insertPlace } from '../editor/library/insertPlace';
 import { autosaver } from '../editor/save/autosave';
 import { historyShortcut } from '../editor/useHistory';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
-import { LivePanel } from './live/LivePanel';
+import { LiveMore, LivePanel } from './live/LivePanel';
 import { LiveSection } from './live/LiveSection';
 import type { WheelChoice } from './live/colourWheel';
 import { useLiveTools } from './live/useLiveTools';
@@ -701,23 +701,26 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     <LiveSection
       options={options}
       onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
+      onColourSaid={(colour) => commands.run({ kind: 'colour', colour })}
       live={live}
-    >
-      <LivePanel tool={options.tool} live={live}>
-        {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
-        <div className="paint-live__camera" hidden={live.camera !== 'on'}>
-          <video
-            ref={videoRef}
-            className="paint-live__video"
-            aria-hidden="true"
-            muted
-            playsInline
-          />
-          {/* The hand the camera sees, drawn over its picture. */}
-          <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
-        </div>
-      </LivePanel>
-    </LiveSection>
+      camera={
+        <LivePanel tool={options.tool} live={live}>
+          {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
+          <div className="paint-live__camera" hidden={live.camera !== 'on'}>
+            <video
+              ref={videoRef}
+              className="paint-live__video"
+              aria-hidden="true"
+              muted
+              playsInline
+            />
+            {/* The hand the camera sees, drawn over its picture. */}
+            <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
+          </div>
+        </LivePanel>
+      }
+      more={<LiveMore tool={options.tool} live={live} />}
+    />
   );
 
   return (

@@ -382,6 +382,7 @@ export function useLiveTools(
         next.holding !== before.holding ||
         next.hint !== before.hint ||
         next.wheel !== before.wheel ||
+        next.otherHand !== before.otherHand ||
         tenths(next.pinch) !== tenths(before.pinch)
       ) {
         reportRef.current = next;

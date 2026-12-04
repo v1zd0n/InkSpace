@@ -4,6 +4,14 @@ What changed in `docs/api/openapi.yaml`, newest first. Student B reviews each ch
 `services/api` implements it; the studio's mock implements every change already. What the AI
 endpoints ask the model and what they must answer: [ai-prompts.md](ai-prompts.md).
 
+## 0.27.0-draft (taking a site offline)
+
+- New: `POST /projects/{projectId}/unpublish` (`unpublishProject`), editors and owners: `204`;
+  `409 not_published` when the site is not online, `502 unpublish_failed` when the host did not
+  remove the files (the site stays online), `503` without publishing. The project, its earlier
+  publications, its address and its own domain stay, so publishing again brings the site back.
+  Before this the only way to take a site down was to delete the project.
+
 ## 0.26.0-draft (deleting a person's data) - by B
 
 - New: `DELETE /auth/me` (`deleteMyData`): `204`, `401` without a session. Sites the person
