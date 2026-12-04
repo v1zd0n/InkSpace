@@ -210,7 +210,12 @@ export function VoiceController({ projectId }: { projectId: string }) {
         speak(reply.text, { language, voiceURI: useVoiceStore.getState().voiceURI });
     };
 
-    const begin = (continuous: boolean) => {
+    /**
+     * Starts listening. `quiet` for the restarts of a hands-free conversation (after the
+     * snail spoke, or when the browser ended a long session): saying "Слушам…" again would
+     * replace the answer that was just announced, so screen readers would lose it.
+     */
+    const begin = (continuous: boolean, quiet = false) => {
       if (useVoiceStore.getState().speaking) return;
       clearTimeout(restarting);
       const current = ++generation;
@@ -244,13 +249,13 @@ export function VoiceController({ projectId }: { projectId: string }) {
           // Browsers end a long listening session by themselves; hands-free starts it again.
           set({ listening: false, interim: '' });
           if (handsFree && !useVoiceStore.getState().speaking)
-            restarting = setTimeout(() => begin(true), 250);
+            restarting = setTimeout(() => begin(true, true), 250);
         },
       });
       if (!listener) return;
       set({ listening: true, problem: null });
       listener.start();
-      announce(t('editor.voice.listening'));
+      if (!quiet) announce(t('editor.voice.listening'));
     };
 
     const startCloud = () => {
@@ -326,7 +331,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
         generation++;
         listener?.abort();
         set({ listening: false, interim: '' });
-      } else if (handsFree) begin(true);
+      } else if (handsFree) begin(true, true);
     });
     return () => {
       unsubscribeSpeech();
