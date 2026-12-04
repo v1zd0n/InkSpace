@@ -38,6 +38,8 @@ describe('sitemapPaths', () => {
     expect(list.slice(0, 2)).toEqual(['/', '/help']);
     for (const article of helpArticles) expect(list).toContain(`/help/${article.id}`);
     expect(list).toContain('/accessibility');
+    expect(list).toContain('/privacy');
+    expect(list).toContain('/terms');
     expect(new Set(list).size).toBe(list.length);
     expect(list.filter(isDisallowed)).toEqual([]);
   });

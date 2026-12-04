@@ -12,6 +12,8 @@ const publicRoutes = [
   { path: '/login', heading: 'Вход' },
   { path: '/register', heading: 'Създаване на профил' },
   { path: '/accessibility', heading: 'Декларация за достъпност' },
+  { path: '/privacy', heading: 'Поверителност и бисквитки' },
+  { path: '/terms', heading: 'Условия за ползване' },
   { path: '/help', heading: 'Помощ' },
   { path: '/help/publish', heading: 'Публикуване' },
   { path: '/no-such-page', heading: 'Страницата не е намерена' },
