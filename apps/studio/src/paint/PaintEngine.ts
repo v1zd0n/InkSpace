@@ -43,6 +43,7 @@ import {
 
 import { changedBox, pixelBox, unionBox } from './changedBox';
 import { slotPoint, type WheelChoice } from './live/colourWheel';
+import { isBlank } from './site/siteDrawing';
 
 /** The tools that work with a mouse, a finger, a pen or the keyboard. */
 export const paintTools = [
@@ -167,11 +168,6 @@ export interface PenSprite {
   size: number;
 }
 
-export interface Companions {
-  below: readonly CanvasImageSource[];
-  above: readonly CanvasImageSource[];
-}
-
 export interface PaintEvents {
   /** The history, the size or the painting's actions changed. */
   change(state: PaintState): void;
@@ -251,7 +247,9 @@ export class PaintEngine {
   private recording: PaintOp[] = [];
   private direct = false;
   private cleared = false;
-  private companions: Companions = { below: [], above: [] };
+  private roomPicture: HTMLCanvasElement | null = null;
+  private roomPreview: readonly PaintOp[] = [];
+  private previewLayer: HTMLCanvasElement | null = null;
 
   constructor(
     width: number,
@@ -344,10 +342,19 @@ export class PaintEngine {
     if (!view || !ctx) return;
     ctx.clearRect(0, 0, this.width, this.height);
     this.drawBackground(ctx, true);
-    for (const other of this.companions.below) ctx.drawImage(other, 0, 0);
-    ctx.drawImage(this.layer, 0, 0);
+    if (this.roomPreview.length) {
+      const preview = (this.previewLayer ??= canvas(this.width, this.height));
+      if (preview.width !== this.width) preview.width = this.width;
+      if (preview.height !== this.height) preview.height = this.height;
+      const ink = context(preview);
+      ink.clearRect(0, 0, this.width, this.height);
+      ink.drawImage(this.layer, 0, 0);
+      applyOps(ink, [...this.roomPreview]);
+      ctx.drawImage(preview, 0, 0);
+    } else {
+      ctx.drawImage(this.layer, 0, 0);
+    }
     this.drawDrawings(ctx);
-    for (const other of this.companions.above) ctx.drawImage(other, 0, 0);
     const line = 1.5 / this.scale;
 
     // What is being drawn and is not on the layer yet.
@@ -622,12 +629,6 @@ export class PaintEngine {
 
   // ---------------------------------------------------------------- a room
 
-  /** The others' layers of a room, shown with this one and kept with it on the site. */
-  setCompanions(companions: Companions): void {
-    this.companions = companions;
-    this.requestRender();
-  }
-
   /** Follows every change of the painting from now on (null: nobody does). */
   listen(listeners: PaintListeners | null): void {
     this.listeners = listeners;
@@ -635,6 +636,48 @@ export class PaintEngine {
     this.recording = [];
     this.direct = false;
     this.cleared = false;
+  }
+
+  /** Applies a committed room update when no local gesture is holding the pixels. */
+  receiveRoomPicture(picture: HTMLCanvasElement): void {
+    this.roomPicture = picture;
+    this.applyRoomPicture();
+  }
+
+  previewRoomOps(ops: readonly PaintOp[]): void {
+    this.roomPreview = ops;
+    if (ops.length === 0) this.previewLayer = null;
+    this.requestRender();
+  }
+
+  private applyRoomPicture(): void {
+    const picture = this.roomPicture;
+    if (!picture || this.drag || this.floatingPiece || this.recording.length) return;
+    this.roomPicture = null;
+    const ctx = picture.getContext('2d');
+    if (!ctx) return;
+    const next = ctx.getImageData(0, 0, this.width, this.height);
+    const before = this.history.present.image;
+    const box = changedBox(before, next);
+    if (!box) return;
+    const oldPixels = new Uint32Array(before.data.buffer);
+    const newPixels = new Uint32Array(next.data.buffer);
+    // Keep room edits through local undo and redo, including edits that overlap ours.
+    for (const snapshot of [...this.history.past, ...this.history.future]) {
+      const { width, height, data } = snapshot.image;
+      const pixels = new Uint32Array(data.buffer);
+      for (let y = box.y; y < Math.min(height, box.y + box.height); y += 1) {
+        for (let x = box.x; x < Math.min(width, box.x + box.width); x += 1) {
+          const index = y * next.width + x;
+          if (oldPixels[index] !== newPixels[index]) pixels[y * width + x] = newPixels[index]!;
+        }
+      }
+    }
+    this.layerCtx.putImageData(next, 0, 0);
+    this.history = { ...this.history, present: { ...this.history.present, image: next } };
+    if (this.listeners) this.synced = this.history.present;
+    this.notify();
+    this.requestRender();
   }
 
   /** The layer with its drawings, in a box (what a step of the room shows there). */
@@ -662,6 +705,7 @@ export class PaintEngine {
     this.cleared = false;
     if (!listeners || !before || before === after) return;
     this.synced = after;
+    this.roomPicture = null;
     if (cleared && after.drawings.length === 0) {
       listeners.step({ kind: 'clear' });
       return;
@@ -777,12 +821,16 @@ export class PaintEngine {
       )
     )
       return false;
+    this.bakeDrawings();
+    this.commit(null);
+    return true;
+  }
+
+  private bakeDrawings(): void {
     for (const drawing of this.drawingList) this.drawOneDrawing(this.layerCtx, drawing);
     this.direct = true;
     this.drawingList = [];
     this.selected = null;
-    this.commit(null);
-    return true;
   }
 
   /** The topmost drawing at a point of the painting, if any. */
@@ -931,6 +979,10 @@ export class PaintEngine {
     return this.history.future.length > 0;
   }
 
+  get hasPaint(): boolean {
+    return this.drawingList.length > 0 || !isBlank(this.history.present.image.data);
+  }
+
   private notify(): void {
     this.emit(true);
   }
@@ -952,6 +1004,15 @@ export class PaintEngine {
 
   /** Keeps what is on the layer as a step of the history, with what was done. */
   private commit(action: PaintAction | null): void {
+    if (
+      this.listeners &&
+      this.drawingList.length > 0 &&
+      this.drawingList.every(
+        (drawing) => !drawing.image || this.imageCache.get(drawing.image)?.image.naturalWidth,
+      )
+    ) {
+      this.bakeDrawings();
+    }
     const actions = action ? [...this.actions, action] : [...this.actions];
     this.history = pushSnapshot(
       this.history,
@@ -1145,14 +1206,17 @@ export class PaintEngine {
         else this.requestRender();
         break;
     }
+    this.applyRoomPicture();
   }
 
   /** Stops what the pointer was doing without keeping it (e.g. the pointer was cancelled). */
   cancelGesture(): void {
-    if (this.drag?.kind === 'stroke') this.commit(this.strokeAction);
-    if (this.drag?.kind === 'drawing') this.previewDrawing(this.drag.drawing);
+    const drag = this.drag;
     this.drag = null;
+    if (drag?.kind === 'stroke') this.commit(this.strokeAction);
+    if (drag?.kind === 'drawing') this.previewDrawing(drag.drawing);
     this.strokeAction = null;
+    this.applyRoomPicture();
     this.requestRender();
   }
 
@@ -1190,8 +1254,14 @@ export class PaintEngine {
   colorAt(point: Point): string {
     const x = Math.min(this.width - 1, Math.max(0, Math.floor(point.x)));
     const y = Math.min(this.height - 1, Math.max(0, Math.floor(point.y)));
-    const [r = 0, g = 0, b = 0, a = 0] = this.layerCtx.getImageData(x, y, 1, 1).data;
-    const under = hexToRgb(this.background === 'transparent' ? '#ffffff' : this.background);
+    const [r = 0, g = 0, b = 0, a = 0] = this.bandPixels(y, 1).data.slice(x * 4, x * 4 + 4);
+    const background =
+      this.background !== 'transparent'
+        ? this.background
+        : !this.overSite && (Math.floor(x / checker) + Math.floor(y / checker)) % 2 === 0
+          ? '#ece6dc'
+          : '#ffffff';
+    const under = hexToRgb(background);
     const alpha = a / 255;
     return rgbToHex({
       r: r * alpha + under.r * (1 - alpha),
@@ -1389,6 +1459,7 @@ export class PaintEngine {
     height: number,
     drawings: Drawing[] = [],
   ): void {
+    this.roomPicture = null;
     this.floatingPiece = null;
     this.drag = null;
     this.sketching = null;
@@ -1416,10 +1487,8 @@ export class PaintEngine {
     const out = canvas(this.width, this.height);
     const ctx = context(out);
     if (withBackground) this.drawBackground(ctx, false);
-    for (const other of this.companions.below) ctx.drawImage(other, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
     for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
-    for (const other of this.companions.above) ctx.drawImage(other, 0, 0);
     if (this.floatingPiece) {
       const { image, box } = this.floatingPiece;
       ctx.drawImage(image, box.x, box.y, box.width, box.height);
@@ -1429,16 +1498,13 @@ export class PaintEngine {
 
   /** The pixels of a band of the layer and its drawings, from `top`, `height` high, whole width. */
   bandPixels(top: number, height: number): ImageData {
-    const { below, above } = this.companions;
-    if (this.drawingList.length === 0 && below.length === 0 && above.length === 0) {
+    if (this.drawingList.length === 0) {
       return this.layerCtx.getImageData(0, top, this.width, Math.max(1, height));
     }
     const out = canvas(this.width, this.height);
     const ctx = context(out);
-    for (const other of below) ctx.drawImage(other, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
     for (const drawing of this.drawingList) this.drawOneDrawing(ctx, drawing);
-    for (const other of above) ctx.drawImage(other, 0, 0);
     return ctx.getImageData(0, top, this.width, Math.max(1, height));
   }
 

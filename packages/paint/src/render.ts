@@ -36,8 +36,10 @@ function path(ctx: PaintContext, points: readonly { x: number; y: number }[], cl
   const [first, ...rest] = points;
   if (!first) return;
   ctx.moveTo(first.x, first.y);
-  // A single point still leaves a dot with a round cap.
-  if (rest.length === 0) ctx.lineTo(first.x + 0.01, first.y);
+  // A click can give us a single point or several identical points.
+  if (!closed && rest.every((point) => point.x === first.x && point.y === first.y)) {
+    ctx.lineTo(first.x + 0.01, first.y);
+  }
   for (const point of rest) ctx.lineTo(point.x, point.y);
   if (closed) ctx.closePath();
 }

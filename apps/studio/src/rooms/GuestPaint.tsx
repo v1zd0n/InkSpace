@@ -35,12 +35,9 @@ const startOptions: PaintOptions = {
 };
 
 /**
- * The painting in a friend's room: over the owner's page as it is now, on a layer of the
- * guest's own (with their own undo), under and over the others' layers. The tools are the
- * editor's; "Изтегли картинката" keeps everyone's painting as a picture. Only the owner keeps
- * it on the site.
+ * The shared painting over the owner's page, with the editor's tools and a PNG download.
  */
-export function GuestPaint() {
+export function GuestPaint({ readOnly = false }: { readOnly?: boolean }) {
   const { t } = useTranslation();
   const room = useRoom((state) => state.room);
   const copy = useMemo(() => (room ? roomCopy(room) : null), [room]);
@@ -68,7 +65,11 @@ export function GuestPaint() {
         {
           change: setState,
           pick: (color) => {
-            setOptions((current) => ({ ...current, paint: { ...current.paint, color } }));
+            setOptions((current) => ({
+              ...current,
+              tool: 'brush',
+              paint: { ...current.paint, color },
+            }));
             announce(t('paint.picked', { color }));
           },
           askText: setTextPoint,
@@ -112,6 +113,7 @@ export function GuestPaint() {
   // The hand's wheel of colours: the site's first, then the desk's; a choice is a paint command.
   const choose = useRef<(choice: WheelChoice) => void>(() => undefined);
   const live = useLiveTools(engine, options.tool, videoRef, handRef, {
+    enabled: !readOnly,
     colours: [...siteColors, ...deskColours],
     onChoice: (choice) => choose.current(choice),
   });
@@ -142,6 +144,7 @@ export function GuestPaint() {
   );
 
   useEffect(() => {
+    if (readOnly) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
       const target = event.target as HTMLElement | null;
@@ -153,7 +156,7 @@ export function GuestPaint() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [step]);
+  }, [readOnly, step]);
 
   const pieceAction = async (action: FloatingAction) => {
     if (!engine) return;
@@ -196,44 +199,48 @@ export function GuestPaint() {
       <h2 id={headingId}>{t('rooms.page.paint')}</h2>
       <div className="guest-sketch__body">
         <div className="dock-tools guest-sketch__tools">
-          <PaintTools
-            options={options}
-            onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
-            fontChoice={fontChoice}
-            onFontChoice={(choice) => {
-              setFontChoice(choice);
-              setOptions((current) => ({ ...current, font: fontFamilies[choice] }));
-            }}
-            siteColors={siteColors}
-            canUndo={state?.canUndo ?? false}
-            canRedo={state?.canRedo ?? false}
-            onUndo={() => step('undo')}
-            onRedo={() => step('redo')}
-            zoom={zoom}
-            onZoom={setZoom}
-            canClear={(state?.actions.length ?? 0) > 0}
-            onClear={() => setConfirmClear(true)}
-            live={
-              liveInUse && (
-                <LivePanel tool={options.tool} live={live}>
-                  <div className="paint-live__camera" hidden={live.camera !== 'on'}>
-                    <video
-                      ref={videoRef}
-                      className="paint-live__video"
-                      aria-hidden="true"
-                      muted
-                      playsInline
-                    />
-                    <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
-                  </div>
-                </LivePanel>
-              )
-            }
-          />
-          <details className="paint-keys">
-            <summary>{t('paint.keys.title')}</summary>
-            <p id={keysId}>{t('paint.keys.help')}</p>
-          </details>
+          {!readOnly && (
+            <PaintTools
+              options={options}
+              onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
+              fontChoice={fontChoice}
+              onFontChoice={(choice) => {
+                setFontChoice(choice);
+                setOptions((current) => ({ ...current, font: fontFamilies[choice] }));
+              }}
+              siteColors={siteColors}
+              canUndo={state?.canUndo ?? false}
+              canRedo={state?.canRedo ?? false}
+              onUndo={() => step('undo')}
+              onRedo={() => step('redo')}
+              zoom={zoom}
+              onZoom={setZoom}
+              canClear={engine.hasPaint}
+              onClear={() => setConfirmClear(true)}
+              live={
+                liveInUse && (
+                  <LivePanel tool={options.tool} live={live}>
+                    <div className="paint-live__camera" hidden={live.camera !== 'on'}>
+                      <video
+                        ref={videoRef}
+                        className="paint-live__video"
+                        aria-hidden="true"
+                        muted
+                        playsInline
+                      />
+                      <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
+                    </div>
+                  </LivePanel>
+                )
+              }
+            />
+          )}
+          {!readOnly && (
+            <details className="paint-keys">
+              <summary>{t('paint.keys.title')}</summary>
+              <p id={keysId}>{t('paint.keys.help')}</p>
+            </details>
+          )}
           <button type="button" className="button" onClick={() => void download()}>
             {t('rooms.page.download')}
           </button>
@@ -251,7 +258,8 @@ export function GuestPaint() {
             onFloatingAction={(action) => void pieceAction(action)}
             onAnnounce={announce}
             fit="width"
-            busy={!ready}
+            busy={!ready || together?.loading}
+            readOnly={readOnly}
             backdrop={
               copy
                 ? (scale) => (
@@ -286,7 +294,7 @@ export function GuestPaint() {
         </div>
       </div>
       <TextDialog
-        open={textPoint !== null}
+        open={!readOnly && textPoint !== null}
         onClose={() => setTextPoint(null)}
         onWrite={(text) => {
           if (textPoint && engine.writeText(textPoint, text)) {
@@ -296,7 +304,7 @@ export function GuestPaint() {
         }}
       />
       <ConfirmDialog
-        open={confirmClear}
+        open={!readOnly && confirmClear}
         title={t('rooms.paint.clearTitle')}
         description={t('rooms.paint.clearText')}
         confirmLabel={t('paint.clear.confirm')}

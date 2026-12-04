@@ -332,71 +332,73 @@ export function PaintTools(props: PaintToolsProps) {
         </label>
       </div>
 
-      <div role="group" aria-label={t('sketch.history')} className="button-group">
+      <div className="paint-actions">
+        <div role="group" aria-label={t('sketch.history')} className="paint-actions__history">
+          <button
+            type="button"
+            className="button button--small"
+            aria-disabled={props.canUndo ? undefined : true}
+            aria-keyshortcuts="Control+Z Meta+Z"
+            onClick={props.onUndo}
+          >
+            <DrawnIcon name="undo" icon={Undo2} />
+            {t('editor.undo')}
+          </button>
+          <button
+            type="button"
+            className="button button--small"
+            aria-disabled={props.canRedo ? undefined : true}
+            aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+            onClick={props.onRedo}
+          >
+            <DrawnIcon name="redo" icon={Redo2} />
+            {t('editor.redo')}
+          </button>
+        </div>
+
+        <div role="group" aria-label={t('sketch.zoom.label')} className="paint-actions__zoom">
+          <button
+            type="button"
+            className="button button--small button--icon"
+            aria-label={t('sketch.zoom.out')}
+            disabled={nextPaintZoom(props.zoom, 'out') === props.zoom}
+            onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'out'))}
+          >
+            <DrawnIcon name="zoom-out" icon={ZoomOut} />
+          </button>
+          <output className="sketch-zoom__value" aria-live="polite">
+            {t('sketch.zoom.value', { percent: Math.round(props.zoom * 100) })}
+          </output>
+          <button
+            type="button"
+            className="button button--small button--icon"
+            aria-label={t('sketch.zoom.in')}
+            disabled={nextPaintZoom(props.zoom, 'in') === props.zoom}
+            onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'in'))}
+          >
+            <DrawnIcon name="zoom-in" icon={ZoomIn} />
+          </button>
+          <button
+            type="button"
+            className="button button--small paint-actions__fit"
+            disabled={props.zoom === 1}
+            onClick={() => props.onZoom(1)}
+          >
+            <DrawnIcon name="zoom-fit" icon={Maximize} />
+            {t('paint.fit')}
+          </button>
+        </div>
+
         <button
           type="button"
-          className="button button--small"
-          aria-disabled={props.canUndo ? undefined : true}
-          aria-keyshortcuts="Control+Z Meta+Z"
-          onClick={props.onUndo}
+          className="button button--small paint-actions__clear"
+          disabled={!props.canClear}
+          onClick={props.onClear}
         >
-          <DrawnIcon name="undo" icon={Undo2} />
-          {t('editor.undo')}
-        </button>
-        <button
-          type="button"
-          className="button button--small"
-          aria-disabled={props.canRedo ? undefined : true}
-          aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-          onClick={props.onRedo}
-        >
-          <DrawnIcon name="redo" icon={Redo2} />
-          {t('editor.redo')}
+          <DrawnIcon name="clear" icon={Trash2} />
+          {t('paint.clear.button')}
         </button>
       </div>
-
-      <div role="group" aria-label={t('sketch.zoom.label')} className="sketch-zoom">
-        <button
-          type="button"
-          className="button button--small button--icon"
-          aria-label={t('sketch.zoom.out')}
-          disabled={nextPaintZoom(props.zoom, 'out') === props.zoom}
-          onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'out'))}
-        >
-          <DrawnIcon name="zoom-out" icon={ZoomOut} />
-        </button>
-        <output className="sketch-zoom__value" aria-live="polite">
-          {t('sketch.zoom.value', { percent: Math.round(props.zoom * 100) })}
-        </output>
-        <button
-          type="button"
-          className="button button--small button--icon"
-          aria-label={t('sketch.zoom.in')}
-          disabled={nextPaintZoom(props.zoom, 'in') === props.zoom}
-          onClick={() => props.onZoom(nextPaintZoom(props.zoom, 'in'))}
-        >
-          <DrawnIcon name="zoom-in" icon={ZoomIn} />
-        </button>
-        <button
-          type="button"
-          className="button button--small"
-          disabled={props.zoom === 1}
-          onClick={() => props.onZoom(1)}
-        >
-          <DrawnIcon name="zoom-fit" icon={Maximize} />
-          {t('paint.fit')}
-        </button>
-      </div>
-
-      <button
-        type="button"
-        className="button button--small button--ghost"
-        disabled={!props.canClear}
-        onClick={props.onClear}
-      >
-        <DrawnIcon name="clear" icon={Trash2} />
-        {t('paint.clear.button')}
-      </button>
     </div>
   );
 }

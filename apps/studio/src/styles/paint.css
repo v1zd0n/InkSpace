@@ -15,14 +15,72 @@
 }
 
 /* The painting in the middle of what is left; it scrolls when zoomed in. */
+.paint-viewport {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
 .paint-stage {
   position: relative;
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  align-items: safe center;
+  justify-content: safe center;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  place-items: center;
+}
+
+.paint-stage > * {
+  flex: none;
+}
+
+.paint-stage::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.paint-stage::-webkit-scrollbar-track {
+  background: rgb(11 34 29 / 62%);
+  border: 2px solid rgb(228 246 230 / 12%);
+  border-radius: 1rem;
+}
+
+.paint-stage::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #edca88, #a79569);
+  border: 2px solid #214438;
+  border-radius: 1rem;
+}
+
+.paint-stage::-webkit-scrollbar-thumb:hover,
+.paint-stage::-webkit-scrollbar-thumb:active {
+  background: #ffe1aa;
+}
+
+.paint-stage::-webkit-scrollbar-button {
+  display: none;
+}
+
+.paint-stage::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .paint-stage {
+    scrollbar-width: thin;
+    scrollbar-color: #edca88 #214438;
+  }
+}
+
+.dock-section__body:has(.paint-tools),
+.guest-sketch__tools:has(.paint-tools) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--at-coral-ink) transparent;
 }
 
 .paint-stage__surface {
@@ -91,6 +149,59 @@
 .paint-tools {
   display: grid;
   gap: var(--space-4);
+}
+
+.paint-actions {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.9rem;
+}
+
+.paint-actions__history,
+.paint-actions__zoom {
+  display: grid;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.paint-actions__history {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.paint-actions__zoom {
+  grid-template-columns: minmax(2rem, 1fr) minmax(3rem, 1.4fr) minmax(2rem, 1fr);
+  padding: 0.4rem;
+  background: var(--at-card);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.7rem;
+}
+
+.paint-actions .button {
+  justify-content: center;
+  min-height: 2.15rem;
+  border-radius: 0.55rem;
+  text-align: center;
+}
+
+.paint-actions__zoom .button--icon {
+  width: 100%;
+}
+
+.paint-actions__zoom output {
+  min-width: 0;
+}
+
+.paint-actions__fit {
+  grid-column: 1 / -1;
+}
+
+.paint-actions .paint-actions__clear {
+  color: var(--at-coral-ink);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
 }
 
 .paint-choices {
@@ -523,7 +634,7 @@
 /* A whole page of the site: as wide as the desk, scrolling down. The scroll bar's room is kept
    from the start, so its coming does not narrow the page it scrolls. */
 .paint-stage--width {
-  place-items: start center;
+  justify-content: start;
   scrollbar-gutter: stable;
 }
 

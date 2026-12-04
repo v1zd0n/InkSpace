@@ -942,6 +942,9 @@
     flex-direction: column;
     overflow: visible;
   }
+  .editor .dock-splitter {
+    display: none;
+  }
   .editor .dock-buttons {
     flex-direction: row;
     width: 100%;
