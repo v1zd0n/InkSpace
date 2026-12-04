@@ -111,7 +111,8 @@ describe('Logo', () => {
     // One word: all of it in the gradient, with no spaces around it.
     expect(container.querySelector('.logo__name')?.textContent).toBe('InkSpace');
     expect(container.querySelector('.logo__name span')).toHaveTextContent('InkSpace');
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    // The snail is decoration: an image with no name of its own.
+    expect(container.querySelector('img.logo__mark')).toHaveAttribute('alt', '');
   });
 
   it('keeps the name for screen readers when only the mark is shown', () => {
