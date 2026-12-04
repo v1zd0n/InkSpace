@@ -14,6 +14,10 @@ import { siteNameOf } from '../publishing/siteName.js';
  * A site's own domain (Management tab → Domain): the owner names it, adds the DNS records we
  * show, and a check finds them. The TXT record proves the domain is theirs; the CNAME (or the
  * A record) sends its visitors to our server. Until then the site stays at its subdomain.
+ *
+ * The CNAME must reach the server that keeps the files of own domains. When our subdomains are
+ * served by a proxy elsewhere (Cloudflare), a subdomain does not lead there, so `cnameTarget`
+ * names a host that does (a DNS-only record for the server).
  */
 
 export interface DnsRecord {
@@ -53,7 +57,18 @@ export interface DomainDeps {
   publisher: Pick<Publisher, 'urlOf'> | null;
   /** The sites' server's IPv4 address, for the domain's own A record; none: only `www`. */
   ipv4: string | null;
+  /** The host `www` points at by CNAME; none: the site's own subdomain. */
+  cnameTarget?: string | null;
   dns: DomainDns;
+}
+
+/** Where the `www` of a site's own domain must point. */
+export function cnameTargetOf(
+  deps: Pick<DomainDeps, 'cnameTarget'>,
+  publisher: Pick<Publisher, 'urlOf'>,
+  siteName: string,
+): string {
+  return deps.cnameTarget || new URL(publisher.urlOf(siteName)).hostname;
 }
 
 const invalidName = () =>
@@ -134,7 +149,7 @@ async function stateOf(deps: DomainDeps, projectId: string): Promise<DomainState
     .from(customDomains)
     .where(eq(customDomains.projectId, projectId));
   if (!domain || !project.siteName) return { address, custom: null };
-  const target = new URL(publisher.urlOf(project.siteName)).hostname;
+  const target = cnameTargetOf(deps, publisher, project.siteName);
   return {
     address,
     custom: {
@@ -230,7 +245,7 @@ export async function checkDomain(
   const project = await projectOf(db, projectId);
   if (!domain || !project.siteName) return stateOf(deps, projectId);
 
-  const target = new URL(publisher.urlOf(project.siteName)).hostname;
+  const target = cnameTargetOf(deps, publisher, project.siteName);
   const [txt, cname, addresses] = await Promise.all([
     dns.txt(`_ssb.${domain.name}`),
     dns.cname(`www.${domain.name}`),

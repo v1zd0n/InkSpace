@@ -147,6 +147,7 @@ describe('loadConfig', () => {
       scheme: 'https',
       serve: false,
       ipv4: null,
+      cnameTarget: null,
       cloudflare: null,
     });
     expect(
@@ -165,6 +166,15 @@ describe('loadConfig', () => {
     expect(config('').sites.ipv4).toBeNull();
     expect(() => config('sites.example.bg')).toThrow('SITES_IPV4');
     expect(() => config('2001:db8::1')).toThrow('SITES_IPV4');
+  });
+
+  it('reads where own domains point their www, and refuses what is not a host name', () => {
+    const config = (SITES_CNAME_TARGET: string) =>
+      loadConfig({ DATABASE_URL: 'postgres://localhost/ssb', SITES_CNAME_TARGET });
+    expect(config(' Domains.Example.bg. ').sites.cnameTarget).toBe('domains.example.bg');
+    expect(config('').sites.cnameTarget).toBeNull();
+    expect(() => config('https://domains.example.bg/')).toThrow('SITES_CNAME_TARGET');
+    expect(() => config('localhost')).toThrow('SITES_CNAME_TARGET');
   });
 
   it('runs the runtime of published sites on port 3002, or where it is told', () => {

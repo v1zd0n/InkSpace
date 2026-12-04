@@ -57,6 +57,7 @@ const app = await buildApp({
     serve: config.sites.serve ? config.sites : null,
     runtimeUrl: config.runtime.publicUrl,
     ipv4: config.sites.ipv4,
+    cnameTarget: config.sites.cnameTarget,
   },
   vision: httpVision({ url: config.visionUrl }),
 });
