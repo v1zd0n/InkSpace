@@ -10,7 +10,7 @@ import {
   seededRandom,
   silence,
 } from '@ssb/paint';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { installFakeCanvas } from '../../test/fakeCanvas';
@@ -18,7 +18,14 @@ import { usePaintBridge } from '../drawings/paintBridge';
 import { loginAsDemo, renderApp } from '../../test/renderApp';
 import type { LiveOverlay, PaintOptions } from '../PaintEngine';
 import { paintingStorage } from '../paintingStorage';
-import { type LiveCanvas, LiveDriver, type LiveSettings } from './liveDriver';
+import {
+  type LiveCanvas,
+  LiveDriver,
+  type LiveSettings,
+  pinchSizes,
+  sizeFromPinch,
+  stopHold,
+} from './liveDriver';
 import type { LiveReading, LiveSource } from './liveSource';
 import { setLiveSourceFactory } from './useLiveTools';
 
@@ -38,6 +45,7 @@ function fakeCanvas(tool: PaintOptions['tool']) {
   const log = {
     painted: [] as PaintOp[][],
     strokes: [] as [Point, Point][],
+    erased: [] as [Point, Point][],
     commits: [] as PaintAction[],
     overlay: {} as LiveOverlay,
   };
@@ -51,6 +59,7 @@ function fakeCanvas(tool: PaintOptions['tool']) {
     setOverlay: (overlay) => (log.overlay = overlay),
     paintLive: (ops) => log.painted.push(ops),
     brushLive: (from, to) => log.strokes.push([from, to]),
+    eraseLive: (from, to) => log.erased.push([from, to]),
     commitLive: (action) => log.commits.push(action),
   };
   return { canvas, log };
@@ -450,6 +459,61 @@ function fakeSource(next: () => LiveReading, problem: 'denied' | null = null): L
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
+describe('the hand erases and sets the size', () => {
+  const pinching = { ...settings, handMode: 'pinch' as const };
+  const at = (x: number, pinched: boolean) =>
+    reading({ hand: pinchHand(x, 0.4, pinched), gesture: 'point' });
+
+  it("erases with the hand's eraser, as one erasing step", () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const erasing = { ...pinching, handErase: true };
+    driver.frame(canvas, at(0.5, true), erasing, false, 0);
+    driver.frame(canvas, at(0.45, true), erasing, false, 16);
+    driver.frame(canvas, at(0.4, true), erasing, false, 32);
+    expect(log.erased.length).toBeGreaterThan(1);
+    expect(log.strokes).toHaveLength(0);
+    driver.frame(canvas, at(0.4, false), erasing, false, 48);
+    expect(log.commits).toEqual([{ tool: 'erase' }]);
+  });
+
+  it('gives a bigger brush the further apart the thumb and the index finger are', () => {
+    expect(sizeFromPinch(0)).toBe(pinchSizes.smallest);
+    expect(sizeFromPinch(5)).toBe(pinchSizes.biggest);
+    expect(sizeFromPinch(0.4)).toBeLessThan(sizeFromPinch(0.8));
+  });
+
+  it('sets the size with the fingers without painting, until an open hand says stop', () => {
+    const { canvas, log } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const sizing = { ...pinching, sizing: true };
+    const wide = driver.frame(canvas, at(0.5, false), sizing, false, 0);
+    const narrow = driver.frame(canvas, at(0.5, true), sizing, false, 16);
+    expect(wide.size).toBeGreaterThan(narrow.size!);
+    expect(log.strokes).toHaveLength(0);
+    expect(log.overlay.ring?.size).toBe(narrow.size! / 2);
+    // The hand opens: the size set before it stays, and after a moment it is kept.
+    const open = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'open' });
+    const opening = driver.frame(canvas, open, sizing, false, 32);
+    expect(opening.size).toBeUndefined();
+    expect(opening.sizingDone).toBeUndefined();
+    const done = driver.frame(canvas, open, sizing, false, 32 + stopHold);
+    expect(done.sizingDone).toBe(true);
+    expect(log.commits).toHaveLength(0);
+  });
+
+  it('goes on setting the size when the hand opens only for a moment', () => {
+    const { canvas } = fakeCanvas('hand');
+    const driver = new LiveDriver(seededRandom(1));
+    const sizing = { ...pinching, sizing: true };
+    const open = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'open' });
+    driver.frame(canvas, at(0.5, true), sizing, false, 0);
+    driver.frame(canvas, open, sizing, false, 16);
+    expect(driver.frame(canvas, at(0.5, false), sizing, false, 100).size).toBeDefined();
+    expect(driver.frame(canvas, open, sizing, false, 200).sizingDone).toBeUndefined();
+  });
+});
+
 describe('the camera and voice panel', () => {
   let undo: () => void = () => undefined;
   let uninstall: () => void = () => undefined;
@@ -501,6 +565,7 @@ describe('the camera and voice panel', () => {
     await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
     const panel = screen.getByRole('region', { name: 'Камера и глас' });
+    await user.click(within(panel).getByText('Настройки на ръката'));
     expect(within(panel).getByRole('button', { name: 'Настрой щипването' })).toBeDisabled();
     expect(within(panel).getByText('Гласови команди при рисуване')).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
@@ -583,11 +648,43 @@ describe('the camera and voice panel', () => {
     // The mood of the face gives the colour. The camera comes on.
     await user.click(within(section).getByRole('switch', { name: 'Цветът следва емоцията' }));
     await waitFor(() => expect(liveText()).toMatch(/Камерата е включена/));
-    expect(within(section).getByText('радост – жълто')).toBeInTheDocument();
     current = reading({ mood: 'sad' });
     await waitFor(() => expect(colour()).toBe('#2f5bc4'));
-    expect(within(section).getByText('Сега: тъга')).toBeInTheDocument();
+    expect(within(section).getByText(/Сега: тъга/)).toBeInTheDocument();
     current = reading({ mood: 'happy' });
     await waitFor(() => expect(colour()).toBe('#ffd45a'));
+
+    // People choose their own colour for a mood; it is kept in this browser.
+    await user.click(within(section).getByText('Цветове на емоциите'));
+    fireEvent.input(within(section).getByLabelText(/^тъга/), { target: { value: '#00aa55' } });
+    expect(window.localStorage.getItem('ssb.paint.moodColours')).toBe('{"sad":"#00aa55"}');
+    current = reading({ mood: 'sad' });
+    await waitFor(() => expect(colour()).toBe('#00aa55'));
+    await user.click(within(section).getByRole('button', { name: 'Обичайните цветове' }));
+    expect(window.localStorage.getItem('ssb.paint.moodColours')).toBe('');
+  }, 15000);
+
+  it("chooses the hand's eraser, and the size with the fingers turns the camera on", async () => {
+    undo = setLiveSourceFactory(() => fakeSource(() => reading()));
+    loginAsDemo();
+    const { user } = renderApp('/p/demo-blog/edit?mode=paint');
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
+    const section = screen.getByRole('complementary', { name: 'Ръка и глас' });
+    // The camera is at the top of the section.
+    expect(section.querySelector('.live-section > :first-child')).toHaveAttribute(
+      'aria-label',
+      'Камера и глас',
+    );
+    await user.click(within(section).getByRole('radio', { name: 'Гума' }));
+    expect(within(section).getByRole('radio', { name: 'Гума' })).toBeChecked();
+    expect(within(section).getByRole('radio', { name: 'Ръка' })).not.toBeChecked();
+    await user.click(within(section).getByRole('radio', { name: 'Ръка' }));
+    expect(within(section).getByRole('radio', { name: 'Ръка' })).toBeChecked();
+
+    const sizing = within(section).getByRole('button', { name: 'Дебелина с пръсти' });
+    await user.click(sizing);
+    expect(sizing).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(liveText()).toMatch(/Камерата е включена/));
   }, 15000);
 });

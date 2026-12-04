@@ -143,26 +143,14 @@ export function LivePanel({
   const voiceName = useId();
   const { camera, microphone, report, settings, setSettings } = live;
   const cameraOn = camera === 'on';
-  const wantsCamera = tool === 'hand' || tool === 'particles' || cameraOn;
+  const microphoneOn = microphone === 'on';
   const cameraWords = deviceState(t, 'camera', camera);
   const microphoneWords = deviceState(t, 'microphone', microphone);
 
   return (
     <section className="paint-live" aria-label={t('paint.live.title')}>
       <h3 className="paint-choices__legend">{t('paint.live.title')}</h3>
-      <p className="paint-live__intro">
-        {t(
-          `paint.live.intro.${
-            tool === 'hand' || tool === 'voice' || tool === 'particles'
-              ? tool
-              : cameraOn || microphone === 'on'
-                ? 'other'
-                : 'choose'
-          }`,
-        )}
-      </p>
-
-      {wantsCamera && (
+      <div className="paint-live__devices">
         <button
           type="button"
           className={`button button--small${cameraOn ? '' : ' button--primary'}`}
@@ -177,29 +165,27 @@ export function LivePanel({
           )}
           {t(cameraOn ? 'paint.live.camera.off' : 'paint.live.camera.on')}
         </button>
-      )}
-      {(tool === 'voice' || microphone === 'on') && (
         <button
           type="button"
-          className={`button button--small${microphone === 'on' ? '' : ' button--primary'}`}
-          aria-pressed={microphone === 'on'}
+          className={`button button--small${microphoneOn || tool !== 'voice' ? '' : ' button--primary'}`}
+          aria-pressed={microphoneOn}
           disabled={microphone === 'starting'}
           onClick={() => void live.toggleMicrophone()}
         >
-          {microphone === 'on' ? (
+          {microphoneOn ? (
             <MicOff className="icon" aria-hidden="true" />
           ) : (
             <DrawnIcon name="live-microphone" icon={Mic} />
           )}
-          {t(microphone === 'on' ? 'paint.live.microphone.off' : 'paint.live.microphone.on')}
+          {t(microphoneOn ? 'paint.live.microphone.off' : 'paint.live.microphone.on')}
         </button>
-      )}
-
+      </div>
       <p className="paint-live__state">
-        {wantsCamera && <span>{cameraWords}</span>}
-        {(tool === 'voice' || microphone === 'on') && <span>{microphoneWords}</span>}
+        <span>{cameraWords}</span>
+        {microphone !== 'off' && <span>{microphoneWords}</span>}
       </p>
 
+      {/* The camera's picture, a mirror for the eyes. */}
       {children}
       {cameraOn && (
         <dl className="paint-live__seen">
@@ -220,8 +206,17 @@ export function LivePanel({
         </dl>
       )}
 
+      {(tool === 'hand' || tool === 'voice' || tool === 'particles') && (
+        <p className="paint-live__intro">{t(`paint.live.intro.${tool}`)}</p>
+      )}
+      {tool === 'hand' && cameraOn && report.hint && (
+        <p className="paint-live__hint">{t(`paint.live.hint.${report.hint}`)}</p>
+      )}
+      {tool === 'hand' && cameraOn && live.showTutorial && <HandSteps live={live} />}
+
       {tool === 'hand' && (
-        <>
+        <details className="paint-live__more">
+          <summary>{t('paint.live.handSettings')}</summary>
           <fieldset className="paint-choices paint-live__modes">
             <legend className="paint-live__label">{t('paint.live.handMode.label')}</legend>
             {handModes.map((mode) => (
@@ -279,31 +274,28 @@ export function LivePanel({
               }
             />
           </div>
-          <button
-            type="button"
-            className="button button--small"
-            aria-pressed={settings.handPaused}
-            onClick={() => setSettings({ ...settings, handPaused: !settings.handPaused })}
-          >
-            {t(settings.handPaused ? 'paint.live.resume' : 'paint.live.pause')}
-          </button>
-          {cameraOn && report.hint && (
-            <p className="paint-live__hint">{t(`paint.live.hint.${report.hint}`)}</p>
-          )}
-          {cameraOn && live.showTutorial && <HandSteps live={live} />}
-          <button
-            type="button"
-            className="button button--small button--ghost"
-            aria-pressed={live.showTutorial}
-            onClick={live.toggleTutorial}
-          >
-            {t(live.showTutorial ? 'paint.live.tutorial.hide' : 'paint.live.tutorial.show')}
-          </button>
+          <div className="button-group">
+            <button
+              type="button"
+              className="button button--small"
+              aria-pressed={settings.handPaused}
+              onClick={() => setSettings({ ...settings, handPaused: !settings.handPaused })}
+            >
+              {t(settings.handPaused ? 'paint.live.resume' : 'paint.live.pause')}
+            </button>
+            <button
+              type="button"
+              className="button button--small button--ghost"
+              aria-pressed={live.showTutorial}
+              onClick={live.toggleTutorial}
+            >
+              {t(live.showTutorial ? 'paint.live.tutorial.hide' : 'paint.live.tutorial.show')}
+            </button>
+          </div>
           {settings.handMode === 'pinch' && <PinchSetting live={live} />}
           <p className="paint-live__note">{t('paint.live.wheel.help')}</p>
-        </>
+        </details>
       )}
-      <PaintCommandsHelp />
 
       {tool === 'voice' && (
         <fieldset className="paint-choices">
@@ -323,6 +315,7 @@ export function LivePanel({
         </fieldset>
       )}
 
+      <PaintCommandsHelp />
       <p className="paint-live__privacy">{t('paint.live.privacy')}</p>
     </section>
   );

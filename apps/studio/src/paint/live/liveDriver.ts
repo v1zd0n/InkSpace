@@ -49,6 +49,8 @@ export interface LiveCanvas {
   setOverlay(overlay: LiveOverlay): void;
   paintLive(ops: PaintOp[]): void;
   brushLive(from: Point, to: Point): void;
+  /** Erases between two points, from the hand (the hand's eraser). */
+  eraseLive?(from: Point, to: Point): void;
   commitLive(action: PaintAction): void;
   /** The drawing under a point, which the hand takes instead of painting (none: it paints). */
   drawingAt?(point: Point): Drawing | null;
@@ -79,6 +81,29 @@ export interface LiveSettings {
   pinch?: PinchThresholds | null;
   /** The colours of the hand's wheel (the site's, then the desk's). */
   wheelColours?: readonly string[];
+  /** The hand erases instead of painting ("Гума"). */
+  handErase?: boolean;
+  /**
+   * The hand sets the brush's size instead of painting: the gap between the thumb and the index
+   * finger is the size, until an open hand (a "stop") keeps it.
+   */
+  sizing?: boolean;
+  /** The colour of each mood, when the colour follows it (the person's own, or the usual ones). */
+  moodColours?: Readonly<Record<Exclude<Mood, 'neutral'>, string>>;
+}
+
+/** The brush sizes the gap between the thumb and the index finger spreads over. */
+export const pinchSizes = { smallest: 2, biggest: 60 } as const;
+/** The gaps (in hand sizes) of the smallest and the biggest brush. */
+const pinchGaps = { closed: 0.15, open: 1.1 } as const;
+/** Milliseconds an open hand is held to say "stop" while the size is being set. */
+export const stopHold = 400;
+
+/** The brush size for a gap between the thumb and the index finger (in hand sizes). */
+export function sizeFromPinch(gap: number): number {
+  const share = (gap - pinchGaps.closed) / (pinchGaps.open - pinchGaps.closed);
+  const clamped = Math.min(1, Math.max(0, share));
+  return Math.round(pinchSizes.smallest + clamped * (pinchSizes.biggest - pinchSizes.smallest));
 }
 
 /** The colours of the desk, on the wheel when the site gives none. */
@@ -118,6 +143,10 @@ export interface LiveReport {
   wheel: WheelState['phase'];
   /** What the hand chose on the wheel this frame. */
   chosen?: WheelChoice;
+  /** The brush size the fingers set this frame (while the size is being set). */
+  size?: number;
+  /** An open hand said "stop": the size set before it is kept. */
+  sizingDone?: boolean;
 }
 
 /** The particles of the brush. */
@@ -153,12 +182,21 @@ export class LiveDriver {
   private wheel: WheelState = closedWheel;
   /** After a choice on the wheel the pinch goes on: the pen waits until the fingers part. */
   private waitForLift = false;
+  /** Whether the hand's last line erased (it becomes an erasing step). */
+  private erasing = false;
+  /** While the size is set: the size before the hand opened, and since when it is open. */
+  private sizing = { kept: null as number | null, openSince: null as number | null };
 
   constructor(private random: () => number = Math.random) {}
 
   /** The colour a live tool paints with: the mood's, when the camera sees one and it is wanted. */
-  static colour(options: PaintOptions, mood: Mood, followMood: boolean): string {
-    return followMood && mood !== 'neutral' ? moodColors[mood] : options.paint.color;
+  static colour(
+    options: PaintOptions,
+    mood: Mood,
+    followMood: boolean,
+    palette: Readonly<Record<Exclude<Mood, 'neutral'>, string>> = moodColors,
+  ): string {
+    return followMood && mood !== 'neutral' ? palette[mood] : options.paint.color;
   }
 
   /** Ends whatever was being painted (the tool changed, the camera went off), keeping it. */
@@ -232,7 +270,12 @@ export class LiveDriver {
       hint: reading.hand ? handHint(reading.hand) : null,
       wheel: this.wheel.phase,
     };
-    const colour = LiveDriver.colour(canvas.options, reading.mood, followMood);
+    const colour = LiveDriver.colour(
+      canvas.options,
+      reading.mood,
+      followMood,
+      settings.moodColours,
+    );
 
     if (tool !== 'particles') this.endSwarm(canvas);
     if (tool !== 'hand') this.endHand(canvas);
@@ -241,6 +284,11 @@ export class LiveDriver {
 
     if (tool === 'particles') report.painting = this.particles(canvas, reading, handPoint, colour);
     else if (tool === 'hand') {
+      if (settings.sizing) {
+        this.setSize(canvas, reading, handPoint, pinch, time, report);
+        return report;
+      }
+      this.sizing = { kept: null, openSince: null };
       if (this.turnWheel(canvas, reading, handPoint, pinch, settings, time, report)) {
         report.wheel = this.wheel.phase;
         return report;
@@ -353,12 +401,62 @@ export class LiveDriver {
     return true;
   }
 
+  /**
+   * The fingers set the brush's size: the gap between the thumb and the index finger, shown as a
+   * ring of that size. An open hand held a moment says "stop" and keeps the size set before it
+   * opened (opening the hand widens the gap, which must not count).
+   */
+  private setSize(
+    canvas: LiveCanvas,
+    reading: LiveReading,
+    hand: Point | null,
+    pinch: number | null,
+    time: number,
+    report: LiveReport,
+  ): void {
+    this.endHand(canvas);
+    if (!hand || pinch === null) {
+      canvas.setOverlay({});
+      return;
+    }
+    const kept = this.sizing;
+    if (reading.gesture === 'open') {
+      kept.openSince ??= time;
+      if (time - kept.openSince >= stopHold) {
+        report.sizingDone = true;
+        this.sizing = { kept: null, openSince: null };
+        canvas.setOverlay({});
+        return;
+      }
+    } else {
+      kept.openSince = null;
+      kept.kept = sizeFromPinch(pinch);
+      report.size = kept.kept;
+    }
+    canvas.setOverlay({
+      ring: {
+        point: hand,
+        active: false,
+        size: (kept.kept ?? canvas.options.paint.size) / 2,
+        color: canvas.options.paint.color,
+      },
+    });
+  }
+
+  /** A piece of the hand's line: paint with the brush, or erase with the hand's eraser. */
+  private stroke(canvas: LiveCanvas, from: Point, to: Point): void {
+    if (this.erasing && canvas.eraseLive) canvas.eraseLive(from, to);
+    else canvas.brushLive(from, to);
+  }
+
   private hand(
     canvas: LiveCanvas,
     reading: LiveReading,
     hand: Point | null,
     settings: LiveSettings,
   ): boolean {
+    // A line keeps what it began as: a new one takes the eraser as it is now.
+    if (!this.handDrawing) this.erasing = Boolean(settings.handErase);
     if (!hand) {
       this.endHand(canvas);
       canvas.setOverlay({});
@@ -396,12 +494,12 @@ export class LiveDriver {
       };
       let from = this.lastMiddle;
       for (const point of curvePoints(from, this.lastHand, middle)) {
-        canvas.brushLive(from, point);
+        this.stroke(canvas, from, point);
         from = point;
       }
       this.lastMiddle = middle;
     } else if (down) {
-      canvas.brushLive(hand, hand);
+      this.stroke(canvas, hand, hand);
       this.lastMiddle = hand;
     } else {
       this.endHand(canvas);
@@ -462,12 +560,14 @@ export class LiveDriver {
     this.dropDrawing(canvas);
     // The last half step, so the line ends where the hand was.
     if (this.handDrawing && this.lastMiddle && this.lastHand) {
-      canvas.brushLive(this.lastMiddle, this.lastHand);
+      this.stroke(canvas, this.lastMiddle, this.lastHand);
     }
     this.lastMiddle = null;
     if (this.handDrawing) {
       const { brush, paint } = canvas.options;
-      canvas.commitLive({ tool: 'brush', style: brush, color: paint.color });
+      canvas.commitLive(
+        this.erasing ? { tool: 'erase' } : { tool: 'brush', style: brush, color: paint.color },
+      );
     }
     this.handDrawing = false;
     this.lastHand = null;

@@ -3983,11 +3983,9 @@
     "live": {
       "title": "Camera and voice",
       "intro": {
-        "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face moves it; an open hand lifts the pen.",
-        "hand": "Pinch your thumb and index finger in front of the camera to paint; open them to lift the pen. It paints with the chosen brush.",
-        "voice": "Speak, sing or hum: your voice paints where the mouse, the cursor or your hand is. Louder is thicker; a lower tone is a warmer colour.",
-        "other": "The camera and the microphone are on.",
-        "choose": "Choose “Hand”, “Voice” or “Particles” above to paint with the camera or the microphone."
+        "particles": "A swarm of particles paints around the mouse or your hand.",
+        "hand": "Pinch your thumb and index finger to paint. Open them to stop.",
+        "voice": "Speak or sing: your voice paints where the mouse is."
       },
       "camera": {
         "on": "Turn the camera on",
@@ -4047,7 +4045,7 @@
         "paint": "A line while you speak",
         "burst": "A burst on a loud sound"
       },
-      "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent.",
+      "privacy": "The picture and the sound stay in this browser.",
       "handMode": {
         "label": "The hand paints by",
         "pinch": "Pinch",
@@ -4080,7 +4078,7 @@
         "open": "The colours are around your hand: point at one and pinch. An open hand closes them.",
         "closed": "The colours closed.",
         "noHand": "Show a hand to the camera to open the colours.",
-        "help": "Hold up two fingers (a peace sign) for a moment: colours and a thicker and thinner brush come around your hand. Point and pinch to choose; an open hand closes them."
+        "help": "Show a peace sign for a moment: colours appear around your hand. Point and pinch to choose."
       },
       "hint": {
         "far": "Bring your hand closer to the camera.",
@@ -4126,35 +4124,37 @@
         "describe": "Colour: {{colour}}, brush: {{brush}}, size {{size}} pixels."
       },
       "section": {
-        "intro": "Paint with a finger in front of the camera, with your voice or with a swarm of particles.",
         "tools": "What you paint with",
-        "voiceAndMood": "Your voice and face change the brush",
-        "sayColour": "Say a colour in Bulgarian or English – “червено”, “синьо”, “red”, “blue” – and the brush takes that colour.",
+        "erase": "Eraser",
+        "voiceAndMood": "Voice and face",
+        "sayColour": "Say a colour: “red”, “blue”, “червено”, “синьо”…",
         "listenColours": "Listen for colours",
         "stopColours": "Stop listening",
-        "noSpeech": "This browser does not recognise speech. Voice commands work in Chrome and Edge."
+        "noSpeech": "This browser does not recognise speech. Try Chrome or Edge."
       },
       "byPitch": {
         "label": "Size follows your voice",
-        "help": "A deep voice makes the brush thick, a high voice thin. Turns the microphone on.",
+        "help": "A deep voice makes the brush thick, a high voice thin.",
         "on": "The brush size follows your voice: deep is thick, high is thin.",
         "off": "The brush size no longer follows your voice."
       },
       "byMood": {
         "label": "Colour follows your emotion",
-        "help": "The camera sees your face and picks the brush colour from your emotion. Turns the camera on.",
-        "legend": "Emotion and colour",
-        "item": "{{mood}} – {{colour}}",
-        "now": "Now: {{mood}}",
+        "help": "The camera picks the colour from the emotion on your face.",
+        "now": "Now: {{mood}}.",
         "on": "The brush colour follows the emotion on your face.",
         "off": "The brush colour no longer follows your emotion.",
-        "colours": {
-          "happy": "yellow",
-          "sad": "blue",
-          "angry": "red",
-          "surprised": "turquoise",
-          "focused": "green"
-        }
+        "colours": "Colours of the emotions",
+        "resetButton": "Usual colours",
+        "reset": "The colours of the emotions are the usual ones."
+      },
+      "handSettings": "Hand settings",
+      "pinchSize": {
+        "button": "Size with fingers",
+        "help": "Move your thumb and index finger apart, other fingers folded. An open hand (“stop”) keeps the size.",
+        "started": "You set the size with your fingers. An open hand keeps it.",
+        "stopped": "You stopped setting the size.",
+        "kept": "The size is {{size}} pixels."
       }
     },
     "extend": {

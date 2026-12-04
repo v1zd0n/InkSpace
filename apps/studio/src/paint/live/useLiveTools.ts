@@ -23,6 +23,7 @@ import {
   stepCalibration,
   tutorialDone,
 } from './pinchCalibration';
+import { loadMoodPalette, type MoodPalette, saveMoodPalette } from './moodPalette';
 import { sizeFromPitch, steadyPitch } from './voicePitch';
 
 let makeSource: () => LiveSource = createBrowserLiveSource;
@@ -191,6 +192,11 @@ export function useLiveTools(
   // The brush's size follows how high the voice is (it needs the microphone).
   const [sizeByVoice, setSizeByVoice] = useState(false);
   const sizeByVoiceRef = useRef(sizeByVoice);
+  // The colour of each mood: the person's own, kept in this browser, or the usual ones.
+  const [moodPalette, setMoodPalette] = useState<MoodPalette>(loadMoodPalette);
+  const paletteRef = useRef(moodPalette);
+  // The size the hand kept when it said "stop", to be said once.
+  const sizingDoneRef = useRef<number | null>(null);
   const voiceSize = useRef({ pitch: null as number | null, size: 0, at: -Infinity });
   const sourceRef = useRef<LiveSource | null>(null);
   const driverRef = useRef(new LiveDriver());
@@ -202,7 +208,8 @@ export function useLiveTools(
     settingsRef.current = settings;
     followRef.current = followMood;
     sizeByVoiceRef.current = sizeByVoice;
-  }, [settings, followMood, sizeByVoice]);
+    paletteRef.current = moodPalette;
+  }, [settings, followMood, sizeByVoice, moodPalette]);
 
   const source = () => (sourceRef.current ??= makeSource());
 
@@ -291,6 +298,7 @@ export function useLiveTools(
       const settings = {
         ...settingsRef.current,
         wheelColours: extrasRef.current.colours,
+        moodColours: paletteRef.current,
         handPaused: settingsRef.current.handPaused || calibrating !== null,
       };
       const next: LiveReport = liveTools.has(tool)
@@ -318,6 +326,15 @@ export function useLiveTools(
             extrasRef.current.onSize?.(size);
           }
         }
+      }
+      // The fingers set the brush's size; an open hand keeps it.
+      if (next.size !== undefined && next.size !== engine.options.paint.size) {
+        extrasRef.current.onSize?.(next.size);
+      }
+      if (next.sizingDone) {
+        settingsRef.current = { ...settingsRef.current, sizing: false };
+        setSettings((current) => ({ ...current, sizing: false }));
+        sizingDoneRef.current = engine.options.paint.size;
       }
       if (next.chosen) {
         choseAt.current = now;
@@ -490,8 +507,44 @@ export function useLiveTools(
   // (a calm face keeps the colour there is).
   useEffect(() => {
     if (!followMood || camera !== 'on' || report.mood === 'neutral') return;
-    extrasRef.current.onColour?.(moodColors[report.mood]);
-  }, [followMood, camera, report.mood]);
+    extrasRef.current.onColour?.(moodPalette[report.mood]);
+  }, [followMood, camera, report.mood, moodPalette]);
+
+  /** People choose the colour of a mood; kept in this browser. */
+  const setMoodColour = useCallback((mood: keyof MoodPalette, colour: string) => {
+    setMoodPalette((current) => {
+      const next = { ...current, [mood]: colour.toLowerCase() };
+      saveMoodPalette(next);
+      return next;
+    });
+  }, []);
+
+  /** The usual colours of the moods again. */
+  const resetMoodColours = useCallback(() => {
+    setMoodPalette(moodColors);
+    saveMoodPalette(moodColors);
+    announce(t('paint.live.byMood.reset'));
+  }, [t]);
+
+  /**
+   * The fingers set the brush's size until an open hand says "stop" (the hand paints again
+   * then). It needs the camera, which comes on with it.
+   */
+  const toggleSizing = useCallback(() => {
+    const on = !settingsRef.current.sizing;
+    settingsRef.current = { ...settingsRef.current, sizing: on };
+    setSettings((current) => ({ ...current, sizing: on }));
+    announce(t(on ? 'paint.live.pinchSize.started' : 'paint.live.pinchSize.stopped'));
+    if (on && camera !== 'on' && camera !== 'starting') void toggleCamera();
+  }, [camera, t, toggleCamera]);
+
+  // The size the hand kept is said once it says "stop".
+  useEffect(() => {
+    const size = sizingDoneRef.current;
+    if (settings.sizing || size === null) return;
+    sizingDoneRef.current = null;
+    announce(t('paint.live.pinchSize.kept', { size }));
+  }, [settings.sizing, t]);
 
   return {
     camera,
@@ -505,6 +558,10 @@ export function useLiveTools(
     setFollowMood: chooseFollowMood,
     sizeByVoice,
     setSizeByVoice: chooseSizeByVoice,
+    moodPalette,
+    setMoodColour,
+    resetMoodColours,
+    toggleSizing,
     calibration,
     calibrate,
     resetPinch,

@@ -4,6 +4,9 @@ Newest first. 2-3 lines per finished task: what, decisions, what was hard.
 
 ## 2026-12-04
 
+- "Ръка и глас" tidied: the camera at the top, the hand's settings and the voice commands folded, shorter texts. The hand got an eraser, the brush's size can be set with the gap between the thumb and the index finger until an open hand says "stop", and people choose their own colour for each emotion. The section's icons are drawn now.
+- Hard: an open hand widens the gap between the fingers, so the size set just before the hand opened is the one kept.
+
 - "Ръка и глас", a section of its own beside "Рисунка": painting with the hand, the voice and the swarm, the kinds of brush as tiles, a colour said in Bulgarian or English, the brush's size by how high the voice is and its colour by the mood of the face. The ways of working are on the left and the settings on the right for everyone once again.
 - Hard: speech recognition in Bulgarian writes English colours in Cyrillic ("блу"), so those words are understood too; the pitch is found by autocorrelation, which takes some care to pick the voice's own period and not twice it.
 
