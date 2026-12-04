@@ -334,3 +334,32 @@ export async function restorePublication(
     .where(eq(projects.id, projectId));
   return { publishedAt: publishedAt.toISOString(), url };
 }
+
+/**
+ * Takes the site offline: its files leave the address (and the own domain, which is served from
+ * the same files), and the project says it is not online. Everything else stays: the pages, every
+ * publication, the address and the own domain, so publishing again brings the site back. When the
+ * host fails, the project still says the site is online, which it may still be.
+ */
+export async function unpublishProject(
+  deps: Pick<PublishDeps, 'db' | 'publisher'>,
+  userId: string,
+  projectId: string,
+): Promise<void> {
+  const { db, publisher } = deps;
+  await requireRole(db, userId, projectId, 'editor');
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!project) throw notFound('Project');
+  if (!project.publicationId || !project.siteName) {
+    throw new HttpError(409, 'not_published', 'The site is not online');
+  }
+  try {
+    await publisher.remove(project.siteName);
+  } catch {
+    throw new HttpError(502, 'unpublish_failed', 'The host did not take the site offline');
+  }
+  await db
+    .update(projects)
+    .set({ publishedAt: null, url: null, publicationId: null })
+    .where(eq(projects.id, projectId));
+}

@@ -1097,6 +1097,43 @@ paths:
           $ref: '#/components/responses/PublishFailed'
         '503':
           $ref: '#/components/responses/PublishingUnavailable'
+  /projects/{projectId}/unpublish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [publishing]
+      operationId: unpublishProject
+      summary: Take the site offline
+      description: >-
+        Editors and owners. The site's files leave its address (and its own domain), so visitors
+        get "not found". The project, its pages, every earlier publication, its address and its
+        own domain stay: publishing again, or putting an earlier publication online, brings the
+        site back at the same address.
+      responses:
+        '204':
+          description: The site is offline.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The site is not online (`code` = `not_published`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: >-
+            The host did not remove the files (`code` = `unpublish_failed`). The site stays
+            online and the project still says so; try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/PublishingUnavailable'
   /projects/{projectId}/pages/{pageId}/seo:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
