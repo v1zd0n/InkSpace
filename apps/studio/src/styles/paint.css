@@ -828,18 +828,31 @@
   justify-items: start;
 }
 
-.paint-live__commands summary {
+.paint-live__commands summary,
+.paint-live__more summary,
+.live-section__more summary {
   font-weight: 700;
   cursor: pointer;
 }
 
-.paint-live__commands summary:focus-visible {
+.paint-live__commands summary:focus-visible,
+.paint-live__more summary:focus-visible,
+.live-section__more summary:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.paint-live__commands[open] {
+.paint-live__commands[open],
+.paint-live__more[open],
+.live-section__more[open] {
   display: grid;
+  gap: var(--space-3);
+}
+
+/* The camera and the microphone, side by side at the top of "Ръка и глас". */
+.paint-live__devices {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -964,12 +977,11 @@
   font-weight: 650;
 }
 
-/* Each emotion with its colour, in words too (never the colour alone). */
+/* Each emotion with the colour it gives, which people may change (its name and code in words). */
 .live-moods {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-2) 0 0;
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   font-size: var(--text-sm);
   list-style: none;
@@ -979,20 +991,6 @@
   display: flex;
   gap: var(--space-2);
   align-items: center;
-}
-
-.live-moods__swatch {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1px solid rgb(31 29 26 / 45%);
-  border-radius: 50%;
-}
-
-@media (forced-colors: active) {
-  .live-moods__swatch {
-    forced-color-adjust: none;
-  }
 }
 
 .live-section__switch-label {
