@@ -2210,7 +2210,13 @@
       "restoreLabel": "Bring this version back, from {{date}}",
       "restored": "The version of {{date}} is online again.",
       "confirmTitle": "Bring back the earlier version?",
-      "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back."
+      "confirmText": "The site will look as it did on {{date}}. The current version stays in the history and can come back.",
+      "takeDown": "Take the site offline",
+      "takeDownNote": "The site is online. If you take it offline, its address stops showing it. Nothing is deleted: the pages, the history, the address and the own domain stay, and you can publish again.",
+      "takeDownConfirmTitle": "Take the site offline?",
+      "takeDownConfirmText": "{{url}} (and the own domain, if there is one) stops showing the site. Publish again or bring back a version from the history when you want it online again.",
+      "takenDown": "The site is offline. You can publish it again at any time.",
+      "offline": "The site is not online. Publish it, or bring back a version from the history."
     },
     "github": {
       "title": "GitHub repository",
