@@ -10,10 +10,12 @@ interface Credentials {
 }
 let credentials: Credentials | undefined;
 let loading: Promise<Credentials | null> | undefined;
+let retryAt = 0;
 const sdk = () => import('microsoft-cognitiveservices-speech-sdk');
 
 async function speechCredentials(): Promise<Credentials | null> {
   if (credentials && credentials.expiresAt > Date.now() + 15_000) return credentials;
+  if (Date.now() < retryAt) return null;
   loading ??= fetch(apiUrl('/speech/token'), {
     method: 'POST',
     credentials: 'include',
@@ -25,6 +27,10 @@ async function speechCredentials(): Promise<Credentials | null> {
       return result;
     })
     .catch(() => null)
+    .then((result) => {
+      if (!result) retryAt = Date.now() + 30_000;
+      return result;
+    })
     .finally(() => {
       loading = undefined;
     });
@@ -143,7 +149,7 @@ export function speakInCloud(
         configuration(engine, auth, language),
         engine.AudioConfig.fromSpeakerOutput(player),
       );
-      const timer = setTimeout(() => finish(false), 120_000);
+      const timer = setTimeout(() => finish(false), Math.max(12_000, text.length * 120));
       release = () => {
         clearTimeout(timer);
         player.pause();

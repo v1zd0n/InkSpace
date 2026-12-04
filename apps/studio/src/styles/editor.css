@@ -3973,16 +3973,103 @@ ol.assistant__log {
   font-weight: 700;
 }
 
+.site-questions__steps,
 .site-questions__options {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-2);
+}
+
+.site-questions__steps {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.site-questions__options .chip[aria-pressed='true'] {
-  color: var(--color-on-primary, #fff);
+.site-questions__step,
+.site-questions__option {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.site-questions__step {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.site-questions__step[data-answered='true'] {
+  border-color: var(--color-primary);
+}
+
+.site-questions__step[aria-current='step'] {
   background: var(--color-primary);
   border-color: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+}
+
+.site-questions__step:disabled {
+  opacity: 0.55;
+}
+
+.site-questions__options {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.site-questions__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.site-questions__option span {
+  display: grid;
+  flex: 0 0 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--color-surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-questions__option:hover,
+.site-questions__option[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+}
+
+.site-job-timing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.site-job-timing dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-pictures__state {
+  display: block;
+}
+
+.site-proposal__extras {
+  width: 100%;
+}
+
+.assistant-voice__problem {
+  display: block;
 }
 
 .site-proposal__idea {

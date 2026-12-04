@@ -995,7 +995,7 @@
         },
         "endTour": "Спри разходката",
         "tourEnded": "Разходката по сайта спря.",
-        "skipSketch": "Покажи сайта веднага"
+        "skipSketch": "Скрий скицата"
       },
       "ops": {
         "insert": "Ще добави „{{type}}“ {{place}}.",
@@ -1044,6 +1044,18 @@
         "painting": "Рисувам илюстрацията — текстури, цветове и светлина…"
       },
       "site": {
+        "questionStep": "Въпрос {{step}} от {{total}}",
+        "nextQuestion": "Следващ въпрос",
+        "questionsClosed": "Въпросите са приключени.",
+        "siteActions": "Стил и строеж",
+        "keptScene": "Запазих първоначалната илюстрация",
+        "timeRemaining": "Очаквано остава",
+        "estimateUnknown": "Няма оценка",
+        "queuePosition": "Място в опашката",
+        "secondsEstimate_one": "≈ {{count}} сек.",
+        "secondsEstimate_other": "≈ {{count}} сек.",
+        "minutesEstimate_one": "≈ {{count}} мин.",
+        "minutesEstimate_other": "≈ {{count}} мин.",
         "questionsTitle": "Няколко въпроса за сайта",
         "decide": "Реши ти",
         "ownAnswer": "Ваш отговор на „{{question}}“",
@@ -1126,7 +1138,7 @@
         },
         "pictureState": {
           "starting": "подготвям четката",
-          "queued": "на опашка, номер {{position}} (около {{minutes}} мин.)",
+          "queued": "На опашка",
           "painting": "рисувам я",
           "checking": "проверявам я",
           "cutout": "изрязвам я",

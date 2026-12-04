@@ -31,10 +31,6 @@ test.describe('the snail makes a site', () => {
     // The sketch of the plan, then the building, without asking (the page was empty).
     await expect(page.locator('.site-blueprint')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.site-blueprint image')).toHaveCount(3);
-    const skip = page.getByRole('button', { name: 'Покажи сайта веднага' });
-    await expect(skip).toBeVisible({ timeout: 20_000 });
-    await skip.focus();
-    await page.keyboard.press('Enter');
 
     const bar = page.getByRole('region', { name: 'Охлювът строи' });
     await expect(bar).toBeVisible({ timeout: 30_000 });
@@ -59,6 +55,9 @@ test.describe('the snail makes a site', () => {
     await expectNoAxeViolations(page);
 
     // Another style, by keyboard, and back with one undo.
+    const extras = card(page).getByText('Стил и строеж', { exact: true });
+    await extras.focus();
+    await page.keyboard.press('Enter');
     const other = card(page).getByRole('button', { name: 'Ретро афиш' });
     await other.focus();
     await page.keyboard.press('Enter');
@@ -85,11 +84,12 @@ test.describe('the snail makes a site', () => {
     await expect(page.locator('.site-blueprint[data-still="true"]')).toBeVisible({
       timeout: 20_000,
     });
-    const bar = page.getByRole('region', { name: 'Охлювът строи' });
-    await expect(bar).toBeVisible({ timeout: 30_000 });
+    await expect(frame(page).getByRole('heading', { level: 1 })).toHaveText(
+      'Хлябът е топъл от 6:30',
+      { timeout: 30_000 },
+    );
     await expect(page.locator('.snail-at-work')).toHaveCount(0);
     await expectNoAxeViolations(page);
-    await bar.getByRole('button', { name: 'Покажи всичко наведнъж' }).click();
     await expect(page.getByRole('button', { name: 'Спри разходката' })).toHaveCount(0);
     await expect(card(page).getByText('готова')).toHaveCount(3, { timeout: 60_000 });
     await expectNoAxeViolations(page);

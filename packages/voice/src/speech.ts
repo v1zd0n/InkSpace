@@ -171,6 +171,7 @@ export interface SpeakOptions {
   createUtterance?: (text: string) => SpeechSynthesisUtterance;
   /** Called once when the whole text has been said, or saying it stopped or failed. */
   onEnd?: () => void;
+  onError?: () => void;
 }
 
 const systemSynthesis = () => (globalThis as { speechSynthesis?: SynthesisLike }).speechSynthesis;
@@ -189,6 +190,7 @@ export function speak(
     synthesis = systemSynthesis(),
     createUtterance = (value) => new SpeechSynthesisUtterance(value),
     onEnd,
+    onError = onEnd,
   }: SpeakOptions,
 ): boolean {
   if (!synthesis) return false;
@@ -211,9 +213,14 @@ export function speak(
     utterance.lang = speechTags[language];
     utterance.voice = voice as SpeechSynthesisVoice;
     if (onEnd && index === chunks.length - 1) {
-      // A stopped utterance ends with an error ("interrupted" or "canceled"), not with "end".
       utterance.onend = done;
-      utterance.onerror = done;
+    }
+    if (onError) {
+      utterance.onerror = () => {
+        if (ended) return;
+        ended = true;
+        onError();
+      };
     }
     synthesis.speak(utterance);
   });

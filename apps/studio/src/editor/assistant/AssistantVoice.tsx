@@ -94,8 +94,12 @@ export function AssistantVoice() {
         )}
       </div>
       <p className="assistant-voice__transcript" role="status">
-        {transcript ||
-          (speakBack && speechProblem ? t('editor.assistant.voice.replyUnavailable') : '')}
+        {transcript}
+        {speakBack && speechProblem && (
+          <span className="assistant-voice__problem">
+            {t('editor.assistant.voice.replyUnavailable')}
+          </span>
+        )}
       </p>
     </div>
   );

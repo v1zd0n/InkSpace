@@ -995,7 +995,7 @@
         },
         "endTour": "Stop the walk",
         "tourEnded": "The walk around the site has stopped.",
-        "skipSketch": "Show the site at once"
+        "skipSketch": "Hide the sketch"
       },
       "ops": {
         "insert": "Will add “{{type}}” {{place}}.",
@@ -1044,6 +1044,18 @@
         "painting": "Painting the illustration — textures, colours and light…"
       },
       "site": {
+        "questionStep": "Question {{step}} of {{total}}",
+        "nextQuestion": "Next question",
+        "questionsClosed": "Questions closed.",
+        "siteActions": "Style and build",
+        "keptScene": "Kept the original illustration",
+        "timeRemaining": "Estimated time left",
+        "estimateUnknown": "No estimate yet",
+        "queuePosition": "Queue position",
+        "secondsEstimate_one": "≈ {{count}} sec",
+        "secondsEstimate_other": "≈ {{count}} sec",
+        "minutesEstimate_one": "≈ {{count}} min",
+        "minutesEstimate_other": "≈ {{count}} min",
         "questionsTitle": "A few questions about the site",
         "decide": "You decide",
         "ownAnswer": "Your answer to “{{question}}”",
@@ -1126,7 +1138,7 @@
         },
         "pictureState": {
           "starting": "getting the brush ready",
-          "queued": "in the queue, number {{position}} (about {{minutes}} min)",
+          "queued": "Queued",
           "painting": "painting it",
           "checking": "checking it",
           "cutout": "cutting it out",

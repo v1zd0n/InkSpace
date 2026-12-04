@@ -132,7 +132,7 @@ describe('voice control in the editor', () => {
     expect(first.continuous).toBe(true);
     // The browser ends a long session; hands-free starts listening again.
     act(() => first.onend?.());
-    expect(latest()).not.toBe(first);
+    await waitFor(() => expect(latest()).not.toBe(first));
     expect(latest().start).toHaveBeenCalled();
 
     act(() => latest().hear('спри да слушаш'));

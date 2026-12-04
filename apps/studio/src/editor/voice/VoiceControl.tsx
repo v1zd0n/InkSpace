@@ -32,7 +32,7 @@ import { asksToDraw, drawingChangeFromWords } from '../../paint/drawings/drawing
 import { usePaintBridge } from '../../paint/drawings/paintBridge';
 import { runPaintVoice } from '../../paint/voice/paintVoice';
 import { useAssistantStore } from '../assistant/assistantStore';
-import { stopAssistantSpeech } from '../assistant/assistantSpeech';
+import { readAssistantReply, stopAssistantSpeech } from '../assistant/assistantSpeech';
 import { usePublish } from '../publish/usePublish';
 import { autosaver, useSaveStatus } from '../save/autosave';
 import { runVoiceCommand, type VoiceContext, type VoiceSession } from './voiceCommands';
@@ -82,6 +82,8 @@ export function VoiceController({ projectId }: { projectId: string }) {
     let handsFree = false;
     let altPressedAt = 0;
     let generation = 0;
+    let restarting: ReturnType<typeof setTimeout> | undefined;
+    let tryingCloud = false;
     const set = useVoiceStore.setState;
 
     const context: VoiceContext = {
@@ -105,8 +107,10 @@ export function VoiceController({ projectId }: { projectId: string }) {
     const answer = (text: string, aloud: boolean) => {
       set({ reply: text });
       if (aloud) announce(text);
-      if (useVoiceStore.getState().speakBack && !handsFree)
-        speak(text, { language, voiceURI: useVoiceStore.getState().voiceURI });
+      const voice = useVoiceStore.getState();
+      if (!voice.speakBack) return;
+      if (handsFree && useAssistantStore.getState().open) readAssistantReply(text, language);
+      else if (!handsFree) speak(text, { language, voiceURI: voice.voiceURI });
     };
 
     /**
@@ -162,8 +166,10 @@ export function VoiceController({ projectId }: { projectId: string }) {
         ) {
           const reply = await runVoiceCommand(command, heard, session, context);
           answer(reply.text, reply.announce);
-        } else if (context.askAssistant(heard)) {
-          set({ reply: t('editor.assistant.voice.sent') });
+        } else {
+          const answerQuestion = useAssistantStore.getState().answerQuestionByVoice;
+          if (answerQuestion) answerQuestion(heard);
+          else if (context.askAssistant(heard)) set({ reply: t('editor.assistant.voice.sent') });
         }
         return;
       }
@@ -206,6 +212,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
 
     const begin = (continuous: boolean) => {
       if (useVoiceStore.getState().speaking) return;
+      clearTimeout(restarting);
       const current = ++generation;
       listener?.abort();
       const cloud = continuous && useVoiceStore.getState().cloudConversation;
@@ -222,26 +229,48 @@ export function VoiceController({ projectId }: { projectId: string }) {
         onError: (code) => {
           if (current !== generation) return;
           const problem = problemOf(code);
-          // Without a microphone, listening again would only fail again.
-          if (problem !== 'no-speech') {
-            handsFree = false;
-            listener?.abort();
-            set({ listening: false, cloudConversation: false });
+          if (problem === 'network' && handsFree && !cloud && useAssistantStore.getState().open) {
+            startCloud();
+            return;
           }
-          set({ problem, handsFree, interim: '' });
+          if (problem !== 'no-speech') {
+            controls.stop();
+          }
+          set({ problem, interim: '' });
           announce(t(`editor.voice.errors.${problem}`));
         },
         onEnd: () => {
           if (current !== generation) return;
           // Browsers end a long listening session by themselves; hands-free starts it again.
-          if (handsFree && !useVoiceStore.getState().speaking) begin(true);
-          else set({ listening: false, interim: '' });
+          set({ listening: false, interim: '' });
+          if (handsFree && !useVoiceStore.getState().speaking)
+            restarting = setTimeout(() => begin(true), 250);
         },
       });
       if (!listener) return;
       set({ listening: true, problem: null });
       listener.start();
       announce(t('editor.voice.listening'));
+    };
+
+    const startCloud = () => {
+      clearTimeout(restarting);
+      const current = ++generation;
+      tryingCloud = true;
+      listener?.abort();
+      set({ listening: false, interim: '' });
+      void cloudSpeechAvailable().then((cloud) => {
+        if (!handsFree || current !== generation) return;
+        tryingCloud = false;
+        if (!cloud) {
+          controls.stop();
+          set({ problem: 'network' });
+          announce(t('editor.voice.errors.network'));
+          return;
+        }
+        set({ cloudConversation: true });
+        begin(true);
+      });
     };
 
     const controls = {
@@ -251,7 +280,9 @@ export function VoiceController({ projectId }: { projectId: string }) {
       },
       stop: () => {
         handsFree = false;
+        tryingCloud = false;
         generation++;
+        clearTimeout(restarting);
         listener?.abort();
         set({ handsFree: false, listening: false, interim: '', cloudConversation: false });
       },
@@ -260,25 +291,11 @@ export function VoiceController({ projectId }: { projectId: string }) {
           controls.stop();
           return;
         }
+        stopAssistantSpeech();
         handsFree = true;
         set({ handsFree: true, problem: null });
-        stopAssistantSpeech();
-        if (!useAssistantStore.getState().open) {
-          begin(true);
-          return;
-        }
-        const current = ++generation;
-        listener?.abort();
-        void cloudSpeechAvailable().then((cloud) => {
-          if (!handsFree || current !== generation) return;
-          if (!cloud && !speechRecognitionSupported()) {
-            handsFree = false;
-            set({ handsFree: false, problem: 'network' });
-            return;
-          }
-          set({ cloudConversation: cloud });
-          begin(true);
-        });
+        if (speechRecognitionSupported()) begin(true);
+        else startCloud();
       },
       runText: (text: string) => handlePhrase([text]),
     };
@@ -303,8 +320,9 @@ export function VoiceController({ projectId }: { projectId: string }) {
       supported: speechRecognitionSupported() || Boolean(navigator.mediaDevices?.getUserMedia),
     });
     const unsubscribeSpeech = useVoiceStore.subscribe((state, previous) => {
-      if (state.speaking === previous.speaking) return;
+      if (state.speaking === previous.speaking || tryingCloud) return;
       if (state.speaking) {
+        clearTimeout(restarting);
         generation++;
         listener?.abort();
         set({ listening: false, interim: '' });
@@ -316,6 +334,7 @@ export function VoiceController({ projectId }: { projectId: string }) {
       window.removeEventListener('keyup', onKeyUp);
       handsFree = false;
       generation++;
+      clearTimeout(restarting);
       listener?.abort();
       stopAssistantSpeech();
       set({

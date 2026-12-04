@@ -348,11 +348,16 @@ function Message({
         <p className="visually-hidden">
           {mine ? t('editor.assistant.you') : t('editor.assistant.name')}
         </p>
-        {text.split(/\n+/).map((paragraph, index) => (
-          <p key={index} className="assistant-message__text">
-            {paragraph}
-          </p>
-        ))}
+        {!questions &&
+          !site &&
+          text
+            .split(/\n+/)
+            .filter(Boolean)
+            .map((paragraph, index) => (
+              <p key={index} className="assistant-message__text">
+                {paragraph}
+              </p>
+            ))}
         {proposal && onDone && (
           <ProposalCard proposal={proposal} onDone={onDone} sequence={sequence} />
         )}
@@ -361,7 +366,7 @@ function Message({
           <SiteQuestionsCard questions={questions.questions} active={last} onAnswer={onAnswer} />
         )}
         {site && projectId && <SiteProposalCard proposal={site} projectId={projectId} />}
-        {!mine && text && onDone && (
+        {!mine && !questions && !site && text && onDone && (
           <button
             type="button"
             className="button button--small button--ghost assistant-message__read"
@@ -584,10 +589,11 @@ export function AssistantChat({ projectId }: { projectId: string }) {
   // A request from elsewhere (a voice phrase that is no command) is sent like a typed one.
   const request = useAssistantStore((state) => state.request);
   useEffect(() => {
-    if (!request || busy || error || !connected) return;
+    if (!request || busy || !connected) return;
+    if (error) clearError();
     useAssistantStore.getState().ask(null);
     void sendMessage({ text: request });
-  }, [request, busy, error, connected, sendMessage]);
+  }, [request, busy, error, connected, sendMessage, clearError]);
 
   // New words, or an answer that just finished: keep the latest message in view.
   useLayoutEffect(() => {

@@ -562,16 +562,16 @@ describe('a page the model fails to write', () => {
       capabilities,
       wait: async () => undefined,
     });
-    // Asked, asked again with what was wrong, and once more for that part alone.
-    expect(attempts).toBe(3);
+    // The failed sections get one repair attempt.
+    expect(attempts).toBe(2);
     expect(result.kind).toBe('site');
     if (result.kind === 'site')
       expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
   });
 });
 
-describe('a part the model gets wrong twice', () => {
-  it('is asked for alone, so the page keeps it', async () => {
+describe('sections the model gets wrong', () => {
+  it('repairs only the missing section', async () => {
     const asked: string[][] = [];
     const answers: unknown[] = [
       { ready: true, brief: { name: 'Нощен панаир', kind: 'събитие' } },

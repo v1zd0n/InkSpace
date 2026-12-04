@@ -1,22 +1,23 @@
 import { announce } from '@ssb/a11y';
-import { fontById, registry, renderDocument, siteFontIds } from '@ssb/blocks';
+import { registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import { createPage, tokensSchema } from '@ssb/schema';
-import { CircleCheck, CircleSlash, Film, Paintbrush, RotateCcw, Undo2 } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { CircleCheck, CircleSlash, Film, RotateCcw, Undo2 } from 'lucide-react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 
+import { lessMotion } from '../../art/snail/motion';
 import { loadIntoEditor } from '../editorLoader';
 import { useEditorStore } from '../editorStore';
 import { previewFontCss } from '../preview/previewFonts';
 import { autosaver } from '../save/autosave';
+import { useVoiceStore } from '../voice/voiceStore';
+import { questionForSpeech, readAssistantReply } from './assistantSpeech';
 import { useAssistantStore } from './assistantStore';
-import { Snail } from '../../art/snail/Snail';
 import { replaySite, showSiteBuilt } from './BuildShow';
 import { paintSite, repaint, useSiteArt } from './siteArt';
 import { landedProposal } from './siteLand';
 import { applyStyle } from './siteStyle';
-import { sketchDone } from './sketchTime';
 import { answersAsText, type SiteProposal, type SiteQuestions } from './siteParts';
 import { type AppliedSite, applySiteProposal, restoreSite } from './siteProposal';
 
@@ -26,6 +27,7 @@ interface SiteRun {
   step?: number;
   total?: number;
   applied?: AppliedSite;
+  illustrated?: boolean;
 }
 export const useSiteRuns = create<{
   runs: Readonly<Record<string, SiteRun>>;
@@ -35,59 +37,125 @@ export const useSiteRuns = create<{
   set: (id, run) => set((state) => ({ runs: { ...state.runs, [id]: run } })),
 }));
 
-/**
- * The snail's questions about a site: each with ready answers to press (one at a time, like
- * radio buttons, as pressed buttons), a field for one's own words, and "Реши ти". The answers go
- * as one message. After they are sent, the card says what was answered.
- */
+/** Show one question at a time and send the completed answers as one message. */
 export function SiteQuestionsCard({
   questions,
   active,
   onAnswer,
 }: {
   questions: SiteQuestions['questions'];
-  /** Only the last answer's questions can be answered. */
   active: boolean;
   onAnswer(text: string): void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const titleId = useId();
+  const questionRef = useRef<HTMLLegendElement>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [index, setIndex] = useState(0);
   const [sent, setSent] = useState(false);
+  const question = questions[index]!;
+  const draft = drafts[question.id] ?? '';
   const decide = t('editor.assistant.site.decide');
+  const next = questions.findIndex(({ id }) => !answers[id]);
+  const final = index === questions.length - 1;
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setSent(true);
-    onAnswer(answersAsText(questions, answers, decide));
-  };
+  useLayoutEffect(() => {
+    if (active && !sent) questionRef.current?.focus();
+  }, [active, index, sent]);
+
+  const choose = useCallback(
+    (answer: string) => {
+      const updated = { ...answers, [question.id]: answer };
+      setAnswers(updated);
+      if (!final) {
+        setIndex(index + 1);
+        const voice = useVoiceStore.getState();
+        if (voice.handsFree && voice.speakBack)
+          readAssistantReply(questionForSpeech(questions[index + 1]!), i18n.language);
+      } else {
+        setSent(true);
+        onAnswer(answersAsText(questions, updated, decide));
+      }
+    },
+    [answers, question.id, final, index, questions, i18n.language, onAnswer, decide],
+  );
+
+  useEffect(() => {
+    if (!active || sent) return;
+    const answerQuestionByVoice = (words: string) => {
+      const match =
+        /^(?:(?:отговор|опция|вариант|точка|option|number)\s+)?([1-5]|едно|две|три|четири|пет|one|two|three|four|five)[.!?]?$/iu.exec(
+          words,
+        );
+      const number = match?.[1]?.toLowerCase();
+      const named = [
+        ['едно', 'one'],
+        ['две', 'two'],
+        ['три', 'three'],
+        ['четири', 'four'],
+        ['пет', 'five'],
+      ].findIndex((pair) => number && pair.includes(number));
+      const option = named >= 0 ? named : Number(number) - 1;
+      choose(question.options[option] ?? words);
+    };
+    useAssistantStore.setState({ answerQuestionByVoice });
+    return () => {
+      if (useAssistantStore.getState().answerQuestionByVoice === answerQuestionByVoice)
+        useAssistantStore.setState({ answerQuestionByVoice: null });
+    };
+  }, [active, sent, choose, question.options]);
 
   return (
     <section aria-labelledby={titleId} className="assistant-proposal site-questions">
       <h3 id={titleId} className="assistant-proposal__title">
         {t('editor.assistant.site.questionsTitle')}
       </h3>
-      <form onSubmit={submit}>
-        {questions.map((question) => (
-          <fieldset
-            key={question.id}
-            className="site-questions__question"
-            disabled={!active || sent}
-          >
-            <legend className="site-questions__text">{question.text}</legend>
-            <div className="site-questions__options">
-              {question.options.map((option) => (
+      {active && !sent ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft.trim()) choose(draft.trim());
+          }}
+        >
+          <ol className="site-questions__steps">
+            {questions.map(({ id }, step) => (
+              <li key={id}>
                 <button
-                  key={option}
                   type="button"
-                  className="chip"
-                  aria-pressed={answers[question.id] === option}
-                  onClick={() => setAnswers((current) => ({ ...current, [question.id]: option }))}
+                  className="site-questions__step"
+                  aria-current={index === step ? 'step' : undefined}
+                  aria-label={t('editor.assistant.site.questionStep', {
+                    step: step + 1,
+                    total: questions.length,
+                  })}
+                  data-answered={Boolean(answers[id])}
+                  disabled={next !== -1 && step > next}
+                  onClick={() => setIndex(step)}
                 >
-                  {option}
+                  {step + 1}
                 </button>
+              </li>
+            ))}
+          </ol>
+          <fieldset key={question.id} className="site-questions__question">
+            <legend ref={questionRef} tabIndex={-1} className="site-questions__text">
+              {question.text}
+            </legend>
+            <ol className="site-questions__options">
+              {question.options.map((option, at) => (
+                <li key={option}>
+                  <button
+                    type="button"
+                    className="site-questions__option"
+                    aria-pressed={answers[question.id] === option}
+                    onClick={() => choose(option)}
+                  >
+                    <span aria-hidden="true">{at + 1}</span> {option}
+                  </button>
+                </li>
               ))}
-            </div>
+            </ol>
             <label className="site-questions__own">
               <span className="visually-hidden">
                 {t('editor.assistant.site.ownAnswer', { question: question.text })}
@@ -96,45 +164,43 @@ export function SiteQuestionsCard({
                 type="text"
                 className="field__input"
                 placeholder={t('editor.assistant.site.ownPlaceholder')}
-                value={
-                  question.options.includes(answers[question.id] ?? '')
-                    ? ''
-                    : (answers[question.id] ?? '')
-                }
+                value={draft}
                 onChange={(event) =>
-                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                  setDrafts((current) => ({ ...current, [question.id]: event.target.value }))
                 }
               />
             </label>
           </fieldset>
-        ))}
-        {active && !sent && (
           <div className="assistant-proposal__actions">
-            <button type="submit" className="button button--primary button--small">
-              {t('editor.assistant.site.sendAnswers')}
-            </button>
-            <button
-              type="button"
-              className="button button--small"
-              onClick={() => {
-                setSent(true);
-                onAnswer(answersAsText(questions, {}, decide));
-              }}
-            >
-              {decide}
-            </button>
+            {draft.trim() && (
+              <button type="submit" className="button button--primary button--small">
+                {t(
+                  final
+                    ? 'editor.assistant.site.sendAnswers'
+                    : 'editor.assistant.site.nextQuestion',
+                )}
+              </button>
+            )}
+            {!question.options.includes(decide) && (
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => choose(decide)}
+              >
+                {decide}
+              </button>
+            )}
           </div>
-        )}
-      </form>
+        </form>
+      ) : (
+        <p className="assistant-proposal__state">{t('editor.assistant.site.questionsClosed')}</p>
+      )}
     </section>
   );
 }
 
-const brushName = (brush: string) =>
-  (({ flux: 'FLUX', sdxl: 'SDXL' }) as Record<string, string>)[brush] ?? brush;
-
 /** The pictures of the site, each with where it is, and a way to paint one again. */
-function PictureGallery() {
+function PictureGallery({ illustrated = false }: { illustrated?: boolean }) {
   const { t } = useTranslation();
   const pictures = useSiteArt((state) => state.pictures);
   if (!pictures.length) return null;
@@ -143,35 +209,33 @@ function PictureGallery() {
       {pictures.map((picture, index) => {
         const name = t(`editor.assistant.site.picture.${picture.slot.slot}`);
         const waiting = picture.waiting;
-        const state =
-          picture.state === 'done'
-            ? t('editor.assistant.site.pictureState.done')
-            : picture.state === 'drawing'
-              ? t('editor.assistant.site.pictureState.drawing')
-              : picture.state === 'failed'
-                ? t(`editor.assistant.site.pictureState.${picture.reason ?? 'stopped'}`)
-                : waiting && waiting.phase !== 'queued'
-                  ? t(`editor.assistant.site.pictureState.${waiting.phase}`)
-                  : waiting?.position !== undefined
-                    ? t('editor.assistant.site.pictureState.queued', {
-                        position: waiting.position,
-                        minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
-                      })
-                    : t('editor.assistant.site.pictureState.starting');
+        const keptScene =
+          illustrated && picture.slot.slot === 'scene' && picture.state === 'failed';
+        const status = keptScene
+          ? t('editor.assistant.site.keptScene')
+          : picture.state === 'waiting'
+            ? waiting
+              ? t(`editor.assistant.site.pictureState.${waiting.phase}`)
+              : t('editor.assistant.site.pictureState.starting')
+            : picture.state === 'failed'
+              ? picture.reason
+                ? t(`editor.assistant.site.pictureState.${picture.reason}`)
+                : t('editor.assistant.site.pictureState.stopped')
+              : t(`editor.assistant.site.pictureState.${picture.state}`);
         return (
           <li key={`${picture.slot.slot}-${picture.slot.blockId}`} className="site-pictures__item">
-            <span className="site-pictures__frame" aria-hidden="true">
-              {picture.url ? (
+            {picture.url && (
+              <span className="site-pictures__frame" aria-hidden="true">
                 <img src={picture.url} alt="" />
-              ) : picture.state === 'failed' ? (
-                <Snail feeling="oops" />
-              ) : (
-                <Snail play={['paint']} />
-              )}
-            </span>
+              </span>
+            )}
             <span>
-              <strong>{name}</strong> – {state}
+              <strong>{name}</strong>
+              <span className="site-pictures__state">{status}</span>
             </span>
+            {waiting && picture.state === 'waiting' && (
+              <JobTiming seconds={waiting.seconds} position={waiting.position} />
+            )}
             {(picture.state === 'failed' || picture.state === 'done') && (
               <button
                 type="button"
@@ -231,42 +295,47 @@ function StyleChoices({ proposal, projectId }: { proposal: SiteProposal; project
   );
 }
 
-/**
- * Where the painting of a site's pictures is – the place, the queue and the minutes, or the
- * snail drawing it – and how many are left, with a way to stop. Nothing while none is painted.
- */
+/** Estimates come from the image worker and may be absent between stages. */
+function JobTiming({
+  seconds,
+  position,
+}: {
+  seconds?: number | undefined;
+  position?: number | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <dl className="site-job-timing">
+      <div>
+        <dt>{t('editor.assistant.site.timeRemaining')}</dt>
+        <dd>
+          {seconds === undefined
+            ? t('editor.assistant.site.estimateUnknown')
+            : seconds < 60
+              ? t('editor.assistant.site.secondsEstimate', { count: Math.ceil(seconds) })
+              : t('editor.assistant.site.minutesEstimate', { count: Math.ceil(seconds / 60) })}
+        </dd>
+      </div>
+      <div>
+        <dt>{t('editor.assistant.site.queuePosition')}</dt>
+        <dd>{position && position > 0 ? position : '—'}</dd>
+      </div>
+    </dl>
+  );
+}
+
 function PaintingProgress() {
   const { t } = useTranslation();
-  const waiting = useSiteArt((state) => state.waiting);
-  const left = useSiteArt((state) => state.left);
-  const showing = useSiteArt((state) => state.showing);
-  if (!waiting && !showing) return null;
+  const controller = useSiteArt((state) => state.controller);
+  if (!controller) return null;
   return (
-    <>
-      <p className="site-proposal__painting">
-        <Paintbrush className="icon" aria-hidden="true" />
-        {showing
-          ? t('editor.assistant.site.drawingNow', { name: showing.name })
-          : waiting
-            ? t(`editor.assistant.site.wait.${waiting.phase}`, {
-                name: t(`editor.assistant.site.slots.${waiting.slot.slot}`),
-                position: waiting.position ?? 0,
-                minutes: Math.max(1, Math.round((waiting.seconds ?? 60) / 60)),
-              })
-            : ''}
-        {waiting?.brush &&
-          !showing &&
-          ` ${t('editor.assistant.site.brush', { name: brushName(waiting.brush) })}`}
-        {left > 0 && ` ${t('editor.assistant.site.left', { count: left })}`}
-      </p>
-      <button
-        type="button"
-        className="button button--ghost button--small"
-        onClick={() => useSiteArt.getState().stop()}
-      >
-        {t('editor.assistant.site.stopPainting')}
-      </button>
-    </>
+    <button
+      type="button"
+      className="button button--ghost button--small"
+      onClick={() => useSiteArt.getState().stop()}
+    >
+      {t('editor.assistant.site.stopPainting')}
+    </button>
   );
 }
 
@@ -291,6 +360,7 @@ export function TemplatePaintingCard() {
         <>
           <p className="site-proposal__idea">{t('editor.assistant.site.template.intro')}</p>
           <div className="assistant-proposal__actions site-proposal__made">
+            <PictureGallery />
             <PaintingProgress />
           </div>
         </>
@@ -364,6 +434,9 @@ export function SiteProposalCard({
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const run = useSiteRuns((state) => state.runs[proposal.id]);
+  const ownPictures = useSiteArt(
+    (state) => state.source === 'site' && state.proposalId === proposal.id,
+  );
   const decision = useAssistantStore((state) => state.decisions[proposal.id]);
   const undoRef = useRef<HTMLButtonElement>(null);
   const state = run?.state;
@@ -383,14 +456,16 @@ export function SiteProposalCard({
       const applied = await applySiteProposal(projectId, landed, undefined, (step, total) =>
         runs.set(proposal.id, { state: 'applying', step, total }),
       );
-      await sketchDone();
       await loadIntoEditor(projectId, applied.homeId);
-      runs.set(proposal.id, { state: 'applied', applied });
+      runs.set(proposal.id, { state: 'applied', applied, illustrated: landed !== proposal });
       useAssistantStore.getState().decide(proposal.id, 'accepted');
       useAssistantStore.getState().setSiteMode(false);
       announce(t('editor.assistant.site.applied', { count: applied.pageIds.length }));
-      showSiteBuilt(proposal.id, i18n.language, t);
-      if (proposal.art.length) void paintSite(projectId, proposal.art, applied.pageIds);
+      if (!lessMotion()) showSiteBuilt(proposal.id, i18n.language, t);
+      if (proposal.art.length) {
+        useSiteArt.setState({ source: 'site', proposalId: proposal.id });
+        void paintSite(projectId, proposal.art, applied.pageIds);
+      }
     } catch {
       runs.set(proposal.id, { state: 'failed' });
       announce(t('editor.assistant.site.applyFailed'));
@@ -430,100 +505,18 @@ export function SiteProposalCard({
     }
   };
 
-  const colours = Object.values(proposal.tokens.colors ?? {});
-  const heading = proposal.tokens.fonts?.heading;
-  const body = proposal.tokens.fonts?.body;
-  // Once the site is made it is in the preview itself: its facts make room for what comes next.
   const made = state === 'applied' || state === 'restoring';
-  const facts = (
-    <>
-      <SitePreview
-        proposal={proposal}
-        title={t('editor.assistant.site.previewTitle', { name: proposal.world.name })}
-      />
-      <dl className="site-proposal__facts">
-        <div>
-          <dt>{t('editor.assistant.site.direction')}</dt>
-          <dd>{proposal.direction.name}</dd>
-        </div>
-        <div>
-          <dt>{t('editor.assistant.site.colours')}</dt>
-          <dd>
-            <span className="site-proposal__swatches" aria-hidden="true">
-              {colours.map((colour) => (
-                <span key={colour} style={{ backgroundColor: colour }} />
-              ))}
-            </span>
-            <span className="visually-hidden">{colours.join(', ')}</span>
-          </dd>
-        </div>
-        {heading && body && (
-          <div>
-            <dt>{t('editor.assistant.site.fonts')}</dt>
-            <dd>
-              {fontById(heading).name} · {fontById(body).name}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>{t('editor.assistant.site.pages')}</dt>
-          <dd>
-            <ul className="site-proposal__pages">
-              {proposal.pages.map((page) => (
-                <li key={page.title}>
-                  {t('editor.assistant.site.pageLine', {
-                    title: page.title,
-                    count: page.blocks.filter(
-                      (block) => !['navigation', 'footer'].includes(block.type),
-                    ).length,
-                  })}
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-        {proposal.art.length > 0 && (
-          <div>
-            <dt>{t('editor.assistant.site.pictures', { style: proposal.kit.name })}</dt>
-            <dd>
-              {proposal.art.map((slot) => t(`editor.assistant.site.slots.${slot.slot}`)).join(', ')}
-            </dd>
-          </div>
-        )}
-      </dl>
-    </>
-  );
   return (
     <section aria-labelledby={titleId} className="assistant-proposal site-proposal">
       <h3 id={titleId} className="assistant-proposal__title">
         {t('editor.assistant.site.proposalTitle', { name: proposal.world.name })}
       </h3>
-      <p className="site-proposal__idea">{proposal.world.idea}</p>
-      {made ? (
-        <details className="site-why">
-          <summary>{t('editor.assistant.site.details')}</summary>
-          {facts}
-        </details>
-      ) : (
-        facts
+      {!made && (
+        <SitePreview
+          proposal={proposal}
+          title={t('editor.assistant.site.previewTitle', { name: proposal.world.name })}
+        />
       )}
-
-      <details className="site-why">
-        <summary>{t('editor.assistant.site.why')}</summary>
-        <p>
-          {t('editor.assistant.site.whyText', {
-            world: proposal.world.name,
-            idea: proposal.world.idea,
-            direction: proposal.direction.name,
-            kit: proposal.kit.name,
-          })}
-          {proposal.landscape &&
-            ` ${t('editor.assistant.site.whyLand', {
-              land: t(`editor.assistant.site.land.${proposal.landscape.kind}`),
-              time: t(`editor.assistant.site.time.${proposal.landscape.time}`),
-            })}`}
-        </p>
-      </details>
 
       {state === 'applying' || state === 'restoring' ? (
         <p className="assistant-proposal__state" role="status">
@@ -546,17 +539,24 @@ export function SiteProposalCard({
             <Undo2 className="icon" aria-hidden="true" />
             {t('editor.assistant.site.undo')}
           </button>
-          <button
-            type="button"
-            className="button button--small"
-            onClick={() => replaySite(proposal.id, i18n.language, t)}
-          >
-            <Film className="icon" aria-hidden="true" />
-            {t('editor.assistant.site.replay')}
-          </button>
-          <StyleChoices proposal={proposal} projectId={projectId} />
-          <PaintingProgress />
-          <PictureGallery />
+          <details className="site-why site-proposal__extras">
+            <summary>{t('editor.assistant.site.siteActions')}</summary>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => replaySite(proposal.id, i18n.language, t)}
+            >
+              <Film className="icon" aria-hidden="true" />
+              {t('editor.assistant.site.replay')}
+            </button>
+            <StyleChoices proposal={proposal} projectId={projectId} />
+          </details>
+          {ownPictures && (
+            <>
+              <PictureGallery illustrated={run?.illustrated ?? false} />
+              <PaintingProgress />
+            </>
+          )}
         </div>
       ) : state === 'restored' || decision === 'discarded' ? (
         <p className="assistant-proposal__state">

@@ -61,6 +61,7 @@ describe('the freest brush', () => {
       [sdxl.models[0]!, 60],
     ]);
     expect(chooseBrush('papercut', slowFlux)).toBe('flux');
+    expect(chooseBrush('landscape', slowFlux, true)).toBe('sdxl');
     expect(chooseBrush('ink', slowFlux)).toBe('sdxl');
   });
 });

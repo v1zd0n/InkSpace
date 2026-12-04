@@ -17,6 +17,7 @@ interface AssistantState {
   /** A request from elsewhere (a voice phrase that is no command) for the chat to send. */
   request: string | null;
   queuedRequests: string[];
+  answerQuestionByVoice: ((text: string) => void) | null;
   localReady: boolean;
   /** Whether the chat is open (in place of the sections beside the site). */
   open: boolean;
@@ -52,6 +53,7 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   steps: {},
   request: null,
   queuedRequests: [],
+  answerQuestionByVoice: null,
   localReady: false,
   open: false,
   chat: null,
@@ -90,6 +92,7 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       steps: {},
       request: null,
       queuedRequests: [],
+      answerQuestionByVoice: null,
       localReady: false,
       open: false,
       chat: null,

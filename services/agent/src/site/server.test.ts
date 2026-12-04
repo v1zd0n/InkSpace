@@ -88,6 +88,24 @@ describe('painting one picture of a site', () => {
       }),
     ).rejects.toThrow('drawing_quality_rejected');
   });
+
+  it('ends a generated opening scene when the provider estimates a long queue', async () => {
+    const run: typeof import('../art/hordeJob.js').runArtJob = async (_job, _settings, options) => {
+      expect(options?.waitMs).toBe(180_000);
+      options?.onProgress?.({ phase: 'queued', position: 625, seconds: 540 });
+      throw new Error('Queue should have ended');
+    };
+    const check = vi.fn();
+    await expect(
+      paintSlot(request, horde, {
+        signal: new AbortController().signal,
+        check,
+        run,
+        queues: async () => new Map(),
+      }),
+    ).rejects.toThrow('drawing_image_timeout');
+    expect(check).not.toHaveBeenCalled();
+  });
 });
 
 describe('the check of a painted picture', () => {
