@@ -74,10 +74,13 @@ describe('the paint mode', () => {
       'select',
       'eyedropper',
       'eraser',
-      'particles',
-      'hand',
-      'voice',
     ]);
+    // The hand, the voice and the swarm are in "Ръка и глас", beside "Рисунка".
+    expect(
+      within(document.querySelector<HTMLElement>('.dock-section[data-section="live"]')!)
+        .getAllByRole('radio', { name: /^(Ръка|Глас|Частици)$/, hidden: true })
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['hand', 'voice', 'particles']);
     expect(screen.getByRole('group', { name: 'Вид четка' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Неон' })).toBeInTheDocument();
   });

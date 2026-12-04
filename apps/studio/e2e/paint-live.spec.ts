@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the voice paints where the pointer is while it is heard', async ({ page }) => {
+  await page.getByRole('button', { name: 'Ръка и глас' }).click();
   await page.getByRole('radio', { name: 'Глас' }).check();
   await page.getByRole('button', { name: 'Включи микрофона' }).click();
   await expect(page.getByRole('button', { name: 'Изключи микрофона' })).toHaveAttribute(

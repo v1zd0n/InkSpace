@@ -112,6 +112,32 @@ const moreColours: readonly [RegExp, string][] = [
   [/^сив|^grey|^gray/, '#8a8a8a'],
 ];
 
+/**
+ * English colours as speech recognition in Bulgarian writes them down ("блу", "грийн"): it hears
+ * the sounds and spells them in Cyrillic. Whole words only ("ред" is also a Bulgarian word, but
+ * said alone while painting it is the colour).
+ */
+const spokenEnglish: readonly [RegExp, string][] = [
+  [/^ред$/, 'red'],
+  [/^блу$/, 'blue'],
+  [/^грийн$/, 'green'],
+  [/^й?е(?:л|лл)оу$/, 'yellow'],
+  [/^ор(?:ин|ан)дж$/, 'orange'],
+  [/^пинк$/, 'pink'],
+  [/^пър(?:пъ|п)л$/, 'purple'],
+  [/^бра(?:у|ун)н?$/, 'brown'],
+  [/^бл(?:е|а)к$/, 'black'],
+  [/^уайт$/, 'white'],
+  [/^гр(?:ей|эй)$/, 'grey'],
+];
+
+/** The colour a single word names, in Bulgarian or English (also spelt in Cyrillic). */
+function colourOfWord(word: string): string | null {
+  const english = spokenEnglish.find(([pattern]) => pattern.test(word))?.[1];
+  const said = english ?? word;
+  return moreColours.find(([pattern]) => pattern.test(said))?.[1] ?? colourFromWords(said);
+}
+
 /** A command in words; null when the words are no short paint command. */
 export function paintCommandFromWords(text: string): PaintCommand | null {
   const said = normalise(text);
@@ -127,8 +153,7 @@ export function paintCommandFromWords(text: string): PaintCommand | null {
   // A colour alone: "червено", "синия цвят", "colour red".
   const colour = /^(?:цвят\s+|colou?r\s+)?(\p{L}+)(?:\s+(?:цвят|colou?r))?$/u.exec(said);
   if (colour) {
-    const word = colour[1]!;
-    const hex = moreColours.find(([pattern]) => pattern.test(word))?.[1] ?? colourFromWords(word);
+    const hex = colourOfWord(colour[1]!);
     if (hex) return { kind: 'colour', colour: hex };
   }
   return null;

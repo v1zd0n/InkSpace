@@ -93,6 +93,16 @@ Canvas: 1024 × 1024 px, 2 columns × 2 rows.
 Cells in order, with each icon's main colour: 1 clear – an eraser sweeping a page clean with three motion lines, pink; 2 zoom-fit – a page inside four corner brackets, blue; 3 zoom-in – a magnifier with a plus, red; 4 zoom-out – a magnifier with a minus, yellow.
 ```
 
+## 10 Hand and voice (2 × 2)
+
+The section "Ръка и глас" (pink, like its band) and what the voice changes in it.
+
+```text
+Create a sprite sheet of modern app icons for "InkSpace", a playful but professional website builder where people sketch a page and it becomes a real site. Style: bold, rounded, flat vector icons in solid flat colours (no gradients, no colour blends, no glow, no glossy highlights, no sparkles), with the honest, slightly irregular feel of icons drawn by a human illustrator rather than generic clip-art: a confident hand-inked outline in warm near-black #1F1D1A (like a fine marker, a nod to sketching) and a thin white sticker keyline around every icon so it reads on white, on a light grey tile and on a solid coloured chip. Colours: mainly red #D9412F, blue #2F62C9, yellow #F2B630 and pink #C93C7D; orange #E8742A and teal #0F8282 only as rare accents; green #2E8B57 only where a cell explicitly asks for it. Each cell below names its main colour – follow it exactly, and use white and light tints of that same colour for details. Keep the icons free of any green or cyan tint: the background colour must not bleed into them. Front view or a very slight 3/4 tilt, the same light from the top left, one tiny flat offset shadow in #1F1D1A at 15 % under each icon. Every icon has the same optical size and line weight and stays recognisable at 24 px. No purple or violet anywhere. No text, letters, numbers, logos, frames, cell borders, photorealism, glossy 3D, noise or textures. Layout: exactly one icon centred in each 512 × 512 px cell, row-major order, at least 80 px of empty space around each icon, nothing crossing into another cell. Background: one perfectly flat, fully opaque pure cyan RGB #00FFFF across the whole image, including gaps and empty cells; never use bright cyan inside an icon (teal #0F8282 is fine). Export a lossless PNG.
+Canvas: 1024 × 1024 px, 2 columns × 2 rows.
+Cells in order, with each icon's main colour: 1 mode-live – an open hand raised in front of a small camera, with two short sound arcs beside it, pink #C93C7D; 2 live-say-colour – a speech bubble with three round paint drops in red, yellow and blue inside it, blue; 3 live-pitch – a short sound wave that grows from thin on the right to thick on the left above a round brush tip, orange; 4 empty cell.
+```
+
 ## Decor for the editor
 
 Single illustrations, not sheets. Put the PNGs in `src/art/editor/` under the given names; each is

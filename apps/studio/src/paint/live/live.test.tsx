@@ -470,6 +470,7 @@ describe('the camera and voice panel', () => {
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
 
+    await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
     const panel = screen.getByRole('region', { name: 'Камера и глас' });
     expect(within(panel).getByText(/Щипнете палеца и показалеца/)).toBeInTheDocument();
@@ -497,6 +498,7 @@ describe('the camera and voice panel', () => {
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
     const panel = screen.getByRole('region', { name: 'Камера и глас' });
     expect(within(panel).getByRole('button', { name: 'Настрой щипването' })).toBeDisabled();
@@ -543,10 +545,49 @@ describe('the camera and voice panel', () => {
     loginAsDemo();
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Частици' }));
     const panel = screen.getByRole('region', { name: 'Камера и глас' });
     await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
     await waitFor(() => expect(liveText()).toBe('Нямам разрешение за камерата.'));
     expect(within(panel).getByText('Нямам разрешение за камерата.')).toBeInTheDocument();
   });
+
+  it('sets the size by how high the voice is, and the colour by the mood of the face', async () => {
+    let current = reading();
+    undo = setLiveSourceFactory(() => fakeSource(() => current));
+    loginAsDemo();
+    const { user } = renderApp('/p/demo-blog/edit?mode=paint');
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
+    const section = screen.getByRole('complementary', { name: 'Ръка и глас' });
+    // The size and the colour are in "Рисунка", folded away beside it.
+    const size = () =>
+      (screen.getByRole('slider', { name: 'Размер', hidden: true }) as HTMLInputElement).value;
+    const colour = () =>
+      (screen.getByLabelText(/^Цвят #/, { selector: 'input' }) as HTMLInputElement).value;
+
+    // A deep voice: the thickest brush; a high one: the thinnest. The microphone comes on.
+    await user.click(within(section).getByRole('switch', { name: 'Размерът следва гласа' }));
+    await waitFor(() => expect(liveText()).toMatch(/Микрофонът е включен/));
+    current = reading({ sound: { bass: 0.3, mid: 0.3, treble: 0.3, total: 0.3 }, pitch: 90 });
+    await waitFor(() => expect(size()).toBe('60'));
+    current = reading({ sound: { bass: 0.3, mid: 0.3, treble: 0.3, total: 0.3 }, pitch: 450 });
+    await waitFor(() => expect(Number(size())).toBeLessThan(20));
+    // Silence keeps the size there is.
+    const kept = size();
+    current = reading({ pitch: null });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(size()).toBe(kept);
+
+    // The mood of the face gives the colour. The camera comes on.
+    await user.click(within(section).getByRole('switch', { name: 'Цветът следва емоцията' }));
+    await waitFor(() => expect(liveText()).toMatch(/Камерата е включена/));
+    expect(within(section).getByText('радост – жълто')).toBeInTheDocument();
+    current = reading({ mood: 'sad' });
+    await waitFor(() => expect(colour()).toBe('#2f5bc4'));
+    expect(within(section).getByText('Сега: тъга')).toBeInTheDocument();
+    current = reading({ mood: 'happy' });
+    await waitFor(() => expect(colour()).toBe('#ffd45a'));
+  }, 15000);
 });

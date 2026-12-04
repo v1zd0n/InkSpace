@@ -91,6 +91,11 @@
   --sec-tint: var(--ed-coral-tint);
   --sec-on: var(--ed-on-coral);
 }
+.editor [data-section='live'] {
+  --sec: var(--ed-pink);
+  --sec-ink: var(--ed-pink-ink);
+  --sec-tint: var(--ed-pink-tint);
+}
 .editor [data-section='blocks'] {
   --sec: var(--ed-green);
   --sec-ink: var(--ed-green-ink);

@@ -1,5 +1,12 @@
 import { announce } from '@ssb/a11y';
-import { type Gesture, type Mood, pinchRatio, type Point } from '@ssb/paint';
+import {
+  type Gesture,
+  type Mood,
+  moodColors,
+  pinchRatio,
+  type Point,
+  voiceQuiet,
+} from '@ssb/paint';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,6 +23,7 @@ import {
   stepCalibration,
   tutorialDone,
 } from './pinchCalibration';
+import { sizeFromPitch, steadyPitch } from './voicePitch';
 
 let makeSource: () => LiveSource = createBrowserLiveSource;
 
@@ -130,7 +138,16 @@ export interface LiveExtras {
   colours?: readonly string[];
   /** The hand chose on its wheel of colours. */
   onChoice?: (choice: WheelChoice) => void;
+  /** The voice's pitch chose a brush size ("Размерът следва гласа"). */
+  onSize?: (size: number) => void;
+  /** The face's mood chose a colour ("Цветът следва емоцията"). */
+  onColour?: (colour: string) => void;
 }
+
+/** The brush sizes the voice's pitch spreads over: a deep voice the thickest. */
+export const voiceSizes = { smallest: 2, biggest: 60 } as const;
+/** Milliseconds between two sizes the voice sets, so the brush does not flicker. */
+const sizePause = 150;
 
 /**
  * The camera, the microphone and the frame loop of the live tools. The loop runs only while a
@@ -169,7 +186,12 @@ export function useLiveTools(
   useEffect(() => {
     extrasRef.current = extras;
   });
-  const [followMood, setFollowMood] = useState(true);
+  // The brush's colour follows the mood of the face, for every tool (it needs the camera).
+  const [followMood, setFollowMood] = useState(false);
+  // The brush's size follows how high the voice is (it needs the microphone).
+  const [sizeByVoice, setSizeByVoice] = useState(false);
+  const sizeByVoiceRef = useRef(sizeByVoice);
+  const voiceSize = useRef({ pitch: null as number | null, size: 0, at: -Infinity });
   const sourceRef = useRef<LiveSource | null>(null);
   const driverRef = useRef(new LiveDriver());
   const settingsRef = useRef(settings);
@@ -179,7 +201,8 @@ export function useLiveTools(
   useEffect(() => {
     settingsRef.current = settings;
     followRef.current = followMood;
-  }, [settings, followMood]);
+    sizeByVoiceRef.current = sizeByVoice;
+  }, [settings, followMood, sizeByVoice]);
 
   const source = () => (sourceRef.current ??= makeSource());
 
@@ -222,18 +245,42 @@ export function useLiveTools(
     );
   }, [microphone, t]);
 
+  /** Turns the colour by the mood on or off; on, it turns the camera on too. */
+  const chooseFollowMood = useCallback(
+    (on: boolean) => {
+      setFollowMood(on);
+      announce(t(on ? 'paint.live.byMood.on' : 'paint.live.byMood.off'));
+      if (on && camera !== 'on' && camera !== 'starting') void toggleCamera();
+    },
+    [camera, t, toggleCamera],
+  );
+
+  /** Turns the size by the voice on or off; on, it turns the microphone on too. */
+  const chooseSizeByVoice = useCallback(
+    (on: boolean) => {
+      setSizeByVoice(on);
+      voiceSize.current = { pitch: null, size: 0, at: -Infinity };
+      announce(t(on ? 'paint.live.byPitch.on' : 'paint.live.byPitch.off'));
+      if (on && microphone !== 'on' && microphone !== 'starting') void toggleMicrophone();
+    },
+    [microphone, t, toggleMicrophone],
+  );
+
   const active = liveTools.has(tool);
-  const running = enabled && Boolean(engine) && (active || camera === 'on');
+  const running =
+    enabled &&
+    Boolean(engine) &&
+    (active || camera === 'on' || (sizeByVoice && microphone === 'on'));
 
   useEffect(() => {
     if (!engine || !running) return;
     let frame = 0;
     const driver = driverRef.current;
     const loop = (now: number) => {
-      // The face is read only for the tools that paint in the mood's colour (the hand is quicker).
+      // The face is read only when the colour follows the mood (the hand alone is quicker).
       const tool = engine.options.tool;
-      const face = followRef.current && (tool === 'particles' || tool === 'voice');
-      const reading = sourceRef.current?.read(now, { face }) ?? {
+      const face = followRef.current;
+      const reading = sourceRef.current?.read(now, { face, pitch: sizeByVoiceRef.current }) ?? {
         hand: null,
         gesture: 'none' as Gesture,
         mood: 'neutral' as Mood,
@@ -258,6 +305,20 @@ export function useLiveTools(
             hint: null,
             wheel: 'closed',
           };
+      // A voice heard sets the brush's size by how high it is.
+      if (sizeByVoiceRef.current && reading.sound.total > voiceQuiet) {
+        const kept = voiceSize.current;
+        const pitch = steadyPitch(kept.pitch, reading.pitch ?? null);
+        kept.pitch = pitch;
+        if (pitch !== null) {
+          const size = sizeFromPitch(pitch, voiceSizes.smallest, voiceSizes.biggest);
+          if (Math.abs(size - kept.size) >= 2 && now - kept.at >= sizePause) {
+            kept.size = size;
+            kept.at = now;
+            extrasRef.current.onSize?.(size);
+          }
+        }
+      }
       if (next.chosen) {
         choseAt.current = now;
         extrasRef.current.onChoice?.(next.chosen);
@@ -407,23 +468,30 @@ export function useLiveTools(
     held.current = report.holding;
   }, [report.holding, t]);
 
-  // Say what matters while a camera tool is in use: the hand coming and going, and the mood.
+  // Say what matters while the camera is on: the hand coming and going (for a camera tool), and
+  // the mood when the colour follows it.
   const lastSaid = useRef({ hand: false, mood: 'neutral' as Mood, at: 0 });
   useEffect(() => {
-    if (camera !== 'on' || !active) return;
+    if (camera !== 'on') return;
     const said = lastSaid.current;
     const now = Date.now();
-    if (report.handVisible !== said.hand && now - said.at > 1500) {
+    if (active && report.handVisible !== said.hand && now - said.at > 1500) {
       said.hand = report.handVisible;
       said.at = now;
       announce(t(report.handVisible ? 'paint.live.hand.seen' : 'paint.live.hand.lost'));
     }
-    // The mood matters to the tools that paint in its colour.
-    if (followMood && tool !== 'hand' && report.mood !== said.mood) {
+    if (followMood && report.mood !== said.mood) {
       said.mood = report.mood;
       announce(t('paint.live.moodNow', { mood: t(`paint.live.mood.${report.mood}`) }));
     }
-  }, [report, camera, active, followMood, tool, t]);
+  }, [report, camera, active, followMood, t]);
+
+  // The colour follows the mood: a new mood the camera is sure of gives the brush its colour
+  // (a calm face keeps the colour there is).
+  useEffect(() => {
+    if (!followMood || camera !== 'on' || report.mood === 'neutral') return;
+    extrasRef.current.onColour?.(moodColors[report.mood]);
+  }, [followMood, camera, report.mood]);
 
   return {
     camera,
@@ -434,7 +502,9 @@ export function useLiveTools(
     settings,
     setSettings,
     followMood,
-    setFollowMood,
+    setFollowMood: chooseFollowMood,
+    sizeByVoice,
+    setSizeByVoice: chooseSizeByVoice,
     calibration,
     calibrate,
     resetPinch,

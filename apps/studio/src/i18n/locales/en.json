@@ -1641,9 +1641,10 @@
     },
     "dock": {
       "sections": {
+        "paint": "Painting",
+        "live": "Hand and voice",
         "blocks": "Blocks",
         "sketch": "Sketch",
-        "paint": "Painting",
         "settings": "Settings"
       },
       "move": {
@@ -3982,10 +3983,11 @@
     "live": {
       "title": "Camera and voice",
       "intro": {
-        "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face gives it its colour and motion; an open hand lifts the pen.",
+        "particles": "A swarm of particles painting around the mouse, the cursor (Space) or your hand in front of the camera. The mood of your face moves it; an open hand lifts the pen.",
         "hand": "Pinch your thumb and index finger in front of the camera to paint; open them to lift the pen. It paints with the chosen brush.",
         "voice": "Speak, sing or hum: your voice paints where the mouse, the cursor or your hand is. Louder is thicker; a lower tone is a warmer colour.",
-        "other": "The camera and the microphone are on."
+        "other": "The camera and the microphone are on.",
+        "choose": "Choose “Hand”, “Voice” or “Particles” above to paint with the camera or the microphone."
       },
       "camera": {
         "on": "Turn the camera on",
@@ -4045,7 +4047,6 @@
         "paint": "A line while you speak",
         "burst": "A burst on a loud sound"
       },
-      "followMood": "The colour follows the mood",
       "privacy": "The picture and the sound stay in this browser: nothing is recorded or sent.",
       "handMode": {
         "label": "The hand paints by",
@@ -4102,8 +4103,6 @@
       "commands": {
         "title": "Voice commands while painting",
         "intro": "Say them briefly while you paint: they work at once, also offline.",
-        "listen": "Listen for commands",
-        "stopListening": "Stop listening",
         "colour": "Colour: \"red\", \"blue\", \"lighter\", \"darker\", \"previous colour\"",
         "size": "Size: \"thicker\", \"thinner\", \"size 20\"",
         "brush": "Brush: \"pencil\", \"marker\", \"spray\", \"neon\", \"calligraphy\"",
@@ -4125,6 +4124,37 @@
         "point": "The hand paints with a finger.",
         "noPrevious": "There is no previous colour.",
         "describe": "Colour: {{colour}}, brush: {{brush}}, size {{size}} pixels."
+      },
+      "section": {
+        "intro": "Paint with a finger in front of the camera, with your voice or with a swarm of particles.",
+        "tools": "What you paint with",
+        "voiceAndMood": "Your voice and face change the brush",
+        "sayColour": "Say a colour in Bulgarian or English – “червено”, “синьо”, “red”, “blue” – and the brush takes that colour.",
+        "listenColours": "Listen for colours",
+        "stopColours": "Stop listening",
+        "noSpeech": "This browser does not recognise speech. Voice commands work in Chrome and Edge."
+      },
+      "byPitch": {
+        "label": "Size follows your voice",
+        "help": "A deep voice makes the brush thick, a high voice thin. Turns the microphone on.",
+        "on": "The brush size follows your voice: deep is thick, high is thin.",
+        "off": "The brush size no longer follows your voice."
+      },
+      "byMood": {
+        "label": "Colour follows your emotion",
+        "help": "The camera sees your face and picks the brush colour from your emotion. Turns the camera on.",
+        "legend": "Emotion and colour",
+        "item": "{{mood}} – {{colour}}",
+        "now": "Now: {{mood}}",
+        "on": "The brush colour follows the emotion on your face.",
+        "off": "The brush colour no longer follows your emotion.",
+        "colours": {
+          "happy": "yellow",
+          "sad": "blue",
+          "angry": "red",
+          "surprised": "turquoise",
+          "focused": "green"
+        }
       }
     },
     "extend": {

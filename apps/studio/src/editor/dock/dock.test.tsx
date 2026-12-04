@@ -19,18 +19,30 @@ afterEach(() => {
 
 describe('cornerSide', () => {
   it('is the right column while it has a section, else the left one', () => {
-    const sides = { blocks: 'right', sketch: 'right', paint: 'right', settings: 'right' } as const;
+    const sides = {
+      blocks: 'right',
+      sketch: 'right',
+      paint: 'right',
+      live: 'right',
+      settings: 'right',
+    } as const;
     expect(cornerSide(sides)).toBe('right');
     expect(cornerSide({ ...sides, blocks: 'left', sketch: 'left' })).toBe('right');
-    expect(cornerSide({ blocks: 'left', sketch: 'left', paint: 'left', settings: 'left' })).toBe(
-      'left',
-    );
+    expect(
+      cornerSide({ blocks: 'left', sketch: 'left', paint: 'left', live: 'left', settings: 'left' }),
+    ).toBe('left');
   });
 });
 
 describe('shownSection', () => {
   it('is the open section of a column when it is there, else its first, and none for none', () => {
-    const sides = { paint: 'right', sketch: 'right', blocks: 'left', settings: 'right' } as const;
+    const sides = {
+      paint: 'right',
+      live: 'right',
+      sketch: 'right',
+      blocks: 'left',
+      settings: 'right',
+    } as const;
     expect(shownSection({ sides, open: { left: 'blocks', right: 'settings' } }, 'right')).toBe(
       'settings',
     );
@@ -39,7 +51,13 @@ describe('shownSection', () => {
       'paint',
     );
     expect(shownSection({ sides, open: { left: 'paint', right: 'paint' } }, 'left')).toBe('blocks');
-    const right = { paint: 'right', sketch: 'right', blocks: 'right', settings: 'right' } as const;
+    const right = {
+      paint: 'right',
+      live: 'right',
+      sketch: 'right',
+      blocks: 'right',
+      settings: 'right',
+    } as const;
     expect(shownSection({ sides: right, open: { left: 'paint', right: 'paint' } }, 'left')).toBe(
       null,
     );
@@ -48,10 +66,12 @@ describe('shownSection', () => {
 
 describe('the sections beside the site', () => {
   it('reads the layout kept in the browser, and fills broken values with the atelier layout', () => {
+    // The ways of working on the left; the settings on the right, with "Заедно" and the snail.
     expect(readLayout(null).sides).toEqual({
       blocks: 'left',
       sketch: 'left',
       paint: 'left',
+      live: 'left',
       settings: 'right',
     });
     // Painting is open to start with.
@@ -59,7 +79,7 @@ describe('the sections beside the site', () => {
     expect(
       readLayout('{"sides":{"paint":"left","blocks":"up"},"open":{"right":"settings","left":"x"}}'),
     ).toEqual({
-      sides: { blocks: 'left', sketch: 'left', paint: 'left', settings: 'right' },
+      sides: { blocks: 'left', sketch: 'left', paint: 'left', live: 'left', settings: 'right' },
       open: { left: 'paint', right: 'settings' },
       widths: { left: 24, right: 24 },
       collapsed: { left: false, right: false },
@@ -92,12 +112,21 @@ describe('the sections beside the site', () => {
     renderApp('/p/demo-blog/edit');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
     const buttons = [...document.querySelectorAll('.dock--left .dock-button')];
-    expect(buttons.map((button) => button.textContent)).toEqual(['Рисунка', 'Скица', 'Блокове']);
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Рисунка',
+      'Ръка и глас',
+      'Скица',
+      'Блокове',
+    ]);
     expect(buttons.map((button) => button.getAttribute('aria-expanded'))).toEqual([
       'true',
       'false',
       'false',
+      'false',
     ]);
+    expect(
+      [...document.querySelectorAll('.dock--right .dock-button')].map((b) => b.textContent),
+    ).toEqual(['Настройки']);
     // Each button says which section it opens, and only the open one is there.
     expect(buttons[0]).toHaveAttribute(
       'aria-controls',
@@ -126,11 +155,13 @@ describe('the sections beside the site', () => {
     await user.click(screen.getByRole('button', { name: 'Премести „Рисунка“ вдясно' }));
     await waitFor(() => expect(liveText()).toBe('„Рисунка“ е вдясно.'));
     expect(document.querySelector('.dock--right [data-section="paint"]')).not.toBeNull();
-    expect(JSON.parse(window.localStorage.getItem('ssb.editor.dock')!).sides.paint).toBe('right');
+    expect(JSON.parse(window.localStorage.getItem('ssb.editor.dock.v2')!).sides.paint).toBe(
+      'right',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Всичко вляво' }));
     expect(document.querySelector('.dock--right')).toBeNull();
-    expect(document.querySelectorAll('.dock--left .dock-section')).toHaveLength(4);
+    expect(document.querySelectorAll('.dock--left .dock-section')).toHaveLength(5);
 
     // The settings open in place of the painting, which stays the way of working on the site.
     const settings = screen.getByRole('button', { name: 'Настройки' });
@@ -142,6 +173,32 @@ describe('the sections beside the site', () => {
     );
     expect(screen.getByRole('tab', { name: 'Посетител' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('');
+  });
+
+  it('opens painting by hand and voice in a section of its own, painting on the site', async () => {
+    loginAsDemo();
+    const { user, router } = renderApp('/p/demo-blog/edit?mode=blocks');
+    await screen.findByRole('heading', { level: 1, name: 'Моят блог' });
+    const live = screen.getByRole('button', { name: 'Ръка и глас' });
+    await user.click(live);
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+    // Its own section stays open: painting does not open "Рисунка" over it.
+    await waitFor(() => expect(live).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByRole('button', { name: 'Рисунка' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    const section = screen.getByRole('complementary', { name: 'Ръка и глас' });
+    expect(await within(section).findByRole('radio', { name: 'Ръка' })).toBeInTheDocument();
+    expect(within(section).getByRole('group', { name: 'Вид четка' })).toBeInTheDocument();
+    // The voice and the face change the brush only when asked.
+    expect(
+      within(section).getByRole('switch', { name: 'Размерът следва гласа' }),
+    ).not.toBeChecked();
+    expect(
+      within(section).getByRole('switch', { name: 'Цветът следва емоцията' }),
+    ).not.toBeChecked();
   });
 
   it('sets the width of a column with a slider, and folds it to its buttons', async () => {
