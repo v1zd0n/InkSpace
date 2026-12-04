@@ -70,7 +70,7 @@
     0 0 0 3px var(--brand-200);
 }
 
-/* Logo: the mark (a pen line that becomes a page with its blocks) and the name. */
+/* Logo: the mark (the snail, the project's painter) and the name. */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -81,7 +81,8 @@
   flex: none;
   width: 2.25rem;
   height: 2.25rem;
-  filter: drop-shadow(0 6px 10px rgb(255 90 90 / 35%));
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgb(255 90 90 / 30%));
 }
 
 .logo__name {
