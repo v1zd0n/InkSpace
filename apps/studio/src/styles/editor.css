@@ -336,6 +336,7 @@
 
 /* Hidden like .visually-hidden: the words stay the accessible name of the control. */
 @media (max-width: 96rem) {
+  .editor-topbar .button-group .button__text,
   .editor-topbar .segmented__text {
     position: absolute;
     width: 1px;
@@ -1463,9 +1464,8 @@
   align-items: flex-start;
 }
 
-/* The helpers wait near the work, bobbing a little, a bit fainter. */
+/* The helpers wait near the work, bobbing a little (their names stay at full contrast). */
 .build-show-cursor[data-active='false'] .build-show-cursor__body {
-  opacity: 0.88;
   animation: build-show-bob 1.6s ease-in-out var(--show-bob, 0s) infinite alternate;
 }
 

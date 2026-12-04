@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
@@ -14,10 +14,12 @@ import { useEditorRoom } from '../rooms/editorRoom';
 import { useRoom } from '../rooms/roomSession';
 import { TogetherCover } from '../rooms/TogetherCover';
 import { TogetherLauncher } from '../rooms/TogetherLauncher';
+import { takeTemplatePainting } from '../wizard/templatePictures';
 import { useAssistantStore } from './assistant/assistantStore';
 import { AssistantLauncher, AssistantWindow } from './assistant/AssistantWindow';
 import { TemplateArtStatus } from '../wizard/TemplateArtStatus';
 import { BuildShowBar, BuildShowPlayer } from './assistant/BuildShow';
+import { paintSite, useSiteArt } from './assistant/siteArt';
 import { Dock } from './dock/Dock';
 import { BlocksContent, PreviewArea, SettingsContent } from './EditorPanels';
 import { DescribeDialog, useDescribeShortcut } from './describe/DescribeDialog';
@@ -76,11 +78,13 @@ export function EditorPage() {
   useEffect(() => {
     if (assistantOpen) useRoom.getState().setPanelOpen(false);
   }, [assistantOpen]);
-  // Leaving the project forgets the assistant's conversation, proposals and drawing.
+  // Leaving the project forgets the assistant's conversation, proposals and drawing (pictures
+  // still being painted for it go on and are saved to it, without their card).
   useEffect(
     () => () => {
       useAssistantStore.getState().reset();
       resetDrawing();
+      useSiteArt.setState({ source: null });
     },
     [project.id],
   );
@@ -105,6 +109,31 @@ export function EditorPage() {
       { replace: true },
     );
   }, [fromSnail, setSearch]);
+  // From "Нов сайт" with a template: the snail paints the template's pictures again for this
+  // site, over their places in the preview (the address forgets it; the work is taken once).
+  // The work starts once; the chat and its card are opened again when the editor is mounted
+  // twice in a row (React's strict mode in development resets the assistant in between).
+  const paintPictures = search.get('snail') === 'paint';
+  const paintingFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!paintPictures) return;
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('snail');
+        return next;
+      },
+      { replace: true },
+    );
+    if (paintingFor.current !== project.id) {
+      const slots = takeTemplatePainting(project.id);
+      if (!slots) return;
+      paintingFor.current = project.id;
+      void paintSite(project.id, slots, [project.homePageId]);
+    }
+    useAssistantStore.getState().setOpen(true);
+    useSiteArt.setState({ source: 'template' });
+  }, [paintPictures, project.id, project.homePageId, setSearch]);
   // The welcome, once in this browser (not for tests and automated browsers).
   useEffect(() => {
     if (import.meta.env.MODE === 'test' || navigator.webdriver) return;

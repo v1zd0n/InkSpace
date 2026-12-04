@@ -40,7 +40,9 @@ export type DeployErrorCode =
   /** A repository of that name exists already. */
   | 'name_taken'
   /** Not a name the host allows. */
-  | 'bad_repository_name';
+  | 'bad_repository_name'
+  /** The repository (or its branch) is gone, or the token may not see it. */
+  | 'repository_missing';
 
 export class DeployError extends Error {
   constructor(

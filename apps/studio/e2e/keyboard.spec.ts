@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { demoAccount, logIn } from './helpers';
+import { demoAccount, logIn, tabTo } from './helpers';
 
 test('log in and open a project with the keyboard only', async ({ page }) => {
   await page.goto('/login');
@@ -30,9 +30,9 @@ test('log in and open a project with the keyboard only', async ({ page }) => {
   await expect(
     page.getByRole('main').getByRole('link', { name: 'Нов сайт', exact: true }),
   ).toBeFocused();
-  await page.keyboard.press('Tab');
+  // Past the search, the order and the filter of the projects, and the card's star.
   const editLink = page.getByRole('link', { name: 'Редактирай „Моят блог“' });
-  await expect(editLink).toBeFocused();
+  await tabTo(page, editLink, { limit: 8 });
   await expect(editLink).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
 

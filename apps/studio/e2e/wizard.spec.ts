@@ -59,4 +59,18 @@ test('a site from the wizard with the keyboard alone, checked by axe on every st
   await expect(frame.getByRole('heading', { level: 1, name: 'Пекарна Слънце' })).toBeVisible();
   await expect(frame.getByRole('navigation', { name: 'Основно меню' })).toBeVisible();
   await expect(frame.getByRole('textbox', { name: /^Имейл/ })).toBeVisible();
+  // The pictures of the template are the site's own, copied into its media, and they load.
+  const pictures = frame.locator('img.t-scene__backdrop, img.t-scene__character, .t-sticker img');
+  await expect(pictures).toHaveCount(4);
+  await expect
+    .poll(() =>
+      pictures.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0,
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.screenshot({ path: '../../.local/wizard-site-preview.png' });
 });

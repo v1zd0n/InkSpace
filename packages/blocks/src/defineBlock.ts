@@ -118,6 +118,11 @@ export interface BlockDefinition<Props extends Record<string, unknown> = Record<
   readonly css?: string;
   /** Heading level the block adds to the page outline, if it is a heading. */
   headingLevel?(props: Props): number | undefined;
+  /**
+   * Fonts the block needs beyond the theme's two (ids from `fonts`), e.g. the handwriting of a
+   * heading's accent word. `siteFontIds` collects them, so a site loads them only when used.
+   */
+  fonts?(block: TypedBlock<Props>): readonly string[];
   readonly a11y: readonly A11yRule<Props>[];
   readonly sketch: readonly SketchSignature[];
   /** English documentation for developers and the AI assistant. */

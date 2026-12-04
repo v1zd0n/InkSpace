@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { demoAccount } from '../src/mocks/db';
 
@@ -67,6 +67,19 @@ export async function logIn(page: Page): Promise<void> {
   await page.getByLabel('Парола').fill(demoAccount.password);
   await page.getByRole('button', { name: 'Влез' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Моите проекти' })).toBeVisible();
+}
+
+/**
+ * Presses Tab (or Shift+Tab) until `target` has focus, as a keyboard user would, and fails when
+ * it cannot be reached in `limit` presses. Proves the control is in the Tab order, not only that
+ * it exists.
+ */
+export async function tabTo(page: Page, target: Locator, { back = false, limit = 80 } = {}) {
+  for (let presses = 0; presses < limit; presses += 1) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
+  }
+  await expect(target, `reachable with ${back ? 'Shift+Tab' : 'Tab'}`).toBeFocused();
 }
 
 /**

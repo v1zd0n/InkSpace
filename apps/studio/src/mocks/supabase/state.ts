@@ -15,6 +15,8 @@ export interface MockAuthUser {
   email: string;
   password: string;
   provider: Provider;
+  /** GitHub was linked to an account that signs in another way. */
+  github?: boolean;
   metadata: Record<string, unknown>;
   createdAt: string;
 }
@@ -50,6 +52,8 @@ export interface MockState {
   codes: Map<string, string>;
   /** The GitHub scopes a sign-in's code was asked with (it gets a stand-in GitHub token). */
   githubCodes: Map<string, string>;
+  /** The account GitHub is being linked to, by a made-up state of the visit to GitHub. */
+  linking: Map<string, string>;
   /** Files by `<bucket>/<path>`. */
   files: Map<string, MockFile>;
   /** Requests, friendships, blocks, invite links and notifications. */
@@ -126,6 +130,7 @@ export function createState(): MockState {
     refreshTokens: new Map(),
     codes: new Map(),
     githubCodes: new Map(),
+    linking: new Map(),
     files: new Map(),
     friends: emptyFriends(),
     rooms: emptyRooms(),

@@ -129,6 +129,8 @@ export function PreviewArea() {
                 proposed={atStep?.changed ?? showFrame?.changed ?? proposal?.changed}
                 proposedBy={atStep ? 'history' : 'assistant'}
                 busy={!!showFrame}
+                ink={showFrame?.ink ?? null}
+                layer={showFrame?.layer ?? null}
               />
             ) : (
               <p className="empty-state">{t('editor.previewEmpty')}</p>

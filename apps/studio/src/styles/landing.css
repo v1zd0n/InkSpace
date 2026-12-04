@@ -2034,6 +2034,56 @@
 .sheet__section[data-tone='dark'] {
   background: var(--sheet-text);
 }
+.sheet__section[data-tone='brand'] {
+  background: var(--sheet-primary);
+}
+.sheet__section:is([data-tone='brand'], [data-tone='dark']) {
+  color: var(--sheet-bg);
+}
+.sheet__section[data-tone='brand'] :is(.sheet__title, .sheet__heading, .sheet__text span) {
+  background: var(--sheet-bg);
+}
+
+/* A drawing: a loose round outline with a patch of colour a little off it. */
+.sheet .sheet__art {
+  position: relative;
+  width: 60%;
+  max-width: 24cqi;
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+  border: 0.6cqi solid currentColor;
+  border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%;
+}
+.sheet .sheet__art-patch {
+  position: absolute;
+  inset: 22% -10% -12% 30%;
+  background: color-mix(in srgb, var(--sheet-accent) 55%, transparent);
+  border-radius: 50%;
+}
+
+.sheet .sheet__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3cqi;
+}
+.sheet__stats span {
+  height: 5cqi;
+  background: var(--sheet-primary);
+  border-radius: 1cqi;
+}
+.sheet__section[data-tone='brand'] .sheet__stats span {
+  background: var(--sheet-bg);
+}
+
+.sheet .sheet__faq {
+  display: grid;
+  gap: 1.5cqi;
+}
+.sheet__faq span {
+  height: 4cqi;
+  background: color-mix(in srgb, var(--sheet-text) 8%, transparent);
+  border-radius: 1cqi;
+}
 .sheet__section[data-tone='dark'] :is(.sheet__title, .sheet__text span) {
   background: var(--sheet-bg);
 }

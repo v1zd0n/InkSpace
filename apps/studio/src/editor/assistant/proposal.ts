@@ -21,7 +21,7 @@ import type {
   StrokePart,
 } from './drawingParts';
 import { layerLabel } from '../layers/layerRows';
-import type { SiteProgress, SiteProposal, SiteQuestions } from './siteParts';
+import type { SiteConcept, SiteProgress, SiteProposal, SiteQuestions } from './siteParts';
 import { scopedOperations, type SelectionScope } from '../../workspace/selection';
 
 /**
@@ -50,6 +50,7 @@ export type AssistantMessage = UIMessage<
     'generation-progress': GenerationProgress;
     'site-questions': SiteQuestions;
     'site-progress': SiteProgress;
+    'site-concept': SiteConcept;
     'site-proposal': SiteProposal;
   }
 >;

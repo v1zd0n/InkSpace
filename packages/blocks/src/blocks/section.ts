@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
+import { atmosphereHtml, atmospheres } from '../atmosphere.js';
 import { defineBlock } from '../defineBlock.js';
+import { edgeClass, edgeCss, edges } from '../edges.js';
 
 /**
  * Colours of a section that need no picking: the page's own background, a soft tint of the main
@@ -11,6 +13,15 @@ import { defineBlock } from '../defineBlock.js';
 export const sectionTones = ['plain', 'soft', 'brand', 'dark'] as const;
 export const sectionOverlays = ['none', 'dark', 'light'] as const;
 export const sectionHeights = ['auto', 'tall', 'screen'] as const;
+/** How the content comes in while scrolling: as it is, or rising softly into place. */
+export const sectionMotions = ['none', 'rise'] as const;
+/** A surface under the content: film grain, paper fibres, dots or a fine grid. */
+export const sectionTextures = ['none', 'grain', 'paper', 'dots', 'grid'] as const;
+
+const noise = (frequency: number, opacity: number) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${frequency}' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${opacity} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`,
+  )}")`;
 
 export default defineBlock({
   type: 'section',
@@ -23,6 +34,10 @@ export default defineBlock({
     height: z.enum(sectionHeights).optional().describe('height'),
     entrance: z.enum(['lift', 'pan', 'scale']).optional().describe('entrance'),
     startsAt: z.iso.datetime({ offset: true }).optional().describe('startsAt'),
+    motion: z.enum(sectionMotions).optional().describe('motion'),
+    edge: z.enum(edges).optional().describe('edge'),
+    texture: z.enum(sectionTextures).optional().describe('texture'),
+    atmosphere: z.enum(atmospheres).optional().describe('atmosphere'),
     drawing: z
       .string()
       .max(2048)
@@ -54,8 +69,12 @@ export default defineBlock({
     const { label, anchor } = block.props;
     const tone = block.props.tone ?? 'plain';
     const height = block.props.height ?? 'auto';
+    // Nothing moves while the page is edited.
+    const motion = ctx.mode === 'editor' ? 'none' : (block.props.motion ?? 'none');
     const src = block.props.image?.trim() ? ctx.url(block.props.image.trim()) : null;
     const overlay = src ? (block.props.overlay ?? 'dark') : 'none';
+    const texture = block.props.texture ?? 'none';
+    const air = atmosphereHtml(block.props.atmosphere);
     const id = anchor ? ` id="${ctx.esc(anchor)}"` : '';
     // A named section becomes a region landmark that screen reader users can jump to.
     const name = label?.trim() ? ` aria-label="${ctx.esc(label.trim())}"` : '';
@@ -65,6 +84,11 @@ export default defineBlock({
       src ? 't-section--image' : '',
       overlay !== 'none' ? `t-section--overlay-${overlay}` : '',
       block.props.entrance ? `t-section--entrance-${block.props.entrance}` : '',
+      motion !== 'none' ? `t-section--${motion}` : '',
+      edgeClass(block.props.edge),
+      texture !== 'none' ? `t-section--texture-${texture}` : '',
+      air ? 't-section--air' : '',
+      air && ctx.mode !== 'editor' ? 't-motion' : '',
     ].filter(Boolean);
     // The picture behind the content is decoration: the words in front of it carry the meaning.
     const picture = src
@@ -88,11 +112,14 @@ export default defineBlock({
     const countdown = eventTime
       ? `<p class="t-event-start"><strong>${ctx.esc(starts.starts)}:</strong> <time datetime="${ctx.esc(eventTime)}" data-countdown-at data-countdown-units="${ctx.esc([starts.days, starts.hours, starts.minutes].join('|'))}">${ctx.esc(eventTime.replace('T', ' '))}</time></p>`
       : '';
-    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${countdown}${content}${drawing}</section>`;
+    return `<section class="${ctx.cls(block, ...classes)}"${id}${name}${ctx.attrs(block)}>${picture}${air}${countdown}${content}${drawing}</section>`;
   },
   css: [
     ':where(.t-section) { position: relative; padding: var(--space-8) var(--space-4); }',
     ':where(.t-section > *) { max-width: 70rem; margin-inline: auto; }',
+    // An edge is cut out of the part's own colour, so a plain part with an edge needs one (the
+    // tones below give theirs).
+    ':where(.t-section.t-edge) { background-color: var(--color-background); }',
     ':where(.t-section--soft) { background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-background)); }',
     ':where(.t-section--brand) { color: var(--color-background); background-color: var(--color-primary); }',
     ':where(.t-section--dark) { color: var(--color-background); background-color: var(--color-text); }',
@@ -114,8 +141,8 @@ export default defineBlock({
     '@keyframes ssb-section-scale { from { opacity: 0; transform: scale(.96); } }',
     '@keyframes ssb-section-pan { from { transform: scale(1.1) translateX(2%); } }',
     // A large opening section speaks louder: a bigger title and a bigger first paragraph under it.
-    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading) { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.02em; }',
-    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
+    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading, .t-heading--group > h1) { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.02em; }',
+    ':where(.t-section--tall, .t-section--screen) :where(h1.t-heading + .t-text, .t-heading--group:has(> h1) + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
     ':where(.t-section--image) { isolation: isolate; overflow: hidden; }',
     ':where(.t-section--image > .t-section__image) { position: absolute; inset: 0; z-index: -2; width: 100%; max-width: none; height: 100%; object-fit: cover; }',
     ':where(.t-section--overlay-dark) { color: #ffffff; }',
@@ -129,7 +156,26 @@ export default defineBlock({
     ':where(.t-section--drawn > .t-section__drawing) { position: absolute; top: 0; left: 50%; z-index: 1; width: 1280px; max-width: none; height: auto; margin: 0; translate: -50% 0; pointer-events: none; }',
     '@media (max-width: 767px) { :where(.t-section--drawn > .t-section__drawing) { width: 100%; } }',
     ':where(.t-section--overlay-light) { color: #111111; }',
+    // Rising: each part fades in and moves up a little as it comes up the screen. The scroll is
+    // the clock, so nothing moves by itself; on paper, with less motion or in older browsers the
+    // content simply stands there.
+    '@media screen and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {',
+    '@keyframes t-section-rise { from { opacity: 0; translate: 0 2.5rem; } to { opacity: 1; translate: 0 0; } }',
+    ':where(.t-section--rise > :not(.t-section__image, .t-section__drawing)) { animation: t-section-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 180px; }',
+    '} }',
     ':where(.t-section--overlay-light)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(255 255 255 / 80%); }',
+    // A surface under the content, over the section's colour (and its picture).
+    ':where(.t-section[class*="t-section--texture-"]) { isolation: isolate; }',
+    ':where(.t-section[class*="t-section--texture-"])::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }',
+    `:where(.t-section--texture-grain)::after { background-image: ${noise(0.95, 0.45)}; opacity: 0.3; mix-blend-mode: multiply; }`,
+    `:where(.t-section--texture-paper)::after { background-image: ${noise(0.75, 0.22)}; opacity: 0.55; mix-blend-mode: multiply; }`,
+    ':where(.t-section--texture-dots)::after { background-image: radial-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 1.3px, transparent 1.8px); background-size: 18px 18px; }',
+    ':where(.t-section--texture-grid)::after { background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, currentColor 9%, transparent) 1px, transparent 1px); background-size: 24px 24px; }',
+    // With air in it, the content stays in front of the particles (see ../atmosphere.ts, whose
+    // styles come with the scene block).
+    ':where(.t-section--air) { isolation: isolate; overflow: hidden; }',
+    ':where(.t-section--air > :not(.t-atmo, .t-section__image, .t-section__drawing)) { position: relative; z-index: 1; }',
+    edgeCss,
   ].join('\n'),
   a11y: [
     {
@@ -144,7 +190,7 @@ export default defineBlock({
   docs: {
     purpose: 'A part of the page that groups related content, such as "About me" or "Contact".',
     whenToUse:
-      'Start each topic of the page with a section and put a heading first inside it. Use a tone or a picture behind it to set parts apart; a large first section with a picture makes a striking start.',
+      'Start each topic of the page with a section and put a heading first inside it. Use a tone or a picture behind it to set parts apart; a large first section with a picture makes a striking start. An edge (a wave, torn paper, hills) makes the page read as layers of one world; a texture gives a surface (grain, paper); air (snow, fireflies…) belongs to a section only when it belongs to the world of the site.',
     example: { label: 'За мен', anchor: 'za-men', tone: 'soft' },
   },
   labels: {
@@ -186,6 +232,47 @@ export default defineBlock({
         startsAt: {
           label: 'Начало на събитието',
           help: 'Дата, час и часова зона във формат ISO 8601.',
+        },
+        motion: {
+          label: 'Движение при превъртане',
+          help: 'Съдържанието леко изплува, докато се превърта до него. Не се движи за хората, които са поискали по-малко движение.',
+          options: { none: 'Без движение', rise: 'Изплуване' },
+        },
+        edge: {
+          label: 'Долен ръб',
+          help: 'Ръбът застъпва следващата част, като лист хартия или хълм.',
+          options: {
+            none: 'Прав',
+            wave: 'Вълна',
+            torn: 'Скъсана хартия',
+            scallop: 'Фестон',
+            zigzag: 'Зигзаг',
+            hills: 'Хълмове',
+          },
+        },
+        texture: {
+          label: 'Повърхност',
+          options: {
+            none: 'Гладка',
+            grain: 'Зърно',
+            paper: 'Хартия',
+            dots: 'Точки',
+            grid: 'Мрежа',
+          },
+        },
+        atmosphere: {
+          label: 'Въздух',
+          help: 'Влиза за няколко секунди и после се движи само при превъртане.',
+          options: {
+            none: 'Без',
+            snow: 'Сняг',
+            sparkles: 'Искри',
+            fireflies: 'Светулки',
+            petals: 'Листенца',
+            confetti: 'Конфети',
+            leaves: 'Листа',
+            stars: 'Звезди',
+          },
         },
         drawing: {
           label: 'Рисунка върху секцията',
@@ -230,6 +317,41 @@ export default defineBlock({
           options: { lift: 'Lift', pan: 'Background pan', scale: 'Scale' },
         },
         startsAt: { label: 'Event start', help: 'Date, time and time zone in ISO 8601 format.' },
+        motion: {
+          label: 'Motion while scrolling',
+          help: 'The content rises softly into place while it is scrolled to. It stays still for people who asked for less motion.',
+          options: { none: 'No motion', rise: 'Rise' },
+        },
+        edge: {
+          label: 'Bottom edge',
+          help: 'The edge laps over the next part, like a sheet of paper or a hill.',
+          options: {
+            none: 'Straight',
+            wave: 'Wave',
+            torn: 'Torn paper',
+            scallop: 'Scallops',
+            zigzag: 'Zigzag',
+            hills: 'Hills',
+          },
+        },
+        texture: {
+          label: 'Surface',
+          options: { none: 'Smooth', grain: 'Grain', paper: 'Paper', dots: 'Dots', grid: 'Grid' },
+        },
+        atmosphere: {
+          label: 'Air',
+          help: 'It drifts in for a few seconds, then moves only while scrolling.',
+          options: {
+            none: 'None',
+            snow: 'Snow',
+            sparkles: 'Sparkles',
+            fireflies: 'Fireflies',
+            petals: 'Petals',
+            confetti: 'Confetti',
+            leaves: 'Leaves',
+            stars: 'Stars',
+          },
+        },
         drawing: {
           label: 'Drawing over the section',
           help: 'Painted in the Painting mode right on the page. It can be removed here.',

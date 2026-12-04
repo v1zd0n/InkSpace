@@ -1,183 +1,98 @@
 {
   "id": "business",
   "palette": "classic",
-  "sections": ["services", "about", "hours"],
+  "theme": {
+    "colors": {
+      "primary": "#a3402a",
+      "secondary": "#3f6b4f",
+      "background": "#fbf6ee",
+      "text": "#2a211c",
+      "accent": "#8a5a12"
+    },
+    "fonts": {
+      "heading": "playfair-display",
+      "body": "jost"
+    },
+    "spacing": {
+      "unit": 0.25
+    },
+    "radii": {
+      "sm": 4,
+      "md": 10,
+      "lg": 18
+    }
+  },
+  "sections": ["services", "about", "hours", "faq"],
   "blocks": [
     {
       "id": "menu",
       "type": "navigation",
       "props": {
         "brand": "{{name}}",
-        "links": "Начало | #main\nУслуги | #uslugi\nЗа нас | #za-nas\nРаботно време | #rabotno-vreme\nКонтакти | #kontakti"
+        "links": "Начало | #main\nУслуги | #uslugi\nЗа нас | #za-nas\nРаботно време | #rabotno-vreme\nВъпроси | #vaprosi\nКонтакти | #kontakti"
       },
       "style": {},
       "children": []
     },
     {
       "id": "hero",
-      "type": "section",
+      "type": "scene",
       "props": {
         "label": "Начало",
-        "tone": "soft",
-        "height": "tall"
+        "backdrop": "{{art:business-scene}}",
+        "character": "{{art:business-cat}}",
+        "composition": "left",
+        "plaque": "paper",
+        "atmosphere": "none",
+        "focus": "right",
+        "height": "screen",
+        "depth": "parallax"
       },
-      "style": {
-        "base": {
-          "paddingBlock": "token:space-9",
-          "paddingInline": "token:space-7"
-        },
-        "mobile": {
-          "paddingBlock": "token:space-7",
-          "paddingInline": "token:space-4"
-        }
-      },
+      "style": {},
       "children": [
         {
-          "id": "hero-layout",
-          "type": "columns",
-          "props": {},
-          "style": {
-            "base": {
-              "gap": "token:space-6"
-            },
-            "tablet": {
-              "gap": "token:space-4"
-            },
-            "mobile": {
-              "gap": "token:space-4"
-            }
+          "id": "hero-title",
+          "type": "heading",
+          "props": {
+            "text": "{{name}}",
+            "level": 1,
+            "eyebrow": "Отворено всеки делник от 9:00"
           },
-          "children": [
-            {
-              "id": "hero-intro",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 7
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
-                  "id": "hero-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "МАЛЪК ЕКИП. ЛИЧНО ОТНОШЕНИЕ."
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-title",
-                  "type": "heading",
-                  "props": {
-                    "text": "{{name}}",
-                    "level": 1
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "hero-text",
-                  "type": "text",
-                  "props": {
-                    "text": "{{about}}"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "lg"
-                    }
-                  },
-                  "children": []
-                },
-                {
-                  "id": "hero-button",
-                  "type": "button",
-                  "props": {
-                    "label": "Вижте услугите ни",
-                    "href": "#uslugi",
-                    "variant": "primary",
-                    "newTab": false
-                  },
-                  "style": {},
-                  "children": []
-                },
-                {
-                  "id": "hero-contact",
-                  "type": "button",
-                  "props": {
-                    "label": "Направете запитване",
-                    "href": "#kontakti",
-                    "variant": "secondary",
-                    "newTab": false
-                  },
-                  "style": {},
-                  "children": []
-                }
-              ]
-            },
-            {
-              "id": "hero-aside",
-              "type": "column",
-              "props": {},
-              "style": {
-                "base": {
-                  "span": 5
-                },
-                "tablet": {
-                  "span": 12
-                }
-              },
-              "children": [
-                {
-                  "id": "hero-promise",
-                  "type": "card",
-                  "props": {
-                    "variant": "raised"
-                  },
-                  "style": {},
-                  "children": [
-                    {
-                      "id": "hero-promise-feature",
-                      "type": "feature",
-                      "props": {
-                        "icon": "handshake",
-                        "title": "Добрата работа започва с доверие.",
-                        "text": "Изслушваме ви, уточняваме важните детайли и намираме подходящото решение.",
-                        "level": 2,
-                        "layout": "stacked"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "photo",
-                      "type": "image",
-                      "props": {
-                        "src": "",
-                        "alt": "",
-                        "decorative": false
-                      },
-                      "style": {
-                        "base": {
-                          "borderRadius": "token:radius-md"
-                        }
-                      },
-                      "children": []
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-text",
+          "type": "text",
+          "props": {
+            "text": "{{about}}"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-button",
+          "type": "button",
+          "props": {
+            "label": "Вижте услугите",
+            "href": "#uslugi",
+            "variant": "primary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "hero-more",
+          "type": "button",
+          "props": {
+            "label": "Направете запитване",
+            "href": "#kontakti",
+            "variant": "secondary",
+            "newTab": false
+          },
+          "style": {},
+          "children": []
         }
       ]
     },
@@ -188,7 +103,7 @@
         "label": "Услуги",
         "anchor": "uslugi",
         "tone": "plain",
-        "height": "auto"
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -202,25 +117,14 @@
       },
       "children": [
         {
-          "id": "services-eyebrow",
-          "type": "text",
-          "props": {
-            "text": "С КАКВО МОЖЕМ ДА ПОМОГНЕМ"
-          },
-          "style": {
-            "base": {
-              "fontSize": "sm",
-              "fontWeight": "bold"
-            }
-          },
-          "children": []
-        },
-        {
           "id": "services-title",
           "type": "heading",
           "props": {
-            "text": "Решения за вашите нужди",
-            "level": 2
+            "text": "С какво помагаме",
+            "level": 2,
+            "eyebrow": "01 · Услуги",
+            "accent": "помагаме",
+            "accentStyle": "script"
           },
           "style": {},
           "children": []
@@ -229,7 +133,16 @@
           "id": "services-intro",
           "type": "text",
           "props": {
-            "text": "От първия въпрос до завършената работа — с ясен план и открита комуникация."
+            "text": "Три неща, които правим всеки ден. За всичко останало просто попитайте."
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "services-space",
+          "type": "spacer",
+          "props": {
+            "size": "sm"
           },
           "style": {},
           "children": []
@@ -267,7 +180,8 @@
                   "id": "service-1",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "note"
                   },
                   "style": {},
                   "children": [
@@ -276,22 +190,10 @@
                       "type": "feature",
                       "props": {
                         "icon": "message",
-                        "title": "Консултация",
-                        "text": "Обсъждаме задачата, възможните подходи и следващите стъпки, за да вземете информирано решение.",
+                        "title": "Разговор и оферта",
+                        "text": "Казвате какво ви трябва, ние – колко ще струва и кога ще е готово. Без изненади после.",
                         "level": 3,
                         "layout": "stacked"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "service-1-button",
-                      "type": "button",
-                      "props": {
-                        "label": "Попитайте за консултация",
-                        "href": "#kontakti",
-                        "variant": "secondary",
-                        "newTab": false
                       },
                       "style": {},
                       "children": []
@@ -317,7 +219,8 @@
                   "id": "service-2",
                   "type": "card",
                   "props": {
-                    "variant": "tinted"
+                    "variant": "raised",
+                    "look": "note"
                   },
                   "style": {},
                   "children": [
@@ -326,22 +229,10 @@
                       "type": "feature",
                       "props": {
                         "icon": "hammer",
-                        "title": "Индивидуално решение",
-                        "text": "Подготвяме предложение според вашите изисквания, с ясно описан обхват на работата.",
+                        "title": "Работа по поръчка",
+                        "text": "По вашите мерки, вкус и срок. Всяка поръчка минава през ръцете на човек, когото познавате.",
                         "level": 3,
                         "layout": "stacked"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "service-2-button",
-                      "type": "button",
-                      "props": {
-                        "label": "Обсъдете вашата идея",
-                        "href": "#kontakti",
-                        "variant": "primary",
-                        "newTab": false
                       },
                       "style": {},
                       "children": []
@@ -367,7 +258,8 @@
                   "id": "service-3",
                   "type": "card",
                   "props": {
-                    "variant": "outlined"
+                    "variant": "raised",
+                    "look": "note"
                   },
                   "style": {},
                   "children": [
@@ -376,22 +268,10 @@
                       "type": "feature",
                       "props": {
                         "icon": "shield",
-                        "title": "Поддръжка и грижа",
-                        "text": "Помагаме и след изпълнението, когато имате въпрос или се появи нова потребност.",
+                        "title": "Грижа и след това",
+                        "text": "Ако след месец имате въпрос или нещо трябва да се оправи, пак сме насреща.",
                         "level": 3,
                         "layout": "stacked"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "service-3-button",
-                      "type": "button",
-                      "props": {
-                        "label": "Свържете се с нас",
-                        "href": "#kontakti",
-                        "variant": "secondary",
-                        "newTab": false
                       },
                       "style": {},
                       "children": []
@@ -405,13 +285,25 @@
       ]
     },
     {
+      "id": "band",
+      "type": "marquee",
+      "props": {
+        "text": "Ясна цена предварително\nОтговор до един работен ден\nГаранция за всяка поръчка\nУговорка и в събота",
+        "tone": "dark",
+        "tilt": false
+      },
+      "style": {},
+      "children": []
+    },
+    {
       "id": "about",
       "type": "section",
       "props": {
         "label": "За нас",
         "anchor": "za-nas",
-        "tone": "plain",
-        "height": "auto"
+        "tone": "brand",
+        "motion": "rise",
+        "edge": "wave"
       },
       "style": {
         "base": {
@@ -446,7 +338,7 @@
               "props": {},
               "style": {
                 "base": {
-                  "span": 6
+                  "span": 7
                 },
                 "tablet": {
                   "span": 12
@@ -454,25 +346,14 @@
               },
               "children": [
                 {
-                  "id": "about-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ХОРАТА ЗАД РАБОТАТА"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "about-title",
                   "type": "heading",
                   "props": {
                     "text": "Правим нещата с внимание.",
-                    "level": 2
+                    "level": 2,
+                    "eyebrow": "02 · За нас",
+                    "accent": "внимание",
+                    "accentStyle": "script"
                   },
                   "style": {},
                   "children": []
@@ -481,7 +362,7 @@
                   "id": "about-text",
                   "type": "text",
                   "props": {
-                    "text": "{{about}}"
+                    "text": "Започнахме малко, с няколко верни клиенти. Растем бавно, защото всеки, който ни се довери, заслужава да го познаваме по име."
                   },
                   "style": {
                     "base": {
@@ -489,11 +370,86 @@
                     }
                   },
                   "children": []
+                },
+                {
+                  "id": "about-space",
+                  "type": "spacer",
+                  "props": {
+                    "size": "sm"
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "about-numbers",
+                  "type": "stats",
+                  "props": {
+                    "items": "12 | години на същото място\n800+ | доволни клиенти\n24 ч | за отговор"
+                  },
+                  "style": {},
+                  "children": []
                 }
               ]
             },
             {
-              "id": "about-values",
+              "id": "about-picture",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 5
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "about-basket",
+                  "type": "sticker",
+                  "props": {
+                    "src": "{{art:business-basket}}",
+                    "alt": "",
+                    "decorative": true,
+                    "pose": "tilt",
+                    "size": "l",
+                    "align": "center",
+                    "motion": "pop"
+                  },
+                  "style": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "about-values-space",
+          "type": "spacer",
+          "props": {
+            "size": "md"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "about-values",
+          "type": "columns",
+          "props": {},
+          "style": {
+            "base": {
+              "gap": "token:space-6"
+            },
+            "tablet": {
+              "gap": "token:space-4"
+            },
+            "mobile": {
+              "gap": "token:space-4"
+            }
+          },
+          "children": [
+            {
+              "id": "about-value-1-column",
               "type": "column",
               "props": {},
               "style": {
@@ -506,40 +462,45 @@
               },
               "children": [
                 {
-                  "id": "about-values-card",
-                  "type": "card",
+                  "id": "about-value-1",
+                  "type": "feature",
                   "props": {
-                    "variant": "tinted"
+                    "icon": "check",
+                    "title": "Ясни уговорки",
+                    "text": "Знаете какво включва работата, колко струва и кога е готова.",
+                    "level": 3,
+                    "layout": "beside"
                   },
                   "style": {},
-                  "children": [
-                    {
-                      "id": "about-value-1",
-                      "type": "feature",
-                      "props": {
-                        "icon": "check",
-                        "title": "Ясни уговорки",
-                        "text": "Знаете какво включва работата и как ще протече.",
-                        "level": 3,
-                        "layout": "beside"
-                      },
-                      "style": {},
-                      "children": []
-                    },
-                    {
-                      "id": "about-value-2",
-                      "type": "feature",
-                      "props": {
-                        "icon": "users",
-                        "title": "Личен контакт",
-                        "text": "Говорите с хората, които се грижат за вашата задача.",
-                        "level": 3,
-                        "layout": "beside"
-                      },
-                      "style": {},
-                      "children": []
-                    }
-                  ]
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "about-value-2-column",
+              "type": "column",
+              "props": {},
+              "style": {
+                "base": {
+                  "span": 6
+                },
+                "tablet": {
+                  "span": 12
+                }
+              },
+              "children": [
+                {
+                  "id": "about-value-2",
+                  "type": "feature",
+                  "props": {
+                    "icon": "users",
+                    "title": "Без посредници",
+                    "text": "Говорите направо с хората, които вършат работата.",
+                    "level": 3,
+                    "layout": "beside"
+                  },
+                  "style": {},
+                  "children": []
                 }
               ]
             }
@@ -554,7 +515,9 @@
         "label": "Работно време",
         "anchor": "rabotno-vreme",
         "tone": "soft",
-        "height": "auto"
+        "motion": "rise",
+        "edge": "wave",
+        "texture": "paper"
       },
       "style": {
         "base": {
@@ -597,25 +560,14 @@
               },
               "children": [
                 {
-                  "id": "hours-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ПЛАНИРАЙТЕ ПОСЕЩЕНИЕ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "hours-title",
                   "type": "heading",
                   "props": {
-                    "text": "Кога можете да ни намерите",
-                    "level": 2
+                    "text": "Кога да ни намерите",
+                    "level": 2,
+                    "eyebrow": "03 · Работно време",
+                    "accent": "намерите",
+                    "accentStyle": "script"
                   },
                   "style": {},
                   "children": []
@@ -624,7 +576,19 @@
                   "id": "hours-note",
                   "type": "text",
                   "props": {
-                    "text": "За среща извън посочените часове ни пишете предварително."
+                    "text": "За среща извън работното време ни пишете предварително."
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
+                  "id": "hours-button",
+                  "type": "button",
+                  "props": {
+                    "label": "Уговорете среща",
+                    "href": "#kontakti",
+                    "variant": "secondary",
+                    "newTab": false
                   },
                   "style": {},
                   "children": []
@@ -645,10 +609,26 @@
               },
               "children": [
                 {
+                  "id": "hours-cat",
+                  "type": "sticker",
+                  "props": {
+                    "src": "{{art:business-cat}}",
+                    "alt": "",
+                    "decorative": true,
+                    "pose": "peek",
+                    "size": "s",
+                    "align": "right",
+                    "motion": "pop"
+                  },
+                  "style": {},
+                  "children": []
+                },
+                {
                   "id": "hours-card",
                   "type": "card",
                   "props": {
-                    "variant": "raised"
+                    "variant": "raised",
+                    "look": "board"
                   },
                   "style": {},
                   "children": [
@@ -657,8 +637,8 @@
                       "type": "feature",
                       "props": {
                         "icon": "clock",
-                        "title": "Работна седмица",
-                        "text": "Понеделник – петък: 09:00 – 18:00\nСъбота: с предварителна уговорка\nНеделя: почивен ден",
+                        "title": "Работно време",
+                        "text": "Заповядайте, когато ви е удобно.",
                         "level": 3,
                         "layout": "beside"
                       },
@@ -666,13 +646,32 @@
                       "children": []
                     },
                     {
-                      "id": "hours-button",
-                      "type": "button",
+                      "id": "hours-days",
+                      "type": "text",
                       "props": {
-                        "label": "Уговорете среща",
-                        "href": "#kontakti",
-                        "variant": "secondary",
-                        "newTab": false
+                        "text": "Понеделник – петък: 09:00 – 18:00\nСъбота: с предварителна уговорка\nНеделя: почивен ден"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "hours-rule",
+                      "type": "divider",
+                      "props": {
+                        "look": "dots"
+                      },
+                      "style": {},
+                      "children": []
+                    },
+                    {
+                      "id": "hours-address",
+                      "type": "feature",
+                      "props": {
+                        "icon": "map-pin",
+                        "title": "Адрес",
+                        "text": "ул. „Примерна“ 1, вашият град",
+                        "level": 3,
+                        "layout": "beside"
                       },
                       "style": {},
                       "children": []
@@ -686,13 +685,56 @@
       ]
     },
     {
+      "id": "faq",
+      "type": "section",
+      "props": {
+        "label": "Въпроси",
+        "anchor": "vaprosi",
+        "tone": "plain",
+        "motion": "rise",
+        "edge": "wave"
+      },
+      "style": {
+        "base": {
+          "paddingBlock": "token:space-9",
+          "paddingInline": "token:space-7"
+        },
+        "mobile": {
+          "paddingBlock": "token:space-7",
+          "paddingInline": "token:space-4"
+        }
+      },
+      "children": [
+        {
+          "id": "faq-title",
+          "type": "heading",
+          "props": {
+            "text": "Често ни питат",
+            "level": 2,
+            "eyebrow": "04 · Въпроси"
+          },
+          "style": {},
+          "children": []
+        },
+        {
+          "id": "faq-items",
+          "type": "faq",
+          "props": {
+            "items": "Колко струва една услуга? | Зависи от обема на работата. След кратък разговор получавате ясна цена, без скрити разходи.\nКолко бързо отговаряте? | В рамките на един работен ден, често и по-рано.\nРаботите ли и с фирми? | Да, с хора и с фирми, малки и големи."
+          },
+          "style": {},
+          "children": []
+        }
+      ]
+    },
+    {
       "id": "contact",
       "type": "section",
       "props": {
         "label": "Контакти",
         "anchor": "kontakti",
-        "tone": "plain",
-        "height": "auto"
+        "tone": "soft",
+        "motion": "rise"
       },
       "style": {
         "base": {
@@ -735,25 +777,14 @@
               },
               "children": [
                 {
-                  "id": "contact-eyebrow",
-                  "type": "text",
-                  "props": {
-                    "text": "ДА ПОГОВОРИМ"
-                  },
-                  "style": {
-                    "base": {
-                      "fontSize": "sm",
-                      "fontWeight": "bold"
-                    }
-                  },
-                  "children": []
-                },
-                {
                   "id": "contact-title",
                   "type": "heading",
                   "props": {
-                    "text": "Нека намерим подходящото решение.",
-                    "level": 2
+                    "text": "Кажете ни от какво имате нужда.",
+                    "level": 2,
+                    "eyebrow": "05 · Контакти",
+                    "accent": "нужда",
+                    "accentStyle": "script"
                   },
                   "style": {},
                   "children": []
@@ -762,7 +793,7 @@
                   "id": "contact-text",
                   "type": "text",
                   "props": {
-                    "text": "Разкажете от какво имате нужда. Добавете удобен начин да се свържем с вас и детайлите, които са важни за задачата."
+                    "text": "Опишете задачата с няколко думи и оставете удобен начин да ви потърсим."
                   },
                   "style": {},
                   "children": []

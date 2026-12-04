@@ -2,7 +2,8 @@ import { type BlockRegistry, checkA11y, iconIds, newBlock } from '@ssb/blocks';
 import { type Block, createPage, type TokensPatch, validate } from '@ssb/schema';
 
 import { kits, type KitId } from '../art/kits.js';
-import { type Direction, pickFont } from './directions.js';
+import { type Direction } from './directions.js';
+import { directionTokens, patternDrawings } from './looks.js';
 import type { Brief, Concept, Content, PlannedPage, PlannedSection } from './plan.js';
 
 /**
@@ -19,6 +20,8 @@ export interface Capabilities {
   scene: boolean;
   sticker: boolean;
   marquee: boolean;
+  /** The drawings that draw themselves. */
+  illustration: boolean;
   /** Sections with an edge, a surface and air. */
   sectionLooks: boolean;
   cardLooks: boolean;
@@ -35,6 +38,7 @@ export function capabilitiesOf(registry: BlockRegistry, fontIds: readonly string
     scene: Boolean(registry.get('scene')),
     sticker: Boolean(registry.get('sticker')),
     marquee: Boolean(registry.get('marquee')),
+    illustration: Boolean(registry.get('illustration')),
     sectionLooks: hasProp(registry, 'section', 'edge'),
     cardLooks: hasProp(registry, 'card', 'look'),
     headingAccents: hasProp(registry, 'heading', 'accent'),
@@ -53,6 +57,8 @@ export interface ArtSlot {
   kit: KitId;
   palette: string;
   space?: 'left' | 'center' | 'right';
+  /** Other places of the same picture on the page: the character seen again further down. */
+  more?: { blockId: string; prop: 'src' }[];
 }
 
 export interface BuiltSite {
@@ -170,6 +176,36 @@ export function buildSite({
     // Tones: plain and soft by turns; one signature per page (a brand band or a dark section).
     let lastTone = 'plain';
     let signature = false;
+    // At most two drawings a page: more would make it a page of drawings.
+    let drawings = 0;
+    const drawingOf = (pattern: PlannedSection['pattern']): Block[] => {
+      const name = patternDrawings[pattern];
+      if (!can.illustration || !name || drawings >= 2) return [];
+      drawings += 1;
+      return [
+        newBlock('illustration', {
+          props: { art: name, motion: 'scroll', decorative: true, alt: '' },
+        }),
+      ];
+    };
+    /** The site's character once more, further down the page (painted once, seen twice). */
+    const characterAgain = (): Block[] => {
+      const slot = art.find((item) => item.slot === 'character' && item.page === pageIndex);
+      if (!can.sticker || !slot || slot.more) return [];
+      const sticker = newBlock('sticker', {
+        props: {
+          src: '',
+          alt: '',
+          decorative: true,
+          pose: 'stand',
+          size: 'm',
+          align: 'center',
+          motion: 'float',
+        },
+      });
+      slot.more = [{ blockId: sticker.id, prop: 'src' }];
+      return [sticker];
+    };
     const toneOf = (section: PlannedSection): string => {
       let tone = section.pattern === 'contact' ? 'soft' : lastTone === 'plain' ? 'soft' : 'plain';
       if (
@@ -307,6 +343,21 @@ export function buildSite({
         words.title
           ? [heading(words.title, 2, { eyebrow: eyebrowOf(words.eyebrow), accent: words.accent })]
           : [];
+      /** The heading with the drawing of its kind of section beside it. */
+      const drawnHead = (words: { eyebrow?: string; title?: string; accent?: string }) => {
+        const title = head(words);
+        const drawing = title.length ? drawingOf(pattern) : [];
+        return drawing.length
+          ? [
+              newBlock('columns', {
+                children: [
+                  newBlock('column', { style: { base: { span: 8 } }, children: title }),
+                  newBlock('column', { style: { base: { span: 4 } }, children: drawing }),
+                ],
+              }),
+            ]
+          : title;
+      };
       switch (pattern) {
         case 'story': {
           const words = content as Content<'story'>;
@@ -385,7 +436,7 @@ export function buildSite({
         case 'steps': {
           const words = content as Content<'steps'>;
           return [
-            ...head(words),
+            ...drawnHead(words),
             columns(
               words.items.map((item, index) => [
                 heading(`${index + 1}. ${item.title}`, 3),
@@ -438,7 +489,7 @@ export function buildSite({
             ? 'ticket'
             : (direction.cards[0] ?? 'none');
           return [
-            ...head(words),
+            ...drawnHead(words),
             columns(
               words.items.map((item) => [
                 card(look, [
@@ -452,7 +503,7 @@ export function buildSite({
         case 'faq': {
           const words = content as Content<'faq'>;
           return [
-            ...head(words),
+            ...drawnHead(words),
             newBlock('faq', {
               props: {
                 items: words.items.map((item) => `${cell(item.q)} | ${cell(item.a)}`).join('\n'),
@@ -463,7 +514,7 @@ export function buildSite({
         case 'team': {
           const words = content as Content<'team'>;
           return [
-            ...head(words),
+            ...drawnHead(words),
             columns(
               words.items.map((item) => [
                 card('polaroid', [
@@ -481,6 +532,7 @@ export function buildSite({
             heading(words.title, 2, { accent: words.accent }),
             text(words.text),
             ...(to ? [button(words.cta.label, to)] : []),
+            ...characterAgain(),
           ];
         }
         case 'contact': {
@@ -491,10 +543,14 @@ export function buildSite({
             realAddress(words.address) ?? realAddress(brief.contact.address),
             words.hours,
           ].filter((value): value is string => Boolean(value?.trim()));
-          const info = [
+          const known = [
             ...(words.text ? [text(words.text)] : []),
             ...(details.length ? [text(details.join('\n'))] : []),
           ];
+          const again = known.length ? characterAgain() : [];
+          const info = known.length
+            ? [...known, ...(again.length ? again : drawingOf(pattern))]
+            : known;
           const form = words.form
             ? [
                 newBlock('contact-form', {
@@ -566,15 +622,7 @@ export function buildSite({
       if (issue.severity === 'error') problems.push(`${page.title}: ${issue.ruleId}`);
   }
 
-  const tokens: TokensPatch = {
-    colors: { ...direction.colors },
-    fonts: {
-      heading: pickFont(direction.fonts.heading, can.fonts),
-      body: pickFont(direction.fonts.body, can.fonts),
-    },
-    radii: { ...direction.radii },
-    spacing: { unit: direction.spacing },
-  };
+  const tokens = directionTokens(direction, can.fonts);
   // A kit that does not exist any more falls back to the direction's own.
   if (!kits[kit]) problems.push(`unknown kit ${kit}`);
   return { tokens, pages: builtPages, art: art.slice(0, 4), problems };

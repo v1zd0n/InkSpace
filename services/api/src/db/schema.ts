@@ -82,6 +82,33 @@ export const projects = pgTable('projects', {
   isTemplate: boolean('is_template').notNull().default(false),
 });
 
+/** When a site's changes go to its GitHub repository by themselves. */
+export const gitHubPushModes = ['auto', 'publish', 'manual'] as const;
+export type GitHubPushMode = (typeof gitHubPushModes)[number];
+
+/**
+ * The GitHub repository a site's changes go to. No token is kept: each push brings the person's
+ * own.
+ */
+export const githubRepositories = pgTable('github_repositories', {
+  projectId: uuid('project_id')
+    .primaryKey()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  /** `owner/name`. */
+  fullName: text('full_name').notNull(),
+  url: text('url').notNull(),
+  branch: text('branch').notNull(),
+  private: boolean('private').notNull(),
+  pagesUrl: text('pages_url'),
+  /** GitHub's key of the licence (`mit`), for the README. */
+  licence: text('licence').notNull(),
+  /** `auto`: when work stops for a moment; `publish`: with each publication; `manual`: the button. */
+  push: text('push').$type<GitHubPushMode>().notNull().default('auto'),
+  lastCommit: text('last_commit').notNull(),
+  pushedAt: timestamp('pushed_at', { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 export interface ShopLine {
   productId: string;
   name: string;

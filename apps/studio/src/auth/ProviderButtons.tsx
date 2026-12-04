@@ -28,9 +28,11 @@ export function ProviderButtons({ go = (url: string) => window.location.assign(u
     announce(t('auth.providers.opening', { provider: name }));
     try {
       const next = safeRedirectPath(searchParams.get('redirectTo'));
-      const url = await providerSignInUrl(provider, callbackUrl(window.location.origin, next));
-      // A plain sign-in asks GitHub for no scopes: its token cannot create repositories yet.
-      if (provider === 'github') markGitHubSignIn('');
+      // Signing in with GitHub allows repositories at once, so a site's is made with one button.
+      const scopes = provider === 'github' ? 'public_repo' : undefined;
+      const back = callbackUrl(window.location.origin, next);
+      const url = await providerSignInUrl(provider, back, scopes);
+      if (scopes) markGitHubSignIn(scopes);
       go(url);
     } catch {
       setOpening(null);
@@ -64,6 +66,7 @@ export function ProviderButtons({ go = (url: string) => window.location.assign(u
           </li>
         ))}
       </ul>
+      <p className="field__hint">{t('auth.providers.githubHint')}</p>
     </div>
   );
 }

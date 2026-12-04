@@ -1,12 +1,14 @@
 import { findBlock } from '@ssb/schema';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useAssistantStore } from '../editor/assistant/assistantStore';
+import { useSiteArt } from '../editor/assistant/siteArt';
 import { presets } from '../editor/theme/themes';
 import { loginAsDemo, renderApp } from '../test/renderApp';
-import { mockDb } from '../test/server';
-import { defaultAnswers, templates } from './buildSite';
+import { mockDb, server } from '../test/server';
+import { defaultAnswers, templates, templateTokens } from './buildSite';
 import { createSite, siteApi } from './createSite';
 import { stepProblems } from './WizardPage';
 
@@ -33,7 +35,7 @@ describe('stepProblems', () => {
 });
 
 describe('createSite', () => {
-  it('creates the project, fills its home page, sets the palette and the form address', async () => {
+  it('creates the project with its pictures, fills its home page, sets the theme and the form address', async () => {
     const calls: string[] = [];
     const fake: typeof siteApi = {
       createProject: vi.fn(async (name: string) => {
@@ -68,13 +70,35 @@ describe('createSite', () => {
         calls.push(`form ${settings.recipient}`);
         return settings;
       }),
+      templateArtFile: vi.fn(async (id: string) => {
+        // One picture does not load: the site is made without it.
+        if (id === 'event-tickets') throw new Error('offline');
+        return new Blob([id], { type: 'image/webp' });
+      }),
+      uploadMedia: vi.fn(async (_p, _file, name = '') => {
+        calls.push(`media ${name}`);
+        return { url: `/media/${name}` } as Awaited<ReturnType<typeof siteApi.uploadMedia>>;
+      }),
     };
     const answers = { ...defaultAnswers('event'), name: ' Фестивал ', email: 'fest@primer.bg' };
 
     expect(await createSite(answers, 'текст', fake)).toBe('new');
-    expect(calls[0]).toBe('create Фестивал');
-    expect(calls[1]).toMatch(/^page v7: \d+ ops$/);
-    expect(calls.slice(2)).toEqual(['site v3', 'form fest@primer.bg']);
+    expect(calls.slice(0, 3)).toEqual([
+      'create Фестивал',
+      'media event-scene.webp',
+      'media event-owl.webp',
+    ]);
+    expect(calls[3]).toMatch(/^page v7: \d+ ops$/);
+    expect(calls.slice(4)).toEqual(['site v3', 'form fest@primer.bg']);
+
+    const operations = JSON.stringify(vi.mocked(fake.saveOperations).mock.calls[0]![3]);
+    expect(operations).toContain('"backdrop":"/media/event-scene.webp"');
+    expect(operations).toContain('"src":"/media/event-owl.webp"');
+    expect(operations).not.toContain('{{art:');
+    expect(operations).not.toContain('programme-tickets');
+    expect(vi.mocked(fake.saveSiteOperations).mock.calls[0]![2]).toEqual([
+      { type: 'updateTokens', patch: templateTokens('event') },
+    ]);
   });
 });
 
@@ -163,7 +187,7 @@ describe('wizard', () => {
     expect(screen.getByText('Последна проверка')).toBeInTheDocument();
     const review = screen.getByRole('form', { name: 'Всичко наред ли е?' });
     expect(review).toHaveTextContent('Пекарна „Слънце“');
-    expect(review).toHaveTextContent('Услуги, За нас');
+    expect(review).toHaveTextContent('Услуги, За нас, Чести въпроси');
     expect(review).toHaveTextContent('Да, съобщенията идват на hlyab@primer.bg');
 
     // Going back keeps every answer.
@@ -180,19 +204,77 @@ describe('wizard', () => {
 
     const user0 = mockDb.findUserByEmail('demo@primer.bg')!;
     const site = mockDb.getSite(user0.id, projectId)!;
-    expect(site.tokens).toEqual(presets[templates.business.palette]);
+    expect(site.tokens).toEqual(templateTokens('business'));
     expect(review).not.toHaveTextContent('Цветове');
     const home = mockDb.getPage(user0.id, projectId, site.pages[0]!.id)!.page;
     expect(home.root.children.map((block) => block.id)).toEqual([
       'menu',
       'hero',
       'services',
+      'band',
       'about',
+      'faq',
       'contact',
       'footer',
     ]);
     expect(findBlock(home, 'hero-title')?.block.props.text).toBe('Пекарна „Слънце“');
+    // The pictures of the template are the project's own, in its media.
+    const hero = findBlock(home, 'hero')?.block;
+    expect(hero?.props.backdrop).toMatch(/^(\/media\/|data:image\/webp)/);
+    expect(hero?.props.character).toMatch(/^(\/media\/|data:image\/webp)/);
+
     expect(mockDb.getFormSettings(user0.id, projectId)).toEqual({ recipient: 'hlyab@primer.bg' });
+  }, 60_000);
+
+  it('lets the snail paint the pictures for the site only, in the editor, when it can paint', async () => {
+    server.use(
+      http.get('*/__assistant/status', () =>
+        HttpResponse.json({
+          state: 'ready',
+          provider: 'groq',
+          model: 'openai/gpt-oss-120b',
+          image: 'configured',
+        }),
+      ),
+    );
+    loginAsDemo();
+    const { user, router } = renderApp('/new');
+    await question('За какво е сайтът?');
+    await user.click(screen.getByRole('radio', { name: /^Събитие/ }));
+    await next(user);
+    await question('Как се казва?');
+    await user.type(screen.getByRole('textbox', { name: 'Име на сайта' }), 'Колелото');
+    await next(user);
+    await question('Разкажете с няколко изречения');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Няколко изречения' }),
+      'Велосипеден панаир в Пловдив.',
+    );
+    for (const step of ['Искате ли снимка най-горе?', 'Какво да има в сайта?']) {
+      await next(user);
+      await question(step);
+    }
+    await next(user);
+    await question('Да има ли форма за контакт?');
+    await user.click(screen.getByRole('radio', { name: /^Не, без форма/ }));
+    await next(user);
+    await question('Всичко наред ли е?');
+    const paint = screen.getByRole('checkbox', {
+      name: /Охлювът да нарисува картините само за вашия сайт/,
+    });
+    expect(paint).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Създай сайта' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/p\/[^/]+\/edit$/));
+    expect(router.state.location.search).toContain('mode=blocks');
+    const card = await screen.findByRole('region', { name: 'Картините само за вашия сайт' });
+    // Without AI Horde in the tests no picture comes: the template's pictures stay.
+    expect(
+      await within(card).findByText(
+        'Този път не успях да нарисувам картините. Остават тези от темплейта.',
+      ),
+    ).toBeInTheDocument();
+    useSiteArt.setState({ source: null });
   }, 60_000);
 
   it('keeps the answers when the page is opened again in the same tab', async () => {

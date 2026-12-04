@@ -11,8 +11,8 @@ import { supabase } from './client';
  * - in `sessionStorage`, not `localStorage`: it lives only as long as this tab, is not shared
  *   with other tabs and is gone when the tab closes, yet survives the full-page visit to GitHub
  *   and back; it is tied to the account it came with and forgotten at sign-out;
- * - with the scopes it was asked for, so the studio knows when it must ask GitHub again
- *   ("Свържи GitHub" signs in with GitHub once more, with `public_repo` or `repo`);
+ * - with the scopes it was asked for (`public_repo` when signing in), so the studio knows when it
+ *   must ask GitHub again ("Свържи GitHub", with `public_repo` or `repo`);
  * - never logged, and sent only to the API's GitHub endpoint, which does not keep it.
  */
 
@@ -102,18 +102,22 @@ export function keepGitHubToken(session: Session | null): void {
 
 /**
  * "Свържи GitHub": the address of GitHub's sign-in asking for the scope to create repositories;
- * GitHub comes back to /auth/callback and on to `next` (the page the person was on).
+ * GitHub comes back to /auth/callback and on to `next` (the page the person was on). An account
+ * that signs in another way gets GitHub linked to it, so it stays the same account; Supabase must
+ * allow that ("manual linking"), else the error's code is `manual_linking_disabled`.
  */
 export async function githubConnectUrl(scope: GitHubScope, next: string): Promise<string> {
-  const { data, error } = await supabase().auth.signInWithOAuth({
-    provider: 'github',
-    options: {
-      redirectTo: callbackUrl(window.location.origin, next),
-      scopes: scope,
-      skipBrowserRedirect: true,
-    },
-  });
-  if (error || !data.url) throw new Error('GitHub sign-in could not start');
+  const options = {
+    redirectTo: callbackUrl(window.location.origin, next),
+    scopes: scope,
+    skipBrowserRedirect: true,
+  };
+  const auth = supabase().auth;
+  const { data, error } = (await githubLinked())
+    ? await auth.signInWithOAuth({ provider: 'github', options })
+    : await auth.linkIdentity({ provider: 'github', options });
+  if (error) throw error;
+  if (!data.url) throw new Error('GitHub sign-in could not start');
   markGitHubSignIn(scope);
   return data.url;
 }

@@ -36,7 +36,7 @@ export function savedAgo(savedAt: number | null, now: number, language: string):
 }
 
 /** The time now, again every half minute (for "преди 2 минути"). */
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);

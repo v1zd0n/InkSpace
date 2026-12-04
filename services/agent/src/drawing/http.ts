@@ -39,6 +39,8 @@ export interface DrawingServerOptions {
   heartbeatMs?: number;
   /** How long a picture is painted without anyone asking about it. */
   artJobPatienceMs?: number;
+  /** How many pictures may be painted at once. */
+  artJobsMax?: number;
 }
 
 /** The same bounded handler for standalone use and Studio's server-side middleware. */
@@ -52,6 +54,7 @@ export function createDrawingHandler({
   sameOrigin = false,
   heartbeatMs = 10_000,
   artJobPatienceMs = 2 * 60_000,
+  artJobsMax = Number(process.env.ART_JOBS_MAX) || 4,
 }: DrawingServerOptions = {}) {
   let active = false;
   let lastFailure: string | null = null;
@@ -96,6 +99,7 @@ export function createDrawingHandler({
     request: ReturnType<typeof drawingRequestSchema.parse>,
     signal: AbortSignal,
     onPhase: Parameters<typeof makeSite>[0]['onPhase'],
+    onConcept: Parameters<typeof makeSite>[0]['onConcept'],
   ) {
     if (!('provider' in settings) || settings.provider !== 'groq' || !settings.apiKey)
       throw new DrawingProviderError('assistant_model_unavailable', 503);
@@ -138,6 +142,7 @@ export function createDrawingHandler({
           fonts.map((font) => font.id),
         ),
         ...(onPhase ? { onPhase } : {}),
+        ...(onConcept ? { onConcept } : {}),
       });
     } catch (error) {
       if (error instanceof DrawingProviderError || signal.aborted) throw error;
@@ -149,7 +154,8 @@ export function createDrawingHandler({
 
   async function startArt(req: IncomingMessage, json: (status: number, value: unknown) => void) {
     forgetJobs();
-    if ([...artJobs.values()].some((job) => !job.result))
+    // The pictures of a site are painted together: each waits in its own place in the queue.
+    if ([...artJobs.values()].filter((job) => !job.result).length >= artJobsMax)
       return json(429, { code: 'assistant_busy' });
     if (!req.headers['content-type']?.startsWith('application/json'))
       return json(415, { code: 'json_required' });
@@ -190,6 +196,14 @@ export function createDrawingHandler({
         job.result = {
           code: error instanceof DrawingProviderError ? error.code : 'drawing_unavailable',
         };
+        // Why a picture failed stays in the server's log (never the words of the request).
+        if (!signal.aborted)
+          console.warn(
+            'site art:',
+            parsed.data.slot,
+            job.result.code,
+            error instanceof DrawingProviderError ? '' : String(error).slice(0, 300),
+          );
       }
     })();
     return json(202, { id });
@@ -205,8 +219,8 @@ export function createDrawingHandler({
       artJobs.delete(id);
       return json(200, { state: 'stopped' });
     }
+    // A finished picture stays for a while (forgetJobs), so a lost answer does not lose it.
     if (!job.result) return json(200, { state: 'waiting', progress: job.progress });
-    artJobs.delete(id);
     return 'art' in job.result
       ? json(200, { state: 'done', art: job.result.art })
       : json(200, { state: 'failed', code: job.result.code });
@@ -304,10 +318,19 @@ export function createDrawingHandler({
         : await converse(parsed.data, settings, controller.signal, send);
       if (parsed.data.site || conversation?.task === 'site') {
         if (!res.headersSent) begin();
-        const made = await siteFromConversation(parsed.data, controller.signal, (step, detail) => {
-          phase = step;
-          write({ type: 'data-site-progress', data: { phase: step, ...detail }, transient: true });
-        });
+        const made = await siteFromConversation(
+          parsed.data,
+          controller.signal,
+          (step, detail) => {
+            phase = step;
+            write({
+              type: 'data-site-progress',
+              data: { phase: step, ...detail },
+              transient: true,
+            });
+          },
+          (concept) => write({ type: 'data-site-concept', data: concept, transient: true }),
+        );
         if (controller.signal.aborted) return;
         lastFailure = null;
         lastDiagnostic = null;

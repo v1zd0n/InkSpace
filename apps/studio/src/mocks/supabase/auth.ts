@@ -33,7 +33,10 @@ export function userJson(user: MockAuthUser) {
     email_confirmed_at: user.createdAt,
     confirmed_at: user.createdAt,
     phone: '',
-    app_metadata: { provider: user.provider, providers: [user.provider] },
+    app_metadata: {
+      provider: user.provider,
+      providers: user.github ? [user.provider, 'github'] : [user.provider],
+    },
     user_metadata: user.metadata,
     identities: [],
     created_at: user.createdAt,
@@ -206,6 +209,17 @@ export async function handleAuth(
     }
   }
 
+  // Linking GitHub to the signed-in account: the address of GitHub's page, as JSON.
+  if (route === 'user/identities/authorize' && method === 'GET') {
+    const user = caller(state, request);
+    if (!user) return authError(401, 'bad_jwt', 'Invalid token');
+    const visit = crypto.randomUUID();
+    state.linking.set(visit, user.id);
+    const target = new URL(url.href.replace('/user/identities/authorize', '/authorize'));
+    target.searchParams.set('linking', visit);
+    return json({ url: target.href });
+  }
+
   if (route === 'logout' && method === 'POST') {
     const user = caller(state, request);
     if (user) {
@@ -226,7 +240,9 @@ export async function handleAuth(
       return authError(400, 'validation_failed', 'Unsupported provider');
     }
     const code = crypto.randomUUID();
-    state.codes.set(code, providerAccount(state, provider).id);
+    const linking = state.users.get(state.linking.get(url.searchParams.get('linking') ?? '') ?? '');
+    if (linking) linking.github = true;
+    state.codes.set(code, (linking ?? providerAccount(state, provider)).id);
     if (provider === 'github') state.githubCodes.set(code, url.searchParams.get('scopes') ?? '');
     const target = new URL(back);
     target.searchParams.set('code', code);

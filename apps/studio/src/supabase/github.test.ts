@@ -2,6 +2,8 @@ import type { Session } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
 import { standInTokenScopes } from '../mocks/githubStandIn';
+import { addAccount } from '../mocks/supabase/state';
+import { loginAs, loginAsDemo } from '../test/renderApp';
 import { mockSupabase } from '../test/server';
 import { supabase } from './client';
 import {
@@ -80,7 +82,26 @@ describe('the kept GitHub token', () => {
 });
 
 describe('githubConnectUrl', () => {
+  it('links GitHub to an account that signs in another way, which stays the same account', async () => {
+    loginAsDemo();
+    const url = await githubConnectUrl('public_repo', '/p/x/edit?github=1');
+    const answer = await mockSupabase.handle(new Request(url));
+    const code = new URL(answer.headers.get('location') ?? '').searchParams.get('code') ?? '';
+    const { data } = await supabase().auth.exchangeCodeForSession(code);
+    expect(data.session?.user.email).toBe('demo@primer.bg');
+    expect(linkedToGitHub(data.session)).toBe(true);
+    keepGitHubToken(data.session);
+    expect(storedGitHubToken(data.session?.user.id ?? '')?.scopes).toEqual(['public_repo']);
+  });
+
   it('signs in with GitHub asking for the scope, and the token that comes back is kept', async () => {
+    const account = addAccount(mockSupabase.state, {
+      email: 'github@stand-in.test',
+      password: '',
+      provider: 'github',
+      metadata: {},
+    });
+    loginAs(account.id);
     const url = await githubConnectUrl('public_repo', '/p/x/manage/publishing');
     const target = new URL(url);
     expect(target.searchParams.get('provider')).toBe('github');

@@ -15,6 +15,9 @@ interface TreeEntry {
   sha: string;
 }
 
+/** The text the stand-in writes as the LICENSE of a new repository. */
+export const fakeLicence = (key: string) => `Licence ${key}, ana`;
+
 const id = (text: string) => createHash('sha1').update(text).digest('hex');
 
 export interface FakeGitHubOptions {
@@ -46,6 +49,7 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
   const commits = new Map<string, { tree: string; parents: string[]; message: string }>();
   const refs = new Map<string, string>();
   let pagesOn = options.pagesOn ?? false;
+  let beforeMove: (() => void) | null = null;
   let build: { commit: string; states: string[] } | null = null;
 
   const fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
@@ -65,7 +69,12 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
 
     if (method === 'POST' && path === '/user/repos') {
       if (options.canCreate === false) return notFound();
-      const wanted = body as { name: string; private: boolean; auto_init?: boolean };
+      const wanted = body as {
+        name: string;
+        private: boolean;
+        auto_init?: boolean;
+        license_template?: string;
+      };
       if (wanted.name === repository) {
         return json(
           {
@@ -89,6 +98,11 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
         const readme = gitBlobSha('# readme');
         blobs.set(readme, '# readme');
         const entries = [{ path: 'README.md', type: 'blob', sha: readme }];
+        if (wanted.license_template) {
+          const text = fakeLicence(wanted.license_template);
+          blobs.set(gitBlobSha(text), text);
+          entries.push({ path: 'LICENSE', type: 'blob', sha: gitBlobSha(text) });
+        }
         const tree = id(JSON.stringify(entries));
         trees.set(tree, entries);
         const commit = { tree, parents: [], message: 'Initial commit' };
@@ -108,6 +122,7 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
         201,
       );
     }
+    if (method === 'PATCH' && path === `/repos/ana/${repository}`) return json({});
     if (!inRepository) return notFound();
 
     let match: RegExpMatchArray | null;
@@ -127,6 +142,12 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
       const tree = trees.get(match[1]!);
       return tree ? json({ tree, truncated: false }) : notFound();
     }
+    if (method === 'GET' && (match = path.match(/^\/git\/blobs\/(\w+)$/))) {
+      const text = blobs.get(match[1]!);
+      return text === undefined
+        ? notFound()
+        : json({ content: Buffer.from(text).toString('base64'), encoding: 'base64' });
+    }
     if (method === 'POST' && path === '/git/blobs') {
       const { content } = body as { content: string };
       const bytes = Buffer.from(content, 'base64');
@@ -135,8 +156,22 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
       return json({ sha }, 201);
     }
     if (method === 'POST' && path === '/git/trees') {
-      const entries = (body as { tree: TreeEntry[] }).tree;
-      if (entries.some((entry) => !blobs.has(entry.sha))) return json({ message: 'bad sha' }, 422);
+      const wanted = body as {
+        base_tree?: string;
+        tree: { path: string; type: string; sha: string | null }[];
+      };
+      if (wanted.tree.some((entry) => entry.sha !== null && !blobs.has(entry.sha))) {
+        return json({ message: 'bad sha' }, 422);
+      }
+      // With a base tree, the other files stay and a null id removes a file.
+      const merged = new Map(
+        (wanted.base_tree ? trees.get(wanted.base_tree)! : []).map((entry) => [entry.path, entry]),
+      );
+      for (const { path, type, sha } of wanted.tree) {
+        if (sha === null) merged.delete(path);
+        else merged.set(path, { path, type, sha });
+      }
+      const entries = [...merged.values()];
       const sha = id(JSON.stringify(entries));
       trees.set(sha, entries);
       return json({ sha }, 201);
@@ -157,6 +192,11 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
     }
     if (method === 'PATCH' && (match = path.match(/^\/git\/refs\/heads\/(.+)$/))) {
       const name = decodeURIComponent(match[1]!);
+      if (beforeMove) {
+        const first = beforeMove;
+        beforeMove = null;
+        first();
+      }
       const { sha } = body as { sha: string };
       // Without force, the new commit must have the branch's last one as its parent.
       if (!commits.get(sha)?.parents.includes(refs.get(name)!)) {
@@ -200,5 +240,44 @@ export function fakeGitHub(options: FakeGitHubOptions = {}) {
     return new Map(trees.get(commit.tree)!.map((entry) => [entry.path, blobs.get(entry.sha)]));
   };
 
-  return { calls, blobs, commits, refs, published, fetch: fetch as typeof globalThis.fetch };
+  /** Somebody's own commit on the branch: files added or changed (null: removed). */
+  const commitFiles = (files: Record<string, string | null>, branch = 'main') => {
+    const parent = refs.get(branch)!;
+    const merged = new Map(
+      trees.get(commits.get(parent)!.tree)!.map((entry) => [entry.path, entry]),
+    );
+    for (const [path, text] of Object.entries(files)) {
+      if (text === null) {
+        merged.delete(path);
+        continue;
+      }
+      blobs.set(gitBlobSha(text), text);
+      merged.set(path, { path, type: 'blob', sha: gitBlobSha(text) });
+    }
+    const entries = [...merged.values()];
+    const tree = id(JSON.stringify(entries));
+    trees.set(tree, entries);
+    const commit = { tree, parents: [parent], message: 'By hand' };
+    const sha = id(JSON.stringify(commit));
+    commits.set(sha, commit);
+    refs.set(branch, sha);
+  };
+
+  return {
+    calls,
+    blobs,
+    commits,
+    refs,
+    published,
+    commitFiles,
+    /** Runs once, right before the next commit would go on a branch. */
+    onNextMove: (action: () => void) => {
+      beforeMove = action;
+    },
+    /** The repository is deleted on GitHub. */
+    removeRepository: () => {
+      repository = null;
+    },
+    fetch: fetch as typeof globalThis.fetch,
+  };
 }
