@@ -921,6 +921,12 @@ export class PaintEngine {
     this.requestRender();
   }
 
+  /** Erases between two points with the brush's size, from the hand's eraser. */
+  eraseLive(from: Point, to: Point): void {
+    this.paintOps(eraserSegment(from, to, this.options.paint.size));
+    this.requestRender();
+  }
+
   /** What a live tool painted becomes one step of the history. */
   commitLive(action: PaintAction): void {
     this.commit(action);
