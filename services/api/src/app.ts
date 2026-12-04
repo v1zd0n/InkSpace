@@ -122,6 +122,8 @@ export interface PublishingOptions {
   runtimeUrl?: string | null;
   /** The sites' server's public IPv4 address, for own domains' A record (`SITES_IPV4`). */
   ipv4?: string | null;
+  /** Where own domains' `www` CNAME points (`SITES_CNAME_TARGET`); none: the site's subdomain. */
+  cnameTarget?: string | null;
 }
 
 const statusCodes: Record<number, string> = {
@@ -349,6 +351,7 @@ export async function buildApp({
         db,
         publisher: publishing?.publisher ?? null,
         ipv4: publishing?.ipv4 ?? null,
+        cnameTarget: publishing?.cnameTarget ?? null,
         dns,
       });
       await api.register(mediaRoutes, { db, storage });

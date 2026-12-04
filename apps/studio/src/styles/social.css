@@ -447,6 +447,7 @@ img.avatar {
 
 .together {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-4);
 }
@@ -569,55 +570,71 @@ img.avatar {
 }
 
 .together-chat__log {
-  display: grid;
-  gap: var(--space-2);
+  max-height: min(44vh, 23rem);
   margin: 0;
-  padding: 0;
+  padding: 0.4rem 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
 .together-chat__message {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  align-items: baseline;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border: 2px solid rgb(42 37 34 / 18%);
-  border-radius: 0.75rem;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.55rem 0.35rem 0.15rem;
+  border-radius: 0.4rem;
 }
 
-/* Said aloud (live captions): a dashed frame, and "казано на глас" in words. */
-.together-chat__message--caption {
-  border-style: dashed;
+.together-chat__message[data-continued] {
+  padding-top: 0.1rem;
+}
+
+.together-chat__message:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.together-chat__body {
+  grid-column: 2;
 }
 
 .together-chat__message p {
-  flex-basis: 100%;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.together-chat__author {
-  font-weight: 700;
+.together-chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+  align-items: baseline;
+  font-size: 0.9rem;
 }
 
 .together-chat__kind,
-.together-chat__time {
-  font-size: var(--text-sm);
+.together-chat__meta time {
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
 .together-chat__form {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.75rem;
 }
 
 .together-chat__form .field__input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
+  background: transparent;
+  border-color: transparent;
 }
 
 .together__end {
@@ -762,43 +779,269 @@ img.avatar {
   outline-offset: 2px;
 }
 
-.together-voice__buttons {
+.together-channel-title {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.together-voice {
+  --voice-paper: var(--ed-panel, var(--at-card, var(--color-surface)));
+  --voice-tray: var(--ed-tile, var(--color-surface-2));
+  --voice-line: var(--ed-panel-line, var(--color-border-soft));
+  --voice-text: var(--ed-text, var(--color-text));
+  --voice-muted: var(--ed-muted, var(--color-muted));
+  --voice-speaking: var(--ed-green-ink, var(--color-success));
+  --voice-accent: var(--ed-teal-ink, var(--color-success));
+  --voice-accent-tint: var(--ed-teal-tint, var(--color-success-bg));
+  --voice-danger: var(--ed-coral-ink, var(--color-danger));
+  --voice-danger-tint: var(--ed-coral-tint, var(--color-danger-bg));
+  --voice-radius: var(--ed-radius, var(--radius-lg));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  color: var(--voice-text);
+  background: var(--voice-paper);
+  border: 1px solid var(--voice-line);
+  border-radius: var(--voice-radius);
+}
+
+.together-voice .together-channel-title {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.together-voice .together-channel-title .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--voice-accent);
 }
 
 .together-voice__people {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  gap: 0.4rem;
   margin: 0;
-  padding: 0;
+  padding: 0.25rem 0.65rem 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
   list-style: none;
 }
 
 .together-voice__person {
   display: grid;
-  gap: var(--space-1);
+  flex: 0 0 3.2rem;
+  justify-items: center;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
-.together-voice__person input[type='range'] {
-  width: 100%;
-  min-height: 1.5rem;
+.together-voice__portrait {
+  position: relative;
+  display: flex;
+  padding: 0.2rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
 }
 
-.together-voice__speaking {
-  font-weight: 700;
+.together-voice__person[data-speaking] .together-voice__portrait {
+  border-color: var(--voice-speaking);
 }
 
-.together-voice__captions h4 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-md);
+.together-voice__portrait .avatar {
+  width: 2rem;
+  height: 2rem;
 }
 
-.together-voice__captions ul {
+.together-voice__mute-badge {
+  position: absolute;
+  inset-inline-end: -0.15rem;
+  bottom: -0.1rem;
   display: grid;
-  gap: var(--space-1);
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--voice-danger);
+  background: var(--voice-danger-tint);
+  border: 1px solid var(--voice-paper);
+  border-radius: 50%;
+}
+
+.together-voice__mute-badge svg {
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.together-voice__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--voice-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.together-voice__bar {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.45rem;
+  background: var(--voice-tray);
+  border-top: 1px solid var(--voice-line);
+  border-radius: 0 0 calc(var(--voice-radius) - 1px) calc(var(--voice-radius) - 1px);
+}
+
+.together-voice__status {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
+  padding-inline: 0.2rem;
+  color: var(--voice-speaking);
+  font-size: 0.75rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.together-voice__status::first-letter {
+  text-transform: uppercase;
+}
+
+.together-voice__status[data-muted='true'] {
+  color: var(--voice-muted);
+}
+
+.together-voice__action,
+.together-voice__join {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  color: var(--voice-text);
+  font: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ed-radius-sm, var(--radius-sm));
+  cursor: pointer;
+}
+
+.together-voice__action {
+  flex: 0 0 2.25rem;
   padding: 0;
-  list-style: none;
+}
+
+.together-voice__join {
+  flex: 1 1 8rem;
+  justify-content: start;
+  padding: 0.35rem 0.6rem;
+  color: var(--voice-accent);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-align: start;
+}
+
+.together-voice__action .icon,
+.together-voice__join .icon,
+.together-voice__caption-setting .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.together-voice__action:hover,
+.together-voice__join:hover,
+.together-voice__action[aria-expanded='true'] {
+  color: var(--voice-accent);
+  background: var(--voice-accent-tint);
+}
+
+.together-voice__action:focus-visible,
+.together-voice__join:focus-visible,
+.together-voice__settings input:focus-visible {
+  outline: 2px solid var(--voice-accent);
+  outline-offset: 1px;
+}
+
+.together-voice__action[aria-pressed='true'],
+.together-voice__hangup {
+  color: var(--voice-danger);
+  background: var(--voice-danger-tint);
+}
+
+.together-voice__hangup:hover,
+.together-voice__action[aria-pressed='true']:hover {
+  color: var(--voice-danger);
+  background: color-mix(in srgb, var(--voice-danger) 9%, var(--voice-danger-tint));
+}
+
+.together-voice:has(.together-voice__settings:not([hidden])) .together-voice__bar {
+  border-radius: 0;
+}
+
+.together-voice__settings:not([hidden]) {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--voice-line);
+}
+
+.together-voice__volume,
+.together-voice__captions {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+}
+
+.together-voice__volume input {
+  width: 100%;
+  min-width: 0;
+  min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--voice-accent);
+}
+
+.together-voice__caption-setting,
+.together-voice__caption-setting span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.together-voice__caption-setting {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.together-voice__settings .together-note {
+  color: var(--voice-muted);
+}
+
+.together-voice > .form-alert {
+  margin: 0.6rem;
+}
+
+.room-captions {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+
+.room-captions p {
+  max-width: min(100%, 36rem);
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  color: #fff;
+  background: rgb(22 27 25 / 94%);
+  border-radius: 0.45rem;
+  font-size: clamp(0.85rem, 2vw, 1rem);
+  text-align: center;
+  overflow-wrap: anywhere;
 }

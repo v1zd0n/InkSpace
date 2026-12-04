@@ -18,10 +18,17 @@ import { TogetherPanel } from './TogetherPanel';
  * What a guest draws: the sketch or the painting over the owner's page (only the open one is
  * there, so the others see which one they are on).
  */
-function RoomSurfaces() {
+function RoomSurfaces({ finished }: { finished: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState('sketch');
   const labelId = useId();
+  if (finished && open !== 'paint')
+    return <Link to={paths.friends}>{t('notifications.toFriends')}</Link>;
+  const paint = {
+    id: 'paint',
+    label: t('rooms.page.paint'),
+    content: open === 'paint' && <GuestPaint readOnly={finished} />,
+  };
   return (
     <>
       <h2 id={labelId} className="visually-hidden">
@@ -31,19 +38,20 @@ function RoomSurfaces() {
         labelledBy={labelId}
         activeId={open}
         onActiveChange={setOpen}
-        tabs={[
-          {
-            id: 'sketch',
-            label: t('rooms.page.sketch'),
-            content: open === 'sketch' && <GuestSketch />,
-          },
-          {
-            id: 'paint',
-            label: t('rooms.page.paint'),
-            content: open === 'paint' && <GuestPaint />,
-          },
-        ]}
+        tabs={
+          finished
+            ? [paint]
+            : [
+                {
+                  id: 'sketch',
+                  label: t('rooms.page.sketch'),
+                  content: open === 'sketch' && <GuestSketch />,
+                },
+                paint,
+              ]
+        }
       />
+      {finished && <Link to={paths.friends}>{t('notifications.toFriends')}</Link>}
     </>
   );
 }
@@ -68,6 +76,7 @@ export function RoomPage() {
   const { room, problem } = useLoaderData<typeof roomLoader>();
   const me = useSessionStore((state) => state.user?.id);
   const ended = useRoom((state) => state.phase === 'ended');
+  const review = useRoom((state) => state.ended === 'closed' || state.ended === 'left');
   const live = useRoom((state) => state.phase === 'live');
   useDocumentTitle(room ? room.title : t('rooms.title'));
 
@@ -99,12 +108,12 @@ export function RoomPage() {
       </div>
       <div className="room-page__body">
         <div className="room-page__drawing">
-          {ended ? (
+          {live || review ? (
+            <RoomSurfaces finished={!live} />
+          ) : ended ? (
             <p>
               <Link to={paths.friends}>{t('notifications.toFriends')}</Link>
             </p>
-          ) : live ? (
-            <RoomSurfaces />
           ) : (
             <p className="together-note">{t('rooms.connecting')}</p>
           )}

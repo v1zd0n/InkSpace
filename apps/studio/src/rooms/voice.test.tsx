@@ -122,8 +122,9 @@ describe('the voice chat of a room', () => {
   });
 
   it("plays a friend's voice with a loudness of its own", async () => {
-    const { voice, anaId } = await inAnasRoom();
+    const { user, voice, anaId } = await inAnasRoom();
     roomVoices.emit(anaId, fakeMicrophone().stream);
+    await user.click(await within(voice).findByRole('button', { name: 'Настройки на разговора' }));
     const loud = await within(voice).findByRole('slider', { name: 'Сила на звука: Ана Иванова' });
     expect(loud).toHaveValue('100');
     fireEvent.change(loud, { target: { value: '60' } });
@@ -138,6 +139,7 @@ describe('the voice chat of a room', () => {
     const { user, voice, channel, received } = await inAnasRoom();
     getUserMedia.mockResolvedValue(fakeMicrophone().stream);
     await user.click(within(voice).getByRole('button', { name: 'Включи се в разговора' }));
+    await user.click(within(voice).getByRole('button', { name: 'Настройки на разговора' }));
     const captions = await within(voice).findByRole('switch', { name: 'Живи надписи' });
     expect(captions).toHaveAccessibleDescription(/минава през Google/);
     await user.click(captions);
@@ -156,8 +158,12 @@ describe('the voice chat of a room', () => {
     );
 
     channel.send({ t: 'caption', text: 'Добре, а аз небето', final: false });
-    expect(await within(voice).findByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
+    const overlay = await screen.findByRole('group', { name: 'Казва се сега' });
+    expect(overlay.closest('.sketch-stage')).not.toBeNull();
+    expect(within(overlay).getByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
     channel.send({ t: 'caption', text: 'Добре, а аз небето', final: true });
-    await waitFor(() => expect(within(voice).queryByText(/небето/)).toBeNull());
+    expect(within(overlay).getByText('Ана Иванова: Добре, а аз небето')).toBeVisible();
+    channel.send({ t: 'caption', text: '', final: true });
+    await waitFor(() => expect(within(overlay).queryByText(/небето/)).toBeNull());
   });
 });

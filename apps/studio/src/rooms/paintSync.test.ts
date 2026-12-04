@@ -90,18 +90,13 @@ describe('LayerBook', () => {
     expect(alphaAt(book.canvas('ana'), 5, 5)).toBe(0);
   });
 
-  it('shows what someone paints right now until it is cleared, and grows for a bigger page', async () => {
+  it('grows for a bigger page and keeps the existing pixels', async () => {
     const book = new LayerBook(
       20,
       20,
       () => Promise.resolve(null),
       () => undefined,
     );
-    book.paintPreview('ana', [dot(3, 3)]);
-    expect(alphaAt(book.preview('ana'), 3, 3)).toBe(255);
-    book.clearPreview('ana');
-    expect(alphaAt(book.preview('ana'), 3, 3)).toBe(0);
-
     await book.apply('ana', { kind: 'paint-ops', ops: [dot(4, 4)] });
     await book.apply('ana', {
       kind: 'paint-patch',

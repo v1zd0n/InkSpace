@@ -356,6 +356,12 @@ function Landing() {
           <p>
             <Link to={paths.accessibility}>{t('statement.link')}</Link>
           </p>
+          <p>
+            <Link to={paths.privacy}>{t('legal.privacyLink')}</Link>
+          </p>
+          <p>
+            <Link to={paths.terms}>{t('legal.termsLink')}</Link>
+          </p>
           <p>{t('landing.footer.copyright')}</p>
         </div>
       </footer>

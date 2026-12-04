@@ -24,6 +24,7 @@ import { InvitePage } from './friends/InvitePage';
 import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
 import { HelpArticlePage, HelpPage } from './help/HelpPage';
 import { LandingPage } from './landing/LandingPage';
+import { PrivacyPage, TermsPage } from './legal/LegalPages';
 import { withPageTransitions } from './components/pageTransitions';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
@@ -50,6 +51,7 @@ import { ProfilePage } from './profile/ProfilePage';
  * All studio routes:
  *   /                              start page: the idea, and the way in (everyone)
  *   /accessibility                 accessibility statement and problem reports (everyone)
+ *   /privacy, /terms               privacy and cookies, terms of use (everyone)
  *   /login, /register              guests only (Supabase Auth: e-mail, Google, GitHub)
  *   /forgot-password               guests only: the e-mail with a link to a new password
  *   /reset-password                the new password, after that link
@@ -105,6 +107,22 @@ export const routes: RouteObject[] = [
           {
             path: 'accessibility',
             Component: AccessibilityPage,
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+          {
+            path: 'privacy',
+            Component: PrivacyPage,
+            loader: async () => {
+              await ensureSession();
+              return null;
+            },
+          },
+          {
+            path: 'terms',
+            Component: TermsPage,
             loader: async () => {
               await ensureSession();
               return null;

@@ -27,7 +27,10 @@ status.inkspace.app ─▶ │ inkspace-status → D1 checks                    
   One value per site means one KV write per publish (the free plan allows 1,000 writes a day)
   and visitors never see half of an old version and half of a new one.
 - The files are also kept on the server, so a site's own domain (`www.<own domain>`, which
-  points at the server) is still served by the API.
+  points at the server) is still served by the API. Own domains must not point at
+  `<name>.inkspace.app`, which leads to this Worker: their `www` CNAME points at
+  `domains.inkspace.app`, an A record for the server with the proxy off (grey cloud), named in
+  the API's `SITES_CNAME_TARGET`.
 - KV keeps values up to 25 MiB: a larger site is refused before it is sent.
 - Changes reach every Cloudflare location within about a minute (KV and its `cacheTtl`).
 - The API's settings: `SITES_CLOUDFLARE_URL` (the `workers.dev` address) and

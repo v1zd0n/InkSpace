@@ -32,7 +32,8 @@ with Cloudflare in front:
 - **The published sites** (`<name>.inkspace.app`) are on Cloudflare, not on the server: the
   `inkspace-sites` Worker serves them from Workers KV (`infra/cloudflare/README.md`). The server
   keeps a copy only for own domains, which still point at it and get their certificates from
-  Let's Encrypt.
+  Let's Encrypt. They reach it through `domains.inkspace.app`, a DNS-only record (no proxy) for
+  the static IP: the `www` CNAME of every own domain points there (`SITES_CNAME_TARGET`).
 - **The status page** is a Worker of its own at `https://status.inkspace.app/`.
 
 ### Updating: the Deploy workflow
@@ -138,6 +139,9 @@ In `.env`:
 - The "Production" part: `STUDIO_DOMAIN`, `SITES_DOMAIN`, `RUNTIME_DOMAIN` and `ACME_EMAIL`
   (Let's Encrypt writes there when a certificate has a problem). `SITES_IPV4` = the server's
   address, so owners of own domains also get an A record for the bare domain.
+  `SITES_CNAME_TARGET` = a name that leads straight to the server, which own domains' `www`
+  points at. It is needed when the subdomains are on Cloudflare (`SITES_CLOUDFLARE_URL`), since a
+  subdomain then leads to the sites Worker, which serves only our own names.
 - Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` of any SMTP
   provider (Brevo and Mailjet have free plans; with Gmail use an app password). Contact form
   messages and team invitations are sent with it; without it they are only written to the log.

@@ -44,6 +44,11 @@ export interface Config {
     /** The public IPv4 address of the sites' server, for own domains' A records (`SITES_IPV4`). */
     ipv4: string | null;
     /**
+     * A name that leads straight to the sites' server, not through a proxy, for own domains'
+     * `www` CNAME (`SITES_CNAME_TARGET`); none: the site's own subdomain.
+     */
+    cnameTarget: string | null;
+    /**
      * The sites Worker on Cloudflare (`SITES_CLOUDFLARE_URL`, `SITES_CLOUDFLARE_TOKEN`): with it,
      * our subdomains are served by Cloudflare; the files are still kept in `root` for own domains.
      */
@@ -116,6 +121,7 @@ export function loadConfig(env?: Record<string, string | undefined>): Config {
       scheme: env.SITES_SCHEME === 'http' || (!env.SITES_SCHEME && local) ? 'http' : 'https',
       serve: env.SITES_SERVE ? env.SITES_SERVE === 'true' : env.NODE_ENV !== 'production',
       ipv4: sitesIpv4(env.SITES_IPV4),
+      cnameTarget: sitesCnameTarget(env.SITES_CNAME_TARGET),
       cloudflare: sitesCloudflare(env),
     },
     runtime: {
@@ -179,6 +185,17 @@ function sitesIpv4(value: string | undefined): string | null {
   if (!value) return null;
   if (isIPv4(value.trim())) return value.trim();
   throw new Error(`SITES_IPV4 must be an IPv4 address, not "${value}".`);
+}
+
+const hostPattern = /^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(?:\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
+
+function sitesCnameTarget(value: string | undefined): string | null {
+  const host = value?.trim().toLowerCase().replace(/\.$/, '');
+  if (!host) return null;
+  if (hostPattern.test(host)) return host;
+  throw new Error(
+    `SITES_CNAME_TARGET must be a host name such as domains.example.bg, not "${value}".`,
+  );
 }
 
 /** The address of the test database: the same server, the database name with `_test` added. */

@@ -74,6 +74,9 @@ async function paintWithAna() {
   await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
   await screen.findByText('Всичко е запазено в сайта.');
   await waitFor(() => expect(useRoom.getState().phase).toBe('live'));
+  await waitFor(() =>
+    expect(document.querySelector('.paint-stage__surface')).not.toHaveAttribute('aria-busy'),
+  );
   const cursor = screen.getByRole('button', { name: 'Курсор за рисуване' });
   return { ...rendered, cursor, channel, received, steps, roomId: room.id };
 }
@@ -84,7 +87,7 @@ const alphaAt = (x: number, y: number) => {
 };
 
 describe('painting together over the site', () => {
-  it('sends my strokes, and shows a friend’s on a layer of their own', async () => {
+  it('sends my strokes and preserves a friend’s unrelated paint when I undo', async () => {
     const { user, cursor, channel, received, steps } = await paintWithAna();
     expect(received).toContainEqual(expect.objectContaining({ t: 'status', surface: 'paint' }));
 
@@ -108,14 +111,51 @@ describe('painting together over the site', () => {
       },
     });
     await waitFor(() => expect(alphaAt(300, 300)).toBe(255));
-    // Her paint is not mine: my undo leaves it.
+    // Undo preserves a friend's unrelated changes.
     await user.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(steps().at(-1)).toMatchObject({ kind: 'paint-patch' }));
     expect(alphaAt(300, 300)).toBe(255);
   });
 
+  it('draws over a friend, erases both people’s paint, and keeps the remaining ink on close', async () => {
+    const { channel, steps } = await paintWithAna();
+    const engine = usePaintBridge.getState().engine!;
+    const point = { x: 300, y: 300 };
+    const kept = { x: 340, y: 300 };
+    channel.send({
+      t: 'step',
+      surface: 'paint',
+      seq: 0,
+      change: {
+        kind: 'paint-ops',
+        order: 2,
+        ops: [point, kept].map(({ x, y }) => ({ kind: 'dot', x, y, radius: 4, color: '#1d6fb8' })),
+      },
+    });
+    await waitFor(() => expect(engine.colorAt(point)).toBe('#1d6fb8'));
+    engine.setOptions({
+      ...engine.options,
+      tool: 'brush',
+      paint: { color: '#d9412f', size: 12, opacity: 1 },
+    });
+    engine.press(point);
+    engine.release(point);
+    await waitFor(() => expect(engine.colorAt(point)).toBe('#d9412f'));
+    engine.setOptions({ ...engine.options, tool: 'eraser' });
+    engine.press(point);
+    engine.release(point);
+    await waitFor(() => expect(alphaAt(point.x, point.y)).toBe(0));
+    expect(steps().at(-1)).toMatchObject({ kind: 'paint-ops', order: 4 });
+    await useRoom.getState().close();
+    expect(useRoom.getState().phase).toBe('ended');
+    expect(engine.colorAt(kept)).toBe('#1d6fb8');
+    expect(alphaAt(point.x, point.y)).toBe(0);
+  });
+
   it('shows where a friend is painting, with their name', async () => {
     const { channel } = await paintWithAna();
+    const canvas = document.querySelector<HTMLCanvasElement>('.paint-stage__canvas')!;
+    const previewAlpha = () => canvas.getContext('2d')!.getImageData(200, 150, 1, 1).data[3];
     channel.send({
       t: 'live',
       surface: 'paint',
@@ -126,9 +166,10 @@ describe('painting together over the site', () => {
       expect(document.querySelector('.live-sketcher')).toHaveTextContent('Ана Иванова'),
     );
     // What she paints right now is seen at once, before it is a step.
-    await waitFor(() => expect(alphaAt(200, 150)).toBe(255));
+    await waitFor(() => expect(previewAlpha()).toBe(255));
+    expect(alphaAt(200, 150)).toBe(0);
     channel.send({ t: 'live', surface: 'paint', cursor: null, done: true });
     await waitFor(() => expect(document.querySelector('.live-sketcher')).toBeNull());
-    expect(alphaAt(200, 150)).toBe(0);
+    await waitFor(() => expect(previewAlpha()).toBe(0));
   });
 });
