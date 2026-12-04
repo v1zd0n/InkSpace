@@ -21,8 +21,9 @@ function LogoName({ name }: { name: string }) {
 }
 
 /**
- * The brand: the snail, the project's painter with its palette and brush (its resting picture,
- * art/snail/clips/idle.webp, cropped to its outline), and the name.
+ * The brand: the snail, the project's painter with its palette and brush (its resting pose,
+ * snail_avatar/video-start/start-34.png, cut out and cropped to its outline; the same picture as
+ * public/favicon.ico and the app icons), and the name.
  * The mark is decoration; the name is real text, so links that contain the logo are named by it.
  */
 export function Logo({ showName = true }: { showName?: boolean }) {

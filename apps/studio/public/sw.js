@@ -17,7 +17,7 @@ const shellCache = 'ssb-shell-v1';
 // The same name in src/pwa/serviceWorker.ts, which adds what the first visit loaded.
 const assetCache = 'ssb-assets-v1';
 const shellPage = '/index.html';
-const kept = [shellPage, '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
+const kept = [shellPage, '/manifest.webmanifest', '/favicon.ico', '/icons/icon-192.png'];
 // Old builds leave their files behind; the oldest go first above this number.
 const maxAssets = 300;
 // Files that can be opened in the address bar but are not pages of the app.
