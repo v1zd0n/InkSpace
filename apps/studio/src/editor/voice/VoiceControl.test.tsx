@@ -1,3 +1,4 @@
+import { announce } from '@ssb/a11y';
 import { parsePoints } from '@ssb/paint';
 import { findBlock } from '@ssb/schema';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -62,6 +63,22 @@ describe('voice control in the editor', () => {
     act(() => useVoiceStore.setState({ speaking: false }));
     expect(latest()).not.toBe(first);
     expect(latest().continuous).toBe(true);
+  });
+
+  it('listens again after a spoken reply without announcing it over the answer', async () => {
+    await openEditor();
+    act(() => useVoiceStore.getState().controls?.setHandsFree(true));
+    await waitFor(() => expect(liveText()).toBe('Слушам…'));
+    act(() => useVoiceStore.setState({ speaking: true }));
+    act(() => announce('Готово: „Куче“ е нарисувана в средата.'));
+    await waitFor(() => expect(liveText()).toBe('Готово: „Куче“ е нарисувана в средата.'));
+    const before = latest();
+    act(() => useVoiceStore.setState({ speaking: false }));
+    // The microphone is back, but the answer stays what the screen reader reads.
+    expect(latest()).not.toBe(before);
+    expect(useVoiceStore.getState().listening).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(liveText()).toBe('Готово: „Куче“ е нарисувана в средата.');
   });
   beforeEach(() => {
     installFakeRecognition();
@@ -132,7 +149,7 @@ describe('voice control in the editor', () => {
     expect(first.continuous).toBe(true);
     // The browser ends a long session; hands-free starts listening again.
     act(() => first.onend?.());
-    expect(latest()).not.toBe(first);
+    await waitFor(() => expect(latest()).not.toBe(first));
     expect(latest().start).toHaveBeenCalled();
 
     act(() => latest().hear('спри да слушаш'));

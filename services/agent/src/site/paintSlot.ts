@@ -293,9 +293,11 @@ export async function paintSlot(
   },
 ): Promise<SiteArt> {
   // A scene painted over a picture of the person needs the model that was tried out with it.
-  const brush = request.reference ? 'flux' : chooseBrush(request.kit, await queues());
-  const prompt = artPrompt(request, brushes[brush]);
   const scene = request.kind === 'scene';
+  const opening = scene && request.slot === 'scene' && !request.reference && !request.adapt;
+  const brush = request.reference ? 'flux' : chooseBrush(request.kit, await queues(), opening);
+  const prompt = artPrompt(request, brushes[brush]);
+  const waitMs = opening ? 3 * 60_000 : 45 * 60_000;
   const reference =
     request.reference && scene
       ? (
@@ -321,8 +323,12 @@ export async function paintSlot(
     {
       signal,
       send,
-      onProgress: (progress) => onProgress({ ...progress, brush }),
-      waitMs: 45 * 60_000,
+      onProgress: (progress) => {
+        if (opening && progress.phase === 'queued' && (progress.seconds ?? 0) > waitMs / 1000)
+          throw new DrawingProviderError('drawing_image_timeout', 503);
+        onProgress({ ...progress, brush });
+      },
+      waitMs,
     },
   );
   const problems: string[] = [];

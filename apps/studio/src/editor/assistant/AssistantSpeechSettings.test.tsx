@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,7 +75,7 @@ describe('the snail voice settings', () => {
     expect(screen.getByRole('option', { name: 'Втори (bg-BG)' })).toBeInTheDocument();
   });
 
-  it('reads only a newly finished answer and reports missing language support without losing text', () => {
+  it('reads only a newly finished answer and reports missing language support without losing text', async () => {
     const { synthesis } = installSpeech();
     const message: AssistantMessage = {
       id: 'new',
@@ -97,6 +97,6 @@ describe('the snail voice settings', () => {
     expect(useVoiceStore.getState().speaking).toBe(false);
     synthesis.getVoices.mockReturnValue([]);
     act(() => readAssistantReply('Текстът остава.', 'bg'));
-    expect(useVoiceStore.getState().speechProblem).toBe(true);
+    await waitFor(() => expect(useVoiceStore.getState().speechProblem).toBe(true));
   });
 });

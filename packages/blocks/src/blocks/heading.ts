@@ -77,13 +77,14 @@ export default defineBlock({
     return font ? [font] : [];
   },
   css: [
-    ':where(h1.t-heading, .t-heading--group > h1) { font-size: var(--text-3xl); }',
-    ':where(h2.t-heading, .t-heading--group > h2) { font-size: var(--text-2xl); }',
-    ':where(h3.t-heading, .t-heading--group > h3) { font-size: var(--text-xl); }',
-    ':where(h4.t-heading, h5.t-heading, h6.t-heading) { font-size: var(--text-lg); }',
-    ':where(.t-heading--group > h4, .t-heading--group > h5, .t-heading--group > h6) { font-size: var(--text-lg); }',
+    ':where(.t-heading, .t-heading--group > .t-heading__title, .t-heading__eyebrow) { min-inline-size: 0; overflow-wrap: anywhere; hyphens: auto; }',
+    ':where(.t-heading--group > .t-heading__title, .t-heading) { text-wrap: balance; }',
+    ':where(h1.t-heading, .t-heading--group:has(> h1)) { font-size: var(--text-3xl); }',
+    ':where(h2.t-heading, .t-heading--group:has(> h2)) { font-size: var(--text-2xl); }',
+    ':where(h3.t-heading, .t-heading--group:has(> h3)) { font-size: var(--text-xl); }',
+    ':where(h4.t-heading, h5.t-heading, h6.t-heading, .t-heading--group:has(> :is(h4, h5, h6))) { font-size: var(--text-lg); }',
     ':where(.t-heading--group) { margin: 0 0 var(--space-3); }',
-    ':where(.t-heading--group > .t-heading__title) { margin: 0; }',
+    ':where(.t-heading--group > .t-heading__title) { margin: 0; font-size: inherit; }',
     // The small line above: the main colour, in spaced capitals; on a coloured band it takes the
     // band's text colour, which is always readable there.
     ':where(.t-heading__eyebrow) { margin: 0 0 var(--space-2); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-primary); }',

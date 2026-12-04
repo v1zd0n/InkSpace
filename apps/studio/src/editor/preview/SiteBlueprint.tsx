@@ -6,8 +6,7 @@ import { lessMotion } from '../../art/snail/motion';
 import { Snail } from '../../art/snail/Snail';
 import { useAssistantStore } from '../assistant/assistantStore';
 import type { SiteConcept } from '../assistant/siteParts';
-import { useSketchTime } from '../assistant/sketchTime';
-import { blueprintOf, partMs, sheetWidth, sketchMs, startOf, writtenParts } from './blueprint';
+import { blueprintOf, partMs, sheetWidth, startOf, writtenParts } from './blueprint';
 
 const asPicture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
@@ -22,27 +21,25 @@ export function SiteBlueprint() {
   const progress = useAssistantStore((state) => state.siteProgress);
   if (!concept) return null;
   return (
-    <>
-      <Sheet key={concept.world.name} concept={concept} phase={progress?.phase ?? 'build'} />
-      <SkipSketch />
-    </>
+    <Blueprint key={concept.world.name} concept={concept} phase={progress?.phase ?? 'build'} />
   );
 }
 
-/** Shows the site at once, when it is ready before the sketch is. */
-function SkipSketch() {
+function Blueprint({ concept, phase }: { concept: SiteConcept; phase: string }) {
   const { t } = useTranslation();
-  const atOnce = useAssistantStore((state) => state.buildsAtOnce);
-  const until = useSketchTime((state) => state.until);
-  if (!atOnce || until === null) return null;
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
   return (
-    <button
-      type="button"
-      className="button button--small site-blueprint__skip"
-      onClick={() => useSketchTime.getState().skip()}
-    >
-      {t('editor.assistant.show.skipSketch')}
-    </button>
+    <>
+      <Sheet concept={concept} phase={phase} />
+      <button
+        type="button"
+        className="button button--small site-blueprint__skip"
+        onClick={() => setHidden(true)}
+      >
+        {t('editor.assistant.show.skipSketch')}
+      </button>
+    </>
   );
 }
 
@@ -86,12 +83,6 @@ function Sheet({ concept, phase }: { concept: SiteConcept; phase: string }) {
     return () => clearInterval(timer);
   }, [phase]);
   const written = writtenParts(plan.parts.length, phase, seconds);
-
-  // A site that is ready sooner waits for the pencil (not with less motion).
-  useEffect(() => {
-    if (!still) useSketchTime.getState().begin(sketchMs(plan.parts.length));
-    return () => useSketchTime.getState().skip();
-  }, [plan, still]);
 
   // The snail goes with its pencil: along the outline of the part being drawn, then it waits by
   // the part being written.

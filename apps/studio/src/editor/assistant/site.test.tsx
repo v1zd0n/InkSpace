@@ -1,10 +1,11 @@
 import { createBlock, createPage, defaultTokens } from '@ssb/schema';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { asksForSite, mockSite } from '../../mocks/assistant';
 import { artFrame } from '../preview/SiteSketchOverlay';
+import { useAssistantStore } from './assistantStore';
 import { SiteQuestionsCard } from './SiteCards';
 import { paintOne, type PaintDeps, paintSite, useSiteArt } from './siteArt';
 import {
@@ -354,11 +355,16 @@ describe('the questions card', () => {
   it('sends the chosen answers, or lets the snail decide, as one message', async () => {
     const onAnswer = vi.fn();
     render(<SiteQuestionsCard questions={questions} active onAnswer={onAnswer} />);
+    expect(screen.queryByRole('textbox', { name: 'Ваш отговор на „Кога?“' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Въпрос 2 от 2' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'В Капана' }));
+    expect(onAnswer).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Въпрос 1 от 2' }));
     expect(screen.getByRole('button', { name: 'В Капана' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+    await userEvent.click(screen.getByRole('button', { name: 'Въпрос 2 от 2' }));
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Ваш отговор на „Кога?“' }),
       '7 ноември',
@@ -366,6 +372,16 @@ describe('the questions card', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Изпрати отговорите' }));
     expect(onAnswer).toHaveBeenCalledWith('Къде ще е панаирът? — В Капана\nКога? — 7 ноември');
     expect(screen.queryByRole('button', { name: 'Изпрати отговорите' })).toBeNull();
+  });
+
+  it('uses the spoken choice number for the current question', () => {
+    const onAnswer = vi.fn();
+    render(<SiteQuestionsCard questions={questions} active onAnswer={onAnswer} />);
+    act(() => useAssistantStore.getState().answerQuestionByVoice?.('Вариант две.'));
+    expect(onAnswer).not.toHaveBeenCalled();
+    act(() => useAssistantStore.getState().answerQuestionByVoice?.('1'));
+    expect(onAnswer).toHaveBeenCalledWith('Къде ще е панаирът? — На площада\nКога? — Петък');
+    expect(useAssistantStore.getState().answerQuestionByVoice).toBeNull();
   });
 });
 

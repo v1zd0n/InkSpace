@@ -74,10 +74,11 @@ export function waitOf(preset: ModelPreset, queues: Queues): number | null {
 }
 
 /** FLUX when it is free or nothing is known; SDXL when FLUX is slow and SDXL far quicker. */
-export function chooseBrush(kit: KitId, queues: Queues): BrushName {
+export function chooseBrush(kit: KitId, queues: Queues, scene = false): BrushName {
   const slow = waitOf(flux, queues);
   const quick = waitOf(sdxl, queues);
-  if (!sdxlKits.has(kit) || quick === null) return 'flux';
+  if ((!scene && !sdxlKits.has(kit)) || quick === null) return 'flux';
   if (slow === null) return queues.size ? 'sdxl' : 'flux';
+  if (scene) return quick < slow ? 'sdxl' : 'flux';
   return slow > fluxPatienceSeconds && quick < slow / 2 ? 'sdxl' : 'flux';
 }

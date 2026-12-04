@@ -82,6 +82,9 @@ test('the chat can be read in the dark theme', async ({ page }) => {
   const input = page.getByRole('textbox', { name: 'Вашата молба' });
   await input.fill('Смени заглавието на „Добър ден“.');
   await input.press('Enter');
-  await expect(page.locator('.chat-window .chip').first()).toBeVisible({ timeout: 15_000 });
+  // On an empty site the snail first asks about the site; its answer is what axe reads.
+  await expect(page.getByRole('region', { name: 'Няколко въпроса за сайта' })).toBeVisible({
+    timeout: 15_000,
+  });
   await expectNoAxeViolations(page);
 });

@@ -33,7 +33,6 @@ import { landedProposal, openingScene, withLand, withoutLand } from './siteLand'
 import { siteConceptSchema, siteProposalSchema } from './siteParts';
 import { applyStyle, brushOver } from './siteStyle';
 import { SiteThinking, stepStates } from './SiteThinking';
-import { sketchDone, useSketchTime } from './sketchTime';
 
 const layers = {
   backdrop: '/media/sky.webp',
@@ -77,7 +76,6 @@ const fakeStill = (reduced: boolean) =>
 beforeEach(() => {
   useBuildShow.getState().reset();
   useAssistantStore.getState().reset();
-  useSketchTime.getState().skip();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -251,9 +249,8 @@ describe('the sketch of the plan', () => {
     expect(sheet).toHaveAttribute('aria-hidden', 'true');
     expect(sheet.querySelectorAll('image')).toHaveLength(3);
     expect(sheet).toHaveTextContent(concept.world.name);
-    expect(useSketchTime.getState().until).not.toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Покажи сайта веднага' }));
-    expect(useSketchTime.getState().until).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Скрий скицата' }));
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('is simply there with less motion, and nothing waits for it', () => {
@@ -261,20 +258,6 @@ describe('the sketch of the plan', () => {
     act(() => useAssistantStore.setState({ siteConcept: concept }));
     const { container } = render(<SiteBlueprint />);
     expect(container.querySelector('.site-blueprint')).toHaveAttribute('data-still', 'true');
-    expect(useSketchTime.getState().until).toBeNull();
-  });
-
-  it('keeps a site waiting only while the pencil moves', async () => {
-    await expect(sketchDone()).resolves.toBeUndefined();
-    vi.useFakeTimers();
-    useSketchTime.getState().begin(1000);
-    let done = false;
-    const waiting = sketchDone().then(() => (done = true));
-    await vi.advanceTimersByTimeAsync(500);
-    expect(done).toBe(false);
-    useSketchTime.getState().skip();
-    await waiting;
-    expect(done).toBe(true);
   });
 });
 
@@ -283,21 +266,26 @@ describe('how the snail thinks, in the chat', () => {
     expect(stepStates('words').map(({ state }) => state)).toEqual([
       'done',
       'done',
+      'done',
       'now',
       'next',
       'next',
     ]);
   });
 
-  it('shows the world, its colours and its letters as soon as there are any', () => {
-    act(() => useAssistantStore.setState({ siteProgress: { phase: 'concept' } }));
+  it('shows the current stage and an unknown estimate without repeating the concept', () => {
+    act(() =>
+      useAssistantStore.setState({
+        siteProgress: { phase: 'concept' },
+        siteConcept: demoSession().concept,
+      }),
+    );
     const { container } = render(<SiteThinking />);
     const card = container.querySelector('.site-thinking')!;
     expect(card).toHaveAttribute('aria-hidden', 'true');
     expect(card).not.toHaveTextContent('Утро на калдъръма');
-    act(() => useAssistantStore.setState({ siteConcept: demoSession().concept }));
-    expect(card).toHaveTextContent('Утро на калдъръма');
-    expect(card.querySelectorAll('.site-thinking__colours > span')).toHaveLength(5);
+    expect(card).toHaveTextContent('Няма оценка');
+    expect(card.querySelectorAll('[data-state=now]')).toHaveLength(1);
   });
 });
 

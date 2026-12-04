@@ -1,6 +1,6 @@
 import { checkA11y, fonts, registry } from '@ssb/blocks';
 import { createPage, validate } from '@ssb/schema';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { kits } from '../art/kits.js';
 import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
@@ -349,13 +349,13 @@ describe('making a site in conversation', () => {
       onPhase: (phase) => phases.push(phase),
       onConcept: (found) => {
         // Before any word is written, so the studio can sketch the site meanwhile.
-        expect(phases).toEqual(['brief', 'concept']);
+        expect(phases).toEqual(['brief', 'research', 'concept']);
         concepts.push(found);
       },
       year: 2026,
       id: () => 'site-1',
     });
-    expect(phases).toEqual(['brief', 'concept', 'words', 'taste', 'build']);
+    expect(phases).toEqual(['brief', 'research', 'concept', 'words', 'taste', 'build']);
     expect(concepts).toHaveLength(1);
     expect(concepts[0]).toMatchObject({
       name: 'Нощен панаир',
@@ -562,16 +562,16 @@ describe('a page the model fails to write', () => {
       capabilities,
       wait: async () => undefined,
     });
-    // Asked, asked again with what was wrong, and once more for that part alone.
-    expect(attempts).toBe(3);
+    // The failed sections get one repair attempt.
+    expect(attempts).toBe(2);
     expect(result.kind).toBe('site');
     if (result.kind === 'site')
       expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
   });
 });
 
-describe('a part the model gets wrong twice', () => {
-  it('is asked for alone, so the page keeps it', async () => {
+describe('sections the model gets wrong', () => {
+  it('repairs only the missing section', async () => {
     const asked: string[][] = [];
     const answers: unknown[] = [
       { ready: true, brief: { name: 'Нощен панаир', kind: 'събитие' } },
@@ -747,6 +747,36 @@ describe('a brief and a concept in another shape', () => {
 });
 
 describe('a brief without a name yet', () => {
+  it('builds a sourced guide when the provider leaves the brief and sections blank', async () => {
+    const research = vi.fn(async () => []);
+    const result = await makeSite({
+      conversation: [
+        { role: 'user', text: 'Здравей' },
+        { role: 'assistant', text: 'Как мога да помогна?' },
+        { role: 'user', text: 'Искам сайт за забележителностите на Велико Търново' },
+      ],
+      language: 'bg',
+      research,
+      model: {
+        json: async ({ system }) =>
+          system.startsWith('You are the snail')
+            ? { ready: false, brief: { name: '', kind: '', offer: '' } }
+            : {},
+      },
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(research).toHaveBeenCalledWith('Велико Търново', 'bg');
+    expect(result.kind).toBe('site');
+    if (result.kind !== 'site') return;
+    const blocks = result.proposal.pages[0]!.blocks;
+    expect(blocks.map((block) => block.props.anchor)).toEqual(
+      expect.arrayContaining(['fortresses', 'crafts', 'museums', 'walk', 'visit', 'site-sources']),
+    );
+    expect(JSON.stringify(blocks)).toContain('tickets.museumvt.com');
+  });
+
   it('calls the site by what it is, while the snail asks for the name', () => {
     const understanding = understandingSchema.parse({
       ready: false,

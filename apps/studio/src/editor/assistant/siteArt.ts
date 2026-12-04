@@ -57,6 +57,7 @@ export interface ArtShowing {
 interface SiteArtState {
   /** Whose pictures these are: a site the snail made, or a ready-made site's painted again. */
   source: 'site' | 'template' | null;
+  proposalId: string | null;
   /** How many pictures the run paints. */
   total: number;
   /** Whether people stopped the run. */
@@ -77,6 +78,7 @@ interface SiteArtState {
 
 export const useSiteArt = create<SiteArtState>()((set, get) => ({
   source: null,
+  proposalId: null,
   total: 0,
   stopped: false,
   waiting: null,
@@ -123,7 +125,7 @@ function setPicture(index: number, change: Omit<ArtPicture, 'slot'>): void {
 
 export function artReason(error: unknown): ArtReason {
   const said = error instanceof Error ? error.message : '';
-  if (/quota|busy|rate_limited/.test(said)) return 'busy';
+  if (/quota|busy|rate_limited|image_timeout/.test(said)) return 'busy';
   return /quality/.test(said) ? 'quality' : 'other';
 }
 
@@ -285,6 +287,7 @@ async function paintPicture(
     const art = await deps.paint(projectId, slot, signal, (waiting) =>
       setPicture(index, { state: 'waiting', waiting }),
     );
+    signal.throwIfAborted();
     const media = await deps.upload(
       projectId,
       await dataUrlBlob(art.image.dataUrl),
@@ -302,6 +305,7 @@ async function paintPicture(
         await new Promise<void>((resolve) =>
           useSiteArt.setState({ showing: { slot, art, name }, finished: resolve }),
         );
+      signal.throwIfAborted();
       useSiteArt.setState({ showing: null, finished: () => undefined });
       const now = useEditorStore.getState();
       const live = open && now.page?.id === pageId ? now.page : null;
@@ -324,10 +328,10 @@ async function paintPicture(
     announce(i18n.t('editor.assistant.site.painted', { name }));
     return true;
   } catch (error) {
+    if (signal.aborted) return false;
     useSiteArt.setState({ showing: null });
     // While the studio is developed, why a picture failed is in the browser's console.
     if (import.meta.env.DEV) console.warn('site art failed:', slot.slot, String(error));
-    if (signal.aborted) return false;
     const reason = artReason(error);
     setPicture(index, { state: 'failed', reason });
     useSiteArt.setState((state) => ({ failed: state.failed + 1 }));
@@ -353,6 +357,7 @@ export async function paintSite(
   pageIds: readonly string[],
   deps: PaintDeps = paintDeps,
 ): Promise<{ painted: number; failed: number }> {
+  useSiteArt.getState().stop();
   const controller = new AbortController();
   useSiteArt.setState({
     controller,

@@ -32,10 +32,11 @@ export const assistantProxy: FastifyPluginAsync<Options> = async (app, { db, ups
       const path = request.params['*'];
       const start = request.method === 'POST' && path === 'art';
       const chat = request.method === 'POST' && path === 'chat';
+      const speech = request.method === 'POST' && path === 'speech';
       const check = /^(art)\/([a-f0-9-]+)$/i.exec(path);
-      if (!start && !chat && !(check && request.method !== 'POST'))
+      if (!start && !chat && !speech && !(check && request.method !== 'POST'))
         throw notFound('Assistant action');
-      if ((start || chat) && !limit.hit(user.id).allowed) {
+      if ((start || chat || speech) && !limit.hit(user.id).allowed) {
         throw new HttpError(429, 'rate_limited', 'Try again shortly');
       }
       for (const [id, expiry] of jobs) {
@@ -73,7 +74,7 @@ export const assistantProxy: FastifyPluginAsync<Options> = async (app, { db, ups
       } catch {
         throw new HttpError(503, 'assistant_unavailable', 'The assistant is unavailable');
       }
-      if (chat) {
+      if (chat || speech) {
         reply.header('cache-control', 'no-store');
         const protocol = response.headers.get('x-vercel-ai-ui-message-stream');
         if (protocol) reply.header('x-vercel-ai-ui-message-stream', protocol);

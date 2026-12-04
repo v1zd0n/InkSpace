@@ -160,6 +160,8 @@ services:
       dockerfile: docker/agent/Dockerfile
     environment:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-}
       HORDE_API_KEY: ${HORDE_API_KEY:-}
       STUDIO_URL: https://${STUDIO_DOMAIN}
     volumes:
