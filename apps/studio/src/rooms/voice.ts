@@ -33,7 +33,7 @@ interface VoiceState {
   reset(): void;
 }
 
-const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, options);
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, { ...options });
 
 /** How loud a voice must be to count as speaking (root mean square of the samples, 0–1). */
 export const speakingLevel = 0.04;

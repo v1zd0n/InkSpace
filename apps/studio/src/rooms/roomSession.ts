@@ -123,7 +123,7 @@ interface Wiring {
 
 let wiring: Wiring | null = null;
 
-const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, options);
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, { ...options });
 
 function nameOf(id: string): string {
   const room = useRoom.getState().room;
