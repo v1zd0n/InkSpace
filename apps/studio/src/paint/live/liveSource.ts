@@ -21,6 +21,27 @@ export interface LiveReading {
   sound: SoundLevels;
   /** How high the voice heard is, in hertz (null: no voice); read only when asked for. */
   pitch?: number | null;
+  /** The other hand in view, if there are two (it says "stop" while the size is set). */
+  other?: { hand: HandPoint[]; gesture: Gesture } | null;
+}
+
+/** How far apart two hands' wrists are (0–1 of the camera picture). */
+const wristGap = (a: readonly HandPoint[], b: { x: number; y: number }) =>
+  Math.hypot(a[0]!.x - b.x, a[0]!.y - b.y);
+
+/**
+ * Which of the hands in view is the one that paints: the one nearest to where it was in the last
+ * frame (the camera may list two hands in either order); else the first.
+ */
+export function pickHands(
+  found: readonly HandPoint[][],
+  last: { x: number; y: number } | null,
+): { main: HandPoint[] | null; other: HandPoint[] | null } {
+  const hands = found.filter((hand) => hand.length >= 21);
+  if (hands.length === 0) return { main: null, other: null };
+  if (hands.length === 1 || !last) return { main: hands[0]!, other: hands[1] ?? null };
+  const [a, b] = hands as [HandPoint[], HandPoint[]];
+  return wristGap(a, last) <= wristGap(b, last) ? { main: a, other: b } : { main: b, other: a };
 }
 
 /** Why the camera or the microphone could not start. */
@@ -83,7 +104,8 @@ async function loadHand(): Promise<HandLandmarker> {
   return module.HandLandmarker.createFromOptions(files, {
     baseOptions: { modelAssetPath: '/vision/hand_landmarker.task', delegate: 'GPU' },
     runningMode: 'VIDEO',
-    numHands: 1,
+    // Two hands: one paints or sets the size, the other may say "stop".
+    numHands: 2,
     minHandDetectionConfidence: 0.6,
     minHandPresenceConfidence: 0.6,
     minTrackingConfidence: 0.5,
@@ -118,6 +140,7 @@ export function createBrowserLiveSource(): LiveSource {
   let facesLoading = false;
   let lastFrame = -1;
   let faceFrame = 0;
+  let lastWrist: { x: number; y: number } | null = null;
   const recentMoods: Mood[] = [];
   let reading: LiveReading = { hand: null, gesture: 'none', mood: 'neutral', sound: silence };
 
@@ -150,7 +173,8 @@ export function createBrowserLiveSource(): LiveSource {
       cameraStream = null;
       if (video) video.srcObject = null;
       video = null;
-      reading = { ...reading, hand: null, gesture: 'none', mood: 'neutral' };
+      reading = { ...reading, hand: null, gesture: 'none', mood: 'neutral', other: null };
+      lastWrist = null;
     },
     async startMicrophone() {
       try {
@@ -208,8 +232,14 @@ export function createBrowserLiveSource(): LiveSource {
         lastFrame = video.currentTime;
         try {
           const found = hands.detectForVideo(video, now).landmarks;
-          const hand = found[0] ?? null;
-          reading = { ...reading, hand, gesture: hand ? gestureOf(hand) : 'none' };
+          const { main: hand, other } = pickHands(found, lastWrist);
+          lastWrist = hand ? { x: hand[0]!.x, y: hand[0]!.y } : null;
+          reading = {
+            ...reading,
+            hand,
+            gesture: hand ? gestureOf(hand) : 'none',
+            other: other ? { hand: other, gesture: gestureOf(other) } : null,
+          };
           // The face changes slowly: every third frame is enough.
           faceFrame += 1;
           if (face && faces && faceFrame % 3 === 0) {

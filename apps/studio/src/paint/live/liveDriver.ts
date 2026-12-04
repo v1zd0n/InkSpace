@@ -85,7 +85,7 @@ export interface LiveSettings {
   handErase?: boolean;
   /**
    * The hand sets the brush's size instead of painting: the gap between the thumb and the index
-   * finger is the size, until an open hand (a "stop") keeps it.
+   * finger is the size, until the other hand shows an open palm (a "stop") and keeps it.
    */
   sizing?: boolean;
   /** The colour of each mood, when the colour follows it (the person's own, or the usual ones). */
@@ -96,7 +96,7 @@ export interface LiveSettings {
 export const pinchSizes = { smallest: 2, biggest: 60 } as const;
 /** The gaps (in hand sizes) of the smallest and the biggest brush. */
 const pinchGaps = { closed: 0.15, open: 1.1 } as const;
-/** Milliseconds an open hand is held to say "stop" while the size is being set. */
+/** Milliseconds the other hand's open palm is held to say "stop" while the size is set. */
 export const stopHold = 400;
 
 /** The brush size for a gap between the thumb and the index finger (in hand sizes). */
@@ -145,8 +145,10 @@ export interface LiveReport {
   chosen?: WheelChoice;
   /** The brush size the fingers set this frame (while the size is being set). */
   size?: number;
-  /** An open hand said "stop": the size set before it is kept. */
+  /** The other hand said "stop": the size set before it is kept. */
   sizingDone?: boolean;
+  /** A second hand is in view (to say "stop" with, while the size is set). */
+  otherHand?: boolean;
 }
 
 /** The particles of the brush. */
@@ -184,7 +186,7 @@ export class LiveDriver {
   private waitForLift = false;
   /** Whether the hand's last line erased (it becomes an erasing step). */
   private erasing = false;
-  /** While the size is set: the size before the hand opened, and since when it is open. */
+  /** While the size is set: the size before the other hand opened, and since when it is open. */
   private sizing = { kept: null as number | null, openSince: null as number | null };
 
   constructor(private random: () => number = Math.random) {}
@@ -402,9 +404,9 @@ export class LiveDriver {
   }
 
   /**
-   * The fingers set the brush's size: the gap between the thumb and the index finger, shown as a
-   * ring of that size. An open hand held a moment says "stop" and keeps the size set before it
-   * opened (opening the hand widens the gap, which must not count).
+   * The fingers of one hand set the brush's size: the gap between the thumb and the index finger,
+   * shown as a ring of that size. The other hand's open palm, held a moment, says "stop" and keeps
+   * the size set before it opened (the first hand may move a little meanwhile).
    */
   private setSize(
     canvas: LiveCanvas,
@@ -420,7 +422,8 @@ export class LiveDriver {
       return;
     }
     const kept = this.sizing;
-    if (reading.gesture === 'open') {
+    report.otherHand = Boolean(reading.other);
+    if (reading.other?.gesture === 'open') {
       kept.openSince ??= time;
       if (time - kept.openSince >= stopHold) {
         report.sizingDone = true;
