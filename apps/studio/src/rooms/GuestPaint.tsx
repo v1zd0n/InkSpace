@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { historyShortcut } from '../editor/useHistory';
 import type { WheelChoice } from '../paint/live/colourWheel';
 import { deskColours } from '../paint/live/liveDriver';
-import { LivePanel } from '../paint/live/LivePanel';
+import { LiveMore, LivePanel } from '../paint/live/LivePanel';
 import { useLiveTools } from '../paint/live/useLiveTools';
 import { usePaintCommands } from '../paint/voice/usePaintCommands';
 import { liveTools, PaintEngine, type PaintOptions, type PaintState } from '../paint/PaintEngine';
@@ -219,18 +219,21 @@ export function GuestPaint({ readOnly = false }: { readOnly?: boolean }) {
               onClear={() => setConfirmClear(true)}
               live={
                 liveInUse && (
-                  <LivePanel tool={options.tool} live={live}>
-                    <div className="paint-live__camera" hidden={live.camera !== 'on'}>
-                      <video
-                        ref={videoRef}
-                        className="paint-live__video"
-                        aria-hidden="true"
-                        muted
-                        playsInline
-                      />
-                      <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
-                    </div>
-                  </LivePanel>
+                  <>
+                    <LivePanel tool={options.tool} live={live}>
+                      <div className="paint-live__camera" hidden={live.camera !== 'on'}>
+                        <video
+                          ref={videoRef}
+                          className="paint-live__video"
+                          aria-hidden="true"
+                          muted
+                          playsInline
+                        />
+                        <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
+                      </div>
+                    </LivePanel>
+                    <LiveMore tool={options.tool} live={live} />
+                  </>
                 )
               }
             />

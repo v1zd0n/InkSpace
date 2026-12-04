@@ -123,8 +123,9 @@ function deviceState(t: TFunction, device: 'camera' | 'microphone', state: Devic
 }
 
 /**
- * The camera and the voice of the live tools: turning them on and off, what they see and hear in
- * words (the picture of the camera is only a mirror for the eyes), and each tool's own settings.
+ * The camera and the microphone of the live tools: turning them on and off, and what they see and
+ * hear in words (the picture of the camera is only a mirror for the eyes). It stays in view at
+ * the top of "Ръка и глас" while the rest scrolls; the tools' own settings are in `LiveMore`.
  */
 export function LivePanel({
   tool,
@@ -137,11 +138,7 @@ export function LivePanel({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const smoothId = useId();
-  const reachId = useId();
-  const handName = useId();
-  const voiceName = useId();
-  const { camera, microphone, report, settings, setSettings } = live;
+  const { camera, microphone, report, settings } = live;
   const cameraOn = camera === 'on';
   const microphoneOn = microphone === 'on';
   const cameraWords = deviceState(t, 'camera', camera);
@@ -205,8 +202,26 @@ export function LivePanel({
           </div>
         </dl>
       )}
+    </section>
+  );
+}
 
-      {(tool === 'hand' || tool === 'voice' || tool === 'particles') && (
+/**
+ * What goes with the camera's tool below it: a line on how to use it, the hints and first steps
+ * of the hand, its settings (folded), the voice's way of painting and the voice commands.
+ */
+export function LiveMore({ tool, live }: { tool: PaintTool; live: LiveTools }) {
+  const { t } = useTranslation();
+  const smoothId = useId();
+  const reachId = useId();
+  const handName = useId();
+  const voiceName = useId();
+  const { camera, report, settings, setSettings } = live;
+  const cameraOn = camera === 'on';
+
+  return (
+    <div className="paint-live__more-group">
+      {(tool === 'hand' || tool === 'voice') && (
         <p className="paint-live__intro">{t(`paint.live.intro.${tool}`)}</p>
       )}
       {tool === 'hand' && cameraOn && report.hint && (
@@ -317,6 +332,6 @@ export function LivePanel({
 
       <PaintCommandsHelp />
       <p className="paint-live__privacy">{t('paint.live.privacy')}</p>
-    </section>
+    </div>
   );
 }

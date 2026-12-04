@@ -1,6 +1,5 @@
 import { brushStyles } from '@ssb/paint';
 import {
-  Atom,
   AudioLines,
   AudioWaveform,
   Brush,
@@ -21,23 +20,19 @@ import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DrawnIcon } from '../../art/DrawnIcon';
-import { useVoiceStore } from '../../editor/voice/voiceStore';
 import type { PaintOptions, PaintTool } from '../PaintEngine';
+import { useColourListening } from '../voice/useColourListening';
 import { paletteMoods } from './moodPalette';
 import type { LiveTools } from './useLiveTools';
 
-/**
- * The squares of the tools, in their order: the hand paints, or erases with "Гума"; the voice;
- * the swarm.
- */
-export const sectionTools = ['hand', 'erase', 'voice', 'particles'] as const;
+/** The squares of the tools, in their order: the hand paints, or erases with "Гума"; the voice. */
+export const sectionTools = ['hand', 'erase', 'voice'] as const;
 type SectionTool = (typeof sectionTools)[number];
 
 const toolIcons: Record<SectionTool, LucideIcon> = {
   hand: Hand,
   erase: Eraser,
   voice: AudioLines,
-  particles: Atom,
 };
 
 /** The drawn icon of a square (the hand's eraser is the eraser's). */
@@ -168,27 +163,32 @@ function MoodColours({ live }: { live: LiveTools }) {
 }
 
 /**
- * "Ръка и глас", top to bottom: the camera and the microphone (`children`), what paints – the
- * hand, its eraser, the voice, the swarm –, the size set with the fingers, the kinds of brush,
- * and what the voice and the face change: a colour said in Bulgarian or English, the size by how
- * high the voice is, and the colour by the mood of the face (whose colours people may change).
+ * "Ръка и глас", top to bottom: the camera and the microphone (`camera`), which stay in view
+ * while the rest scrolls; what paints – the hand, its eraser, the voice; the size set with two
+ * fingers; the kinds of brush; the tool's own settings (`more`); and what the voice and the face
+ * change: a colour said in Bulgarian or English, the size by how high the voice is, and the
+ * colour by the mood of the face (whose colours people may change).
  */
 export function LiveSection({
   options,
   onOptions,
+  onColourSaid,
   live,
-  children,
+  camera,
+  more,
 }: {
   options: PaintOptions;
   onOptions(change: Partial<PaintOptions>): void;
+  /** A colour heard while listening for colours (it says what changed). */
+  onColourSaid(colour: string): void;
   live: LiveTools;
-  /** The panel of the camera and the microphone. */
-  children: ReactNode;
+  /** The camera and the microphone, with the camera's picture. */
+  camera: ReactNode;
+  /** The settings of the chosen tool. */
+  more: ReactNode;
 }) {
   const { t } = useTranslation();
-  const supported = useVoiceStore((state) => state.supported);
-  const handsFree = useVoiceStore((state) => state.handsFree);
-  const controls = useVoiceStore((state) => state.controls);
+  const colours = useColourListening(onColourSaid);
   const voiceTitleId = useId();
   const sizingHelpId = useId();
   const erasing = options.tool === 'hand' && Boolean(live.settings.handErase);
@@ -202,7 +202,7 @@ export function LiveSection({
 
   return (
     <div className="live-section">
-      {children}
+      <div className="live-section__camera">{camera}</div>
 
       <Squares
         legend={t('paint.live.section.tools')}
@@ -230,7 +230,14 @@ export function LiveSection({
           {t('paint.live.pinchSize.button')}
         </button>
         <p id={sizingHelpId} className="live-section__help">
-          {t('paint.live.pinchSize.help')}
+          {sizing
+            ? t(
+                live.report.otherHand
+                  ? 'paint.live.pinchSize.nowStop'
+                  : 'paint.live.pinchSize.nowSize',
+                { size: options.paint.size },
+              )
+            : t('paint.live.pinchSize.help')}
         </p>
       </div>
 
@@ -242,7 +249,7 @@ export function LiveSection({
           icon: <DrawnIcon name={`brush-${style}`} icon={brushIcons[style]} size="large" />,
         }))}
         value={options.brush}
-        // The brush is the hand's: with the voice or the swarm chosen, the hand comes with it.
+        // The brush is the hand's: with the voice chosen, the hand comes with it.
         onChange={(brush) =>
           onOptions(
             options.tool === 'brush' || options.tool === 'hand'
@@ -252,26 +259,36 @@ export function LiveSection({
         }
       />
 
+      {more}
+
       <section className="live-section__group" aria-labelledby={voiceTitleId}>
         <h3 id={voiceTitleId} className="paint-choices__legend">
           {t('paint.live.section.voiceAndMood')}
         </h3>
 
         <div className="live-section__say">
-          {supported && controls ? (
+          {colours.supported ? (
             <button
               type="button"
-              className={`button button--small${handsFree ? '' : ' button--primary'}`}
-              aria-pressed={handsFree}
-              onClick={() => controls.setHandsFree(!handsFree)}
+              className={`button button--small${colours.listening ? '' : ' button--primary'}`}
+              aria-pressed={colours.listening}
+              onClick={colours.toggle}
             >
               <DrawnIcon name="live-say-colour" icon={Mic} />
-              {t(handsFree ? 'paint.live.section.stopColours' : 'paint.live.section.listenColours')}
+              {t(
+                colours.listening
+                  ? 'paint.live.section.stopColours'
+                  : 'paint.live.section.listenColours',
+              )}
             </button>
           ) : (
             <p className="live-section__help">{t('paint.live.section.noSpeech')}</p>
           )}
-          <p className="live-section__help">{t('paint.live.section.sayColour')}</p>
+          <p className="live-section__help">
+            {colours.listening && colours.heard
+              ? t('paint.live.colours.heard', { said: colours.heard })
+              : t('paint.live.section.sayColour')}
+          </p>
         </div>
 
         <Switch
