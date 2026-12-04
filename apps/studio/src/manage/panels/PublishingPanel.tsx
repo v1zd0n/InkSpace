@@ -1,9 +1,15 @@
 import { announce } from '@ssb/a11y';
-import { Globe, Rocket, Undo2 } from 'lucide-react';
+import { CloudOff, Globe, Rocket, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRevalidator } from 'react-router';
 
-import { listPublications, type Publication, restorePublication } from '../../api/manage';
+import {
+  listPublications,
+  type Publication,
+  restorePublication,
+  unpublishProject,
+} from '../../api/manage';
 import { publishProject } from '../../api/projects';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { GitHubRepositoryPart } from '../../github/GitHubRepository';
@@ -13,7 +19,10 @@ import { Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
 import { SiteCheckPart, useSiteCheck } from './SiteCheck';
 
-/** Publishing: where the site goes, publish now, and every earlier publication to go back to. */
+/**
+ * Publishing: where the site goes, publish now, take it offline, and every earlier publication
+ * to go back to.
+ */
 export function PublishingPanel() {
   const { t } = useTranslation();
   const { project } = useProjectData();
@@ -21,8 +30,14 @@ export function PublishingPanel() {
   const publications = useApiData(`publications:${project.id}`, () => listPublications(project.id));
   const [restoring, setRestoring] = useState<Publication | null>(null);
   const [busy, setBusy] = useState(false);
+  const [takingDown, setTakingDown] = useState(false);
+  const revalidator = useRevalidator();
   const check = useSiteCheck(project.id);
   const canCheck = project.role !== 'viewer';
+  const online =
+    publications.status === 'ready'
+      ? publications.data.some((item) => item.current)
+      : Boolean(project.url);
 
   const publish = async () => {
     setBusy(true);
@@ -33,6 +48,20 @@ export function PublishingPanel() {
       await publications.reload();
       // What went online is checked right away; it never holds publishing up.
       void check.run({ afterPublish: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const takeDown = async () => {
+    setTakingDown(false);
+    setBusy(true);
+    try {
+      await unpublishProject(project.id);
+      announce(t('manage.publishing.takenDown'));
+      await publications.reload();
+      // The overview and the top bar say whether the site is online: they read the project.
+      await revalidator.revalidate();
     } finally {
       setBusy(false);
     }
@@ -62,6 +91,26 @@ export function PublishingPanel() {
           <Rocket className="icon" aria-hidden="true" />
           {t('manage.publishing.publishNow')}
         </button>
+        {canCheck &&
+          (online ? (
+            <>
+              <p className="manage-note">{t('manage.publishing.takeDownNote')}</p>
+              <button
+                type="button"
+                className="button button--danger"
+                disabled={busy}
+                onClick={() => setTakingDown(true)}
+              >
+                <CloudOff className="icon" aria-hidden="true" />
+                {t('manage.publishing.takeDown')}
+              </button>
+            </>
+          ) : (
+            publications.status === 'ready' &&
+            publications.data.length > 0 && (
+              <p className="manage-note">{t('manage.publishing.offline')}</p>
+            )
+          ))}
       </PanelPart>
 
       {canCheck && <GitHubRepositoryPart projectId={project.id} projectName={project.name} />}
@@ -132,6 +181,18 @@ export function PublishingPanel() {
         cancelLabel={t('common.cancel')}
         onConfirm={() => restoring && void restore(restoring)}
         onCancel={() => setRestoring(null)}
+      />
+
+      <ConfirmDialog
+        open={takingDown}
+        title={t('manage.publishing.takeDownConfirmTitle')}
+        description={t('manage.publishing.takeDownConfirmText', {
+          url: project.url ?? t('manage.publishing.title'),
+        })}
+        confirmLabel={t('manage.publishing.takeDown')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => void takeDown()}
+        onCancel={() => setTakingDown(false)}
       />
     </Panel>
   );

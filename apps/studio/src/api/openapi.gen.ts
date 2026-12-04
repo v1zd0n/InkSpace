@@ -621,6 +621,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{projectId}/unpublish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take the site offline
+     * @description Editors and owners. The site's files leave its address (and its own domain), so visitors get "not found". The project, its pages, every earlier publication, its address and its own domain stay: publishing again, or putting an earlier publication online, brings the site back at the same address.
+     */
+    post: operations['unpublishProject'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{projectId}/pages/{pageId}/seo': {
     parameters: {
       query?: never;
@@ -3261,6 +3283,48 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       502: components['responses']['PublishFailed'];
+      503: components['responses']['PublishingUnavailable'];
+    };
+  };
+  unpublishProject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The site is offline. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description The site is not online (`code` = `not_published`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The host did not remove the files (`code` = `unpublish_failed`). The site stays online and the project still says so; try again. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       503: components['responses']['PublishingUnavailable'];
     };
   };

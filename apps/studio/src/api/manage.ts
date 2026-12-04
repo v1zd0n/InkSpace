@@ -1,6 +1,6 @@
 import type { Seo } from '@ssb/schema';
 
-import { ApiError, api, type Schemas, unwrap } from './client';
+import { ApiError, api, type Schemas, toApiError, unwrap } from './client';
 import { VersionConflictError } from './pages';
 
 /** Calls of the Management tab (A17), as described in docs/api/openapi.yaml. */
@@ -44,6 +44,15 @@ export async function restorePublication(projectId: string, publicationId: strin
       params: { path: { projectId, publicationId } },
     }),
   );
+}
+
+/**
+ * Takes the site offline (editors and owners). Nothing is deleted: publishing again or bringing
+ * back a publication puts it online at the same address.
+ */
+export async function unpublishProject(projectId: string): Promise<void> {
+  const { response, error } = await api.POST('/projects/{projectId}/unpublish', project(projectId));
+  if (!response.ok) throw toApiError(response, error);
 }
 
 /** Saves the search texts of a page; returns the page's new version. */

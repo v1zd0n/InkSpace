@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 
-import { etagOf, filesOfPath, matches, serveSites, siteOfHost } from './serve.js';
+import { etagOf, filesOfPath, matches, noSitePage, serveSites, siteOfHost } from './serve.js';
 
 describe('siteOfHost', () => {
   it('finds the site of a subdomain of the base domain, port included', () => {
@@ -85,6 +85,15 @@ describe('serveSites', () => {
     expect((await visit('/', 'drug.localhost:3000')).statusCode).toBe(404);
   });
 
+  it('shows "no such site" when the site is not online, e.g. after it was taken offline', async () => {
+    const { visit } = await setup();
+    const gone = await visit('/', 'drug.localhost:3000');
+    expect(gone.statusCode).toBe(404);
+    expect(gone.headers['content-type']).toMatch(/text\/html/);
+    expect(gone.body).toContain('<h1>Няма такъв сайт</h1>');
+    expect(gone.body).toContain('href="http://localhost:3000/"');
+  });
+
   it('tags each file, so a browser keeps what did not change and sees a new publish at once', async () => {
     const { app, visit } = await setup();
     const first = await visit('/');
@@ -128,5 +137,14 @@ describe('serveSites', () => {
     expect(bare.headers.location).toBe('https://www.pekarna.bg/za-nas?x=1');
     // A host that is neither a site nor an own domain reaches the API.
     expect((await visit('/api/health', 'studio.example.bg')).json()).toEqual({ ok: true });
+  });
+});
+
+describe('noSitePage', () => {
+  it('is a Bulgarian page that links home and escapes the link', () => {
+    const page = noSitePage('https://inkspace.app/');
+    expect(page).toContain('<html lang="bg">');
+    expect(page).toContain('<a href="https://inkspace.app/">');
+    expect(noSitePage('https://x.bg/"><script>')).not.toContain('"><script>');
   });
 });

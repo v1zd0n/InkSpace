@@ -1,7 +1,7 @@
 import { newBlock } from '@ssb/blocks';
 import { describe, expect, it } from 'vitest';
 
-import { demoAccount } from '../mocks/db';
+import { demoAccount, demoUserId } from '../mocks/db';
 import { mockDb } from '../test/server';
 import { login } from './auth';
 import {
@@ -26,6 +26,7 @@ import {
   savePageSeo,
   setDomain,
   setModule,
+  unpublishProject,
 } from './manage';
 import { getPage, saveOperations, VersionConflictError } from './pages';
 import { publishProject } from './projects';
@@ -70,6 +71,21 @@ describe('management API against the mock', () => {
     const after = await listPublications('demo-blog');
     expect(after).toHaveLength(4);
     expect(after[0]!.current).toBe(true);
+  });
+
+  it('takes the site offline and keeps its publications to bring back', async () => {
+    await loginDemo();
+    await unpublishProject('demo-blog');
+    const items = await listPublications('demo-blog');
+    expect(items).toHaveLength(3);
+    expect(items.some((item) => item.current)).toBe(false);
+    expect(mockDb.findProject(demoUserId, 'demo-blog')).toMatchObject({ url: null });
+    await expect(unpublishProject('demo-blog')).rejects.toMatchObject({
+      status: 409,
+      code: 'not_published',
+    });
+    await restorePublication('demo-blog', 'pub-3');
+    expect((await listPublications('demo-blog')).find((item) => item.current)?.id).toBe('pub-3');
   });
 
   it('saves the search texts of a page with a version check', async () => {

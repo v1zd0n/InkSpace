@@ -48,7 +48,7 @@ import { httpLinkChecker, type LinkChecker } from './publishing/links.js';
 import type { GitHubSettings } from './publishing/githubRepository.js';
 import { publishingRoutes } from './publishing/routes.js';
 import { activeOwnDomains, ownDomainLookup, tlsAllowed } from './publishing/hosts.js';
-import { serveSites, type ServeSitesOptions } from './publishing/serve.js';
+import { noSitePage, serveSites, type ServeSitesOptions } from './publishing/serve.js';
 import { logMailer, type Mailer } from './mail.js';
 import { teamRoutes } from './team/routes.js';
 import { httpsSender, type WebhookSender } from './webhooks/deliver.js';
@@ -223,11 +223,21 @@ export async function buildApp({
     return reply.code(500).send({ code: 'internal_error', message: 'Something went wrong' });
   });
 
-  app.setNotFoundHandler((request, reply) =>
-    reply
+  app.setNotFoundHandler((request, reply) => {
+    // Outside /api only browsers come: a domain still pointed at us after it was removed from
+    // its site (Caddy sends every other host here). They get a page, not the API's JSON.
+    const page = !request.url.startsWith('/api') && !request.url.startsWith('/internal');
+    if (page && (request.method === 'GET' || request.method === 'HEAD')) {
+      return reply
+        .code(404)
+        .header('content-type', 'text/html; charset=utf-8')
+        .header('cache-control', 'no-store')
+        .send(noSitePage(studioUrl));
+    }
+    return reply
       .code(404)
-      .send({ code: 'not_found', message: `No route ${request.method} ${request.url}` }),
-  );
+      .send({ code: 'not_found', message: `No route ${request.method} ${request.url}` });
+  });
 
   await app.register(fastifyCookie);
 

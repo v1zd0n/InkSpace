@@ -82,6 +82,14 @@ export function manageHandlers(db: MockDb, delay: () => Promise<unknown>) {
         db.restorePublication(user.id, projectId, publicationId),
       ),
     ),
+    http.post<P>(
+      apiUrl('/projects/:projectId/unpublish'),
+      route((user, { projectId }) => {
+        const result = db.unpublish(user.id, projectId);
+        if (result === 'not_published') return errorResponse(409, 'not_published');
+        return result && new HttpResponse(null, { status: 204 });
+      }),
+    ),
     http.put<P & { pageId: string }>(
       apiUrl('/projects/:projectId/pages/:pageId/seo'),
       route(async (user, { projectId, pageId }, request) => {

@@ -22,6 +22,7 @@ import {
   type PublishDeps,
   publishProject,
   restorePublication,
+  unpublishProject,
 } from './publish.js';
 import { getSiteCheck, runSiteCheck } from './siteCheck.js';
 
@@ -203,6 +204,36 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
       const result = await publishProject(deps(), user.id, projectId);
       void notify?.(projectId, 'published', result);
       return result;
+    },
+  );
+
+  app.post(
+    '/projects/:projectId/unpublish',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'unpublishProject',
+        summary: 'Take the site offline',
+        description:
+          'The files leave the address and the own domain. The project, its publications, its address and its own domain stay, so publishing again brings the site back. Editors and owners.',
+        params: projectParamsSchema,
+        response: {
+          204: z.null(),
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+          409: errorSchema.describe('The site is not online (`not_published`).'),
+          502: errorSchema.describe(
+            'The host did not remove the files (`unpublish_failed`); the site stays online.',
+          ),
+          503: publishErrors[503],
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      await unpublishProject(deps(), user.id, request.params.projectId);
+      return reply.status(204).send(null);
     },
   );
 
