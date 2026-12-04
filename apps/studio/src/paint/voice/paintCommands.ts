@@ -1,6 +1,6 @@
 import { type BrushStyle, hexToRgb, rgbToHex } from '@ssb/paint';
 
-import { colourFromWords } from '../drawings/drawingWords';
+import { colourOfWord } from './colourWords';
 import type { PaintOptions, PaintTool } from '../PaintEngine';
 
 /**
@@ -78,7 +78,6 @@ const phrases: readonly [RegExp, PaintCommand][] = [
   [/^текст$|^text$/, { kind: 'tool', tool: 'text' }],
   [/^пипета$|^капкомер$|^eyedropper$|^picker$/, { kind: 'tool', tool: 'eyedropper' }],
   [/^избор$|^select$/, { kind: 'tool', tool: 'select' }],
-  [/^частици$|^particles$/, { kind: 'tool', tool: 'particles' }],
   [/^взрив$|^burst$/, { kind: 'tool', tool: 'burst' }],
   [/^(?:рисуване )?с ръка(?:та)?$|^ръка(?:та)?$|^hand$/, { kind: 'tool', tool: 'hand' }],
   [
@@ -105,38 +104,6 @@ const phrases: readonly [RegExp, PaintCommand][] = [
     { kind: 'describe' },
   ],
 ];
-
-/** Colours not in the drawings' words: white and grey. */
-const moreColours: readonly [RegExp, string][] = [
-  [/^бял|^white/, '#ffffff'],
-  [/^сив|^grey|^gray/, '#8a8a8a'],
-];
-
-/**
- * English colours as speech recognition in Bulgarian writes them down ("блу", "грийн"): it hears
- * the sounds and spells them in Cyrillic. Whole words only ("ред" is also a Bulgarian word, but
- * said alone while painting it is the colour).
- */
-const spokenEnglish: readonly [RegExp, string][] = [
-  [/^ред$/, 'red'],
-  [/^блу$/, 'blue'],
-  [/^грийн$/, 'green'],
-  [/^й?е(?:л|лл)оу$/, 'yellow'],
-  [/^ор(?:ин|ан)дж$/, 'orange'],
-  [/^пинк$/, 'pink'],
-  [/^пър(?:пъ|п)л$/, 'purple'],
-  [/^бра(?:у|ун)н?$/, 'brown'],
-  [/^бл(?:е|а)к$/, 'black'],
-  [/^уайт$/, 'white'],
-  [/^гр(?:ей|эй)$/, 'grey'],
-];
-
-/** The colour a single word names, in Bulgarian or English (also spelt in Cyrillic). */
-function colourOfWord(word: string): string | null {
-  const english = spokenEnglish.find(([pattern]) => pattern.test(word))?.[1];
-  const said = english ?? word;
-  return moreColours.find(([pattern]) => pattern.test(said))?.[1] ?? colourFromWords(said);
-}
 
 /** A command in words; null when the words are no short paint command. */
 export function paintCommandFromWords(text: string): PaintCommand | null {
