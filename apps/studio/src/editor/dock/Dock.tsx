@@ -1,6 +1,7 @@
 import { announce } from '@ssb/a11y';
 import {
   ArrowLeftRight,
+  Hand,
   LayoutTemplate,
   Palette,
   PanelLeft,
@@ -35,6 +36,7 @@ import {
   type DockSide,
   maxWidth,
   minSite,
+  modeOf,
   minWidth,
   shownSection,
   shownWidths,
@@ -47,19 +49,20 @@ const icons = {
   blocks: LayoutTemplate,
   sketch: PenLine,
   paint: Palette,
+  live: Hand,
   settings: SlidersHorizontal,
 } as const;
 
-/** The places the sketch and the painting put their tools in (they live in their own state). */
-type Slots = Partial<Record<'sketch' | 'paint', HTMLElement | null>>;
+/** The sections that hold tools of a way of working (they live in its own state). */
+type SlotSection = 'sketch' | 'paint' | 'live';
+/** The places the sketch and the painting put their tools in. */
+type Slots = Partial<Record<SlotSection, HTMLElement | null>>;
 const SlotContext = createContext<Slots>({});
 
 /** Where a way of working puts its tools: the body of its section beside the site. */
-export function useDockSlot(section: 'sketch' | 'paint'): HTMLElement | null {
+export function useDockSlot(section: SlotSection): HTMLElement | null {
   return useContext(SlotContext)[section] ?? null;
 }
-
-const isTool = (section: DockSection): section is EditorMode => section !== 'settings';
 
 /** How wide a column folded to its buttons is. */
 const buttonsWidth = '6.5rem';
@@ -278,7 +281,11 @@ export function Dock({
   const shown = shownWidths(widths, present);
   const [sketchSlot, setSketchSlot] = useState<HTMLElement | null>(null);
   const [paintSlot, setPaintSlot] = useState<HTMLElement | null>(null);
-  const slots = useMemo(() => ({ sketch: sketchSlot, paint: paintSlot }), [sketchSlot, paintSlot]);
+  const [liveSlot, setLiveSlot] = useState<HTMLElement | null>(null);
+  const slots = useMemo(
+    () => ({ sketch: sketchSlot, paint: paintSlot, live: liveSlot }),
+    [sketchSlot, paintSlot, liveSlot],
+  );
 
   // A new way of working, chosen from anywhere (a button in the settings, the address), opens its
   // section, so what the site shows and the section beside it go together; drawing the sections
@@ -339,16 +346,19 @@ export function Dock({
                   type="button"
                   className="dock-button"
                   data-section={section}
-                  data-active={isTool(section) && mode === section}
+                  data-active={mode === section}
                   aria-expanded={isOpen}
                   aria-controls={idsOf(section).panel}
                   onClick={() => {
-                    if (isTool(section) && mode !== section) {
-                      onMode(section);
-                      announce(t(`editor.mode.announce.${section}`));
+                    const target = modeOf(section);
+                    if (target && mode !== target) {
+                      onMode(target);
+                      announce(t(`editor.mode.announce.${target}`));
+                      // The new way of working must not open its own section over this one.
+                      follow(target);
                     }
                     show(section);
-                    setCompactChoice({ mode: isTool(section) ? section : mode, side });
+                    setCompactChoice({ mode: target ?? mode, side });
                     if (collapsed[side]) setCollapsed(side, false);
                   }}
                 >
@@ -409,7 +419,9 @@ export function Dock({
                   ? setSketchSlot
                   : section === 'paint'
                     ? setPaintSlot
-                    : undefined
+                    : section === 'live'
+                      ? setLiveSlot
+                      : undefined
               }
               onMove={(nextSide) => setCompactChoice({ mode, side: nextSide })}
             >

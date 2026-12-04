@@ -15,9 +15,10 @@ import { insertPlace } from '../editor/library/insertPlace';
 import { historyShortcut } from '../editor/useHistory';
 import { readStorage, safeLocalStorage, writeStorage } from '../utils/storage';
 import { LivePanel } from './live/LivePanel';
+import { LiveSection } from './live/LiveSection';
 import type { WheelChoice } from './live/colourWheel';
 import { useLiveTools } from './live/useLiveTools';
-import { liveTools, PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
+import { PaintEngine, type PaintOptions, type PaintState } from './PaintEngine';
 import { fontFamilies, type FontChoice } from './paintFonts';
 import {
   entryOf,
@@ -156,6 +157,7 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const keysId = useId();
   const surfaceId = useId();
   const slot = useDockSlot('paint');
+  const liveSlot = useDockSlot('live');
   const canvasHeadingId = useId();
 
   const [engine] = useState<PaintEngine | null>(() => {
@@ -214,13 +216,18 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
   const live = useLiveTools(engine, options.tool, videoRef, handRef, {
     colours: [...siteColors, ...deskColours],
     onChoice: (choice) => choose.current(choice),
+    onSize: (size) => setOptions((current) => ({ ...current, paint: { ...current.paint, size } })),
+    onColour: (color) =>
+      setOptions((current) =>
+        current.paint.color === color
+          ? current
+          : { ...current, paint: { ...current.paint, color } },
+      ),
   });
   const commands = usePaintCommands(options, setOptions, live);
   useEffect(() => {
     choose.current = commands.choose;
   }, [commands.choose]);
-  const liveInUse =
-    liveTools.has(options.tool) || live.camera !== 'off' || live.microphone !== 'off';
 
   // Open the project's latest painting, or start one.
   useEffect(() => {
@@ -625,24 +632,6 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
         onZoom={setZoom}
         canClear={(state?.actions.length ?? 0) > 0}
         onClear={() => setConfirmClear(true)}
-        live={
-          liveInUse && (
-            <LivePanel tool={options.tool} live={live}>
-              {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
-              <div className="paint-live__camera" hidden={live.camera !== 'on'}>
-                <video
-                  ref={videoRef}
-                  className="paint-live__video"
-                  aria-hidden="true"
-                  muted
-                  playsInline
-                />
-                {/* The hand the camera sees, drawn over its picture. */}
-                <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
-              </div>
-            </LivePanel>
-          )
-        }
       />
       <DrawingsList
         engine={engine}
@@ -692,10 +681,35 @@ export function PaintWorkspace({ projectId, siteName }: { projectId: string; sit
     </div>
   );
 
+  // Painting with the hand, the voice and the swarm: the "Ръка и глас" section beside the site.
+  const liveSection = (
+    <LiveSection
+      options={options}
+      onOptions={(change) => setOptions((current) => ({ ...current, ...change }))}
+      live={live}
+    >
+      <LivePanel tool={options.tool} live={live}>
+        {/* The camera's picture: a mirror for the eyes only (the panel says what it sees). */}
+        <div className="paint-live__camera" hidden={live.camera !== 'on'}>
+          <video
+            ref={videoRef}
+            className="paint-live__video"
+            aria-hidden="true"
+            muted
+            playsInline
+          />
+          {/* The hand the camera sees, drawn over its picture. */}
+          <canvas ref={handRef} className="paint-live__hand" aria-hidden="true" />
+        </div>
+      </LivePanel>
+    </LiveSection>
+  );
+
   return (
     <>
-      {/* The tools go into the "Рисунка" section beside the site. */}
+      {/* The tools go into the "Рисунка" section beside the site, the live ones into theirs. */}
       {slot && createPortal(tools, slot)}
+      {liveSlot && createPortal(liveSection, liveSlot)}
 
       <main
         id={mainContentId}

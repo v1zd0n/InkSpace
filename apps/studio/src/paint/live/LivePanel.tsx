@@ -7,7 +7,6 @@ import type { PaintTool } from '../PaintEngine';
 import { handModes, voiceModes } from './liveDriver';
 import type { DeviceState, LiveTools } from './useLiveTools';
 import { DrawnIcon } from '../../art/DrawnIcon';
-import { useVoiceStore } from '../../editor/voice/voiceStore';
 
 /** The first steps with the hand, each ticked off in words and with a mark once it is seen. */
 function HandSteps({ live }: { live: LiveTools }) {
@@ -93,12 +92,9 @@ function PinchSetting({ live }: { live: LiveTools }) {
 /** The groups of voice commands shown in the panel, each a line of examples. */
 const commandGroups = ['colour', 'size', 'brush', 'tool', 'hand', 'other'] as const;
 
-/** The short voice commands while painting, and listening for them without a hand. */
+/** The short voice commands while painting (listening for them is above, in the section). */
 function PaintCommandsHelp() {
   const { t } = useTranslation();
-  const supported = useVoiceStore((state) => state.supported);
-  const handsFree = useVoiceStore((state) => state.handsFree);
-  const controls = useVoiceStore((state) => state.controls);
   return (
     <details className="paint-live__commands">
       <summary>{t('paint.live.commands.title')}</summary>
@@ -108,16 +104,6 @@ function PaintCommandsHelp() {
           <li key={group}>{t(`paint.live.commands.${group}`)}</li>
         ))}
       </ul>
-      {supported && controls && (
-        <button
-          type="button"
-          className="button button--small"
-          aria-pressed={handsFree}
-          onClick={() => controls.setHandsFree(!handsFree)}
-        >
-          {t(handsFree ? 'paint.live.commands.stopListening' : 'paint.live.commands.listen')}
-        </button>
-      )}
     </details>
   );
 }
@@ -154,7 +140,6 @@ export function LivePanel({
   const smoothId = useId();
   const reachId = useId();
   const handName = useId();
-  const followId = useId();
   const voiceName = useId();
   const { camera, microphone, report, settings, setSettings } = live;
   const cameraOn = camera === 'on';
@@ -167,7 +152,13 @@ export function LivePanel({
       <h3 className="paint-choices__legend">{t('paint.live.title')}</h3>
       <p className="paint-live__intro">
         {t(
-          `paint.live.intro.${tool === 'hand' || tool === 'voice' || tool === 'particles' ? tool : 'other'}`,
+          `paint.live.intro.${
+            tool === 'hand' || tool === 'voice' || tool === 'particles'
+              ? tool
+              : cameraOn || microphone === 'on'
+                ? 'other'
+                : 'choose'
+          }`,
         )}
       </p>
 
@@ -330,22 +321,6 @@ export function LivePanel({
             </label>
           ))}
         </fieldset>
-      )}
-
-      {(tool === 'particles' || tool === 'voice') && (
-        <div className="field__switch">
-          <input
-            id={followId}
-            type="checkbox"
-            role="switch"
-            className="field__switch-input"
-            checked={live.followMood}
-            onChange={(event) => live.setFollowMood(event.target.checked)}
-          />
-          <label htmlFor={followId} className="field__label">
-            {t('paint.live.followMood')}
-          </label>
-        </div>
       )}
 
       <p className="paint-live__privacy">{t('paint.live.privacy')}</p>

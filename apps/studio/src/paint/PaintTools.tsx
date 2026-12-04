@@ -30,10 +30,13 @@ import {
 import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { type PaintOptions, type PaintTool, paintTools } from './PaintEngine';
+import { liveTools, type PaintOptions, type PaintTool, paintTools } from './PaintEngine';
 import { PaintGlyph } from './PaintGlyph';
 import { fontChoices, type FontChoice } from './paintFonts';
 import { DrawnIcon } from '../art/DrawnIcon';
+
+/** The tools without the hand, the voice and the swarm, which the editor shows in "Ръка и глас". */
+const deskTools = paintTools.filter((tool) => !liveTools.has(tool));
 
 const toolIcons: Record<PaintTool, LucideIcon> = {
   brush: Paintbrush,
@@ -134,7 +137,10 @@ interface PaintToolsProps {
   onZoom(zoom: number): void;
   canClear: boolean;
   onClear(): void;
-  /** The settings of the live tools (camera and voice), right under the tools. */
+  /**
+   * The settings of the camera and the voice, right under the tools. Given (a guest's painting,
+   * with no "Ръка и глас" beside it), the hand, the voice and the swarm are among the tools here.
+   */
   live?: ReactNode;
 }
 
@@ -168,7 +174,7 @@ export function PaintTools(props: PaintToolsProps) {
         legend={t('paint.toolsLegend')}
         hiddenLegend
         className="paint-choices--tools"
-        options={paintTools.map((tool) => ({
+        options={(props.live === undefined ? deskTools : paintTools).map((tool) => ({
           id: tool,
           label: t(`paint.tools.${tool}`),
           icon: icon(toolIcons[tool], `tool-${tool}`),

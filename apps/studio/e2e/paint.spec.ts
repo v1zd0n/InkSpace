@@ -153,6 +153,7 @@ test.describe('at 320 px', () => {
 });
 
 test('the particle brush leaves a swarm where the mouse goes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Ръка и глас' }).click();
   await page.getByRole('radio', { name: 'Частици' }).check();
   await expect(page.getByRole('region', { name: 'Камера и глас' })).toContainText(
     'Рояк от частици',

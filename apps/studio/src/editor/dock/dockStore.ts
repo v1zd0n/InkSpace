@@ -1,13 +1,21 @@
 import { create } from 'zustand';
 
 import { readStorage, safeLocalStorage, writeStorage } from '../../utils/storage';
+import type { EditorMode } from '../editorMode';
 
 /**
  * The parts beside the site, in the order of their buttons: the three ways of working on it –
- * painting first, the simplest, then the sketch and the blocks – and the settings.
+ * painting first, the simplest, then the sketch and the blocks – with painting by hand, camera
+ * and voice right after painting, and the settings.
  */
-export const dockSections = ['paint', 'sketch', 'blocks', 'settings'] as const;
+export const dockSections = ['paint', 'live', 'sketch', 'blocks', 'settings'] as const;
 export type DockSection = (typeof dockSections)[number];
+
+/** The way of working a section opens: painting by hand and voice is painting; none for the settings. */
+export function modeOf(section: DockSection): EditorMode | null {
+  if (section === 'settings') return null;
+  return section === 'live' ? 'paint' : section;
+}
 export type DockSide = 'left' | 'right';
 export const dockSides: readonly DockSide[] = ['left', 'right'];
 
@@ -30,12 +38,17 @@ export interface DockLayout {
   collapsed: Record<DockSide, boolean>;
 }
 
-const storageKey = 'ssb.editor.dock';
+/**
+ * Where the layout is kept. A new name when the layout every new visitor finds changes, so
+ * everyone starts once from the new one (the old key is left behind).
+ */
+const storageKey = 'ssb.editor.dock.v2';
 
 const clampWidth = (value: number) => Math.min(maxWidth, Math.max(minWidth, Math.round(value)));
 
 const startLayout: DockLayout = {
-  sides: { paint: 'left', sketch: 'left', blocks: 'left', settings: 'right' },
+  // The ways of working on the left; the settings on the right, where "Заедно" and the snail are.
+  sides: { paint: 'left', live: 'left', sketch: 'left', blocks: 'left', settings: 'right' },
   open: { left: 'paint', right: 'paint' },
   widths: { left: startWidth, right: startWidth },
   collapsed: { left: false, right: false },

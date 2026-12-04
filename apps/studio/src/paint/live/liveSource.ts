@@ -10,6 +10,8 @@ import {
   steadyMood,
 } from '@ssb/paint';
 
+import { pitchOf } from './voicePitch';
+
 /** What the camera and the microphone see and hear right now. */
 export interface LiveReading {
   /** The 21 points of the first hand (0–1 of the camera picture, with depth), or null without one. */
@@ -17,6 +19,8 @@ export interface LiveReading {
   gesture: Gesture;
   mood: Mood;
   sound: SoundLevels;
+  /** How high the voice heard is, in hertz (null: no voice); read only when asked for. */
+  pitch?: number | null;
 }
 
 /** Why the camera or the microphone could not start. */
@@ -34,9 +38,9 @@ export interface LiveSource {
   stopMicrophone(): void;
   /**
    * The newest reading; reads the camera frame and the microphone when it is called. The face is
-   * read only when `face` is asked for (the hand alone is quicker).
+   * read only when `face` is asked for (the hand alone is quicker), and so is the voice's `pitch`.
    */
-  read(now: number, options?: { face?: boolean }): LiveReading;
+  read(now: number, options?: { face?: boolean; pitch?: boolean }): LiveReading;
   dispose(): void;
 }
 
@@ -105,6 +109,10 @@ export function createBrowserLiveSource(): LiveSource {
   let audio: AudioContext | null = null;
   let analyser: AnalyserNode | null = null;
   let bins: Uint8Array<ArrayBuffer> | null = null;
+  // A longer piece of the sound for the pitch: a deep voice repeats itself only every 14 ms.
+  let wave: AnalyserNode | null = null;
+  let samples: Float32Array<ArrayBuffer> | null = null;
+  let pitchFrame = 0;
   let hands: HandLandmarker | null = null;
   let faces: FaceLandmarker | null = null;
   let facesLoading = false;
@@ -154,8 +162,13 @@ export function createBrowserLiveSource(): LiveSource {
       analyser = audio.createAnalyser();
       analyser.fftSize = 512;
       analyser.smoothingTimeConstant = 0.7;
-      audio.createMediaStreamSource(micStream).connect(analyser);
+      wave = audio.createAnalyser();
+      wave.fftSize = 2048;
+      const input = audio.createMediaStreamSource(micStream);
+      input.connect(analyser);
+      input.connect(wave);
       bins = new Uint8Array(analyser.frequencyBinCount);
+      samples = new Float32Array(wave.fftSize);
       return null;
     },
     stopMicrophone() {
@@ -165,12 +178,20 @@ export function createBrowserLiveSource(): LiveSource {
       audio = null;
       analyser = null;
       bins = null;
-      reading = { ...reading, sound: silence };
+      wave = null;
+      samples = null;
+      reading = { ...reading, sound: silence, pitch: null };
     },
-    read(now, { face = true } = {}) {
+    read(now, { face = true, pitch = false } = {}) {
       if (analyser && bins) {
         analyser.getByteFrequencyData(bins);
         reading = { ...reading, sound: soundLevels(bins) };
+      }
+      // The pitch takes a while to work out: every other frame is enough for the brush.
+      pitchFrame += 1;
+      if (pitch && wave && samples && audio && pitchFrame % 2 === 0) {
+        wave.getFloatTimeDomainData(samples);
+        reading = { ...reading, pitch: pitchOf(samples, audio.sampleRate) };
       }
       if (face && video && !faces && !facesLoading) {
         facesLoading = true;
