@@ -77,7 +77,7 @@ interface Run {
 
 let run: Run | null = null;
 
-const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, options);
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, { ...options });
 
 // ---------------------------------------------------------------- the snail
 

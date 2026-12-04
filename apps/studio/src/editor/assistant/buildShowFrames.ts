@@ -124,7 +124,37 @@ export interface ShowFrame {
   still: boolean;
 }
 
-export const showTiming = { travel: 800, act: 700, type: 90, calm: 1200 } as const;
+export const showTiming = { travel: 800, act: 700, ink: 1400, type: 90, calm: 1200 } as const;
+
+/** Whether an operation puts in a whole part at once: it is inked in, not dropped in. */
+export function isInked(op: Operation | undefined): boolean {
+  return op?.type === 'insert' && op.block.children.length > 0;
+}
+
+/** The block that is inked in by a frame, at the moment it lands; null for other frames. */
+export function inkedBlock(ops: readonly Operation[], frame: ShowFrame): string | null {
+  const op = ops[frame.step];
+  return frame.partial === null &&
+    frame.applied === frame.step + 1 &&
+    op?.type === 'insert' &&
+    isInked(op)
+    ? op.block.id
+    : null;
+}
+
+/** The layers of a scene's land, from the sky to the feet. */
+export const sceneLayers = ['backdrop', 'midground', 'foreground', 'character'] as const;
+
+/** The layer of a scene a frame paints in, at the moment it lands; null for other frames. */
+export function paintedLayer(
+  ops: readonly Operation[],
+  frame: ShowFrame,
+): { id: string; layer: string } | null {
+  const op = ops[frame.step];
+  if (frame.partial || frame.applied !== frame.step + 1 || op?.type !== 'updateProps') return null;
+  const layer = sceneLayers.find((prop) => typeof op.patch[prop] === 'string' && op.patch[prop]);
+  return layer ? { id: op.id, layer } : null;
+}
 
 /**
  * The frames that play `ops` on `base`: for each operation the cursor first goes to where the
@@ -188,7 +218,7 @@ export function showFrames(base: Page, ops: readonly Operation[], calm: boolean)
       partial: null,
       kind: typed ? 'type' : kind,
       cursor: op.type === 'remove' ? approach : own,
-      duration: showTiming.act,
+      duration: isInked(op) ? showTiming.ink : showTiming.act,
       still: false,
     });
     page = after;
@@ -198,9 +228,13 @@ export function showFrames(base: Page, ops: readonly Operation[], calm: boolean)
 
 /** The page a frame shows. */
 export function framePage(base: Page, ops: readonly Operation[], frame: ShowFrame): Page {
-  let page = base;
-  for (const op of ops.slice(0, frame.applied)) page = applyOp(page, op).page;
+  const page = applyAll(base, ops.slice(0, frame.applied));
   return frame.partial ? applyOp(page, frame.partial).page : page;
+}
+
+/** A page with every operation of a show done. */
+export function applyAll(base: Page, ops: readonly Operation[]): Page {
+  return ops.reduce((page, op) => applyOp(page, op).page, base);
 }
 
 /** The blocks the show has touched so far, the one worked on now first. */
@@ -218,21 +252,44 @@ export function frameChanged(ops: readonly Operation[], frame: ShowFrame): strin
 }
 
 /**
+ * The opening of a site, assembled in front of people: the empty scene, then its words and its
+ * land layer by layer. The other parts come whole (they are inked in).
+ */
+function openingOperations(parentId: string, index: number, block: Block): Operation[] {
+  if (block.type !== 'scene') return expandInserts([{ type: 'insert', parentId, index, block }]);
+  const bare = { ...block.props };
+  const layers = sceneLayers.filter((prop) => bare[prop]);
+  for (const prop of layers) delete bare[prop];
+  const [first, ...words] = expandInserts([
+    { type: 'insert', parentId, index, block: { ...block, props: bare } },
+  ]);
+  return [
+    first!,
+    ...layers.map((prop): Operation => ({
+      type: 'updateProps',
+      id: block.id,
+      patch: { [prop]: block.props[prop] },
+    })),
+    ...words,
+  ];
+}
+
+/**
  * A page built again from nothing, for the show of a site the snail made: the base is the page
- * without blocks, and the operations put in each block (a block with children first empty, then
- * its children one by one), in reading order.
+ * without blocks, and the operations put in each part, in reading order. The opening is
+ * assembled piece by piece; each part after it comes whole, so a site is built in under a minute.
  */
 export function rebuildOperations(page: Page): { base: Page; ops: Operation[] } {
   let base = page;
   for (const child of page.root.children)
     base = applyOp(base, { type: 'remove', id: child.id }).page;
-  const ops = page.root.children.map((block, index): Operation => ({
-    type: 'insert',
-    parentId: page.root.id,
-    index,
-    block,
-  }));
-  return { base, ops: expandInserts(ops) };
+  const opening = page.root.children.findIndex((block) => block.children.length > 0);
+  const ops = page.root.children.flatMap((block, index): Operation[] =>
+    index === opening
+      ? openingOperations(page.root.id, index, block)
+      : [{ type: 'insert', parentId: page.root.id, index, block }],
+  );
+  return { base, ops };
 }
 
 /**
@@ -278,6 +335,9 @@ interface ShowState {
   played: readonly string[];
   /** How the last show ended: played out or shown all at once, or put away with its proposal. */
   ended: 'done' | 'cancelled' | null;
+  /** A whole site was just built to its end: the snail is glad and people are shown around. */
+  finale: string | null;
+  endFinale(): void;
   start(show: Omit<Show, 'frames' | 'index'>, calm: boolean): void;
   /** The next frame; false when the show has ended. */
   next(): boolean;
@@ -295,11 +355,14 @@ export const useBuildShow = create<ShowState>()((set, get) => ({
   speed: 1,
   played: [],
   ended: null,
+  finale: null,
+  endFinale: () => set({ finale: null }),
   start: (show, calm) => {
     const frames = showFrames(show.base, show.ops, calm);
     set((state) => ({
       show: frames.length ? { ...show, frames, index: 0 } : null,
       ended: null,
+      finale: null,
       played: state.played.includes(show.id) ? state.played : [...state.played, show.id],
     }));
   },
@@ -307,7 +370,12 @@ export const useBuildShow = create<ShowState>()((set, get) => ({
     const { show } = get();
     if (!show) return false;
     if (show.index + 1 >= show.frames.length) {
-      set({ show: null, ended: 'done' });
+      const still = show.frames.every((frame) => frame.still);
+      set({
+        show: null,
+        ended: 'done',
+        finale: show.id.startsWith('site:') && !still ? show.id : null,
+      });
       return false;
     }
     set({ show: { ...show, index: show.index + 1 } });
@@ -320,5 +388,5 @@ export const useBuildShow = create<ShowState>()((set, get) => ({
   },
   stop: () => set((state) => (state.show ? { show: null, ended: 'done' } : state)),
   cancel: () => set((state) => (state.show ? { show: null, ended: 'cancelled' } : state)),
-  reset: () => set({ show: null, speed: 1, played: [], ended: null }),
+  reset: () => set({ show: null, speed: 1, played: [], ended: null, finale: null }),
 }));

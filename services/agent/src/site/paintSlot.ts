@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { z } from 'zod';
 
+import { brushes, chooseBrush, type Queues, readQueues } from '../art/brush.js';
 import { type ArtProgress, runArtJob } from '../art/hordeJob.js';
 import { artPrompt, kitIds } from '../art/kits.js';
 import { lineArt, type SketchStroke } from '../art/lineArt.js';
@@ -280,15 +281,20 @@ export async function paintSlot(
     send = fetch,
     onProgress = () => undefined,
     run = runArtJob,
+    queues = () => readQueues(send),
   }: {
     signal: AbortSignal;
     check: ArtCheck;
     send?: typeof fetch;
     onProgress?: (progress: ArtProgress | { phase: 'checking' | 'cutout' }) => void;
     run?: typeof runArtJob;
+    /** How long the queues of the models are (tests know them without asking). */
+    queues?: () => Promise<Queues>;
   },
 ): Promise<SiteArt> {
-  const prompt = artPrompt(request);
+  // A scene painted over a picture of the person needs the model that was tried out with it.
+  const brush = request.reference ? 'flux' : chooseBrush(request.kit, await queues());
+  const prompt = artPrompt(request, brushes[brush]);
   const scene = request.kind === 'scene';
   const reference =
     request.reference && scene
@@ -312,7 +318,12 @@ export async function paintSlot(
       ...(reference ? { reference } : {}),
     },
     horde,
-    { signal, send, onProgress, waitMs: 45 * 60_000 },
+    {
+      signal,
+      send,
+      onProgress: (progress) => onProgress({ ...progress, brush }),
+      waitMs: 45 * 60_000,
+    },
   );
   const problems: string[] = [];
   for (const result of results) {

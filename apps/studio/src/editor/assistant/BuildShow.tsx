@@ -5,6 +5,7 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef } fr
 import { useTranslation } from 'react-i18next';
 
 import { lessMotion } from '../../art/snail/motion';
+import { Snail } from '../../art/snail/Snail';
 import { useEditorStore } from '../editorStore';
 import type { BlockBox } from '../preview/bridge';
 import { useAssistantStore } from './assistantStore';
@@ -13,6 +14,8 @@ import {
   expandInserts,
   frameChanged,
   framePage,
+  inkedBlock,
+  paintedLayer,
   rebuildOperations,
   type ShowFrame,
   type StepKind,
@@ -20,8 +23,17 @@ import {
 } from './buildShowFrames';
 import { describeProposal, previewProposal } from './proposal';
 
-/** The page and the outlined blocks of the frame shown now, or null while no show plays. */
-export function useShowFrame(page: Page | null): { page: Page; changed: string[] } | null {
+/** What the preview shows of a frame: the page, the blocks outlined and how the new part comes. */
+export interface ShownFrame {
+  page: Page;
+  changed: string[];
+  /** The part that is inked in now, and the layer of a scene that is painted in now. */
+  ink: string | null;
+  layer: { id: string; layer: string } | null;
+}
+
+/** The frame shown now, or null while no show plays. */
+export function useShowFrame(page: Page | null): ShownFrame | null {
   const show = useBuildShow((state) => state.show);
   return useMemo(() => {
     if (!show || !page || show.pageId !== page.id) return null;
@@ -30,6 +42,8 @@ export function useShowFrame(page: Page | null): { page: Page; changed: string[]
       return {
         page: framePage(show.base, show.ops, frame),
         changed: frameChanged(show.ops, frame),
+        ink: frame.still ? null : inkedBlock(show.ops, frame),
+        layer: frame.still ? null : paintedLayer(show.ops, frame),
       };
     } catch {
       return null;
@@ -55,6 +69,29 @@ export function showSiteBuilt(proposalId: string, language: string, t: TFunction
     },
     lessMotion(),
   );
+}
+
+/** Plays the building of a site once more, as it was the first time. */
+export function replaySite(proposalId: string, language: string, t: TFunction): void {
+  const { show, cancel } = useBuildShow.getState();
+  if (show) cancel();
+  showSiteBuilt(proposalId, language, t);
+}
+
+/** Comes when no show plays and nobody is shown around (at once when there is none). */
+export function showOver(): Promise<void> {
+  const free = () => {
+    const { show, finale } = useBuildShow.getState();
+    return !show && !finale;
+  };
+  if (free()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = useBuildShow.subscribe(() => {
+      if (!free()) return;
+      stop();
+      resolve();
+    });
+  });
 }
 
 /** Says the step that starts now, and when the show ends. */
@@ -222,7 +259,7 @@ export function BuildShowBar() {
     useBuildShow.getState().stop();
   };
   return (
-    <div role="group" aria-label={t('editor.assistant.show.region')} className="build-show-bar">
+    <section aria-label={t('editor.assistant.show.region')} className="build-show-bar">
       <p className="build-show-bar__status">
         {t('editor.assistant.show.status', {
           step: frame.step + 1,
@@ -249,7 +286,7 @@ export function BuildShowBar() {
       >
         {t('editor.assistant.show.skip')}
       </button>
-    </div>
+    </section>
   );
 }
 
@@ -388,6 +425,9 @@ export function BuildShowCursor({ boxes }: { boxes: readonly BlockBox[] }) {
           style={{ left: `${point.x}px`, top: `${point.y}px` }}
         />
       )}
+      {!still && (
+        <SnailAtWork frames={show.frames} index={show.index} boxes={boxes} glide={glide} />
+      )}
       {crewPlaces(kinds, frame.kind).map(({ kind, active, offset }, order) => (
         <div
           key={kind}
@@ -418,5 +458,98 @@ export function BuildShowCursor({ boxes }: { boxes: readonly BlockBox[] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** The way from one place to the next, as a slow snail goes: a soft bend, not a straight line. */
+export function trailPath(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const bend = Math.min(90, Math.hypot(dx, dy) * 0.22);
+  const length = Math.hypot(dx, dy) || 1;
+  const [mx, my] = [
+    (from.x + to.x) / 2 - (dy / length) * bend,
+    (from.y + to.y) / 2 + (dx / length) * bend,
+  ];
+  return `M${from.x.toFixed(1)} ${from.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+}
+
+/** The places the snail has been to, the last ones first: where each step's work was. */
+export function snailStops(
+  frames: readonly ShowFrame[],
+  index: number,
+  boxes: readonly BlockBox[],
+): { x: number; y: number }[] {
+  const stops: { x: number; y: number }[] = [];
+  let step = -1;
+  for (let at = index; at >= 0 && stops.length < 4; at -= 1) {
+    const frame = frames[at]!;
+    if (frame.step === step) continue;
+    step = frame.step;
+    stops.push(showPoint(frames, at, boxes));
+  }
+  return stops;
+}
+
+/** Where the snail sits while it works: beside the block, clear of its words. */
+export function snailSeat(
+  here: { x: number; y: number },
+  box: Pick<BlockBox, 'x' | 'y' | 'width' | 'height'> | undefined,
+): { x: number; y: number } {
+  if (!box) return { x: Math.max(here.x, 190), y: Math.max(here.y, 120) };
+  return {
+    // Wide parts: near the right end, where the words seldom are.
+    x: Math.max(190, box.width > 700 ? box.x + box.width * 0.86 : box.x + box.width + 150),
+    y: Math.max(120, box.y + Math.min(box.height * 0.5, 190)),
+  };
+}
+
+/**
+ * The snail leads its crew: it crawls from part to part of the site and leaves a trail of ink,
+ * wet behind it and drying further back.
+ */
+function SnailAtWork({
+  frames,
+  index,
+  boxes,
+  glide,
+}: {
+  frames: readonly ShowFrame[];
+  index: number;
+  boxes: readonly BlockBox[];
+  glide: number;
+}) {
+  const stops = snailStops(frames, index, boxes);
+  const [here, before] = stops;
+  if (!here) return null;
+  const box = boxes.find((item) => item.id === frames[index]!.cursor.id);
+  const seat = snailSeat(here, box);
+  const left = before !== undefined && here.x < before.x - 8;
+  return (
+    <>
+      <svg className="snail-trail">
+        {stops.slice(0, -1).map((stop, at) => (
+          <path
+            key={`${frames[index]!.step - at}`}
+            className="snail-trail__ink"
+            data-age={at}
+            pathLength={1}
+            d={trailPath(stops[at + 1]!, stop)}
+          />
+        ))}
+      </svg>
+      <div
+        className="snail-at-work"
+        data-left={left}
+        style={{
+          transform: `translate(${seat.x}px, ${seat.y}px) scale(calc(1 / var(--preview-scale, 1)))`,
+          transitionDuration: `${Math.round(glide * 1.3)}ms`,
+        }}
+      >
+        <Snail
+          play={[isActFrame(frames[index]!) ? 'paint' : 'crawl']}
+          className="snail-at-work__snail"
+        />
+      </div>
+    </>
   );
 }

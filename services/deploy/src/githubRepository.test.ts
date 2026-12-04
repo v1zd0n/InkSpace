@@ -6,14 +6,15 @@ import {
   publishToNewGitHubRepository,
   RepositoryCreatedError,
 } from './githubRepository.js';
-import { fakeGitHub } from './test/fakeGitHub.js';
+import { manifestPath, mergeReadme } from './githubSync.js';
+import { fakeGitHub, fakeLicence } from './test/fakeGitHub.js';
 
 const files = new Map<string, string | Uint8Array>([
   ['index.html', 'home'],
   ['za-nas/index.html', 'about'],
 ]);
 
-const base = { token: 'test-token', site: 'pekarna-roza', files, pollMs: 0 };
+const base = { token: 'test-token', files, message: () => 'Първи', pollMs: 0 };
 
 describe('isValidRepositoryName', () => {
   it('allows what GitHub allows', () => {
@@ -67,12 +68,15 @@ describe('createGitHubRepository', () => {
 });
 
 describe('publishToNewGitHubRepository', () => {
-  it('puts exactly the site on the default branch and turns Pages on when asked', async () => {
+  it('puts the site, a README and the licence on the default branch, with Pages when asked', async () => {
     const github = fakeGitHub({ repository: null, firstCommitDelay: 2 });
     const result = await publishToNewGitHubRepository({
       ...base,
       name: 'pekarna-roza',
+      licence: 'mit',
       pages: true,
+      prepare: ({ name }) => new Map([...files, ['menu/index.html', name]]),
+      readme: ({ fullName }, pagesUrl) => `# ${fullName} ${pagesUrl}`,
       fetch: github.fetch,
     });
     expect(result).toMatchObject({
@@ -83,14 +87,26 @@ describe('publishToNewGitHubRepository', () => {
       pagesFailed: false,
     });
     // The README of the first commit does not stay; the site's commit builds on it.
-    expect(github.published('main')).toEqual(
-      new Map([
-        ['index.html', 'home'],
-        ['za-nas/index.html', 'about'],
-        ['.nojekyll', ''],
-      ]),
+    expect(Object.fromEntries(github.published('main'))).toEqual({
+      LICENSE: fakeLicence('mit'),
+      'README.md': mergeReadme(null, '# ana/pekarna-roza https://ana.github.io/pekarna-roza/'),
+      'index.html': 'home',
+      'za-nas/index.html': 'about',
+      'menu/index.html': 'pekarna-roza',
+      '.nojekyll': '',
+      [manifestPath]: expect.any(String),
+    });
+    expect(github.commits.get(result.commit)).toMatchObject({
+      message: 'Първи',
+      parents: [expect.any(String)],
+    });
+    expect(github.calls[0]).toMatchObject({ body: { license_template: 'mit' } });
+    expect(github.calls).toContainEqual(
+      expect.objectContaining({
+        method: 'PATCH',
+        body: { homepage: 'https://ana.github.io/pekarna-roza/' },
+      }),
     );
-    expect(github.commits.get(result.commit)?.parents).toHaveLength(1);
     expect(github.calls).toContainEqual(
       expect.objectContaining({
         method: 'POST',

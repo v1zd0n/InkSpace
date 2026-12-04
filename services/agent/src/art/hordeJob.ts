@@ -2,6 +2,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import sharp from 'sharp';
 import { z } from 'zod';
 
+import type { BrushName } from './brush.js';
+
 import { hordeBase, type HordeSettings, readJob, resultSchema } from '../drawing/horde.js';
 import { DrawingProviderError } from '../drawing/provider.js';
 import type { ArtPrompt } from './kits.js';
@@ -31,7 +33,13 @@ export interface ArtProgress {
   phase: 'queued' | 'painting' | 'done';
   position?: number;
   seconds?: number;
+  /** The model that paints it (paintSlot says it, for people). */
+  brush?: BrushName;
 }
+
+/** Without a connection a job is asked about this many more times, so often (five minutes). */
+const lostReads = 20;
+const lostPauseMs = 15_000;
 
 /** Sides are multiples of 64 between 64 and 3072, as AI Horde takes them. */
 const side = (value: number) => Math.min(3072, Math.max(64, Math.round(value / 64) * 64));
@@ -149,6 +157,22 @@ export async function runArtJob(
   const check = `/generate/check/${encodeURIComponent(id)}`;
   const deadline = Date.now() + waitMs;
   let done = false;
+  let lost = 0;
+  /** Reads the job; a connection lost for a while does not lose a place in a long queue. */
+  const read = async (path: string): Promise<unknown> => {
+    for (;;) {
+      try {
+        const answer = await readJob(path, headers, signal, send, pause);
+        lost = 0;
+        return answer;
+      } catch (error) {
+        const network =
+          error instanceof DrawingProviderError && error.code === 'drawing_network_error';
+        if (!network || (lost += 1) > lostReads) throw error;
+        await pause(lostPauseMs, signal);
+      }
+    }
+  };
   try {
     while (Date.now() < deadline) {
       signal.throwIfAborted();
@@ -161,7 +185,7 @@ export async function runArtJob(
           wait_time: z.number().nullish(),
           is_possible: z.boolean().optional(),
         })
-        .parse(await readJob(check, headers, signal, send, pause));
+        .parse(await read(check));
       if (state.faulted || state.is_possible === false)
         throw new DrawingProviderError('drawing_image_unavailable', 503);
       if (state.done) {
@@ -178,9 +202,7 @@ export async function runArtJob(
       await pause(settings.pollMs, signal);
     }
     if (!done) throw new DrawingProviderError('drawing_image_timeout', 503);
-    const data = resultSchema.parse(
-      await readJob(`/generate/status/${encodeURIComponent(id)}`, headers, signal, send, pause),
-    );
+    const data = resultSchema.parse(await read(`/generate/status/${encodeURIComponent(id)}`));
     if (data.shared) throw new DrawingProviderError('drawing_image_privacy', 503);
     const results: ArtResult[] = [];
     for (const generation of data.generations) {

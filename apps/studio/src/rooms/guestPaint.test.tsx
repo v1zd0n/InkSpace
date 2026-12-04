@@ -62,7 +62,7 @@ async function anasRoom() {
 }
 
 describe("the painting in a friend's room", () => {
-  it('paints on my own layer over the owner’s page, and shows theirs', async () => {
+  it('paints on the shared drawing over the owner’s page and shows their cursor', async () => {
     const { user, channel, received } = await anasRoom();
     const tabs = screen.getByRole('tablist', { name: 'Какво рисувате' });
     await user.click(within(tabs).getByRole('tab', { name: 'Рисунката' }));
@@ -71,6 +71,9 @@ describe("the painting in a friend's room", () => {
     expect(screen.queryByRole('region', { name: 'Скицата' })).toBeNull();
     await waitFor(() =>
       expect(received).toContainEqual(expect.objectContaining({ t: 'status', surface: 'paint' })),
+    );
+    await waitFor(() =>
+      expect(painting.querySelector('.paint-stage__surface')).not.toHaveAttribute('aria-busy'),
     );
 
     const cursor = within(painting).getByRole('button', { name: 'Курсор за рисуване' });

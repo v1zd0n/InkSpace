@@ -21,5 +21,17 @@ export const server = setupServer(
     }),
   ),
   http.all(`*${standInPath}/*`, ({ request }) => mockSupabase.handle(request)),
+  // The pictures of the templates, which the dev server gives in the browser: the first bytes
+  // of a WebP file stand in for them.
+  http.get(
+    '*/templates/art/:file',
+    () =>
+      new HttpResponse(
+        new Uint8Array([82, 73, 70, 70, 26, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 76]),
+        {
+          headers: { 'Content-Type': 'image/webp' },
+        },
+      ),
+  ),
   ...createHandlers(mockDb, { latency: 0 }),
 );

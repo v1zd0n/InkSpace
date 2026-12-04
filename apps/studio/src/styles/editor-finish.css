@@ -108,7 +108,8 @@
   position: relative;
   z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The tabs keep their width on one line; the tools wrap. */
+  grid-template-columns: auto minmax(0, 1fr);
   /* Like a document app: the project on its own row, then its tabs with the tools beside them. */
   grid-template-areas: 'project project' 'navigation actions';
   align-items: end;
@@ -172,6 +173,7 @@
 .editor .editor-topbar .project-nav .nav-link {
   min-height: 2.35rem;
   padding: 0 0.9rem;
+  white-space: nowrap;
   color: var(--ed-muted);
   font-weight: 700;
   background: transparent;
@@ -277,6 +279,17 @@
   padding: 0.5rem;
   background: var(--ed-frame);
   border: 0;
+}
+
+/* Beside the site a column keeps room for its edge, so the edge lies over nothing. */
+@media (width > 68rem) {
+  .editor .dock--right:not([data-collapsed='true']) {
+    padding-left: 1.25rem;
+  }
+
+  .editor .dock--left:not([data-collapsed='true']) {
+    padding-right: 1.25rem;
+  }
 }
 
 /* The rail of sections: a white strip of coloured tiles. */
@@ -392,10 +405,10 @@
   background: var(--ed-tile);
 }
 
-/* The corner: "Заедно" in teal, the assistant in pink, as plain outlined circles. */
+/* The corner: "Заедно" in teal, the assistant in the snail's red, as plain outlined circles. */
 .editor .dock__corner .chat-launcher {
-  background: var(--ed-pink-tint);
-  border: 2px solid var(--ed-pink);
+  background: var(--ed-red-tint);
+  border: 2px solid var(--ed-red);
   box-shadow: none;
 }
 
@@ -469,10 +482,9 @@
   background: var(--ed-tile);
 }
 
-.editor .dock-splitter__grip {
-  color: var(--ed-muted);
-  background: var(--ed-bar);
-  border-color: var(--ed-line);
+/* The edge itself is see-through and under the top bar's menus; only its handle shows. */
+.editor .dock-splitter {
+  z-index: 2;
 }
 
 .editor .editor-panel__title,
@@ -640,6 +652,7 @@
 }
 
 .editor .dock-section__body .button--primary:hover:not(:disabled) {
+  color: var(--sec-on, #ffffff);
   background: var(--sec, var(--ed-text));
   transform: none;
 }
@@ -910,6 +923,10 @@
     display: flex;
     flex-direction: column;
   }
+  /* The columns lie under the site here: there is no edge to pull. */
+  .editor .dock-splitter {
+    display: none;
+  }
   .editor .dock-center {
     order: 0;
     min-height: min(68dvh, 48rem);
@@ -924,6 +941,9 @@
   .editor .dock {
     flex-direction: column;
     overflow: visible;
+  }
+  .editor .dock-splitter {
+    display: none;
   }
   .editor .dock-buttons {
     flex-direction: row;
@@ -966,6 +986,8 @@
     flex-wrap: wrap;
   }
   .editor .editor-topbar__tools {
+    /* The hidden words of its buttons scroll with it, instead of widening the page. */
+    position: relative;
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 0.2rem;

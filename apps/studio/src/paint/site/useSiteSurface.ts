@@ -243,6 +243,7 @@ export function useSiteSurface({
   return {
     onLayout,
     save,
+    isDirty,
     sectionAt,
     saveState,
     outside,

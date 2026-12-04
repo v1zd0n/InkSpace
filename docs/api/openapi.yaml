@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: InkSpace API
-  version: 0.16.0-draft
+  version: 0.17.0-draft
   description: |
     Draft contract between the studio (apps/studio) and the API (services/api).
 
@@ -806,6 +806,72 @@ paths:
   /projects/{projectId}/github-repository:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [publishing]
+      operationId: getGitHubRepository
+      summary: The GitHub repository the changes of the site go to
+      description: '`repository` is null when the project has none. Any role.'
+      responses:
+        '200':
+          description: The repository, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repository]
+                properties:
+                  repository:
+                    anyOf:
+                      - $ref: '#/components/schemas/LinkedGitHubRepository'
+                      - type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [publishing]
+      operationId: setGitHubPush
+      summary: Choose when changes go to GitHub by themselves
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [push]
+              properties:
+                push:
+                  $ref: '#/components/schemas/GitHubPushMode'
+      responses:
+        '200':
+          description: The repository as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedGitHubRepository'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No such project, or it has no repository (`github_not_linked`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [publishing]
+      operationId: unlinkGitHubRepository
+      summary: Stop sending changes to the GitHub repository (it stays on GitHub)
+      responses:
+        '204':
+          description: Forgotten.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     post:
       tags: [publishing]
       operationId: createGitHubRepository
@@ -813,7 +879,8 @@ paths:
       description: >-
         "Създай GitHub репо": builds the site as it would go online and pushes it to a new
         repository of the person whose GitHub OAuth token is sent (from signing in with GitHub,
-        scope `public_repo`, or `repo` for a private repository), optionally with GitHub Pages.
+        scope `public_repo`, or `repo` for a private repository), with a README about the site
+        and a licence, optionally with GitHub Pages. The repository is remembered for later pushes.
         The token is used for this request only and never kept. Needs the role editor or owner;
         works where publishing is not set up.
       requestBody:
@@ -846,7 +913,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The person has a repository of that name (`github_name_taken`).
+          description: The person has a repository of that name (`github_name_taken`), or the project has a repository already (`github_already_linked`).
           content:
             application/json:
               schema:
@@ -861,6 +928,68 @@ paths:
           description: >-
             GitHub could not be reached (`github_unreachable`) or failed (`github_failed`);
             `repository` and `repositoryUrl` when the repository was made before the failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/github-repository/push:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [publishing]
+      operationId: pushToGitHub
+      summary: Send the site as it is now to its GitHub repository
+      description: >-
+        One commit on the branch that says what changed; none when nothing changed. Files the site
+        did not write are left alone and nothing is forced. The token is used for this request
+        only and never kept. Needs the role editor or owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  description: The person's GitHub OAuth token; used once, never kept.
+      responses:
+        '200':
+          description: What was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitHubPush'
+        '400':
+          description: The site cannot be built (`invalid_site`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The role is too low (`forbidden`), or the GitHub token may not write there (`github_forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such project, no repository (`github_not_linked`), or it is gone from GitHub (`github_repository_missing`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: GitHub refused the token, which is missing, expired or revoked (`github_token_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: GitHub could not be reached (`github_unreachable`) or failed (`github_failed`).
           content:
             application/json:
               schema:
@@ -3233,26 +3362,86 @@ components:
           type: boolean
           default: false
           description: Turn GitHub Pages on for the repository.
-    GitHubRepository:
+        licence:
+          allOf:
+            - $ref: '#/components/schemas/GitHubLicence'
+          default: mit
+        push:
+          allOf:
+            - $ref: '#/components/schemas/GitHubPushMode'
+          default: auto
+    GitHubLicence:
+      type: string
+      enum: [mit, apache-2.0, gpl-3.0, cc0-1.0]
+      description: The licence, by GitHub's name of it.
+    GitHubPushMode:
+      type: string
+      enum: [auto, publish, manual]
+      description: >-
+        When changes go to GitHub by themselves: when work stops for a moment, with each
+        publication, or only by the button. The studio sends them, with the person's token.
+    LinkedGitHubRepository:
       type: object
-      required: [fullName, url, private, pagesUrl, pagesFailed, fileCount]
+      required: [fullName, url, branch, private, pagesUrl, licence, push, lastCommit, pushedAt]
       properties:
         fullName:
           type: string
           description: owner/name
         url:
           type: string
+        branch:
+          type: string
         private:
           type: boolean
         pagesUrl:
           type: [string, 'null']
           description: The GitHub Pages address (works once GitHub has built it), or null.
-        pagesFailed:
+        licence:
+          $ref: '#/components/schemas/GitHubLicence'
+        push:
+          $ref: '#/components/schemas/GitHubPushMode'
+        lastCommit:
+          type: string
+        pushedAt:
+          type: string
+          format: date-time
+          description: When the site was last sent or found to be the same.
+    GitHubRepository:
+      allOf:
+        - $ref: '#/components/schemas/LinkedGitHubRepository'
+        - type: object
+          required: [pagesFailed, fileCount]
+          properties:
+            pagesFailed:
+              type: boolean
+              description: Pages was asked for, but GitHub did not turn it on.
+            fileCount:
+              type: integer
+              minimum: 0
+    GitHubPush:
+      type: object
+      required: [repository, changed, commitUrl, files]
+      properties:
+        repository:
+          $ref: '#/components/schemas/LinkedGitHubRepository'
+        changed:
           type: boolean
-          description: Pages was asked for, but GitHub did not turn it on.
-        fileCount:
-          type: integer
-          minimum: 0
+          description: 'False when GitHub already had exactly this site: no commit was made.'
+        commitUrl:
+          type: string
+        files:
+          type: object
+          required: [added, changed, removed]
+          properties:
+            added:
+              type: integer
+              minimum: 0
+            changed:
+              type: integer
+              minimum: 0
+            removed:
+              type: integer
+              minimum: 0
     PublishResult:
       type: object
       required: [publishedAt, url]

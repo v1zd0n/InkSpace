@@ -1,19 +1,6 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { demoAccount, expectNoAxeViolations, openSection } from './helpers';
-
-/**
- * Presses Tab (or Shift+Tab) until `target` has focus, as a keyboard user would, and fails when
- * it cannot be reached in `limit` presses. Proves the control is in the Tab order, not only that
- * it exists.
- */
-async function tabTo(page: Page, target: Locator, { back = false, limit = 80 } = {}) {
-  for (let presses = 0; presses < limit; presses += 1) {
-    if (await target.evaluate((element) => element === document.activeElement)) return;
-    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
-  }
-  await expect(target, `reachable with ${back ? 'Shift+Tab' : 'Tab'}`).toBeFocused();
-}
+import { demoAccount, expectNoAxeViolations, openSection, tabTo } from './helpers';
 
 test('the whole way from the wizard to reading form messages, by keyboard only', async ({
   page,

@@ -512,13 +512,41 @@ export interface paths {
       };
       cookie?: never;
     };
-    get?: never;
+    /**
+     * The GitHub repository the changes of the site go to
+     * @description `repository` is null when the project has none. Any role.
+     */
+    get: operations['getGitHubRepository'];
     put?: never;
     /**
      * Put the site in a new GitHub repository of the signed-in person
-     * @description "Създай GitHub репо": builds the site as it would go online and pushes it to a new repository of the person whose GitHub OAuth token is sent (from signing in with GitHub, scope `public_repo`, or `repo` for a private repository), optionally with GitHub Pages. The token is used for this request only and never kept. Needs the role editor or owner; works where publishing is not set up.
+     * @description "Създай GitHub репо": builds the site as it would go online and pushes it to a new repository of the person whose GitHub OAuth token is sent (from signing in with GitHub, scope `public_repo`, or `repo` for a private repository), with a README about the site and a licence, optionally with GitHub Pages. The repository is remembered for later pushes. The token is used for this request only and never kept. Needs the role editor or owner; works where publishing is not set up.
      */
     post: operations['createGitHubRepository'];
+    /** Stop sending changes to the GitHub repository (it stays on GitHub) */
+    delete: operations['unlinkGitHubRepository'];
+    options?: never;
+    head?: never;
+    /** Choose when changes go to GitHub by themselves */
+    patch: operations['setGitHubPush'];
+    trace?: never;
+  };
+  '/projects/{projectId}/github-repository/push': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the site as it is now to its GitHub repository
+     * @description One commit on the branch that says what changed; none when nothing changed. Files the site did not write are left alone and nothing is forced. The token is used for this request only and never kept. Needs the role editor or owner.
+     */
+    post: operations['pushToGitHub'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1832,17 +1860,53 @@ export interface components {
        * @default false
        */
       pages: boolean;
+      /** @default mit */
+      licence: components['schemas']['GitHubLicence'];
+      /** @default auto */
+      push: components['schemas']['GitHubPushMode'];
     };
-    GitHubRepository: {
+    /**
+     * @description The licence, by GitHub's name of it.
+     * @enum {string}
+     */
+    GitHubLicence: 'mit' | 'apache-2.0' | 'gpl-3.0' | 'cc0-1.0';
+    /**
+     * @description When changes go to GitHub by themselves: when work stops for a moment, with each publication, or only by the button. The studio sends them, with the person's token.
+     * @enum {string}
+     */
+    GitHubPushMode: 'auto' | 'publish' | 'manual';
+    LinkedGitHubRepository: {
       /** @description owner/name */
       fullName: string;
       url: string;
+      branch: string;
       private: boolean;
       /** @description The GitHub Pages address (works once GitHub has built it), or null. */
       pagesUrl: string | null;
+      licence: components['schemas']['GitHubLicence'];
+      push: components['schemas']['GitHubPushMode'];
+      lastCommit: string;
+      /**
+       * Format: date-time
+       * @description When the site was last sent or found to be the same.
+       */
+      pushedAt: string;
+    };
+    GitHubRepository: components['schemas']['LinkedGitHubRepository'] & {
       /** @description Pages was asked for, but GitHub did not turn it on. */
       pagesFailed: boolean;
       fileCount: number;
+    };
+    GitHubPush: {
+      repository: components['schemas']['LinkedGitHubRepository'];
+      /** @description False when GitHub already had exactly this site: no commit was made. */
+      changed: boolean;
+      commitUrl: string;
+      files: {
+        added: number;
+        changed: number;
+        removed: number;
+      };
     };
     PublishResult: {
       /** Format: date-time */
@@ -2852,6 +2916,32 @@ export interface operations {
       404: components['responses']['NotFound'];
     };
   };
+  getGitHubRepository: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The repository, or null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            repository: components['schemas']['LinkedGitHubRepository'] | null;
+          };
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
   createGitHubRepository: {
     parameters: {
       query?: never;
@@ -2896,7 +2986,7 @@ export interface operations {
         };
       };
       404: components['responses']['NotFound'];
-      /** @description The person has a repository of that name (`github_name_taken`). */
+      /** @description The person has a repository of that name (`github_name_taken`), or the project has a repository already (`github_already_linked`). */
       409: {
         headers: {
           [name: string]: unknown;
@@ -2915,6 +3005,143 @@ export interface operations {
         };
       };
       /** @description GitHub could not be reached (`github_unreachable`) or failed (`github_failed`); `repository` and `repositoryUrl` when the repository was made before the failure. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  unlinkGitHubRepository: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Forgotten. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  setGitHubPush: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          push: components['schemas']['GitHubPushMode'];
+        };
+      };
+    };
+    responses: {
+      /** @description The repository as it is now. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinkedGitHubRepository'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      /** @description No such project, or it has no repository (`github_not_linked`). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  pushToGitHub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components['parameters']['ProjectId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description The person's GitHub OAuth token; used once, never kept. */
+          token: string;
+        };
+      };
+    };
+    responses: {
+      /** @description What was sent. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GitHubPush'];
+        };
+      };
+      /** @description The site cannot be built (`invalid_site`). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      /** @description The role is too low (`forbidden`), or the GitHub token may not write there (`github_forbidden`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description No such project, no repository (`github_not_linked`), or it is gone from GitHub (`github_repository_missing`). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description GitHub refused the token, which is missing, expired or revoked (`github_token_invalid`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description GitHub could not be reached (`github_unreachable`) or failed (`github_failed`). */
       502: {
         headers: {
           [name: string]: unknown;

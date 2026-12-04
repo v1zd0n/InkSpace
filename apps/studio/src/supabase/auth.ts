@@ -122,10 +122,14 @@ export function callbackUrl(origin: string, next: string): string {
 }
 
 /** The address of the provider's sign-in page; the page goes there to sign in. */
-export async function providerSignInUrl(provider: Provider, redirectTo: string): Promise<string> {
+export async function providerSignInUrl(
+  provider: Provider,
+  redirectTo: string,
+  scopes?: string,
+): Promise<string> {
   const { data, error } = await supabase().auth.signInWithOAuth({
     provider,
-    options: { redirectTo, skipBrowserRedirect: true },
+    options: { redirectTo, skipBrowserRedirect: true, ...(scopes && { scopes }) },
   });
   if (error || !data.url) throw new AuthFailure(problemOf(error));
   return data.url;

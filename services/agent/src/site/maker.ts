@@ -8,6 +8,15 @@ import { type KitId, kitIds, kits } from '../art/kits.js';
 import { type ArtSlot, buildSite, type Capabilities } from './build.js';
 import { directionCatalogue, directions } from './directions.js';
 import {
+  dayTimes,
+  directionLand,
+  directionTokens,
+  type Landscape,
+  landscapeKinds,
+  otherStyles,
+  type StyleChoice,
+} from './looks.js';
+import {
   type Brief,
   checkPageWords,
   type Concept,
@@ -45,11 +54,26 @@ export interface SiteModel {
 
 export type SitePhase = 'brief' | 'concept' | 'words' | 'taste' | 'build';
 
-export interface SiteProposalData {
-  id: string;
+/** How the site will look, known from its concept on. */
+export interface SiteLook {
   world: { name: string; idea: string };
   direction: { id: string; name: string };
   kit: { id: KitId; name: string };
+  /** The land behind the opening, and where the words stand on it. */
+  landscape: Landscape & { space: 'left' | 'center' | 'right' };
+}
+
+/** What the snail thought of before it writes the words: the studio sketches it meanwhile. */
+export interface SiteConceptData extends SiteLook {
+  name: string;
+  tokens: TokensPatch;
+  pages: { title: string; sections: { key: string; pattern: PatternId }[] }[];
+}
+
+export interface SiteProposalData extends SiteLook {
+  id: string;
+  /** Other styles the site can be shown in with one press. */
+  styles: StyleChoice[];
   tokens: TokensPatch;
   pages: { title: string; blocks: Block[] }[];
   art: ArtSlot[];
@@ -99,11 +123,12 @@ Then choose the direction (colours, fonts, voice) that fits what the site is for
 ${directionCatalogue()}
 The picture style (kit) defaults to the direction's; choose another only if it clearly fits the world better:
 ${styles}
-Plan the pages: ONE page unless the brief has real material for more (every extra page needs at least three sections of real content); never more than 3 pages. A page has 4–7 sections from these patterns:
+Plan the pages: ONE page unless the brief has real material for more (every extra page needs at least three sections of real content); never more than 3 pages. The home page has 6–8 sections, so people scroll through the whole world; another page has 4–6. The patterns:
 ${patterns}
-Rules: the home page starts with hero; at most one band per page; never two sections of the same pattern in a row; end each page with contact or cta; use numbers, quote, team, menu or schedule only when the brief has real material for them. ${noFakes}
+Rules: the home page starts with hero, then a band of short phrases; tell the story of the place, then show what is offered in two different ways (services, steps, menu); choose only sections whose words can be written from the brief (faq needs three questions the brief answers, schedule needs real times); when the brief has two or more numbers (a year, an hour, how many) use numbers; when it has an email, a phone or an address, end with contact; at most one band per page; never two sections of the same pattern in a row; end each page with contact or cta; use numbers, quote, team, menu or schedule only when the brief has real material for them. ${noFakes}
 Describe the pictures in English for an illustrator, without style words (the style comes from the kit): the opening scene (a wide view of the world at a fitting time of day, with depth and a calm part where the words will stand: left, center or right), the character (an animal or a thing with a personality, whole figure, doing something that fits the world; leave it out if the world has none) and up to 2 props (objects of the world). No text, letters, signs with words, logos or brands in the pictures; people only small and far away.
-Return JSON {"world":{"name":"","idea":""},"direction":"","kit":"","pages":[{"title":"","sections":[{"key":"","pattern":""}]}],"art":{"scene":"","space":"left|center|right","character":"","props":[""]}}. world.name (2–4 words), world.idea (one sentence) and page titles in ${language}; section keys are short latin kebab-case words that become addresses (nachalo, programa, kontakti).`;
+Name the land of that opening scene (kind: ${landscapeKinds.join(', ')}; time: ${dayTimes.join(', ')}); leave it out if none of them fits.
+Return JSON {"world":{"name":"","idea":""},"direction":"","kit":"","pages":[{"title":"","sections":[{"key":"","pattern":""}]}],"art":{"scene":"","space":"left|center|right","character":"","props":[""]},"land":{"kind":"","time":""}}. world.name (2–4 words), world.idea (one sentence) and page titles in ${language}; section keys are short latin kebab-case words that become addresses (nachalo, programa, kontakti).`;
 }
 
 /** The shape of the words of each pattern, as the model is told (only those on the page). */
@@ -116,7 +141,8 @@ const shapes: Readonly<Record<PatternId, string>> = {
     '{"eyebrow":"","title":"","accent":"","intro":"","items":[{"title":"","text":"","icon":"one of: ' +
     'award book briefcase cake calendar camera check clock code coffee food globe graduation hammer handshake heart home leaf lightbulb mail map-pin message music palette paw phone rocket shield shop sparkles star sun trophy truck users"}]}',
   steps: '{"eyebrow":"","title":"","accent":"","items":[{"title":"","text":""}]}',
-  numbers: '{"eyebrow":"","title":"","items":[{"value":"","label":""}]}',
+  numbers:
+    '{"eyebrow":"","title":"","items":[{"value":"6:30","label":"what this number is"}]} (2–4 numbers of the brief: a year, an hour, how many)',
   quote: '{"text":"","author":"","role":""}',
   menu: '{"eyebrow":"","title":"","accent":"","items":[{"name":"","price":"","note":""}],"note":""}',
   schedule: '{"eyebrow":"","title":"","accent":"","items":[{"time":"","title":"","text":""}]}',
@@ -141,7 +167,7 @@ Write Bulgarian as a native copywriter does: correct grammar ("във витри
 Eyebrows are 1–3 words. Titles have at most 8 words. "accent" is 1–3 words copied exactly from the title: the words that carry the feeling. Buttons say what happens ("Виж програмата", "Запази маса"), never "Научете повече"; a button's target is the key of a section on this page (${keys.join(', ')}).
 The sections, in order: ${JSON.stringify(page.sections)}.
 Shapes: ${used.map((pattern) => `${pattern}: ${shapes[pattern]}`).join('\n')}
-Return JSON {"sections":[{"key":"","content":{}}]} with every section of the list, in order.`;
+Fill every section with the brief's own facts: a list has at least two items and is never empty (an empty list loses the whole section). Return one JSON object {"sections":[{"key":"","content":{}}]} with every section of the list, in order.`;
 }
 
 /** How many sections of a page are written in one answer. */
@@ -259,6 +285,8 @@ export interface MakeSiteInput {
   registry: BlockRegistry;
   capabilities: Capabilities;
   onPhase?: (phase: SitePhase, detail?: { page: number; pages: number }) => void;
+  /** What the snail thought of, as soon as it is known and long before the words are written. */
+  onConcept?: (concept: SiteConceptData) => void;
   year?: number;
   id?: () => string;
   /** How a busy model is waited for (tests wait no time). */
@@ -272,6 +300,7 @@ export async function makeSite({
   registry,
   capabilities,
   onPhase = () => undefined,
+  onConcept = () => undefined,
   year,
   id = () => crypto.randomUUID(),
   wait,
@@ -339,6 +368,23 @@ export async function makeSite({
     ),
   );
   const direction = directions[concept.direction];
+  const kit = concept.kit ?? direction.kit;
+  const land = concept.land ?? directionLand[direction.id];
+  const look = {
+    world: concept.world,
+    direction: { id: direction.id, name: direction.name[language] },
+    kit: { id: kit, name: kits[kit].name[language] },
+    landscape: {
+      ...land,
+      space: direction.plaque === 'marquee' ? ('center' as const) : concept.art.space,
+    },
+  };
+  onConcept({
+    ...look,
+    name: brief.name.slice(0, 80),
+    tokens: directionTokens(direction, capabilities.fonts),
+    pages: concept.pages.map(({ title, sections }) => ({ title, sections })),
+  });
 
   const pages: PlannedPage[] = [];
   for (const [index, wholePage] of concept.pages.entries()) {
@@ -351,10 +397,10 @@ export async function makeSite({
       const page = { ...wholePage, sections: wholePage.sections.slice(start, start + wordsAtOnce) };
       // The model thinks before it writes, within the same limit: the words get room for both.
       // A part the model fails to write (cut off, not JSON) counts as words that broke the rules.
-      const ask = (feedback?: readonly string[]) =>
+      const ask = (feedback?: readonly string[], part = page) =>
         model
           .json({
-            system: wordsPrompt(lang, direction.voice, page, keys),
+            system: wordsPrompt(lang, direction.voice, part, keys),
             user: JSON.stringify({
               brief,
               world: concept.world,
@@ -387,6 +433,12 @@ export async function makeSite({
         if (again.page.sections.length >= checked.page.sections.length) checked = again;
       }
       for (const section of checked.page.sections) written.set(section.key, section);
+      // A part still missing is asked for alone, the last time: one part is easy to get right.
+      for (const section of page.sections.filter(({ key }) => !written.has(key))) {
+        const alone = { ...wholePage, sections: [section] };
+        const last = checkPageWords(alone, await ask(['Write only this section.'], alone));
+        for (const found of last.page.sections) written.set(found.key, found);
+      }
     }
     // What the model could not write is made from what the person said, so a site is never lost
     // to the free model: the opening, the story, the offer and the contact; the rest is left out.
@@ -440,15 +492,13 @@ export async function makeSite({
     language,
     ...(year ? { year } : {}),
   });
-  const kit = concept.kit ?? direction.kit;
   return {
     kind: 'site',
     text: texts[language].site(concept.world.name, direction.name[language], site.pages.length),
     proposal: {
       id: id(),
-      world: concept.world,
-      direction: { id: direction.id, name: direction.name[language] },
-      kit: { id: kit, name: kits[kit].name[language] },
+      ...look,
+      styles: otherStyles(direction, capabilities.fonts, language),
       tokens: site.tokens,
       pages: site.pages,
       art: site.art,

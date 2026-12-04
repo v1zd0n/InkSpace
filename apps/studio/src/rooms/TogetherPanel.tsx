@@ -1,5 +1,5 @@
 import { announce } from '@ssb/a11y';
-import { X } from 'lucide-react';
+import { Hash, Send, X } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -205,24 +205,25 @@ export function RoomChat() {
   const say = useRoom((state) => state.say);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState(false);
+  const logRef = useRef<HTMLOListElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const follow = useRef(true);
   const id = useId();
-  // The panel scrolls as a whole: whoever is writing keeps the field, and the newest message
-  // above it, in view. Nobody else is moved while reading.
   useEffect(() => {
-    const field = fieldRef.current;
-    if (field && document.activeElement === field) field.scrollIntoView({ block: 'nearest' });
+    const log = logRef.current;
+    if (follow.current && log) log.scrollTop = log.scrollHeight;
   }, [messages]);
   if (!room) return null;
-  const name = (author: string) =>
-    room.members.find((member) => member.id === author)?.displayName ?? t('rooms.someone');
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
     if (!body) return;
+    const form = event.currentTarget;
     try {
+      follow.current = true;
       await say(body);
+      if (form.contains(document.activeElement)) fieldRef.current?.focus();
       setText('');
       setProblem(false);
     } catch {
@@ -232,25 +233,52 @@ export function RoomChat() {
 
   return (
     <section className="together-section together-chat" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>{t('rooms.chat.title')}</h3>
+      <h3 id={`${id}-title`} className="together-channel-title">
+        <Hash className="icon" aria-hidden="true" />
+        {t('rooms.chat.title')}
+      </h3>
       {/* New messages are said by the room (`announce`), not read out by this list again. */}
-      <ol className="together-chat__log" aria-labelledby={`${id}-title`}>
+      <ol
+        ref={logRef}
+        className="together-chat__log"
+        aria-labelledby={`${id}-title`}
+        onScroll={(event) => {
+          const log = event.currentTarget;
+          follow.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+        }}
+      >
         {messages.length === 0 && <li className="together-note">{t('rooms.chat.empty')}</li>}
-        {messages.map((message) => (
-          <li
-            key={message.id}
-            className={`together-chat__message together-chat__message--${message.kind}`}
-          >
-            <span className="together-chat__author">{name(message.author)}</span>
-            {message.kind === 'caption' && (
-              <span className="together-chat__kind">{t('rooms.chat.caption')}</span>
-            )}
-            <time dateTime={message.createdAt} className="together-chat__time">
-              {new Date(message.createdAt).toLocaleTimeString(i18n.language, timeOfDay)}
-            </time>
-            <p>{message.body}</p>
-          </li>
-        ))}
+        {messages.map((message, index) => {
+          const member = room.members.find(({ id }) => id === message.author);
+          const name = member?.displayName ?? t('rooms.someone');
+          const previous = messages[index - 1];
+          const time = new Date(message.createdAt);
+          const continued =
+            previous?.author === message.author &&
+            previous.kind === message.kind &&
+            time.getTime() - Date.parse(previous.createdAt) < 5 * 60_000;
+          return (
+            <li
+              key={message.id}
+              className="together-chat__message"
+              data-continued={continued || undefined}
+            >
+              {!continued && <Avatar name={name} path={member?.avatarPath ?? null} />}
+              <div className="together-chat__body">
+                <div className={continued ? 'visually-hidden' : 'together-chat__meta'}>
+                  <strong>{name}</strong>
+                  {message.kind === 'caption' && (
+                    <span className="together-chat__kind">{t('rooms.chat.caption')}</span>
+                  )}
+                  <time dateTime={message.createdAt}>
+                    {time.toLocaleTimeString(i18n.language, timeOfDay)}
+                  </time>
+                </div>
+                <p>{message.body}</p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <form className="together-chat__form" onSubmit={(event) => void submit(event)}>
         <label htmlFor={`${id}-text`} className="visually-hidden">
@@ -266,8 +294,13 @@ export function RoomChat() {
           placeholder={t('rooms.chat.placeholder')}
           onChange={(event) => setText(event.target.value)}
         />
-        <button type="submit" className="button button--primary">
-          {t('rooms.chat.send')}
+        <button
+          type="submit"
+          className="button button--primary button--icon"
+          aria-label={t('rooms.chat.send')}
+          disabled={!text.trim()}
+        >
+          <Send className="icon" aria-hidden="true" />
         </button>
       </form>
       {problem && (

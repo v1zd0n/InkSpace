@@ -17,7 +17,7 @@ export interface TasteIssue {
 
 /** Phrases that say nothing, in Bulgarian and English (as patterns, any case). */
 const cliches: readonly [RegExp, string][] = [
-  [/добре дошли (на|в) (нашия|моя) (сайт|уебсайт)/i, 'a welcome to the site itself'],
+  [/добре дошли/i, 'a welcome that says nothing'],
   [/индивидуален подход/i, 'a phrase every business uses'],
   [/качество и професионализъм|професионализъм и качество/i, 'a phrase every business uses'],
   [/иновативн\w* решени/i, 'empty praise'],

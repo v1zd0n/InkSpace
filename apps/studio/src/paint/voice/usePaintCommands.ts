@@ -11,7 +11,7 @@ import type { PaintOptions } from '../PaintEngine';
 import { changeOptions, type PaintCommand } from './paintCommands';
 
 const say = (t: TFunction, key: string, options?: Record<string, unknown>) =>
-  t(`paint.live.said.${key}` as never, options);
+  t(`paint.live.said.${key}` as never, { ...options });
 
 /** What a command changed, in words: the new colour, size, brush… */
 export function commandWords(t: TFunction, options: PaintOptions, command: PaintCommand): string {

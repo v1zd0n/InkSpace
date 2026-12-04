@@ -42,7 +42,7 @@ describe('the check of the published site', () => {
     const { user, router } = renderApp('/p/demo-blog/manage/publishing');
 
     const part = await screen.findByRole('region', { name: 'Проверка на публикувания сайт' });
-    expect(within(part).getByText('Сайтът още не е проверяван.')).toBeVisible();
+    expect(await within(part).findByText('Сайтът още не е проверяван.')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Публикувай сега' }));
     // The demo blog also links to articles it does not have.

@@ -19,6 +19,7 @@ describe('extractRefs', () => {
           '<img src="/media/a.jpg" alt=""><img src="/media/b.jpg" title="без alt">',
           '<img srcset="/media/c-480.webp 480w, /media/c.webp 960w" src="/media/c.webp" alt="Хляб">',
           '<div style="background: url(\'/media/d.jpg\')"></div>',
+          `<style>i{background:url("data:image/svg+xml,<rect filter='url(%23n)'/>")}</style>`,
           '<script>const a = \'<a href="/ne/">\';</script>',
         ].join(''),
         '<link rel="stylesheet" href="/s.css"><link rel="canonical" href="https://x.bg/"><style>@font-face{src:url(/fonts/a.woff2)}</style>',

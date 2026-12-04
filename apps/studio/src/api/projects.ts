@@ -64,15 +64,19 @@ export async function publishProject(projectId: string): Promise<PublishResult> 
 }
 
 export type GitHubRepository = Schemas['GitHubRepository'];
+export type LinkedGitHubRepository = Schemas['LinkedGitHubRepository'];
+export type GitHubLicence = Schemas['GitHubLicence'];
+export type GitHubPushMode = Schemas['GitHubPushMode'];
+export type GitHubPush = Schemas['GitHubPush'];
 
 /**
  * "Създай GitHub репо": the site as it is now in a new GitHub repository of the person whose
- * GitHub token is given (optionally with GitHub Pages). Failures are `ApiError`s with codes
+ * GitHub token is given, with a README and a licence (optionally with GitHub Pages). Failures are `ApiError`s with codes
  * like `github_name_taken`, `github_token_invalid`, `github_forbidden`, `github_unreachable`.
  */
 export async function createGitHubRepository(
   projectId: string,
-  input: { token: string; name: string; private: boolean; pages: boolean },
+  input: Schemas['NewGitHubRepository'],
 ): Promise<GitHubRepository> {
   return unwrap(
     await api.POST('/projects/{projectId}/github-repository', {
@@ -80,6 +84,51 @@ export async function createGitHubRepository(
       body: input,
     }),
   );
+}
+
+/** The repository the changes of the site go to, or null. */
+export async function getGitHubRepository(
+  projectId: string,
+): Promise<LinkedGitHubRepository | null> {
+  return unwrap(
+    await api.GET('/projects/{projectId}/github-repository', { params: { path: { projectId } } }),
+  ).repository;
+}
+
+/** Sends the site as it is saved to its repository: one commit, or none when nothing changed. */
+export async function pushToGitHub(projectId: string, token: string): Promise<GitHubPush> {
+  return unwrap(
+    await api.POST('/projects/{projectId}/github-repository/push', {
+      params: { path: { projectId } },
+      body: { token },
+    }),
+  );
+}
+
+/** When the changes go to GitHub by themselves. */
+export async function setGitHubPush(
+  projectId: string,
+  push: GitHubPushMode,
+): Promise<LinkedGitHubRepository> {
+  return unwrap(
+    await api.PATCH('/projects/{projectId}/github-repository', {
+      params: { path: { projectId } },
+      body: { push },
+    }),
+  );
+}
+
+/** Forgets the repository (it stays on GitHub). */
+export async function unlinkGitHub(projectId: string): Promise<void> {
+  const { error, response } = await api.DELETE('/projects/{projectId}/github-repository', {
+    params: { path: { projectId } },
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      (error as { code?: string } | undefined)?.code ?? 'unexpected_response',
+    );
+  }
 }
 
 /** The file name in a `content-disposition` header, or `fallback` when it has none. */

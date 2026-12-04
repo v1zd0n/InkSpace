@@ -132,17 +132,24 @@ describe('a painting followed by a room', () => {
     expect(steps).toHaveLength(count);
   });
 
-  it('shows the others’ layers with its own, and keeps them in what goes on the site', () => {
+  it('samples the shared pixels and can erase them after leaving the room', () => {
     const { engine } = followed();
     const other = document.createElement('canvas');
     other.width = 60;
     other.height = 40;
-    other.getContext('2d')!.fillRect(30, 20, 2, 2);
-    expect(engine.bandPixels(0, 40).data[(20 * 60 + 30) * 4 + 3]).toBe(0);
-    engine.setCompanions({ below: [other], above: [] });
-    expect(engine.bandPixels(0, 40).data[(20 * 60 + 30) * 4 + 3]).toBe(255);
-    // The picture of a box is this layer's alone.
-    expect(engine.boxPicture({ x: 30, y: 20, width: 2, height: 2 }).width).toBe(2);
+    const ctx = other.getContext('2d')!;
+    ctx.fillStyle = '#1d6fb8';
+    ctx.fillRect(30, 20, 2, 2);
+    const point = { x: 30, y: 20 };
+    engine.receiveRoomPicture(other);
+    engine.listen(null);
+    expect(engine.colorAt(point)).toBe('#1d6fb8');
+    engine.setOptions({ ...options, tool: 'eraser' });
+    engine.press(point);
+    engine.release(point);
+    expect(engine.bandPixels(20, 1).data[30 * 4 + 3]).toBe(0);
+    engine.undo();
+    expect(engine.colorAt(point)).toBe('#1d6fb8');
   });
 });
 

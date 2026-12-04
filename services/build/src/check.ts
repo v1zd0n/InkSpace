@@ -156,8 +156,10 @@ export function extractRefs(html: string): PageRefs {
     if (name === 'img' && !attrs.has('alt')) refs.imagesWithoutAlt.push(attrs.get('src') ?? '');
   }
   for (const css of styles) {
-    for (const match of css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)) {
-      refs.sources.push(match[2] as string);
+    for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]+))\s*\)/g)) {
+      const address = match[1] ?? match[2] ?? match[3] ?? '';
+      // A drawing inside the CSS is not a file, nor are the parts of it that it refers to.
+      if (!address.startsWith('data:')) refs.sources.push(address);
     }
   }
   return refs;

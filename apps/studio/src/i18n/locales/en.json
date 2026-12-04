@@ -335,7 +335,8 @@
       "or": "or",
       "continue": "Continue with {{provider}}",
       "opening": "Opening the sign-in with {{provider}}…",
-      "openingShort": "Opening {{provider}}…"
+      "openingShort": "Opening {{provider}}…",
+      "githubHint": "GitHub will ask whether InkSpace may create repositories, so you can keep your sites there with one button."
     },
     "forgot": {
       "title": "Forgotten password",
@@ -991,7 +992,10 @@
             "mobile": "Changes how {{name}} looks on phones."
           },
           "updateMeta": "Changes the editor notes of {{name}}."
-        }
+        },
+        "endTour": "Stop the walk",
+        "tourEnded": "The walk around the site has stopped.",
+        "skipSketch": "Show the site at once"
       },
       "ops": {
         "insert": "Will add “{{type}}” {{place}}.",
@@ -1082,7 +1086,6 @@
         "left_one": "Then {{count}} more picture.",
         "left_other": "Then {{count}} more pictures.",
         "stopPainting": "Stop painting",
-        "paintingStarts": "I am starting to paint {{name}}.",
         "painted": "I painted {{name}}.",
         "paintedStep": "The snail painted {{name}}",
         "paintFailed": "I could not paint {{name}}: {{reason}} Its place stays as it is.",
@@ -1100,7 +1103,86 @@
         },
         "hello": "Tell me about the site you want: what it is for, who it is for and what makes it different.",
         "helloHint": "The more details (place, dates, prices, what you love), the more yours the site will be.",
-        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works."
+        "failed": "I could not finish the site. Try again: the free model sometimes gets confused, and a second try usually works.",
+        "template": {
+          "title": "Pictures for your site only",
+          "intro": "I am painting the site’s pictures again, from your description. Until then the template’s stay.",
+          "done": "Done: the site’s pictures are its own.",
+          "partly": "I painted {{painted}} of {{total}}. The others are the template’s.",
+          "none": "This time I could not paint the pictures. The template’s stay.",
+          "stopped": "I stopped. The other pictures are the template’s."
+        },
+        "paintingStarts_one": "I am starting to paint {{count}} picture.",
+        "paintingStarts_other": "I am starting to paint {{count}} pictures at once.",
+        "paintingAgain": "I am painting {{name}} again.",
+        "brush": "The brush is {{name}}.",
+        "gallery": "The pictures of the site",
+        "paintAgain": "Paint again",
+        "picture": {
+          "scene": "The scene",
+          "character": "The character",
+          "prop1": "The first object",
+          "prop2": "The second object"
+        },
+        "pictureState": {
+          "starting": "getting the brush ready",
+          "queued": "in the queue, number {{position}} (about {{minutes}} min)",
+          "painting": "painting it",
+          "checking": "checking it",
+          "cutout": "cutting it out",
+          "drawing": "drawing it in front of you",
+          "done": "done",
+          "busy": "the queue is full",
+          "quality": "did not pass the check",
+          "other": "the service did not answer",
+          "stopped": "stopped"
+        },
+        "styles": "Another style",
+        "styled": "The site is in the style “{{name}}”.",
+        "styleStep": "Another style: {{name}}",
+        "replay": "Watch it being built again",
+        "why": "Why like this?",
+        "whyText": "The world “{{world}}”: {{idea}} So I chose the direction “{{direction}}” with its colours and fonts, and the pictures are in the style “{{kit}}”.",
+        "whyLand": "The land at the start is {{land}}, {{time}}, painted in the colours of the site.",
+        "land": {
+          "hills": "hills",
+          "city": "a town street",
+          "sea": "a sea with a lighthouse",
+          "forest": "a forest",
+          "mountains": "mountains",
+          "fair": "a fair",
+          "space": "a far planet"
+        },
+        "time": {
+          "dawn": "at dawn",
+          "day": "by day",
+          "dusk": "at dusk",
+          "night": "at night"
+        },
+        "letters": "Aa Bb Cc Dd – this is how the site will speak",
+        "steps": {
+          "brief": "Understanding the idea",
+          "concept": "Finding the world",
+          "words": "Writing the words",
+          "taste": "Looking for clichés",
+          "build": "Putting the site together"
+        },
+        "patterns": {
+          "hero": "Opening",
+          "band": "Band",
+          "story": "Story",
+          "services": "What we offer",
+          "steps": "Steps",
+          "numbers": "Numbers",
+          "quote": "Quote",
+          "menu": "Menu",
+          "schedule": "Programme",
+          "faq": "Questions",
+          "team": "People",
+          "cta": "Invitation",
+          "contact": "Contact"
+        },
+        "details": "Details of the site"
       }
     },
     "publishing": {
@@ -2131,9 +2213,42 @@
     },
     "github": {
       "title": "GitHub repository",
-      "intro": "Put the site in a new repository on your GitHub account. The files are the finished site, exactly as it goes online.",
+      "button": "GitHub",
+      "buttonNew": "Create GitHub repository",
+      "close": "Close",
+      "states": {
+        "idle": "sent",
+        "waiting": "waits a moment",
+        "pushing": "sending…",
+        "failed": "not sent",
+        "unsent": "unsent"
+      },
+      "intro": "Put the site in a new repository on your GitHub account. InkSpace adds a licence and a detailed README, and then sends every finished change to main.",
       "name": "Repository name",
       "nameHint": "Latin letters, digits, dot, underscore and hyphen, up to 100 characters.",
+      "licence": "Licence",
+      "licences": {
+        "mit": {
+          "name": "MIT (recommended)",
+          "short": "MIT",
+          "text": "Anyone may use and change the files, as long as your name is kept."
+        },
+        "apache20": {
+          "name": "Apache 2.0",
+          "short": "Apache 2.0",
+          "text": "Anyone may use and change the files, but must note what they changed."
+        },
+        "gpl30": {
+          "name": "GPL 3.0",
+          "short": "GPL 3.0",
+          "text": "Whoever shares their version must make it open under the same licence."
+        },
+        "cc010": {
+          "name": "CC0 1.0",
+          "short": "CC0 1.0",
+          "text": "You give up your rights: anyone may do anything with the files."
+        }
+      },
       "private": "Private repository (only you see it)",
       "pages": "Turn on GitHub Pages (a free address for the site on GitHub)",
       "pagesPrivateHint": "GitHub Pages on a private repository needs a paid GitHub plan.",
@@ -2141,23 +2256,47 @@
       "creating": "Creating the repository…",
       "connectText": "To create a repository, InkSpace needs GitHub's permission. You will go to GitHub and come back here.",
       "connectPrivateText": "For a private repository GitHub asks for a wider permission. You will go to GitHub and come back here.",
+      "reconnectText": "In this tab InkSpace does not have GitHub's permission yet, so the changes wait. Connect GitHub and they will be sent.",
       "connect": "Connect GitHub",
       "connecting": "Opening GitHub…",
       "done": "The repository {{name}} is created.",
       "doneWithPages": "The repository {{name}} is created. The site will be at {{url}} in a minute or two.",
       "repoLink": "The repository on GitHub",
       "pagesLink": "The site on GitHub Pages",
-      "pagesSoon": "GitHub is preparing the site – the address works in a minute or two.",
+      "lastCommit": "Last sent to {{branch}}: {{when}}",
+      "holds": "The repository has a README about the site and the {{licence}} licence. Files you add on GitHub yourself are left alone.",
+      "when": "When changes go to main",
+      "modes": {
+        "auto": "By themselves, when I stop working for a moment",
+        "publish": "When I publish the site",
+        "manual": "Only when I press the button"
+      },
+      "modeSaved": "When changes are sent is saved.",
+      "pushNow": "Send changes now",
+      "pushing": "Sending the changes…",
+      "pushed": "The changes are on GitHub.",
+      "same": "GitHub already has this version.",
+      "unsent": "The changes are not on GitHub yet: connect it with the “GitHub” button.",
+      "unlink": "Disconnect",
+      "unlinkTitle": "Disconnect the repository?",
+      "unlinkText": "Changes will no longer go to {{name}}. The repository stays on GitHub with everything in it.",
+      "unlinked": "The repository is disconnected.",
       "newTab": "(opens in a new tab)",
       "errors": {
         "nameInvalid": "The name may only have Latin letters, digits, dot, underscore and hyphen (up to 100 characters) and may not end in .git.",
         "nameTaken": "You already have a repository with this name on GitHub. Choose another name.",
+        "alreadyLinked": "The site has a repository already.",
         "tokenExpired": "The connection to GitHub has expired or was revoked. Connect GitHub again.",
-        "noPermission": "GitHub did not allow creating a repository. Connect GitHub again and give permission.",
+        "noPermission": "GitHub gave no permission for this repository. Connect GitHub again and give permission.",
+        "repositoryGone": "The repository is gone from GitHub, or you have no access to it. Disconnect it and create a new one.",
+        "siteInvalid": "The site has a mistake and cannot be prepared. See the check when publishing.",
         "network": "GitHub does not answer. Check the internet connection and try again.",
         "partial": "The repository was created, but the site's files did not go up. Delete it on GitHub or try another name.",
         "pagesFailed": "The files are in the repository, but GitHub did not turn on GitHub Pages (a private repository needs a paid plan).",
         "connectFailed": "GitHub could not be opened. Try again.",
+        "linkFailed": "GitHub was not connected. If this GitHub account belongs to another InkSpace account, sign out and choose “Continue with GitHub”.",
+        "linkingOff": "GitHub cannot be added to this account. Sign out and choose “Continue with GitHub”. With the same e-mail you will see the same sites.",
+        "pushFailed": "The changes were not sent to GitHub. Try again in a moment.",
         "failed": "The repository was not created. Try again in a moment."
       }
     },
@@ -2563,12 +2702,14 @@
       },
       "portfolio": {
         "works": "Projects",
-        "skills": "Skills"
+        "skills": "Skills",
+        "reviews": "Reviews"
       },
       "business": {
         "services": "Services",
         "about": "About us",
-        "hours": "Opening hours and address"
+        "hours": "Opening hours and address",
+        "faq": "Frequent questions"
       },
       "organisation": {
         "mission": "Mission",
@@ -2577,7 +2718,8 @@
       },
       "event": {
         "programme": "Programme",
-        "place": "Place and date"
+        "place": "Place and date",
+        "faq": "Questions and answers"
       }
     },
     "fields": {
@@ -2642,7 +2784,11 @@
       "text": "Describe your idea in words. The snail asks a few questions and makes the whole site – with pictures, effects and words.",
       "name": "The snail’s site"
     },
-    "programmeHint": "One session per line. Use “time and title | speaker or details” to make an expandable programme."
+    "programmeHint": "One session per line. Use “time and title | speaker or details” to make an expandable programme.",
+    "paint": {
+      "title": "Let the snail paint the pictures for your site only",
+      "text": "The site is ready at once, with the template’s pictures. Then the snail paints them again from your description, one by one, in front of you. Each takes a few minutes."
+    }
   },
   "preview": {
     "title": "Preview of “{{name}}”",
@@ -4300,6 +4446,8 @@
       "join": "Join the voice chat",
       "mute": "Mute the microphone",
       "leave": "Leave the voice chat",
+      "settings": "Voice chat settings",
+      "participants": "Voice chat participants",
       "joined": "You joined the voice chat.",
       "left": "You left the voice chat.",
       "mutedNow": "The microphone is muted.",
@@ -4324,12 +4472,12 @@
       "cleared": "Your lines and shapes are cleared."
     },
     "paint": {
-      "clearTitle": "Clear your painting?",
-      "clearText": "Only your layer goes. What the others painted stays."
+      "clearTitle": "Clear the shared painting?",
+      "clearText": "This clears the canvas for everyone in the room."
     },
     "captions": {
       "toggle": "Live captions",
-      "note": "What you say is written down and the others see it. In Chrome, speech recognition goes through Google.",
+      "note": "Everyone in the room can see the captions. In Chrome, speech recognition goes through Google.",
       "on": "Live captions are on.",
       "denied": "The browser did not allow speech recognition.",
       "unsupported": "This browser cannot write down what is said.",
@@ -4602,7 +4750,12 @@
         "siteCheck": "A check of the published site: broken links, missing headings and heavy pages, with a way to each problem.",
         "templates": "“Save as template” and a new site from “My templates”.",
         "download": "“Download the site (.zip)” to host it wherever you like.",
-        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu."
+        "siteIcon": "Every site has its own icon and sharing picture, and the 404 page has the site's menu.",
+        "siteStarters": "The ready-made sites are all new: each with its own layout, drawings and theme, with no question about colours.",
+        "drawings": "A new “Illustration” block: hand-drawn pictures in the colours of the theme that draw themselves in.",
+        "snailSite": "The snail makes a whole site: tell it your idea, it asks what is missing and offers the site with its theme, words and pictures.",
+        "snailDraws": "The snail paints the site’s pictures in front of you: a sketch first, then colour.",
+        "siteWorlds": "The ready-made sites are worlds: a painted scene at the top, a character, tickets, notes and bands, each with its own theme and fonts."
       }
     }
   }

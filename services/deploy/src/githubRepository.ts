@@ -1,6 +1,7 @@
 import { checkFiles } from './files.js';
 import { githubAnswer, githubCall, type GitHubClientOptions, githubFailure } from './github.js';
-import { githubPagesAdapter, turnOnGitHubPages } from './githubPages.js';
+import { turnOnGitHubPages } from './githubPages.js';
+import { type SyncChanges, syncGitHubRepository } from './githubSync.js';
 import { DeployError, type SiteFiles } from './types.js';
 
 /** A repository on GitHub, as the studio shows it. */
@@ -15,11 +16,19 @@ export interface GitHubRepository {
   private: boolean;
 }
 
+/** The licences to choose from, by GitHub's own names of them. */
+export const licenceKeys = ['mit', 'apache-2.0', 'gpl-3.0', 'cc0-1.0'] as const;
+export type LicenceKey = (typeof licenceKeys)[number];
+
 export interface NewRepositoryOptions extends GitHubClientOptions {
   name: string;
   /** Public by default. */
   private?: boolean;
   description?: string;
+  /** GitHub writes this licence, with the owner's name and the year, as LICENSE. */
+  licence?: LicenceKey;
+  /** The site's address, shown beside the repository. */
+  homepage?: string;
 }
 
 /**
@@ -50,8 +59,8 @@ interface ValidationJson {
 }
 
 /**
- * A new repository of the token's owner (`POST /user/repos`), with a first commit (a README),
- * because GitHub's git data API cannot write to an empty repository. A name the owner already
+ * A new repository of the token's owner (`POST /user/repos`), with a first commit (a README and
+ * the licence), because GitHub's git data API cannot write to an empty repository. A name the owner already
  * has is `name_taken`; a refused token `unauthorized`; a token without the scope to create
  * repositories (`public_repo`, or `repo` for private ones) `forbidden`.
  */
@@ -66,6 +75,8 @@ export async function createGitHubRepository(
     name: options.name,
     private: options.private ?? false,
     description: options.description,
+    ...(options.homepage && { homepage: options.homepage }),
+    ...(options.licence && { license_template: options.licence }),
     auto_init: true,
   });
   if (response.status === 422) {
@@ -103,9 +114,12 @@ export class RepositoryCreatedError extends DeployError {
 }
 
 export interface PublishToNewRepositoryOptions extends NewRepositoryOptions {
-  /** The site's short name, for the commit message. */
-  site: string;
   files: SiteFiles;
+  /** The files as they go into the repository that was made (its Pages are in a folder). */
+  prepare?: (repository: GitHubRepository) => SiteFiles;
+  /** InkSpace's part of the README. */
+  readme?: (repository: GitHubRepository, pagesUrl: string | null) => string;
+  message: (changes: SyncChanges) => string;
   /** Whether to turn GitHub Pages on for the repository. */
   pages?: boolean;
   pollMs?: number;
@@ -126,8 +140,8 @@ export interface PublishToNewRepositoryResult {
 
 /**
  * "Създай GitHub репо": a new repository of the person whose token it is, with the built site
- * as its files on the default branch (the README of the first commit does not stay), and
- * GitHub Pages turned on if asked. The build of Pages is not waited for: it takes a minute.
+ * as its files on the default branch, a README and a licence, and GitHub Pages turned on if
+ * asked. The build of Pages is not waited for: it takes a minute.
  */
 export async function publishToNewGitHubRepository(
   options: PublishToNewRepositoryOptions,
@@ -151,24 +165,39 @@ export async function publishToNewGitHubRepository(
       }
       await new Promise((resolve) => setTimeout(resolve, pollMs));
     }
-    const pushed = await githubPagesAdapter({
-      ...options,
-      repository: repository.fullName,
-      branch: repository.defaultBranch,
-      pages: false,
-    }).deploy({ site: options.site, files: options.files });
-
+    // Pages first: its address goes into the README, and the push right after builds it.
     let pagesUrl: string | null = null;
     let pagesFailed = false;
     if (options.pages) {
       try {
         pagesUrl = await turnOnGitHubPages(call, repository.fullName, repository.defaultBranch);
       } catch {
-        // The files are in the repository; only Pages is missing, and the answer says so.
+        // The repository is fine without Pages, and the answer says that it is missing.
         pagesFailed = true;
       }
     }
-    return { repository, commit: pushed.id, fileCount: pushed.fileCount, pagesUrl, pagesFailed };
+    const pushed = await syncGitHubRepository({
+      token: options.token,
+      apiUrl: options.apiUrl,
+      fetch: options.fetch,
+      repository: repository.fullName,
+      branch: repository.defaultBranch,
+      files: options.prepare?.(repository) ?? options.files,
+      readme: options.readme?.(repository, pagesUrl),
+      replaceReadme: true,
+      message: options.message,
+    });
+    if (pagesUrl && !options.homepage) {
+      // The address beside the repository's description; not worth failing for.
+      await call('PATCH', `/repos/${repository.fullName}`, { homepage: pagesUrl }).catch(() => {});
+    }
+    return {
+      repository,
+      commit: pushed.commit,
+      fileCount: options.files.size,
+      pagesUrl,
+      pagesFailed,
+    };
   } catch (error) {
     if (error instanceof DeployError) throw new RepositoryCreatedError(error, repository);
     throw error;

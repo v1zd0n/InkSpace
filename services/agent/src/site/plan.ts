@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { kitIds } from '../art/kits.js';
 import { directionIds } from './directions.js';
+import { dayTimes, landscapeKinds } from './looks.js';
 
 /**
  * What the model writes when the snail makes a site, in three small steps (the free Groq tier
@@ -174,6 +175,11 @@ export const conceptSchema = z.object({
     character: optionalLine(400),
     props: list(line(300), 0, 2).default([]),
   }),
+  /** The land behind the opening, drawn in the studio at once; a wrong one is the direction's. */
+  land: z
+    .object({ kind: z.enum(landscapeKinds), time: z.enum(dayTimes) })
+    .optional()
+    .catch(undefined),
 });
 export type Concept = z.infer<typeof conceptSchema>;
 

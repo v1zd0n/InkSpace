@@ -71,3 +71,48 @@ describe('heading block', () => {
     );
   });
 });
+
+describe('heading block: a line above it and an accent word', () => {
+  const styled = (props: Record<string, unknown>, id = 'title') =>
+    newBlock('heading', { id, props: { text: 'Хлябът на нашата улица', level: 1, ...props } });
+
+  it('puts the line above the title in an hgroup, outside the heading itself', async () => {
+    const html = render(styled({ eyebrow: 'Пекарна от 1998' }), 'editor');
+    expect(html).toBe(
+      '<hgroup class="t-heading b-title t-heading--group" data-block-id="title" data-block-type="heading">' +
+        '<p class="t-heading__eyebrow">Пекарна от 1998</p>' +
+        '<h1 class="t-heading__title">Хлябът на нашата улица</h1></hgroup>',
+    );
+    expect(await fragmentProblems(render(styled({ eyebrow: 'Пекарна от 1998' })))).toEqual([]);
+  });
+
+  it('wraps the first accent word in its style, and only words the text has', () => {
+    expect(render(styled({ accent: 'нашата улица' }))).toBe(
+      '<h1 class="t-heading b-title">Хлябът на <em class="t-heading__accent t-heading__accent--script">нашата улица</em></h1>',
+    );
+    expect(render(styled({ accent: ' Хлябът ', accentStyle: 'highlight' }))).toContain(
+      '<em class="t-heading__accent t-heading__accent--highlight">Хлябът</em> на нашата',
+    );
+    expect(render(styled({ accent: 'морето' }))).toBe(
+      '<h1 class="t-heading b-title">Хлябът на нашата улица</h1>',
+    );
+  });
+
+  it('escapes the words around and inside the accent', async () => {
+    const html = render(
+      newBlock('heading', {
+        id: 'x',
+        props: { text: 'A <b>bold</b> & "loud" day', level: 2, accent: '<b>bold</b>' },
+      }),
+    );
+    expect(html).toContain(
+      'A <em class="t-heading__accent t-heading__accent--script">&lt;b&gt;bold&lt;/b&gt;</em> &amp;',
+    );
+    expect(html).not.toContain('<b>');
+    expect(await fragmentProblems(html)).toEqual([]);
+  });
+
+  it('counts in the page outline with its own level', () => {
+    expect(registry.get('heading')?.headingLevel?.({ text: 'x', level: 3 })).toBe(3);
+  });
+});

@@ -63,14 +63,37 @@ export {
   type FontSubset,
   fontSubsets,
   type FontWeight,
+  headingWeight,
+  textFonts,
 } from './fonts.js';
-export { cardVariants } from './blocks/card.js';
+export { siteFontIds } from './siteFonts.js';
+export { type Atmosphere, atmospheres } from './atmosphere.js';
+export { cardLooks, cardVariants } from './blocks/card.js';
+export { accentStyles, type AccentStyle } from './blocks/heading.js';
+export { marqueeTones, parseMarquee } from './blocks/marquee.js';
+export {
+  sceneCompositions,
+  sceneDepths,
+  sceneFocus,
+  sceneHeights,
+  scenePlaques,
+} from './blocks/scene.js';
+export { stickerAligns, stickerMotions, stickerPoses, stickerSizes } from './blocks/sticker.js';
+export { type Edge, edges } from './edges.js';
 export { type FaqItem, parseFaq } from './blocks/faq.js';
 export { type GalleryPicture, parseGallery } from './blocks/gallery.js';
 export { type MenuLink, parseMenuLinks } from './blocks/navigation.js';
-export { sectionHeights, sectionOverlays, sectionTones } from './blocks/section.js';
+export { illustrationMotions } from './blocks/illustration.js';
+export {
+  sectionHeights,
+  sectionMotions,
+  sectionOverlays,
+  sectionTextures,
+  sectionTones,
+} from './blocks/section.js';
 export { parseStats, type Stat } from './blocks/stats.js';
 export { type IconId, iconIds, iconSvg } from './icons.js';
+export { type IllustrationId, illustrationIds, illustrationSvg } from './illustrations.js';
 export { type VideoSource, videoSource } from './blocks/video.js';
 export { escapeHtml, safeUrl } from './html.js';
 export { type BlockRegistry, createRegistry } from './registry.js';

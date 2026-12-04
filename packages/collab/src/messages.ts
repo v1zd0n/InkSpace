@@ -92,11 +92,20 @@ export const changeSchema = z.discriminatedUnion('kind', [
   /** Strokes and shapes of the sketch taken away (by their ids). */
   z.object({ kind: z.literal('sketch-remove'), ids: z.array(z.string().max(64)).min(1).max(2000) }),
   /** What was painted, as drawing instructions (the same pixels everywhere). */
-  z.object({ kind: z.literal('paint-ops'), ops: z.array(paintOpSchema).min(1).max(5000) }),
+  z.object({
+    kind: z.literal('paint-ops'),
+    ops: z.array(paintOpSchema).min(1).max(5000),
+    order: z.number().int().positive().optional(),
+  }),
   /** A part of the painting as a picture of the rooms bucket (the bucket, a selection, undo). */
-  z.object({ kind: z.literal('paint-patch'), box: boxSchema, path: z.string().min(1).max(300) }),
-  /** The whole layer emptied. */
-  z.object({ kind: z.literal('paint-clear') }),
+  z.object({
+    kind: z.literal('paint-patch'),
+    box: boxSchema,
+    path: z.string().min(1).max(300),
+    order: z.number().int().positive().optional(),
+  }),
+  /** The whole room painting emptied. */
+  z.object({ kind: z.literal('paint-clear'), order: z.number().int().positive().optional() }),
 ]);
 export type Change = z.infer<typeof changeSchema>;
 

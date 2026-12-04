@@ -1,9 +1,9 @@
-/* Match the assistant to the editor's other dock panels. */
+/* The assistant as one of the editor's dock panels, in the red of its snail. */
 .editor .chat-window {
-  --chat-accent: var(--ed-teal-ink);
-  --chat-tint: var(--ed-teal-tint);
-  --chat-action: #0d685f;
-  --chat-action-hover: #09534c;
+  --chat-accent: var(--ed-red-ink);
+  --chat-tint: var(--ed-red-tint);
+  --chat-action: #c0362c;
+  --chat-action-hover: #9a2a22;
   min-width: 0;
   color: var(--ed-text);
   background: var(--ed-panel);
@@ -187,6 +187,15 @@
   color: #fff;
   background: var(--chat-action-hover);
   transform: none;
+}
+
+.editor .chat-window .chip {
+  color: var(--chat-accent);
+  border-color: var(--chat-accent);
+}
+
+.editor .chat-window .chip:hover:not(:disabled) {
+  background: var(--chat-tint);
 }
 
 .editor .chat-window .assistant-message__read {

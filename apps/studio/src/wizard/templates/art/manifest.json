@@ -1,0 +1,121 @@
+{
+  "name": "template-worlds",
+  "out": "apps/studio/src/wizard/templates/art",
+  "images": [
+    {
+      "id": "event-scene",
+      "kit": "cartoon",
+      "kind": "scene",
+      "subject": "A night fair on a small old-town square, seen from slightly above: a red-and-cream striped circus tent on the right, wooden market stalls with striped awnings on the left, warm festoon lights zigzagging overhead between the houses, paper lanterns, a deep navy night sky with a few stars, a golden glow on the cobblestones, the middle of the square open and empty.",
+      "palette": "deep navy, coral red, warm gold and cream",
+      "space": "center",
+      "candidates": 3
+    },
+    {
+      "id": "event-owl",
+      "kit": "cartoon",
+      "kind": "cutout",
+      "subject": "A friendly barn owl usher standing upright, wearing a small red usher cap with a gold band, holding a blank paper admission ticket in one wing, big kind eyes.",
+      "candidates": 2
+    },
+    {
+      "id": "event-tickets",
+      "kit": "cartoon",
+      "kind": "cutout",
+      "subject": "A small stack of blank cream paper tickets tied with a red ribbon.",
+      "candidates": 2
+    },
+    {
+      "id": "business-scene",
+      "kit": "gouache",
+      "kind": "scene",
+      "subject": "A quiet cobbled street in an old town on a sunny morning: on the right a small shop with a striped awning and a big bright window full of bread and flowers, potted plants and a bench by the door, a bicycle with a basket leaning on the wall, warm sunlight and soft shadows; on the left the street opens into calm light.",
+      "palette": "cream, terracotta, sage green and warm gold",
+      "space": "left",
+      "candidates": 3
+    },
+    {
+      "id": "business-cat",
+      "kit": "gouache",
+      "kind": "cutout",
+      "subject": "A ginger cat sitting upright, content, its tail curled around its paws.",
+      "candidates": 2
+    },
+    {
+      "id": "business-basket",
+      "kit": "gouache",
+      "kind": "cutout",
+      "subject": "A wicker basket holding a parcel wrapped in kraft paper and tied with string, a bunch of fresh flowers and a round loaf of bread.",
+      "candidates": 2
+    },
+    {
+      "id": "organisation-scene",
+      "kit": "landscape",
+      "kind": "scene",
+      "subject": "A community garden on gentle rolling hills at golden hour: raised vegetable beds in rows, a small glass greenhouse, sunflowers along a wooden fence, a path leading up to an old oak on the hilltop, a few birds in a peach sky, the sky in the middle wide and calm.",
+      "palette": "leaf green, sun yellow, clay red and peach",
+      "space": "center",
+      "candidates": 3
+    },
+    {
+      "id": "organisation-hedgehog",
+      "kit": "landscape",
+      "kind": "cutout",
+      "subject": "A small hedgehog gardener standing on its hind legs and holding a green watering can, with a friendly face.",
+      "candidates": 2
+    },
+    {
+      "id": "organisation-basket",
+      "kit": "landscape",
+      "kind": "cutout",
+      "subject": "A woven basket full of fresh vegetables: carrots with green tops, red tomatoes and a head of lettuce, with a small garden trowel leaning on it.",
+      "candidates": 2
+    },
+    {
+      "id": "blog-scene",
+      "kit": "gouache",
+      "kind": "scene",
+      "subject": "A cosy reading nook at night: a deep armchair beside a tall window with raindrops on the glass and soft blurred city lights outside, a warm floor lamp casting a pool of golden light, shelves full of books, a steaming cup on a small side table; the left side of the room in calm soft shadow.",
+      "palette": "ink blue, lamp amber, wine red and warm paper",
+      "space": "left",
+      "candidates": 3
+    },
+    {
+      "id": "blog-cat",
+      "kit": "gouache",
+      "kind": "cutout",
+      "subject": "A grey tabby cat curled up asleep on a small stack of old books.",
+      "candidates": 2
+    },
+    {
+      "id": "blog-notebook",
+      "kit": "gouache",
+      "kind": "cutout",
+      "subject": "An open notebook with blank cream pages, a fountain pen lying across it and a pressed flower.",
+      "candidates": 2
+    },
+    {
+      "id": "portfolio-scene",
+      "kit": "flat",
+      "kind": "scene",
+      "subject": "An artist's rooftop studio at dusk: a huge window looking over old city roofs and a violet evening sky, an easel with a canvas of bold colour shapes, a long work table with brushes in jars, plants and a warm desk lamp; the right side of the room calm and dim.",
+      "palette": "violet dusk, amber lamp light, teal and soft coral",
+      "space": "right",
+      "candidates": 3
+    },
+    {
+      "id": "portfolio-easel",
+      "kit": "flat",
+      "kind": "cutout",
+      "subject": "A wooden easel holding a small canvas painted with bold abstract colour shapes, with a jar of brushes at its foot.",
+      "candidates": 2
+    },
+    {
+      "id": "portfolio-palette",
+      "kit": "flat",
+      "kind": "cutout",
+      "subject": "A round wooden artist's palette with thick dabs of teal, coral, amber and violet paint, two brushes lying across it.",
+      "candidates": 2
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { registry, renderDocument } from '@ssb/blocks';
+import { registry, renderDocument, siteFontIds } from '@ssb/blocks';
 import type { Page } from '@ssb/schema';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -139,17 +139,17 @@ export function SiteBackdrop({
   }, [reveal, scale, showing]);
   const [fontCss, setFontCss] = useState<string | null>(null);
   const [height, setHeight] = useState(900);
-  const fonts = site.tokens.fonts;
+  const fontIds = siteFontIds(site.tokens, [page], registry).join(' ');
 
   useEffect(() => {
     let cancelled = false;
-    void previewFontCss([fonts.heading, fonts.body]).then((css) => {
+    void previewFontCss(fontIds.split(' ')).then((css) => {
       if (!cancelled) setFontCss(css);
     });
     return () => {
       cancelled = true;
     };
-  }, [fonts.heading, fonts.body]);
+  }, [fontIds]);
 
   const html = useMemo(
     () =>

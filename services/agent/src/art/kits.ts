@@ -210,9 +210,9 @@ const spaceWords: Record<Space, string> = {
  * every noun it reads, also after "no" – and the unwanted go into the negative prompt, for the
  * models that read one.
  */
-export function artPrompt(request: ArtRequest): ArtPrompt {
+export function artPrompt(request: ArtRequest, brush?: ModelPreset): ArtPrompt {
   const kit = kits[request.kit];
-  const preset = request.kind === 'scene' ? kit.scene : kit.cutout;
+  const preset = brush ?? (request.kind === 'scene' ? kit.scene : kit.cutout);
   const parts = [request.kind === 'scene' ? kit.medium : kit.object, request.subject.trim()];
   if (request.palette?.trim()) parts.push(`Colour palette: ${request.palette.trim()}.`);
   if (request.kind === 'scene') {

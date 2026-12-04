@@ -125,6 +125,7 @@ const freshTutorial: HandTutorial = { hand: false, pinch: false, lift: false };
 const hintPause = 3000;
 
 export interface LiveExtras {
+  enabled?: boolean;
   /** The colours of the hand's wheel (the site's first). */
   colours?: readonly string[];
   /** The hand chose on its wheel of colours. */
@@ -144,6 +145,7 @@ export function useLiveTools(
   extras: LiveExtras = {},
 ) {
   const { t } = useTranslation();
+  const enabled = extras.enabled ?? true;
   const [camera, setCamera] = useState<DeviceState>('off');
   const [microphone, setMicrophone] = useState<DeviceState>('off');
   const [report, setReport] = useState<LiveReport>(quietReport);
@@ -181,13 +183,13 @@ export function useLiveTools(
 
   const source = () => (sourceRef.current ??= makeSource());
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (!enabled) return;
+    return () => {
       sourceRef.current?.dispose();
       sourceRef.current = null;
-    },
-    [],
-  );
+    };
+  }, [enabled]);
 
   const toggleCamera = useCallback(async () => {
     if (camera === 'on' || camera === 'starting') {
@@ -221,7 +223,7 @@ export function useLiveTools(
   }, [microphone, t]);
 
   const active = liveTools.has(tool);
-  const running = Boolean(engine) && (active || camera === 'on');
+  const running = enabled && Boolean(engine) && (active || camera === 'on');
 
   useEffect(() => {
     if (!engine || !running) return;

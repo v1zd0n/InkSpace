@@ -2,7 +2,7 @@ import { defaultTokens } from '@ssb/schema';
 import { describe, expect, it } from 'vitest';
 
 import { tokenCss } from './css.js';
-import { fontById, fontFaceCss, fontFiles, fonts } from './fonts.js';
+import { fontById, fontFaceCss, fontFiles, fonts, headingWeight, textFonts } from './fonts.js';
 
 describe('fonts', () => {
   it('has unique ids that fit the token format, and a licence for every font', () => {
@@ -44,6 +44,29 @@ describe('fonts', () => {
   it('leaves out files without an address, and system fonts entirely', () => {
     expect(fontFaceCss(['lora'], () => undefined)).toBe('');
     expect(fontFaceCss(['system-sans'], () => 'x')).toBe('');
+  });
+
+  it('lists a font drawn in one weight with its regular files only', () => {
+    expect(fontFiles(['prata']).map((file) => file.path)).toEqual([
+      '@fontsource/prata/files/prata-cyrillic-400-normal.woff2',
+      '@fontsource/prata/files/prata-latin-400-normal.woff2',
+    ]);
+  });
+
+  it('keeps the handwriting fonts out of the fonts for headings and text', () => {
+    expect(fontById('caveat').family).toBe("'Caveat', 'Segoe Print', 'Bradley Hand', cursive");
+    expect(textFonts.map((font) => font.id)).not.toContain('caveat');
+    expect(textFonts.map((font) => font.id)).not.toContain('marck-script');
+    expect(textFonts.map((font) => font.id)).toContain('playfair-display');
+    expect(fonts.length - textFonts.length).toBe(2);
+  });
+
+  it('sets headings bold only in a font that has a bold', () => {
+    expect(headingWeight('playfair-display')).toBe(700);
+    expect(headingWeight('dela-gothic-one')).toBe(400);
+    expect(headingWeight('system-serif')).toBe(700);
+    const css = tokenCss({ ...defaultTokens, fonts: { heading: 'yeseva-one', body: 'manrope' } });
+    expect(css).toContain('--font-heading-weight: 400;');
   });
 
   it('puts the font families into the token CSS', () => {

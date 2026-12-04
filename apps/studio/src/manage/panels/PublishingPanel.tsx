@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { listPublications, type Publication, restorePublication } from '../../api/manage';
 import { publishProject } from '../../api/projects';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { GitHubRepositoryPart } from '../../github/GitHubRepository';
+import { pushAfterPublish } from '../../github/githubStore';
 import { useProjectData } from '../../projects/loaders';
 import { Loaded, Panel, PanelPart, useDateTime } from '../parts';
 import { useApiData } from '../useApiData';
-import { GitHubRepositoryPart } from './GitHubRepository';
 import { SiteCheckPart, useSiteCheck } from './SiteCheck';
 
 /** Publishing: where the site goes, publish now, and every earlier publication to go back to. */
@@ -28,6 +29,7 @@ export function PublishingPanel() {
     try {
       const result = await publishProject(project.id);
       announce(t('manage.publishing.published', { url: result.url }));
+      void pushAfterPublish(project.id);
       await publications.reload();
       // What went online is checked right away; it never holds publishing up.
       void check.run({ afterPublish: true });

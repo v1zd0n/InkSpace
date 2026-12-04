@@ -236,4 +236,13 @@ describe('accounts with Supabase', () => {
     renderApp('/auth/callback?error=access_denied');
     expect(await screen.findByRole('alert')).toHaveTextContent('Входът не успя или беше отказан.');
   });
+
+  it('brings a signed-in person back when GitHub could not be connected', async () => {
+    loginAsDemo();
+    const { router } = renderApp(
+      '/auth/callback?error=access_denied&redirectTo=%2Fprofile%3Fgithub%3D1',
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'));
+    expect(router.state.location.search).toBe('?github=failed');
+  });
 });

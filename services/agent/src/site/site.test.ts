@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { kits } from '../art/kits.js';
 import { buildSite, capabilitiesOf, realAddress, realEmail, realPhone } from './build.js';
 import { bulgarianForms, directionIds, directions, pickFont } from './directions.js';
-import { fallbackSection, makeSite, patient, type SiteModel, withOpening } from './maker.js';
+import {
+  fallbackSection,
+  makeSite,
+  patient,
+  type SiteConceptData,
+  type SiteModel,
+  withOpening,
+} from './maker.js';
 import {
   checkPageWords,
   type Concept,
@@ -258,7 +265,7 @@ describe('the taste check', () => {
     hero.lead = 'Добре дошли на нашия сайт! Предлагаме индивидуален подход 🎉';
     hero.cta!.label = 'Научете повече';
     const reasons = tasteIssues([page]).map((issue) => `${issue.path}: ${issue.reason}`);
-    expect(reasons).toContain('page 0/nachalo/lead: a welcome to the site itself');
+    expect(reasons).toContain('page 0/nachalo/lead: a welcome that says nothing');
     expect(reasons).toContain('page 0/nachalo/lead: a phrase every business uses');
     expect(reasons).toContain('page 0/nachalo/lead: emoji');
     expect(reasons).toContain('page 0/nachalo/cta/label: a button should say where it leads');
@@ -322,6 +329,7 @@ describe('making a site in conversation', () => {
 
   it('then finds the world, writes each page, checks its taste and builds a proposal', async () => {
     const phases: string[] = [];
+    const concepts: SiteConceptData[] = [];
     const tasteless = structuredClone(words);
     (tasteless.sections[0]!.content as { lead: string }).lead = 'Добре дошли на нашия сайт.';
     const model = scripted([
@@ -339,10 +347,31 @@ describe('making a site in conversation', () => {
       registry,
       capabilities,
       onPhase: (phase) => phases.push(phase),
+      onConcept: (found) => {
+        // Before any word is written, so the studio can sketch the site meanwhile.
+        expect(phases).toEqual(['brief', 'concept']);
+        concepts.push(found);
+      },
       year: 2026,
       id: () => 'site-1',
     });
     expect(phases).toEqual(['brief', 'concept', 'words', 'taste', 'build']);
+    expect(concepts).toHaveLength(1);
+    expect(concepts[0]).toMatchObject({
+      name: 'Нощен панаир',
+      direction: { id: 'night-fair' },
+      landscape: { kind: 'fair', time: 'night', space: 'center' },
+      tokens: { colors: directions['night-fair'].colors },
+    });
+    expect(concepts[0]!.pages[0]!.sections[0]).toEqual({ key: 'nachalo', pattern: 'hero' });
+    if (result.kind === 'site') {
+      expect(result.proposal.landscape).toEqual(concepts[0]!.landscape);
+      expect(result.proposal.styles.map((style) => style.id)).toEqual([
+        'retro-poster',
+        'lantern-night',
+      ]);
+      expect(result.proposal.tokens).toEqual(concepts[0]!.tokens);
+    }
     const wordCalls = model.calls.filter((call) => call.system.startsWith('Write the words'));
     expect(wordCalls).toHaveLength(2);
     expect(wordCalls[1]!.system).toContain('"key":"za-panaira"');
@@ -533,10 +562,52 @@ describe('a page the model fails to write', () => {
       capabilities,
       wait: async () => undefined,
     });
-    expect(attempts).toBe(2);
+    // Asked, asked again with what was wrong, and once more for that part alone.
+    expect(attempts).toBe(3);
     expect(result.kind).toBe('site');
     if (result.kind === 'site')
       expect(result.proposal.pages.map((page) => page.title)).toEqual(['Начало']);
+  });
+});
+
+describe('a part the model gets wrong twice', () => {
+  it('is asked for alone, so the page keeps it', async () => {
+    const asked: string[][] = [];
+    const answers: unknown[] = [
+      { ready: true, brief: { name: 'Нощен панаир', kind: 'събитие' } },
+      concept,
+    ];
+    const model: SiteModel = {
+      json: async ({ system }) => {
+        if (!system.startsWith('Write the words')) return answers.shift() ?? { rewrites: {} };
+        const list = JSON.parse(/The sections, in order: (.*)[.]$/m.exec(system)![1]!) as {
+          key: string;
+        }[];
+        const keys = list.map((section) => section.key);
+        asked.push(keys);
+        // Together with other parts the questions come out wrong; alone they are right.
+        return {
+          sections: words.sections.filter(
+            (section) =>
+              keys.includes(section.key) && (section.key !== 'vaprosi' || keys.length === 1),
+          ),
+        };
+      },
+    };
+    const result = await makeSite({
+      conversation: [{ role: 'user', text: 'Сайт за панаир' }],
+      language: 'bg',
+      model,
+      registry,
+      capabilities,
+      wait: async () => undefined,
+    });
+    expect(asked.at(-1)).toEqual(['vaprosi']);
+    expect(result.kind).toBe('site');
+    if (result.kind === 'site')
+      expect(
+        result.proposal.pages[0]!.blocks.some((block) => block.props.anchor === 'vaprosi'),
+      ).toBe(true);
   });
 });
 

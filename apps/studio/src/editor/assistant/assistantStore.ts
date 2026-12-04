@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import type { HistoryEntry } from '../editorStore';
 import type { AssistantMessage, Proposal } from './proposal';
-import type { SiteProgress } from './siteParts';
+import type { SiteConcept, SiteProgress } from './siteParts';
 
 export type Decision = 'accepted' | 'discarded' | 'undone';
 
@@ -31,6 +31,12 @@ interface AssistantState {
   /** Where the snail is while it makes a site (the status says it). */
   siteProgress: SiteProgress | null;
   setSiteProgress(progress: SiteProgress | null): void;
+  /** What the snail thought of for the site it is making now (sketched while it writes). */
+  siteConcept: SiteConcept | null;
+  setSiteConcept(concept: SiteConcept | null): void;
+  /** The site was begun on an empty page: the snail builds it without asking first. */
+  buildsAtOnce: boolean;
+  setBuildsAtOnce(on: boolean): void;
   ask(text: string | null): void;
   keepChat(chat: Chat<AssistantMessage>): void;
   setOpen(open: boolean): void;
@@ -53,6 +59,10 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   setSiteMode: (siteMode) => set({ siteMode }),
   siteProgress: null,
   setSiteProgress: (siteProgress) => set({ siteProgress }),
+  siteConcept: null,
+  setSiteConcept: (siteConcept) => set({ siteConcept }),
+  buildsAtOnce: false,
+  setBuildsAtOnce: (buildsAtOnce) => set({ buildsAtOnce }),
   ask: (request) =>
     set((state) =>
       request === null
@@ -85,5 +95,7 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
       chat: null,
       siteMode: false,
       siteProgress: null,
+      siteConcept: null,
+      buildsAtOnce: false,
     }),
 }));

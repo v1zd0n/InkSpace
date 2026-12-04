@@ -1,12 +1,21 @@
+import { licenceKeys } from '@ssb/deploy';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { requireUser } from '../auth/routes.js';
+import { gitHubPushModes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import type { NotifyWebhooks } from '../webhooks/webhooks.js';
 import { errorSchema, errors, projectParamsSchema, timestamp } from '../schemas.js';
 import { exportProject } from './export.js';
-import { createGitHubRepositoryFor, type GitHubSettings } from './githubRepository.js';
+import {
+  createGitHubRepositoryFor,
+  getGitHubRepository,
+  type GitHubSettings,
+  pushToGitHub,
+  setGitHubPush,
+  unlinkGitHub,
+} from './githubRepository.js';
 import type { LinkChecker } from './links.js';
 import {
   listPublications,
@@ -58,32 +67,70 @@ export type PublishingRouteOptions = Omit<PublishDeps, 'publisher'> & {
   github?: GitHubSettings;
 };
 
+const gitHubToken = z
+  .string()
+  .min(1)
+  .describe(
+    "The person's GitHub OAuth token (scope public_repo, or repo for private); used once, never kept.",
+  );
+
+const gitHubPushMode = z
+  .enum(gitHubPushModes)
+  .describe(
+    'When changes go to GitHub by themselves: when work stops for a moment, with each publication, or only by the button. The studio sends them, with the person’s token.',
+  );
+
+const licence = z.enum(licenceKeys).describe("The licence, by GitHub's name of it.");
+
 export const newGitHubRepositorySchema = z
   .object({
-    token: z
-      .string()
-      .min(1)
-      .describe(
-        "The person's GitHub OAuth token (scope public_repo, or repo for private); used once, never kept.",
-      ),
+    token: gitHubToken,
     name: z
       .string()
       .regex(/^[A-Za-z0-9._-]{1,100}$/)
       .describe('The repository name: letters, digits, ".", "_" and "-".'),
     private: z.boolean().default(false),
     pages: z.boolean().default(false).describe('Turn GitHub Pages on for the repository.'),
+    licence: licence.default('mit'),
+    push: gitHubPushMode.default('auto'),
   })
   .meta({ id: 'NewGitHubRepository' });
 
+const linkedRepositoryFields = {
+  fullName: z.string().describe('owner/name'),
+  url: z.string().describe("The repository's page on github.com."),
+  branch: z.string(),
+  private: z.boolean(),
+  pagesUrl: z
+    .string()
+    .nullable()
+    .describe('The GitHub Pages address (works once GitHub has built it), or null.'),
+  licence,
+  push: gitHubPushMode,
+  lastCommit: z.string(),
+  pushedAt: timestamp.describe('When the site was last sent or found to be the same.'),
+};
+
+export const linkedGitHubRepositorySchema = z
+  .object(linkedRepositoryFields)
+  .meta({ id: 'LinkedGitHubRepository' });
+
+export const gitHubPushSchema = z
+  .object({
+    repository: linkedGitHubRepositorySchema,
+    changed: z.boolean().describe('False when GitHub already had exactly this site: no commit.'),
+    commitUrl: z.string(),
+    files: z.object({
+      added: z.number().int().min(0),
+      changed: z.number().int().min(0),
+      removed: z.number().int().min(0),
+    }),
+  })
+  .meta({ id: 'GitHubPush' });
+
 export const gitHubRepositorySchema = z
   .object({
-    fullName: z.string().describe('owner/name'),
-    url: z.string().describe("The repository's page on github.com."),
-    private: z.boolean(),
-    pagesUrl: z
-      .string()
-      .nullable()
-      .describe('The GitHub Pages address (works once GitHub has built it), or null.'),
+    ...linkedRepositoryFields,
     pagesFailed: z.boolean().describe('Pages was asked for, but GitHub did not turn it on.'),
     fileCount: z.number().int().min(0),
   })
@@ -203,7 +250,7 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
         operationId: 'createGitHubRepository',
         summary: 'Put the site in a new GitHub repository of the signed-in person',
         description:
-          'Builds the site as it would go online and pushes it to a new repository of the person whose GitHub token is sent, optionally with GitHub Pages. The token is used for this request only. Needs the role editor or owner; works without publishing set up.',
+          'Builds the site as it would go online and pushes it to a new repository of the person whose GitHub token is sent, with a README about the site and a licence, optionally with GitHub Pages. The repository is remembered for later pushes. The token is used for this request only. Needs the role editor or owner; works without publishing set up.',
         params: projectParamsSchema,
         body: newGitHubRepositorySchema,
         response: {
@@ -217,7 +264,7 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
           ),
           404: errors.notFound,
           409: errorSchema.describe(
-            'The person has a repository of that name (`github_name_taken`).',
+            'The person has a repository of that name (`github_name_taken`), or the project has a repository (`github_already_linked`).',
           ),
           422: errorSchema.describe(
             'GitHub refused the token: missing, expired or revoked (`github_token_invalid`).',
@@ -236,6 +283,120 @@ export const publishingRoutes: FastifyPluginAsyncZod<PublishingRouteOptions> = a
         user.id,
         request.params.projectId,
         request.body,
+      );
+    },
+  );
+
+  app.get(
+    '/projects/:projectId/github-repository',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'getGitHubRepository',
+        summary: 'The GitHub repository the changes of the site go to',
+        description: 'null when the project has none. Any role.',
+        params: projectParamsSchema,
+        response: {
+          200: z
+            .object({ repository: linkedGitHubRepositorySchema.nullable() })
+            .meta({ id: 'GitHubRepositoryResult' }),
+          401: errors.unauthorized,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return { repository: await getGitHubRepository(db, user.id, request.params.projectId) };
+    },
+  );
+
+  app.patch(
+    '/projects/:projectId/github-repository',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'setGitHubPush',
+        summary: 'Choose when changes go to GitHub by themselves',
+        params: projectParamsSchema,
+        body: z.object({ push: gitHubPushMode }).meta({ id: 'GitHubPushSettings' }),
+        response: {
+          200: linkedGitHubRepositorySchema,
+          400: errors.validationFailed,
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errorSchema.describe('No such project, or no repository (`github_not_linked`).'),
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return setGitHubPush(db, user.id, request.params.projectId, request.body.push);
+    },
+  );
+
+  app.delete(
+    '/projects/:projectId/github-repository',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'unlinkGitHubRepository',
+        summary: 'Stop sending changes to the GitHub repository',
+        description: 'The repository stays on GitHub. Needs the role editor or owner.',
+        params: projectParamsSchema,
+        response: {
+          204: z.null(),
+          401: errors.unauthorized,
+          403: errors.forbidden,
+          404: errors.notFound,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = await requireUser(db, request);
+      await unlinkGitHub(db, user.id, request.params.projectId);
+      return reply.status(204).send(null);
+    },
+  );
+
+  app.post(
+    '/projects/:projectId/github-repository/push',
+    {
+      schema: {
+        tags: ['publishing'],
+        operationId: 'pushToGitHub',
+        summary: 'Send the site as it is now to its GitHub repository',
+        description:
+          'One commit on the branch that says what changed; none when nothing changed. Files the site did not write are left alone, and nothing is forced. The token is used for this request only. Needs the role editor or owner.',
+        params: projectParamsSchema,
+        body: z.object({ token: gitHubToken }).meta({ id: 'GitHubPushRequest' }),
+        response: {
+          200: gitHubPushSchema,
+          400: publishErrors[400],
+          401: errors.unauthorized,
+          403: errorSchema.describe(
+            'The role is too low (`forbidden`), or the GitHub token may not write there (`github_forbidden`).',
+          ),
+          404: errorSchema.describe(
+            'No such project, no repository (`github_not_linked`), or it is gone from GitHub (`github_repository_missing`).',
+          ),
+          422: errorSchema.describe(
+            'GitHub refused the token: missing, expired or revoked (`github_token_invalid`).',
+          ),
+          502: errorSchema.describe(
+            'GitHub could not be reached (`github_unreachable`) or failed (`github_failed`).',
+          ),
+        },
+      },
+    },
+    async (request) => {
+      const user = await requireUser(db, request);
+      return pushToGitHub(
+        { db, storage, runtimeUrl },
+        github,
+        user.id,
+        request.params.projectId,
+        request.body.token,
       );
     },
   );

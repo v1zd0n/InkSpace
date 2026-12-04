@@ -3,21 +3,21 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, apiUrl } from '../../api/client';
-import { standInGitHubToken } from '../../mocks/githubStandIn';
-import { addAccount } from '../../mocks/supabase/state';
-import { useSessionStore } from '../../session/sessionStore';
-import { storedGitHubToken } from '../../supabase/github';
-import { loginAs, loginAsDemo, renderApp } from '../../test/renderApp';
-import { mockDb, mockSupabase, server } from '../../test/server';
-import {
-  GitHubRepositoryPart,
-  problemOf,
-  suggestedRepositoryName,
-  validRepositoryName,
-} from './GitHubRepository';
+import { ApiError, apiUrl } from '../api/client';
+import { standInGitHubToken } from '../mocks/githubStandIn';
+import { addAccount } from '../mocks/supabase/state';
+import { useSessionStore } from '../session/sessionStore';
+import { storedGitHubToken } from '../supabase/github';
+import { loginAs, loginAsDemo, renderApp } from '../test/renderApp';
+import { mockDb, mockSupabase, server } from '../test/server';
+import { GitHubRepositoryPart } from './GitHubRepository';
+import { resetGitHub } from './githubStore';
+import { suggestedRepositoryName, validRepositoryName } from './NewRepository';
+import { problemOf } from './problems';
+
+beforeEach(resetGitHub);
 
 const liveText = () => document.getElementById('ssb-live-polite')?.textContent ?? '';
 
@@ -79,15 +79,16 @@ describe('the helpers of "Създай GitHub репо"', () => {
 });
 
 describe('"Създай GitHub репо" in Publishing', () => {
-  it('creates a repository with the site and GitHub Pages, and says so', async () => {
+  it('creates a repository with a licence and GitHub Pages, and then is about it', async () => {
     prepareAnnouncer();
     const { project } = gitHubAccount();
     const { user, part } = await openPart(project.id);
 
-    const name = within(part).getByRole('textbox', { name: 'Име на репото' });
+    const name = await within(part).findByRole('textbox', { name: 'Име на репото' });
     expect(name).toHaveValue('pekarna-roza');
     expect(within(part).getByRole('checkbox', { name: /GitHub Pages/ })).toBeChecked();
     expect(within(part).getByRole('checkbox', { name: /Частно репо/ })).not.toBeChecked();
+    await user.selectOptions(within(part).getByRole('combobox', { name: 'Лиценз' }), 'gpl-3.0');
     await user.click(within(part).getByRole('button', { name: 'Създай GitHub репо' }));
 
     const done =
@@ -100,13 +101,35 @@ describe('"Създай GitHub репо" in Publishing', () => {
       'href',
       'https://github-artist.github.io/pekarna-roza/',
     );
+    expect(within(part).getByText(/README за сайта и лиценз GPL 3.0/)).toBeInTheDocument();
+
+    // Sending now: nothing changed since.
+    await user.click(within(part).getByRole('button', { name: 'Изпрати промените сега' }));
+    await waitFor(() => expect(liveText()).toBe('В GitHub вече е същата версия.'));
+
+    // When the changes go, kept by the API.
+    const publish = within(part).getByRole('radio', { name: 'Когато публикувам сайта' });
+    expect(within(part).getByRole('radio', { name: /Сами/ })).toBeChecked();
+    await user.click(publish);
+    await waitFor(() => expect(liveText()).toBe('Запазено кога се пращат промените.'));
+    expect(publish).toBeChecked();
+
+    // Forgetting it asks first, and the form comes back.
+    await user.click(within(part).getByRole('button', { name: 'Прекъсни връзката' }));
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Да се прекъсне ли връзката с репото?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Прекъсни връзката' }));
+    expect(
+      await within(part).findByRole('button', { name: 'Създай GitHub репо' }),
+    ).toBeInTheDocument();
   });
 
   it('marks a taken name on the field and moves focus there', async () => {
     prepareAnnouncer();
     const { project } = gitHubAccount();
     const { user, part } = await openPart(project.id);
-    const name = within(part).getByRole('textbox', { name: 'Име на репото' });
+    const name = await within(part).findByRole('textbox', { name: 'Име на репото' });
     await user.clear(name);
     await user.type(name, 'portfolio');
     await user.click(within(part).getByRole('button', { name: 'Създай GitHub репо' }));
@@ -122,7 +145,7 @@ describe('"Създай GitHub репо" in Publishing', () => {
     prepareAnnouncer();
     const { project } = gitHubAccount();
     const { user, part } = await openPart(project.id);
-    const name = within(part).getByRole('textbox', { name: 'Име на репото' });
+    const name = await within(part).findByRole('textbox', { name: 'Име на репото' });
     await user.clear(name);
     await user.type(name, 'моят сайт');
     await user.keyboard('{Enter}');
@@ -134,7 +157,7 @@ describe('"Създай GitHub репо" in Publishing', () => {
     prepareAnnouncer();
     const { account, project } = gitHubAccount('public_repo', 'gho_revoked');
     const { user, part } = await openPart(project.id);
-    await user.click(within(part).getByRole('button', { name: 'Създай GitHub репо' }));
+    await user.click(await within(part).findByRole('button', { name: 'Създай GitHub репо' }));
 
     await waitFor(() =>
       expect(liveText()).toBe(
@@ -152,14 +175,14 @@ describe('"Създай GitHub репо" in Publishing', () => {
     );
     const { project } = gitHubAccount();
     const { user, part } = await openPart(project.id);
-    await user.click(within(part).getByRole('button', { name: 'Създай GitHub репо' }));
+    await user.click(await within(part).findByRole('button', { name: 'Създай GitHub репо' }));
     await waitFor(() => expect(within(part).getByText(/GitHub не отговаря/)).toBeInTheDocument());
   });
 
   it('needs a wider permission for a private repository', async () => {
     const { project } = gitHubAccount('public_repo');
     const { user, part } = await openPart(project.id);
-    await user.click(within(part).getByRole('checkbox', { name: /Частно репо/ }));
+    await user.click(await within(part).findByRole('checkbox', { name: /Частно репо/ }));
     expect(within(part).getByText(/За частно репо GitHub иска/)).toBeInTheDocument();
     expect(within(part).getByRole('button', { name: 'Свържи GitHub' })).toBeInTheDocument();
     expect(
@@ -167,12 +190,28 @@ describe('"Създай GitHub репо" in Publishing', () => {
     ).toHaveAccessibleDescription('GitHub Pages на частно репо иска платен план в GitHub.');
   });
 
-  it('is not there for an account without GitHub', async () => {
+  it('offers to connect GitHub to an account that signs in another way', async () => {
     loginAsDemo();
-    renderApp('/p/demo-blog/manage/publishing');
-    await screen.findByRole('heading', { name: 'Публикуване', level: 2 });
-    await screen.findByRole('region', { name: 'История' });
-    expect(screen.queryByRole('region', { name: 'GitHub репо' })).toBeNull();
+    const { part } = await openPart('demo-blog');
+    expect(await within(part).findByRole('button', { name: 'Свържи GitHub' })).toBeInTheDocument();
+  });
+
+  it('asks to connect again in a tab without the permission, keeping the repository', async () => {
+    const { account, project } = gitHubAccount();
+    const first = await openPart(project.id);
+    await first.user.click(
+      await within(first.part).findByRole('button', { name: 'Създай GitHub репо' }),
+    );
+    await within(first.part).findByRole('link', { name: /Репото в GitHub/ });
+    window.sessionStorage.clear();
+    expect(storedGitHubToken(account.id)).toBeNull();
+    await first.user.click(
+      within(first.part).getByRole('button', { name: 'Изпрати промените сега' }),
+    );
+    expect(
+      await within(first.part).findByRole('button', { name: 'Свържи GitHub' }),
+    ).toBeInTheDocument();
+    expect(within(first.part).getByText(/промените чакат/)).toBeInTheDocument();
   });
 });
 
@@ -201,7 +240,52 @@ describe('"Свържи GitHub"', () => {
     expect(target.searchParams.get('provider')).toBe('github');
     expect(target.searchParams.get('scopes')).toBe('public_repo');
     const back = new URL(target.searchParams.get('redirect_to') ?? '');
-    expect(back.searchParams.get('redirectTo')).toBe('/p/p1/manage/publishing');
+    expect(back.searchParams.get('redirectTo')).toBe('/p/p1/manage/publishing?github=1');
     await waitFor(() => expect(liveText()).toBe('Отварям GitHub…'));
+  });
+
+  it('says what to do when GitHub cannot be added to this account', async () => {
+    prepareAnnouncer();
+    server.use(
+      http.get('*/auth/v1/user/identities/authorize', () =>
+        HttpResponse.json(
+          { error_code: 'manual_linking_disabled', msg: 'Manual linking is disabled' },
+          { status: 404 },
+        ),
+      ),
+    );
+    loginAsDemo();
+    const { user, part } = await openPart('demo-blog');
+    await user.click(await within(part).findByRole('button', { name: 'Свържи GitHub' }));
+    expect(await within(part).findByText(/влезте с „Продължи с GitHub“/)).toBeInTheDocument();
+  });
+});
+
+describe('"GitHub" in the editor', () => {
+  // The editor is big: loaded before the tests, so they do not wait for it.
+  beforeAll(() => import('../editor/EditorPage'), 60_000);
+
+  it('opens the dialog, makes the repository and then says that the site is sent', async () => {
+    prepareAnnouncer();
+    const { project } = gitHubAccount();
+    const { user } = renderApp(`/p/${project.id}/edit`);
+    const button = await screen.findByRole('button', { name: 'Създай GitHub репо' });
+    await user.click(button);
+    const dialog = screen.getByRole('dialog', { name: 'GitHub репо' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Създай GitHub репо' }));
+    await within(dialog).findByRole('link', { name: /Репото в GitHub/ });
+    await user.click(within(dialog).getByRole('button', { name: 'Затвори' }));
+    expect(screen.queryByRole('dialog', { name: 'GitHub репо' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^GitHub/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^GitHub/ })).toHaveAccessibleName('GitHub: пратено');
+  });
+
+  it('opens by itself when GitHub sends the person back, and says if it did not connect', async () => {
+    const { project } = gitHubAccount(null);
+    const { user, router } = renderApp(`/p/${project.id}/edit?github=failed`);
+    const dialog = await screen.findByRole('dialog', { name: 'GitHub репо' });
+    expect(await within(dialog).findByText(/GitHub не се свърза/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Затвори' }));
+    await waitFor(() => expect(router.state.location.search).not.toContain('github'));
   });
 });

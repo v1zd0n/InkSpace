@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useElementSize } from '../editor/preview/previewScale';
+import { RoomCaptions } from '../rooms/RoomCaptions';
 import type { PaintEngine } from './PaintEngine';
 
 export type FloatingAction = 'place' | 'cancel' | 'copy' | 'cut' | 'delete';
@@ -51,6 +52,7 @@ interface PaintStageProps {
   placeOf?: (point: Point) => string | null;
   /** The painting is not ready to be painted on yet. */
   busy?: boolean;
+  readOnly?: boolean;
   /** Makes the painting taller ("+" at its end); none where it cannot grow (over the site). */
   onExtend?: (() => void) | undefined;
   /** Label for extending the site with a section instead of a standalone picture. */
@@ -95,6 +97,7 @@ export function PaintStage({
   overlay,
   placeOf,
   busy = false,
+  readOnly = false,
   onExtend,
   extendLabel,
   extendBusy = false,
@@ -268,103 +271,110 @@ export function PaintStage({
   };
 
   return (
-    <div className={`paint-stage paint-stage--${fit}`} ref={areaRef}>
-      {floating && (
-        <div role="toolbar" aria-label={t('paint.piece.label')} className="paint-piece">
-          <p className="paint-piece__help">{t('paint.piece.help')}</p>
-          <button
-            type="button"
-            className="button button--small button--primary"
-            onClick={() => onFloatingAction('place')}
-          >
-            <Check className="icon" aria-hidden="true" />
-            {t('paint.piece.place')}
-          </button>
-          <button
-            type="button"
-            className="button button--small"
-            onClick={() => onFloatingAction('copy')}
-          >
-            <Copy className="icon" aria-hidden="true" />
-            {t('paint.piece.copy')}
-          </button>
-          <button
-            type="button"
-            className="button button--small"
-            onClick={() => onFloatingAction('cut')}
-          >
-            <Scissors className="icon" aria-hidden="true" />
-            {t('paint.piece.cut')}
-          </button>
-          <button
-            type="button"
-            className="button button--small"
-            onClick={() => onFloatingAction('delete')}
-          >
-            <Trash2 className="icon" aria-hidden="true" />
-            {t('paint.piece.delete')}
-          </button>
-          <button
-            type="button"
-            className="button button--small button--ghost"
-            onClick={() => onFloatingAction('cancel')}
-          >
-            <X className="icon" aria-hidden="true" />
-            {t('paint.piece.cancel')}
-          </button>
-        </div>
-      )}
-      <div className="paint-stage__surface" inert={busy} aria-busy={busy || undefined}>
-        {backdrop?.(scale)}
-        <canvas
-          ref={canvasRef}
-          className="paint-stage__canvas"
-          data-tool={engine.options.tool}
-          style={{ width: `${width * scale}px`, height: `${height * scale}px` }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => {
-            pointerId.current = null;
-            engine.cancelGesture();
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse' && pointerId.current === null) engine.hover(null);
-          }}
-        />
-        {overlay?.(scale)}
-        {/* The keyboard's way onto the painting: a real control sitting on the cursor. */}
-        <button
-          type="button"
-          className="paint-cursor"
-          style={{ left: `${cursorX * scale}px`, top: `${cursorY * scale}px` }}
-          aria-describedby={`${descriptionId} ${keysId}`}
-          onKeyDown={onKeyDown}
-          onFocus={() => showCursor({ x: cursorX, y: cursorY })}
-          onBlur={() => {
-            engine.raisePen(engine.cursor ?? undefined);
-            engine.setAnchor(null);
-            engine.setCursor(null);
-          }}
+    <div className="paint-viewport">
+      <div className={`paint-stage paint-stage--${fit}`} ref={areaRef}>
+        {floating && !readOnly && (
+          <div role="toolbar" aria-label={t('paint.piece.label')} className="paint-piece">
+            <p className="paint-piece__help">{t('paint.piece.help')}</p>
+            <button
+              type="button"
+              className="button button--small button--primary"
+              onClick={() => onFloatingAction('place')}
+            >
+              <Check className="icon" aria-hidden="true" />
+              {t('paint.piece.place')}
+            </button>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => onFloatingAction('copy')}
+            >
+              <Copy className="icon" aria-hidden="true" />
+              {t('paint.piece.copy')}
+            </button>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => onFloatingAction('cut')}
+            >
+              <Scissors className="icon" aria-hidden="true" />
+              {t('paint.piece.cut')}
+            </button>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => onFloatingAction('delete')}
+            >
+              <Trash2 className="icon" aria-hidden="true" />
+              {t('paint.piece.delete')}
+            </button>
+            <button
+              type="button"
+              className="button button--small button--ghost"
+              onClick={() => onFloatingAction('cancel')}
+            >
+              <X className="icon" aria-hidden="true" />
+              {t('paint.piece.cancel')}
+            </button>
+          </div>
+        )}
+        <div
+          className="paint-stage__surface"
+          inert={busy || readOnly}
+          aria-busy={busy || undefined}
         >
-          <span className="visually-hidden">{t('paint.cursor')}</span>
-        </button>
-      </div>
-      {onExtend && (
-        <div className="extend-below" style={{ width: `${width * scale}px` }}>
+          {backdrop?.(scale)}
+          <canvas
+            ref={canvasRef}
+            className="paint-stage__canvas"
+            data-tool={engine.options.tool}
+            style={{ width: `${width * scale}px`, height: `${height * scale}px` }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => {
+              pointerId.current = null;
+              engine.cancelGesture();
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse' && pointerId.current === null) engine.hover(null);
+            }}
+          />
+          {overlay?.(scale)}
+          {/* The keyboard's way onto the painting: a real control sitting on the cursor. */}
           <button
             type="button"
-            className="extend-below__button"
-            disabled={extendLimit || extendBusy || busy}
-            onClick={onExtend}
+            className="paint-cursor"
+            style={{ left: `${cursorX * scale}px`, top: `${cursorY * scale}px` }}
+            aria-describedby={`${descriptionId} ${keysId}`}
+            onKeyDown={onKeyDown}
+            onFocus={() => showCursor({ x: cursorX, y: cursorY })}
+            onBlur={() => {
+              engine.raisePen(engine.cursor ?? undefined);
+              engine.setAnchor(null);
+              engine.setCursor(null);
+            }}
           >
-            <Plus className="icon" aria-hidden="true" />
-            <span>
-              {extendLimit ? t('paint.extend.limit') : (extendLabel ?? t('paint.extend.button'))}
-            </span>
+            <span className="visually-hidden">{t('paint.cursor')}</span>
           </button>
         </div>
-      )}
+        {onExtend && (
+          <div className="extend-below" style={{ width: `${width * scale}px` }}>
+            <button
+              type="button"
+              className="extend-below__button"
+              disabled={extendLimit || extendBusy || busy}
+              onClick={onExtend}
+            >
+              <Plus className="icon" aria-hidden="true" />
+              <span>
+                {extendLimit ? t('paint.extend.limit') : (extendLabel ?? t('paint.extend.button'))}
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+      <RoomCaptions />
     </div>
   );
 }

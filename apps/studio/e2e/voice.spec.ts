@@ -37,7 +37,11 @@ test('more than 20 commands work by voice, each with its answer in words', async
     ['запази', /^Всичко е записано\.$/],
     ['помощ', /^Можете да кажете например/],
     ['публикувай', /^Да публикувам ли сайта\?/],
-    ['да', /^Сайтът е публикуван на адрес https:\/\/demo-blog\.example\.$/],
+    // The address: a made-up one, or the demo site's, which the dev server builds (127.0.0.1:4000).
+    [
+      'да',
+      /^Сайтът е публикуван на адрес (https:\/\/demo-blog\.example|http:\/\/127\.0\.0\.1:4000\/demo-blog\/)\.$/,
+    ],
   ];
   for (const [text, answer] of script) await sayWithAltM(page, text, answer);
   expect(script.length).toBeGreaterThanOrEqual(20);
