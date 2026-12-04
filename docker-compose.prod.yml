@@ -81,6 +81,7 @@ services:
       # The API serves the sites' files; the web server in front only adds HTTPS.
       SITES_SERVE: 'true'
       SITES_IPV4: ${SITES_IPV4:-}
+      SITES_CNAME_TARGET: ${SITES_CNAME_TARGET:-}
       RUNTIME_URL: https://${RUNTIME_DOMAIN:?set RUNTIME_DOMAIN in .env}
       RUNTIME_MANAGE_TOKEN: ${RUNTIME_MANAGE_TOKEN:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}

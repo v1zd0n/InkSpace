@@ -16,7 +16,13 @@ import {
   type TestUser,
   useTestApp,
 } from '../test/helpers.js';
-import { domainRecords, type DomainDns, normalizeDomainName, sitesDomainOf } from './domains.js';
+import {
+  cnameTargetOf,
+  domainRecords,
+  type DomainDns,
+  normalizeDomainName,
+  sitesDomainOf,
+} from './domains.js';
 
 describe('own domain names', () => {
   const normal = (text: string) => normalizeDomainName(text, 'sites.example.bg');
@@ -241,6 +247,52 @@ describe('own domains', () => {
     const invalid = await call(owner, 'PUT', base, { name: 'pekarna' });
     expect(invalid.statusCode).toBe(400);
     expect(invalid.json()).toMatchObject({ fields: { name: 'invalid' } });
+  });
+});
+
+describe('own domains when our subdomains are served elsewhere', () => {
+  const { dns, answers } = standInDns();
+  const root = mkdtempSync(join(tmpdir(), 'ssb-domains-target-'));
+  const publisher = subdomainPublisher({ root, baseDomain: 'sites.example.bg' });
+  const context = useTestApp({
+    dns,
+    publishing: {
+      publisher,
+      runtimeUrl: 'http://127.0.0.1:3002',
+      cnameTarget: 'domains.example.bg',
+    },
+  });
+
+  it('points the www CNAME at the target, not at the subdomain', () => {
+    expect(cnameTargetOf({ cnameTarget: 'domains.example.bg' }, publisher, 'pekarna')).toBe(
+      'domains.example.bg',
+    );
+    expect(cnameTargetOf({ cnameTarget: null }, publisher, 'pekarna')).toBe(
+      'pekarna.sites.example.bg',
+    );
+  });
+
+  it('shows the target and is active only when the CNAME leads there', async () => {
+    const owner = await registerUser(context.app);
+    const project = await createProject(context.app, owner, 'Пекарна');
+    const call = (method: 'PUT' | 'POST', path: string, payload?: object) =>
+      context.app.inject({
+        method,
+        url: `/api/projects/${project.id}/domain${path}`,
+        cookies: owner.cookies,
+        payload,
+      });
+    const state = (await call('PUT', '', { name: 'pekarna.bg' })).json();
+    expect(state.custom.records).toEqual([
+      { type: 'CNAME', name: 'www', value: 'domains.example.bg' },
+      { type: 'TXT', name: '_ssb', value: expect.stringMatching(/^ssb-verify=/) },
+    ]);
+    answers.txt.set('_ssb.pekarna.bg', [state.custom.records[1].value]);
+    // The subdomain leads to the proxy, which does not serve own domains.
+    answers.cname.set('www.pekarna.bg', ['pekarna.sites.example.bg']);
+    expect((await call('POST', '/check')).json().custom.status).toBe('pending');
+    answers.cname.set('www.pekarna.bg', ['domains.example.bg.']);
+    expect((await call('POST', '/check')).json().custom.status).toBe('active');
   });
 });
 
