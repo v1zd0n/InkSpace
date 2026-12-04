@@ -28,6 +28,7 @@ import {
 } from './liveDriver';
 import type { LiveReading, LiveSource } from './liveSource';
 import { setLiveSourceFactory } from './useLiveTools';
+import { useVoiceStore } from '../../editor/voice/voiceStore';
 
 const options = (tool: PaintOptions['tool']): PaintOptions => ({
   tool,
@@ -483,34 +484,50 @@ describe('the hand erases and sets the size', () => {
     expect(sizeFromPinch(0.4)).toBeLessThan(sizeFromPinch(0.8));
   });
 
-  it('sets the size with the fingers without painting, until an open hand says stop', () => {
+  it('sets the size with one hand without painting, until the other hand says stop', () => {
     const { canvas, log } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(1));
     const sizing = { ...pinching, sizing: true };
     const wide = driver.frame(canvas, at(0.5, false), sizing, false, 0);
     const narrow = driver.frame(canvas, at(0.5, true), sizing, false, 16);
     expect(wide.size).toBeGreaterThan(narrow.size!);
+    expect(narrow.otherHand).toBe(false);
     expect(log.strokes).toHaveLength(0);
     expect(log.overlay.ring?.size).toBe(narrow.size! / 2);
-    // The hand opens: the size set before it stays, and after a moment it is kept.
-    const open = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'open' });
-    const opening = driver.frame(canvas, open, sizing, false, 32);
+    // The other hand shows an open palm: the size set before it stays, and after a moment it is
+    // kept.
+    const stop = reading({
+      hand: pinchHand(0.5, 0.4, true),
+      gesture: 'point',
+      other: { hand: pinchHand(0.2, 0.4, false), gesture: 'open' },
+    });
+    const opening = driver.frame(canvas, stop, sizing, false, 32);
+    expect(opening.otherHand).toBe(true);
     expect(opening.size).toBeUndefined();
     expect(opening.sizingDone).toBeUndefined();
-    const done = driver.frame(canvas, open, sizing, false, 32 + stopHold);
+    const done = driver.frame(canvas, stop, sizing, false, 32 + stopHold);
     expect(done.sizingDone).toBe(true);
     expect(log.commits).toHaveLength(0);
   });
 
-  it('goes on setting the size when the hand opens only for a moment', () => {
+  it('does not stop when the hand that sets the size opens, nor for a moment of the other', () => {
     const { canvas } = fakeCanvas('hand');
     const driver = new LiveDriver(seededRandom(1));
     const sizing = { ...pinching, sizing: true };
+    // The same hand opening only makes the brush bigger.
     const open = reading({ hand: pinchHand(0.5, 0.4, false), gesture: 'open' });
     driver.frame(canvas, at(0.5, true), sizing, false, 0);
-    driver.frame(canvas, open, sizing, false, 16);
-    expect(driver.frame(canvas, at(0.5, false), sizing, false, 100).size).toBeDefined();
-    expect(driver.frame(canvas, open, sizing, false, 200).sizingDone).toBeUndefined();
+    expect(driver.frame(canvas, open, sizing, false, 16).size).toBeDefined();
+    expect(driver.frame(canvas, open, sizing, false, 16 + stopHold * 2).sizingDone).toBeUndefined();
+    // The other hand opens only for a moment: the size goes on.
+    const stop = reading({
+      hand: pinchHand(0.5, 0.4, true),
+      gesture: 'point',
+      other: { hand: pinchHand(0.2, 0.4, false), gesture: 'open' },
+    });
+    driver.frame(canvas, stop, sizing, false, 2000);
+    expect(driver.frame(canvas, at(0.5, true), sizing, false, 2100).size).toBeDefined();
+    expect(driver.frame(canvas, stop, sizing, false, 2200).sizingDone).toBeUndefined();
   });
 });
 
@@ -536,11 +553,12 @@ describe('the camera and voice panel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
-    const panel = screen.getByRole('region', { name: 'Камера и глас' });
+    const panel = screen.getByRole('complementary', { name: 'Ръка и глас' });
     expect(within(panel).getByText(/Щипнете палеца и показалеца/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
     await waitFor(() => expect(liveText()).toMatch(/Камерата е включена|Виждам ръката ви/));
-    await waitFor(() => expect(within(panel).getByText('радост')).toBeInTheDocument());
+    const camera = screen.getByRole('region', { name: 'Камера и глас' });
+    await waitFor(() => expect(within(camera).getByText('радост')).toBeInTheDocument());
     expect(within(panel).getByText('щипка – рисува')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Изключи камерата' })).toHaveAttribute(
       'aria-pressed',
@@ -564,7 +582,7 @@ describe('the camera and voice panel', () => {
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
     await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     await user.click(screen.getByRole('radio', { name: 'Ръка' }));
-    const panel = screen.getByRole('region', { name: 'Камера и глас' });
+    const panel = screen.getByRole('complementary', { name: 'Ръка и глас' });
     await user.click(within(panel).getByText('Настройки на ръката'));
     expect(within(panel).getByRole('button', { name: 'Настрой щипването' })).toBeDisabled();
     expect(within(panel).getByText('Гласови команди при рисуване')).toBeInTheDocument();
@@ -611,8 +629,8 @@ describe('the camera and voice panel', () => {
     const { user } = renderApp('/p/demo-blog/edit?mode=paint');
     await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
     await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
-    await user.click(screen.getByRole('radio', { name: 'Частици' }));
-    const panel = screen.getByRole('region', { name: 'Камера и глас' });
+    await user.click(screen.getByRole('radio', { name: 'Ръка' }));
+    const panel = screen.getByRole('complementary', { name: 'Ръка и глас' });
     await user.click(within(panel).getByRole('button', { name: 'Включи камерата' }));
     await waitFor(() => expect(liveText()).toBe('Нямам разрешение за камерата.'));
     expect(within(panel).getByText('Нямам разрешение за камерата.')).toBeInTheDocument();
@@ -672,7 +690,7 @@ describe('the camera and voice panel', () => {
     await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
     const section = screen.getByRole('complementary', { name: 'Ръка и глас' });
     // The camera is at the top of the section.
-    expect(section.querySelector('.live-section > :first-child')).toHaveAttribute(
+    expect(section.querySelector('.live-section > :first-child > .paint-live')).toHaveAttribute(
       'aria-label',
       'Камера и глас',
     );
@@ -687,4 +705,70 @@ describe('the camera and voice panel', () => {
     expect(sizing).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(liveText()).toMatch(/Камерата е включена/));
   }, 15000);
+
+  it('listens only for colours, without the assistant, and finds them in a sentence', async () => {
+    const heard: FakeRecognition[] = [];
+    class FakeRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      started = 0;
+      constructor() {
+        heard.push(this);
+      }
+      start() {
+        this.started += 1;
+      }
+      stop() {}
+      abort() {
+        this.onend?.();
+      }
+      say(text: string, isFinal = true) {
+        const result = Object.assign([{ transcript: text }], { isFinal });
+        this.onresult?.({ resultIndex: 0, results: [result] });
+      }
+    }
+    const win = window as unknown as { SpeechRecognition?: unknown };
+    win.SpeechRecognition = FakeRecognition;
+    undo = setLiveSourceFactory(() => fakeSource(() => reading()));
+    try {
+      loginAsDemo();
+      const { user } = renderApp('/p/demo-blog/edit?mode=paint');
+      await screen.findByRole('heading', { level: 1, name: 'Рисунка за „Моят блог“' });
+      await user.click(screen.getByRole('button', { name: 'Ръка и глас' }));
+      const section = screen.getByRole('complementary', { name: 'Ръка и глас' });
+      const colour = () =>
+        (screen.getByLabelText(/^Цвят #/, { selector: 'input' }) as HTMLInputElement).value;
+      // No swarm of particles any more.
+      expect(within(section).queryByRole('radio', { name: 'Частици' })).not.toBeInTheDocument();
+
+      await user.click(within(section).getByRole('button', { name: 'Слушай за цветове' }));
+      await waitFor(() => expect(liveText()).toBe('Слушам за цветове. Кажете цвят.'));
+      const recognition = heard.at(-1)!;
+      expect(recognition).toMatchObject({ lang: 'bg-BG', continuous: true, started: 1 });
+
+      // Already while it is said, and in a sentence.
+      act(() => recognition.say('направи го в синьо', false));
+      await waitFor(() => expect(colour()).toBe('#1d4ed8'));
+      act(() => recognition.say('грийн'));
+      await waitFor(() => expect(colour()).toBe('#2a9d8f'));
+      expect(within(section).getByText('Чух: „грийн“')).toBeInTheDocument();
+      act(() => recognition.say('какво става'));
+      await waitFor(() => expect(liveText()).toBe('Не чух цвят в „какво става“.'));
+      // The assistant's hands-free listening stays off.
+      expect(useVoiceStore.getState().handsFree).toBe(false);
+
+      // The browser ends a recognition after a pause: listening goes on.
+      act(() => recognition.onend?.());
+      expect(recognition.started).toBe(2);
+      await user.click(within(section).getByRole('button', { name: 'Спри слушането' }));
+      await waitFor(() => expect(liveText()).toBe('Спрях да слушам за цветове.'));
+    } finally {
+      delete win.SpeechRecognition;
+    }
+  });
 });

@@ -998,3 +998,22 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* The camera stays in view at the top of "Ръка и глас" while the rest scrolls under it. */
+.live-section__camera {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-bottom: var(--space-2);
+  background: var(--ed-panel, var(--color-surface));
+}
+
+/* Stuck at the top, the picture stays small enough to leave room for the tools. */
+.live-section__camera .paint-live__video {
+  max-height: 32vh;
+}
+
+.paint-live__more-group {
+  display: grid;
+  gap: var(--space-3);
+}
