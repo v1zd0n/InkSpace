@@ -39,6 +39,17 @@ describe('short paint commands in words', () => {
     expect(paintCommandFromWords('предишния цвят')).toEqual({ kind: 'previousColour' });
   });
 
+  it('hears English colours that speech recognition in Bulgarian spelt in Cyrillic', () => {
+    expect(paintCommandFromWords('блу')).toEqual({ kind: 'colour', colour: '#1d4ed8' });
+    expect(paintCommandFromWords('Грийн!')).toEqual({ kind: 'colour', colour: '#2a9d8f' });
+    expect(paintCommandFromWords('йелоу')).toEqual({ kind: 'colour', colour: '#f4c430' });
+    expect(paintCommandFromWords('ред')).toEqual({ kind: 'colour', colour: '#e63946' });
+    expect(paintCommandFromWords('уайт')).toEqual({ kind: 'colour', colour: '#ffffff' });
+    expect(paintCommandFromWords('пинк')).toEqual({ kind: 'colour', colour: '#ff69b4' });
+    // Only the whole word: "редакция" is no colour.
+    expect(paintCommandFromWords('редакция')).toBeNull();
+  });
+
   it('hears the size, the see-through and the brush', () => {
     expect(paintCommandFromWords('по-дебело')).toEqual({ kind: 'size', step: 1 });
     expect(paintCommandFromWords('по-тънка линия')).toEqual({ kind: 'size', step: -1 });
