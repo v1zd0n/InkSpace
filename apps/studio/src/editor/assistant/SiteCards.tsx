@@ -1,6 +1,6 @@
 import { announce } from '@ssb/a11y';
 import { registry, renderDocument, siteFontIds } from '@ssb/blocks';
-import { createPage, tokensSchema } from '@ssb/schema';
+import { createPage } from '@ssb/schema';
 import { CircleCheck, CircleSlash, Film, RotateCcw, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { useAssistantStore } from './assistantStore';
 import { replaySite, showSiteBuilt } from './BuildShow';
 import { paintSite, repaint, useSiteArt } from './siteArt';
 import { landedProposal } from './siteLand';
+import { proposalTokens, reviewSiteLayout, type SiteLayoutReview } from './siteLayout';
 import { applyStyle } from './siteStyle';
 import { answersAsText, type SiteProposal, type SiteQuestions } from './siteParts';
 import { type AppliedSite, applySiteProposal, restoreSite } from './siteProposal';
@@ -377,14 +378,7 @@ export function TemplatePaintingCard() {
 function SitePreview({ proposal, title }: { proposal: SiteProposal; title: string }) {
   const site = useEditorStore((state) => state.site);
   const [fonts, setFonts] = useState<string | null>(null);
-  const tokens = site
-    ? tokensSchema.parse({
-        colors: { ...site.tokens.colors, ...proposal.tokens.colors },
-        fonts: { ...site.tokens.fonts, ...proposal.tokens.fonts },
-        spacing: { ...site.tokens.spacing, ...proposal.tokens.spacing },
-        radii: { ...site.tokens.radii, ...proposal.tokens.radii },
-      })
-    : null;
+  const tokens = site ? proposalTokens(site.tokens, proposal.tokens) : null;
   const page = createPage({
     id: 'proposal',
     title: proposal.pages[0]!.title,
@@ -427,9 +421,11 @@ function SitePreview({ proposal, title }: { proposal: SiteProposal; title: strin
 export function SiteProposalCard({
   proposal,
   projectId,
+  autoApply,
 }: {
   proposal: SiteProposal;
   projectId: string;
+  autoApply: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -440,6 +436,25 @@ export function SiteProposalCard({
   const decision = useAssistantStore((state) => state.decisions[proposal.id]);
   const undoRef = useRef<HTMLButtonElement>(null);
   const state = run?.state;
+  const [review, setReview] = useState<SiteLayoutReview | null>(null);
+  const reviewTask = useRef<Promise<SiteLayoutReview> | null>(null);
+  const checkedProposal = review?.proposal ?? proposal;
+
+  useEffect(() => {
+    const site = useEditorStore.getState().site;
+    if (!site || decision) return;
+    const task = reviewSiteLayout(proposal, site.tokens, site.settings).catch(
+      (): SiteLayoutReview => ({ proposal, status: 'unknown' }),
+    );
+    reviewTask.current = task;
+    let active = true;
+    void task.then((result) => {
+      if (active) setReview(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [proposal, decision]);
 
   useLayoutEffect(() => {
     if (state === 'applied') undoRef.current?.focus();
@@ -450,14 +465,21 @@ export function SiteProposalCard({
     runs.set(proposal.id, { state: 'applying', step: 0, total: proposal.pages.length * 2 });
     announce(t('editor.assistant.site.applying'));
     try {
+      const checked = await reviewTask.current;
+      if (checked?.status === 'clipped') {
+        runs.set(proposal.id, { state: 'failed' });
+        announce(t('editor.assistant.site.layout.clipped'));
+        return;
+      }
       await autosaver.flush();
       // The land behind the opening is painted first, so the site has its world at once.
-      const landed = await landedProposal(projectId, proposal);
+      const ready = checked?.proposal ?? proposal;
+      const landed = await landedProposal(projectId, ready);
       const applied = await applySiteProposal(projectId, landed, undefined, (step, total) =>
         runs.set(proposal.id, { state: 'applying', step, total }),
       );
       await loadIntoEditor(projectId, applied.homeId);
-      runs.set(proposal.id, { state: 'applied', applied, illustrated: landed !== proposal });
+      runs.set(proposal.id, { state: 'applied', applied, illustrated: landed !== ready });
       useAssistantStore.getState().decide(proposal.id, 'accepted');
       useAssistantStore.getState().setSiteMode(false);
       announce(t('editor.assistant.site.applied', { count: applied.pageIds.length }));
@@ -482,7 +504,7 @@ export function SiteProposalCard({
   const atOnce = useAssistantStore((store) => store.buildsAtOnce);
   const started = useRef(false);
   useEffect(() => {
-    if (!atOnce || run || decision || started.current) return;
+    if (!atOnce || !autoApply || run || decision || started.current) return;
     started.current = true;
     void accept();
   });
@@ -513,9 +535,18 @@ export function SiteProposalCard({
       </h3>
       {!made && (
         <SitePreview
-          proposal={proposal}
+          proposal={checkedProposal}
           title={t('editor.assistant.site.previewTitle', { name: proposal.world.name })}
         />
+      )}
+      {decision !== 'discarded' && state !== 'restored' && (
+        <p className="assistant-proposal__state" role="status">
+          {t(
+            review
+              ? `editor.assistant.site.layout.${review.status}`
+              : 'editor.assistant.site.layout.checking',
+          )}
+        </p>
       )}
 
       {state === 'applying' || state === 'restoring' ? (
@@ -569,7 +600,7 @@ export function SiteProposalCard({
         </p>
       ) : (
         <div className="assistant-proposal__actions">
-          {state === 'failed' && (
+          {state === 'failed' && review?.status !== 'clipped' && (
             <p className="assistant-proposal__state" role="alert">
               {t('editor.assistant.site.applyFailed')}
             </p>
@@ -577,6 +608,7 @@ export function SiteProposalCard({
           <button
             type="button"
             className="button button--primary button--small"
+            disabled={!review || review.status === 'clipped'}
             onClick={() => void accept()}
           >
             <CircleCheck className="icon" aria-hidden="true" />

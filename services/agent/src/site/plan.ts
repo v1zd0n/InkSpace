@@ -74,6 +74,7 @@ export type SiteQuestion = z.infer<typeof questionSchema>;
 /** The first step: the brief, and up to three questions when something essential is missing. */
 export const understandingSchema = z.object({
   ready: z.boolean(),
+  researchTopic: optionalLine(100).catch(undefined),
   // Without a name yet (the snail asks for it), the site is called by what it is.
   brief: z.preprocess((value) => {
     if (!value || typeof value !== 'object') return value;

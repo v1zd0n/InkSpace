@@ -23,7 +23,7 @@ export const siteQuestionsSchema = z.object({
 });
 export type SiteQuestions = z.infer<typeof siteQuestionsSchema>;
 
-export const sitePhases = ['brief', 'concept', 'words', 'taste', 'build'] as const;
+export const sitePhases = ['brief', 'research', 'concept', 'words', 'taste', 'build'] as const;
 export type SitePhase = (typeof sitePhases)[number];
 export const siteProgressSchema = z.object({
   phase: z.enum(sitePhases),

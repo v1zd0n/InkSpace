@@ -6,6 +6,7 @@ import { fonts, registry } from '@ssb/blocks';
 import { converse } from '../conversation.js';
 import { capabilitiesOf } from '../site/build.js';
 import { type ConversationLine, makeSite, type SiteModel } from '../site/maker.js';
+import { researchTopic } from '../site/research.js';
 import {
   adaptSubject,
   paintSlot,
@@ -18,6 +19,7 @@ import { groqJson } from './imagePlanner.js';
 import { drawingRequestSchema } from './protocol.js';
 import { hordeSettings, type HordeSettings } from './horde.js';
 import { generateCheckedIllustration } from './illustration.js';
+import { speechHandler } from './speech.js';
 import {
   DrawingProviderError,
   generateDrawing,
@@ -56,6 +58,7 @@ export function createDrawingHandler({
   artJobPatienceMs = 2 * 60_000,
   artJobsMax = Number(process.env.ART_JOBS_MAX) || 4,
 }: DrawingServerOptions = {}) {
+  const speak = speechHandler(env, send);
   let active = false;
   let lastFailure: string | null = null;
   let lastDiagnostic: {
@@ -135,6 +138,7 @@ export function createDrawingHandler({
       return await makeSite({
         conversation,
         language: request.language,
+        research: (topic, language) => researchTopic(topic, language, send),
         model,
         registry,
         capabilities: capabilitiesOf(
@@ -256,6 +260,18 @@ export function createDrawingHandler({
       return;
     }
     const path = req.url?.split('?')[0];
+    if (req.method === 'POST' && path === `${prefix}/speech`) {
+      // The standalone agent is reached through the authenticated API. The embedded Vite
+      // handler accepts speech only from its own loopback page.
+      if (
+        sameOrigin
+          ? !hostOrigin ||
+            !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host ?? '')
+          : Boolean(origin)
+      )
+        return json(403, { code: 'origin_not_allowed' });
+      return speak(req, res);
+    }
     if (req.method === 'GET' && path === `${prefix}/status`) {
       const status = await providerStatus(settings, send);
       return json(200, {

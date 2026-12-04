@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useVoiceStore } from '../voice/voiceStore';
+import { unlockSnailAudio } from '../voice/elevenSpeech';
 import { stopAssistantSpeech } from './assistantSpeech';
 
 /** Uses the editor's one listener: no second microphone session and the same voice commands. */
@@ -50,6 +51,7 @@ export function AssistantVoice() {
               controls?.stop();
               stopAssistantSpeech();
             } else {
+              unlockSnailAudio();
               setSpeakBack(true);
               controls?.setHandsFree(true);
             }

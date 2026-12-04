@@ -1106,7 +1106,15 @@
           "quality": "the picture did not pass the check.",
           "other": "the service did not answer."
         },
+        "layout": {
+          "checking": "Checking the layout on phone and desktop…",
+          "checked": "Headings fit on phone and desktop.",
+          "fixed": "Adjusted headings to fit on phone and desktop.",
+          "clipped": "A heading is clipped in preview. Your current page is intact.",
+          "unknown": "The layout check is unavailable."
+        },
         "phases": {
+          "research": "Looking up sources…",
           "brief": "Reading your idea…",
           "concept": "Looking for the world of the site…",
           "words": "Writing page {{page}} of {{pages}}…",
@@ -1173,6 +1181,7 @@
         },
         "letters": "Aa Bb Cc Dd – this is how the site will speak",
         "steps": {
+          "research": "Research the topic",
           "brief": "Understanding the idea",
           "concept": "Finding the world",
           "words": "Writing the words",

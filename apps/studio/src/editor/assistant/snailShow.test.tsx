@@ -266,6 +266,7 @@ describe('how the snail thinks, in the chat', () => {
     expect(stepStates('words').map(({ state }) => state)).toEqual([
       'done',
       'done',
+      'done',
       'now',
       'next',
       'next',

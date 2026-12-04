@@ -365,7 +365,9 @@ function Message({
         {questions && onAnswer && (
           <SiteQuestionsCard questions={questions.questions} active={last} onAnswer={onAnswer} />
         )}
-        {site && projectId && <SiteProposalCard proposal={site} projectId={projectId} />}
+        {site && projectId && (
+          <SiteProposalCard proposal={site} projectId={projectId} autoApply={last} />
+        )}
         {!mine && !questions && !site && text && onDone && (
           <button
             type="button"

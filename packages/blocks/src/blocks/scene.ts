@@ -116,13 +116,14 @@ export default defineBlock({
     ':where(.t-scene__layer) { position: absolute; left: 0; bottom: 0; width: 100%; max-width: none; height: auto; max-height: 70%; object-fit: cover; object-position: 50% 100%; }',
     ':where(.t-scene__layer--front) { z-index: 1; max-height: 34%; }',
     // The stage keeps the plaque and the character inside the width of the content.
-    ':where(.t-scene__stage) { position: relative; z-index: 2; display: grid; align-items: center; width: 100%; max-width: 72rem; margin-inline: auto; min-height: 22rem; }',
+    ':where(.t-scene__stage) { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-inline-size: 0; width: 100%; max-width: 72rem; margin-inline: auto; min-height: 22rem; }',
     ':where(.t-scene--left .t-scene__stage) { justify-items: start; }',
     ':where(.t-scene--center .t-scene__stage) { justify-items: center; text-align: center; }',
     ':where(.t-scene--right .t-scene__stage) { justify-items: end; }',
-    ':where(.t-scene__plaque) { position: relative; z-index: 1; width: min(100%, 36rem); padding: var(--space-8); }',
+    ':where(.t-scene__plaque) { position: relative; z-index: 1; width: min(100%, 40rem); min-inline-size: 0; container-type: inline-size; padding: var(--space-8); }',
     ':where(.t-scene__plaque > :last-child) { margin-bottom: 0; }',
-    ':where(.t-scene__plaque h1) { font-size: clamp(2.5rem, 6.4vw, 5rem); line-height: 1.02; letter-spacing: -0.02em; }',
+    ':where(.t-scene__plaque > :is(h1, .t-heading--group:has(> h1))) { font-size: clamp(1.65rem, 10cqi, 4.25rem); }',
+    ':where(.t-scene__plaque h1) { line-height: 1.1; letter-spacing: -0.02em; }',
     ':where(.t-scene__plaque h1 + .t-text, .t-heading--group:has(> h1) + .t-text) { font-size: var(--text-lg); text-wrap: balance; }',
     ':where(.t-scene--center .t-scene__plaque .t-button) { margin-inline: auto; }',
     // The plaques.

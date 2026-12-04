@@ -1,10 +1,11 @@
 import { type BlockRegistry, checkA11y, iconIds, newBlock } from '@ssb/blocks';
-import { type Block, createPage, type TokensPatch, validate } from '@ssb/schema';
+import { type Block, createPage, type TokensPatch, validate, walk } from '@ssb/schema';
 
 import { kits, type KitId } from '../art/kits.js';
 import { type Direction } from './directions.js';
 import { directionTokens, patternDrawings } from './looks.js';
 import type { Brief, Concept, Content, PlannedPage, PlannedSection } from './plan.js';
+import type { ResearchSource } from './research.js';
 
 /**
  * Builds the blocks of a site from the checked plan: the patterns of the sections in the
@@ -95,6 +96,7 @@ export interface BuildInput {
   capabilities: Capabilities;
   registry: BlockRegistry;
   language?: 'bg' | 'en';
+  sources?: readonly ResearchSource[];
   year?: number;
 }
 
@@ -106,6 +108,7 @@ export function buildSite({
   capabilities: can,
   registry,
   language = 'bg',
+  sources = [],
   year = new Date().getFullYear(),
 }: BuildInput): BuiltSite {
   const kit = concept.kit ?? direction.kit;
@@ -593,6 +596,18 @@ export function buildSite({
       }),
     );
     for (const block of sectionBlocks) if (block) blocks.push(block);
+    if (home && sources.length) {
+      const label = language === 'bg' ? 'Източници' : 'Sources';
+      blocks.push(
+        newBlock('section', {
+          props: { label, anchor: 'site-sources' },
+          children: [
+            heading(label, 2),
+            ...sources.map((source) => button(source.title, source.url, 'secondary')),
+          ],
+        }),
+      );
+    }
     blocks.push(newBlock('footer', { props: { text: `© ${year} ${brief.name}` } }));
     return { title: page.title, blocks };
   });
@@ -609,6 +624,26 @@ export function buildSite({
         })
         .map((block) => ({ ...block, children: clean(block.children) }));
     page.blocks = clean(page.blocks);
+    const anchors = new Set(['main']);
+    for (const root of page.blocks)
+      walk(root, (block) => {
+        if (typeof block.props.anchor === 'string') anchors.add(block.props.anchor);
+      });
+    for (const root of page.blocks)
+      walk(root, (block) => {
+        if (
+          block.type === 'button' &&
+          typeof block.props.href === 'string' &&
+          block.props.href.startsWith('#') &&
+          !anchors.has(block.props.href.slice(1))
+        )
+          block.props.href = '';
+        if (block.type === 'navigation' && typeof block.props.links === 'string')
+          block.props.links = block.props.links
+            .split('\n')
+            .filter((line) => anchors.has(line.split('|').at(-1)?.trim().slice(1) ?? ''))
+            .join('\n');
+      });
     const checked = validate(
       createPage({ id: 'check', title: page.title, children: page.blocks }),
       registry,

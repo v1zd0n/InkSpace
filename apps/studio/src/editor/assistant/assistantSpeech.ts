@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { useVoiceStore } from '../voice/voiceStore';
 import { speakInCloud } from '../voice/cloudSpeech';
+import { speakWithElevenLabs, unlockSnailAudio } from '../voice/elevenSpeech';
 import { messageContent, type AssistantMessage } from './proposal';
 import type { SiteQuestions } from './siteParts';
 
@@ -57,11 +58,23 @@ export function readAssistantReply(text: string, language: string): void {
       if (current === generation && (ok || !fallback?.())) finish(ok);
     });
   };
-  if (voice.cloudConversation && !voice.voiceURI) {
-    cloud(() => native(() => finish(false)));
+  const eleven = (fallback: () => void) => {
+    unlockSnailAudio();
+    stopCloud = speakWithElevenLabs(content, lang, (ok) => {
+      if (current !== generation) return;
+      if (ok) finish(true);
+      else fallback();
+    });
+  };
+  if (voice.handsFree && !voice.voiceURI) {
+    eleven(() => {
+      if (!native(() => cloud())) cloud();
+    });
   } else if (!native(() => cloud())) {
-    if (voice.handsFree) cloud();
-    else finish(false);
+    eleven(() => {
+      if (voice.handsFree) cloud();
+      else finish(false);
+    });
   }
 }
 
