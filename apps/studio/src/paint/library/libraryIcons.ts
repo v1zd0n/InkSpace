@@ -53,7 +53,7 @@ import { __iconData as icon50 } from 'lucide-react/dist/esm/icons/coffee.mjs';
 import { __iconData as icon51 } from 'lucide-react/dist/esm/icons/car.mjs';
 import { __iconData as icon52 } from 'lucide-react/dist/esm/icons/bus.mjs';
 import { __iconData as icon53 } from 'lucide-react/dist/esm/icons/train-front.mjs';
-import { __iconData as icon54 } from 'lucide-react/dist/esm/icons/bike.mjs';
+import { __iconData as icon54 } from 'lucide-react/dist/esm/icons/person-cycling.mjs';
 import { __iconData as icon55 } from 'lucide-react/dist/esm/icons/plane.mjs';
 import { __iconData as icon56 } from 'lucide-react/dist/esm/icons/ship.mjs';
 import { __iconData as icon57 } from 'lucide-react/dist/esm/icons/sailboat.mjs';
