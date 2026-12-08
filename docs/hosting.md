@@ -86,15 +86,9 @@ Cloudflare. A new computer needs only its own logins:
 
 ### Known issues
 
-- **CI on `main` fails, independent of the hosting.** The "Browser tests with axe" job fails in
-  the assistant's tests (`e2e/assistant.spec.ts`, `e2e/assistant-image.spec.ts`) and
-  `e2e/dock.spec.ts`, and "Format, lint, typecheck, test, build" fails in `@ssb/agent`'s
-  `src/site/server.test.ts` ("the picture never came", a timing-dependent test). It has
-  failed on every run since 26 November 2026. When Turbo stops at that failure, the packages
-  after it (`@ssb/api` among them) are not tested, so a green run of those is not proof.
-- **Until CI passes, a pull request merges only with the admin bypass**
-  (`gh pr merge <n> --merge --admin`): the ruleset requires those checks. The Deploy workflow
-  does not depend on CI, so a merged pull request still goes online.
+- **CI on `main` is green again** since 4 December 2026 (it failed from 26 November in the
+  assistant's browser tests and a timing-dependent test of `@ssb/agent`). Pull requests merge
+  through the ruleset's required checks; the Deploy workflow does not depend on CI.
 - **Free plan limits** of the sites on Cloudflare (about 1,000 publishes a day, 25 MiB per
   site): `infra/cloudflare/README.md`.
 
