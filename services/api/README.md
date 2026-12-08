@@ -5,11 +5,18 @@ Drizzle on PostgreSQL. What it does and its rules: [SPEC.md](SPEC.md).
 
 ## Test account
 
-`pnpm --filter @ssb/api db:seed` creates the one test account, `test@inkspace.bg` with the
-password `InkSpace-Test-2026`. People have one role, user: in their own sites they own
-everything, so this account may do all an owner, an editor and a viewer may. It owns the demo
-site **Пекарна „Слънце“**. (Editors and viewers exist only for people invited into someone
-else's team.)
+`pnpm --filter @ssb/api db:seed` creates three test accounts, one for each role a site gives,
+all in the demo site **Пекарна „Слънце“**:
+
+| Role   | Email                | Password               |
+| ------ | -------------------- | ---------------------- |
+| owner  | `test@inkspace.bg`   | `InkSpace-Test-2026`   |
+| editor | `editor@inkspace.bg` | `InkSpace-Editor-2026` |
+| viewer | `viewer@inkspace.bg` | `InkSpace-Viewer-2026` |
+
+People have one role, user: in their own sites they own everything, so the first account may do
+all an owner, an editor and a viewer may. Editors and viewers exist for people invited into
+someone else's team.
 
 The password is public, so the seed refuses to run when `NODE_ENV=production`.
 

@@ -1,0 +1,64 @@
+57903ae 2026-12-04 Victor G fix(api): "Няма такъв сайт" page for hosts that lead to no site
+2c4b0ea 2026-12-04 Victor G feat(api): take a site offline without deleting the project
+50e50c7 2026-12-04 Viktor Nedev Build researched sites and give the snail a voice
+16dc00c 2026-12-04 dependabot[bot] build(deps): bump the minor-and-patch group with 27 updates
+337e0bc 2026-12-04 Victor G fix(api): own domains point their www at a host that reaches the server
+16021e0 2026-12-03 Viktor Nedev feat(api): a site's GitHub repository is remembered; a README about the site, pushes with a message that names the pages
+c54247a 2026-11-29 v1zd0n feat(api): publish our subdomains to the sites Worker on Cloudflare when SITES_CLOUDFLARE_URL and SITES_CLOUDFLARE_TOKEN are set, keeping a copy on the server for own domains
+6d7bda0 2026-11-28 Viktor Nedev feat(api): one test account instead of one for every role: InkSpace has one role, user, who owns their own sites and so may do all an owner, an editor and a viewer may (test@inkspace.bg, owner of the demo site); the READMEs and the tournament plan say so
+ae3ed05 2026-11-27 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 10 updates
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+e4a0c5d 2026-11-23 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 42 updates
+7a60f74 2026-11-23 Viktor Nedev feat(studio): add template interactions and product pages
+5a37456 2026-11-23 Viktor Nedev feat(commerce): add Stripe Connect storefronts and order management
+cc5984e 2026-11-23 Viktor Nedev feat(assistant): add continuous conversation and video animation support
+89157a9 2026-11-23 Viktor Nedev feat(api): POST /projects/{id}/github-repository puts the site in a new GitHub repository
+1487e54 2026-11-16 Victor G perf(api): published sites send an ETag, so returning visitors get 304 for what did not change
+a6aa8b5 2026-11-12 Victor G docs: deleting a person's data
+a1478dd 2026-11-12 Victor G feat(api): delete a person's data - their own sites go, shared sites stay with the others
+7fdfb89 2026-11-12 Victor G docs: limit on accessibility reports
+f7c8ec0 2026-11-12 Victor G feat(api): limit accessibility reports per address; share the 429 answer with logins
+3370878 2026-11-14 Viktor Nedev feat(api): check the published site, with its links to other sites tried from public addresses only
+95cbbc0 2026-11-14 Viktor Nedev feat(api): favourites and an archive of one's own in the list of projects, with a picture of each site
+f910fe7 2026-11-13 Viktor Nedev feat(api): templates of one's own, frozen copies of a site to start new sites from
+c173f92 2026-11-13 Viktor Nedev feat(api): download a site as a ZIP, built as it would go online
+a441454 2026-11-13 Viktor Nedev feat(api): choose a picture as the icon of the published site
+b237fcd 2026-11-13 Viktor Nedev feat: add editor libraries, saved site versions and scoped edits
+daee435 2026-11-13 Viktor Nedev feat(api): rename, move and copy pages; every menu follows
+680fe72 2026-11-12 Viktor Nedev feat(api): add and delete pages of a site, joined by the menu of every page
+b194a60 2026-11-10 Victor G fix(web): certificates for the studio and the runtime, and Caddy's own for trying on one computer
+d0a5bc9 2026-11-09 Victor G docs: deleting a project
+d3e256c 2026-11-09 Victor G feat(api): delete a project with its pictures and published site
+c2f0c9a 2026-11-09 Victor G docs: limits on logins
+2b5f2fe 2026-11-09 Victor G feat(api): limit logins and registrations per address, behind the web server too
+72498f3 2026-11-09 Victor G docs: email
+e2e1d44 2026-11-09 Victor G feat(api): SMTP settings - contact forms and team invitations are really sent
+cf2aa07 2026-11-09 Victor G docs: hosting
+07dee99 2026-11-09 Victor G feat(api): serve sites' own domains and allow certificates only for our names
+92ae0bc 2026-11-09 Victor G feat(api): accessibility reports - anyone sends one, it is kept and emailed to the team
+0c21c4b 2026-11-08 Victor G docs: AI helpers
+3bcda33 2026-11-08 Victor G feat(api): AI helpers - improve a drawn page, natural page description, picture description, dictated text
+6311f4b 2026-11-08 Victor G docs: feature modules
+34c8c5f 2026-11-08 Victor G feat(api): feature modules - the owner turns the runtime's modules on and off
+8d7b212 2026-11-08 Victor G docs: own domains
+ec4cb86 2026-11-08 Victor G feat(api): own domains - DNS records to add, a TXT proof, forms and page addresses follow
+91f06e9 2026-11-08 Victor G docs: webhooks
+c29dc47 2026-11-08 Victor G feat(api): webhooks - signed POSTs on publish and contact form messages, public https only
+c004fef 2026-11-08 Victor G docs: API keys
+08a09b6 2026-11-08 Victor G feat(api): API keys - read-only keys for one site, only their hash kept
+b56c899 2026-11-07 Victor G feat(api): visitor stats - published pages count their visits, GET /projects/{id}/analytics adds them up
+8ca5059 2026-11-07 Victor G feat(api): the Management tab's forms - where messages go, the forms and their messages
+4d8119c 2026-11-07 Victor G docs: contact forms of published sites are connected
+d749639 2026-11-07 Victor G feat(api): start the runtime of published sites on the API's database and point published contact forms at it
+c8fb07b 2026-11-07 Victor G feat(api): site keys and a table for what visitors send (module_records)
+751cae5 2026-11-07 Victor G feat(api): the team of a site - invite by e-mail with a secret link, roles, removing people
+b5af1b3 2026-11-07 Victor G feat(api): trust the studio's stand-in Supabase in development (SUPABASE_STAND_IN)
+3939887 2026-11-07 Victor G feat(api): write, publish and schedule blog posts; a post goes online at once (B19)
+6f9f292 2026-11-07 Victor G feat(api): a table for the blog's posts (B19)
+1bb6bbf 2026-11-07 Victor G feat(api): save a page's search and sharing texts as a version that restoring undoes
+72b5ba0 2026-11-07 Victor G feat(api): read a photo of a paper sketch through the vision service (A22)
+758463f 2026-11-07 v1zd0n feat(api): publish a site, keep its publications and restore one (#56)
+fa544c5 2026-11-07 v1zd0n feat(api): sign in with the access token of a Supabase session (#52)
+c8b139d 2026-10-24 v1zd0n feat(api): picture uploads to S3 storage with smaller WebP versions (B5) (#37)
+6e8e1da 2026-10-24 v1zd0n feat(api): API base - auth, projects, pages, versions, roles (B2–B4) (#20)
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)

@@ -317,7 +317,7 @@ this world (another style).
 ### Round 2 – pictures the code already waits for
 
 Each one is drawn in code until its file is there (`picture()` in `art.ts`): save it on magenta in
-`images/`, and it is cut out like the others and replaces the drawing by itself.
+`assets/sources/landing/`, and it is cut out like the others and replaces the drawing by itself.
 
 | #   | File              | What                                   | Size        | Background |
 | --- | ----------------- | -------------------------------------- | ----------- | ---------- |

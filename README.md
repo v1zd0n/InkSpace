@@ -191,7 +191,7 @@ flowchart LR
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | Студио             | React 19, TypeScript (strict), Vite 8, React Router, Zustand, i18next, dnd-kit, TipTap, MSW   |
 | Сървър             | Node.js 24, Fastify 5, Zod, Drizzle ORM, PostgreSQL с pgvector, S3 хранилище, Supabase (вход) |
-| Публикуване        | собствен компилатор и SEO, Caddy с автоматичен HTTPS, ZIP, Netlify, Vercel, GitHub Pages      |
+| Публикуване        | собствен компилатор и SEO, Caddy с автоматичен HTTPS, Cloudflare Workers, ZIP, GitHub         |
 | Изкуствен интелект | Groq (текст и проверка на картини), AI Horde (картини), U-2-NetP (изрязване), AI SDK (поток)  |
 | Компютърно зрение  | Python, FastAPI, OpenCV                                                                       |
 | Качество           | Vitest, Testing Library, Playwright, axe-core, fast-check, ESLint, Prettier, gitleaks         |
@@ -232,15 +232,17 @@ pnpm --filter @ssb/api dev           # API на http://127.0.0.1:3000/api, до�
 
 После сложете `VITE_REAL_API=true` в `.env` (без проект в Supabase и `SUPABASE_STAND_IN=true`) и пуснете `pnpm --filter @ssb/studio dev`. Подробно: [docs/tooling.md](docs/tooling.md).
 
-### Тестов профил
+### Тестови профили
 
-| Роля       | Имейл              | Парола               |
-| ---------- | ------------------ | -------------------- |
-| потребител | `test@inkspace.bg` | `InkSpace-Test-2026` |
+| Роля в сайта | Имейл                | Парола                 |
+| ------------ | -------------------- | ---------------------- |
+| собственик   | `test@inkspace.bg`   | `InkSpace-Test-2026`   |
+| редактор     | `editor@inkspace.bg` | `InkSpace-Editor-2026` |
+| наблюдател   | `viewer@inkspace.bg` | `InkSpace-Viewer-2026` |
 
-В InkSpace има една роля, **потребител**. В своите сайтове потребителят е собственик, затова тестовият профил може всичко, което могат собственик, редактор и наблюдател. Seed-ът му дава и примерния сайт „Пекарна „Слънце““. Ролите редактор и наблюдател се появяват само когато някой покани друг човек в екипа на своя сайт.
+Профилът има една роля, **потребител**: в своите сайтове той е собственик. Ролите редактор и наблюдател се дават, когато собственикът покани някого в екипа на сайта си, затова seed-ът прави по един профил за всяка от тях в примерния сайт „Пекарна „Слънце““. Адресите и профилите на живия сайт са в [docs/online-addresses.md](docs/online-addresses.md).
 
-Посетителят на публикуван сайт няма нужда от профил. Паролата е публична, затова seed-ът отказва да работи с `NODE_ENV=production`.
+Посетителят на публикуван сайт няма нужда от профил. Паролите са публични, затова seed-ът отказва да работи с `NODE_ENV=production`.
 
 ## На сървър
 
@@ -306,9 +308,26 @@ services/
   agent/           охлювът: разговор, сайт от идея, рисуване
   vision/          снимки на скици на хартия (Python)
 docs/              документация, решения, дневник, отчети
+assets/            изходните материали на картините
+AI/                използването на изкуствен интелект (Приложение 5 на НОИТ)
 ```
 
 Всеки пакет има `SPEC.md` с целта, входовете, изходите и правилата си.
+
+### Архивът за НОИТ
+
+`node scripts/pack-noit.mjs --reg <номер> --doc … --pptx … --slides … --demo …` сглобява
+архива `<номер>.zip` по Приложение 1 на регламента. Проектът е монорепо, затова папките от
+регламента отговарят така:
+
+| В регламента             | Тук                                                                                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/`                   | `apps/`, `packages/`, `services/` (и `scripts/`, `tools/`, `infra/`, `docker/`)                                                                                                                                                            |
+| `tests/`                 | до кода: `*.test.ts`, `apps/studio/e2e/`, `services/vision/tests/` ([docs/testing.md](docs/testing.md))                                                                                                                                    |
+| `assets/`                | `assets/` (изходните материали) и до кода, който ги показва                                                                                                                                                                                |
+| `docs/noit/<номер>.pdf`  | документацията по Приложение 1, добавя се от скрипта                                                                                                                                                                                       |
+| `docs/*.md`              | [installation](docs/installation.md), [architecture](docs/architecture.md), [testing](docs/testing.md), [security](docs/security.md), [online-addresses](docs/online-addresses.md), [third-party-resources](docs/third-party-resources.md) |
+| `presentation/`, `demo/` | добавят се от скрипта                                                                                                                                                                                                                      |
 
 ## Документация
 
@@ -324,6 +343,8 @@ docs/              документация, решения, дневник, о�
 | [docs/user-testing](docs/user-testing)                             | методика за тестване с хора (SUS)        |
 | [docs/decisions.md](docs/decisions.md)                             | решенията и защо са взети                |
 | [docs/devlog.md](docs/devlog.md)                                   | дневник на разработката                  |
+| [CHANGELOG.md](CHANGELOG.md)                                       | промените по месеци                      |
+| [AI/README.md](AI/README.md)                                       | използването на ИИ (Приложение 5)        |
 
 ## Автори
 

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { seed, seedAccount } from './seed.js';
+import { seed, seedAccount, teamSeedAccounts } from './seed.js';
 import { sessionCookies, useTestApp } from './test/helpers.js';
 
 describe('seed', () => {
   const context = useTestApp();
 
-  async function login() {
+  async function login(account: { email: string; password: string } = seedAccount) {
     const response = await context.app.inject({
       method: 'POST',
       url: '/api/auth/login',
-      payload: { email: seedAccount.email, password: seedAccount.password },
+      payload: { email: account.email, password: account.password },
     });
     expect(response.statusCode).toBe(200);
     return sessionCookies(response);
@@ -25,6 +25,18 @@ describe('seed', () => {
       expect.objectContaining({ name: 'Пекарна „Слънце“', role: 'owner' }),
     ]);
   });
+
+  it.each(teamSeedAccounts)(
+    'creates a test account with only the $role role in the demo site',
+    async (account) => {
+      await seed(context.db);
+      const cookies = await login(account);
+      const projects = await context.app.inject({ method: 'GET', url: '/api/projects', cookies });
+      expect(projects.json().items).toEqual([
+        expect.objectContaining({ name: 'Пекарна „Слънце“', role: account.role }),
+      ]);
+    },
+  );
 
   it('gives the demo site a real page that loads', async () => {
     await seed(context.db);

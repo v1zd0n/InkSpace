@@ -1,0 +1,14 @@
+2b20b46 2026-12-04 dependabot[bot] build(deps): bump the minor-and-patch group
+3cc07fc 2026-11-26 dependabot[bot] build(deps): bump the minor-and-patch group
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+2c9db65 2026-11-26 Victor G build(vision): CI tests on Python 3.15, like the image; SPEC and Dockerfile name 3.15.2
+b76ae13 2026-11-20 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 10 updates
+a7664d0 2026-11-20 dependabot[bot] build(deps): bump python in /services/vision
+66fdfdb 2026-11-09 dependabot[bot] chore(deps): bump opencv-python-headless in /services/vision
+9bcc95c 2026-11-06 dependabot[bot] chore(deps): bump the minor-and-patch group across 1 directory with 15 updates
+3f305d0 2026-11-02 Viktor Nedev feat(studio): the studio is called Sketchy
+a86a4b7 2026-10-20 Viktor Nedev fix(vision): test set files with LF on every system; editor finds the test imports
+51d3cf4 2026-10-19 Viktor Nedev feat(vision): test set files of photos for the accuracy report
+1a39f04 2026-10-19 Viktor Nedev fix(vision): read shaky drawings as steadily as clean ones
+02f9850 2026-10-19 Viktor Nedev feat(vision): read photos of paper sketches into strokes
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)

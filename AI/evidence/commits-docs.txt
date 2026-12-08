@@ -1,0 +1,196 @@
+2c4b0ea 2026-12-04 Victor G feat(api): take a site offline without deleting the project
+c4b56c3 2026-12-04 Viktor Nedev feat(studio): "Ръка и глас" keeps the camera in view while it scrolls, listens for colours without the assistant, and has no particles
+8198a46 2026-12-04 Viktor Nedev feat(studio): "Ръка и глас" with the camera at the top, the hand's settings folded and shorter texts; the eraser, the size with the fingers and the colours of the emotions in it
+dbef0ae 2026-12-04 Viktor Nedev docs(studio): the section "Ръка и глас" in the spec, the devlog and the icon prompts
+337e0bc 2026-12-04 Victor G fix(api): own domains point their www at a host that reaches the server
+7dc3c42 2026-12-03 Viktor Nedev docs: the GitHub repository of a site
+16021e0 2026-12-03 Viktor Nedev feat(api): a site's GitHub repository is remembered; a README about the site, pushes with a message that names the pages
+4586283 2026-12-02 Viktor Nedev docs(competition): the snail's show in the defence, and how it runs without internet
+c8a7aef 2026-12-02 Viktor Nedev feat: a scene leans after the mouse, the snail builds in its own mood, words leave a breath before what follows, and the docs of the show
+7fc210e 2026-11-29 Victor G build: the studio is built with its public address (VITE_PUBLIC_URL)
+c41a7f7 2026-11-29 v1zd0n docs(hosting): working from another computer, what is still to do (Supabase redirect URLs, the Cloudflare token) and the known issues (CI failing on main, merging with the admin bypass, free plan limits)
+9676420 2026-11-29 v1zd0n feat(hosting): inkspace.app on AWS Lightsail behind Cloudflare: Caddy with the Origin certificate and the visitor's address from CF-Connecting-IP, images from GHCR, and a Deploy workflow that updates the server on every push to main
+60229d5 2026-11-29 Viktor Nedev docs(competition): the project is named Inkspace; the documentation, its PDF and the declaration are renamed to match
+973d728 2026-11-29 Viktor Nedev docs(competition): the project is named Inkspace; the documentation, its PDF and the declaration are renamed to match
+6d7bda0 2026-11-28 Viktor Nedev feat(api): one test account instead of one for every role: InkSpace has one role, user, who owns their own sites and so may do all an owner, an editor and a viewer may (test@inkspace.bg, owner of the demo site); the READMEs and the tournament plan say so
+d2ba0b0 2026-11-27 Viktor Nedev docs: a README for the repository with pictures of the studio: why InkSpace, what it does from a drawing to a published site, the architecture and the drawing pipeline as diagrams, the technologies, how to start it, host it and check it, and who made it
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+c43c9b6 2026-11-24 Viktor Nedev feat(deploy): the snail runs on the server: its own agent service that only the API reaches (the API's assistant proxy points at it), its status for the studio through the web server, and the keys it needs in the hosting guide
+5a37456 2026-11-23 Viktor Nedev feat(commerce): add Stripe Connect storefronts and order management
+89157a9 2026-11-23 Viktor Nedev feat(api): POST /projects/{id}/github-repository puts the site in a new GitHub repository
+8ce3625 2026-11-21 Viktor Nedev docs(competition): the evidence from testing: 2394 tests in 313 files passing in all 20 packages, what CI runs on every change, examples of what is checked, and the recognizer's accuracy with its limits
+1ef6abd 2026-11-21 Viktor Nedev docs(competition): the defence: a ten-minute script with who says what, the shot list of the backup video, and the jury's likely questions with short answers checked against the code
+1f4e69f 2026-11-21 Viktor Nedev docs: a README at the root: what the builder does, how to start it with or without the server, the test accounts, the checks and where everything is
+77b9bf4 2026-11-19 Viktor Nedev docs: a ready-made site's pictures painted again for the site
+c0db7a1 2026-11-19 Viktor Nedev fix(agent): the two fonts of each of the snail's directions agree on the Bulgarian forms of the letters, with every font and with only the plain ones, so a page never mixes them
+07db985 2026-11-19 Viktor Nedev docs: the ready-made sites as worlds, the devlog and what is new
+5e5a3b9 2026-11-19 Viktor Nedev docs: the portfolio's second picture is a paint palette, because a camera always came out with a made-up brand on it
+e6ed962 2026-11-18 Viktor Nedev docs: how the snail makes a whole site, and the styles and every prompt of the pictures of sites
+32b1a44 2026-11-18 Viktor Nedev feat(blocks): display, text and handwriting fonts with Cyrillic for sites with a character, and headings with a line above and a word written by hand
+9d6494f 2026-11-16 Victor G docs(competition): plan for the John Atanasov tournament, the documentation and the declaration
+bd22e34 2026-11-16 Viktor Nedev docs: devlog for the ready-made sites made over
+3980078 2026-11-16 Viktor Nedev feat(studio): the five ready-made sites made over, with drawings that draw themselves and parts that rise into view
+ebe133a 2026-11-16 Victor G feat(hosting): a backup script for the server, with the nightly cron and restoring
+1487e54 2026-11-16 Victor G perf(api): published sites send an ETag, so returning visitors get 304 for what did not change
+2962df4 2026-11-16 Victor G perf(studio): load the editor, rooms, wizard, preview and lab pages when they are opened
+08823f5 2026-11-16 Victor G feat(studio): the report form says to wait when too many reports came from one address
+1f020f5 2026-11-16 Victor G feat(studio): deleting an account deletes the person's data on our server first
+ba3f0ae 2026-11-16 Victor G fix(sketch): titles drawn side by side become columns
+e6a6ebe 2026-11-13 Victor G fix(studio): demo sites show uploaded pictures and survive a dev server restart
+b3adb8b 2026-11-16 Victor G docs(api): B's entries numbered after A's (0.25, 0.26)
+a6aa8b5 2026-11-12 Victor G docs: deleting a person's data
+3762370 2026-11-12 Victor G docs(api): DELETE /auth/me deletes a person's data before their account goes
+7fdfb89 2026-11-12 Victor G docs: limit on accessibility reports
+b3974e4 2026-11-12 Victor G docs(api): accessibility reports may answer 429 too_many_attempts
+fa040e4 2026-11-14 Viktor Nedev docs: devlog for the projects in order and the check of the published site
+3370878 2026-11-14 Viktor Nedev feat(api): check the published site, with its links to other sites tried from public addresses only
+95cbbc0 2026-11-14 Viktor Nedev feat(api): favourites and an archive of one's own in the list of projects, with a picture of each site
+1e72b9f 2026-11-13 Viktor Nedev feat(studio): save a site as a template and start new sites from my templates
+cde5f1d 2026-11-13 Viktor Nedev docs(api): the templates entry of the changelog, formatted
+f910fe7 2026-11-13 Viktor Nedev feat(api): templates of one's own, frozen copies of a site to start new sites from
+c173f92 2026-11-13 Viktor Nedev feat(api): download a site as a ZIP, built as it would go online
+a441454 2026-11-13 Viktor Nedev feat(api): choose a picture as the icon of the published site
+43b6c9b 2026-11-13 Viktor Nedev feat(editor): add action search and transparency repair brushes
+9987f00 2026-11-13 Viktor Nedev docs: devlog for the finishing touches, the dark theme and the app
+b237fcd 2026-11-13 Viktor Nedev feat: add editor libraries, saved site versions and scoped edits
+daee435 2026-11-13 Viktor Nedev feat(api): rename, move and copy pages; every menu follows
+c94ced9 2026-11-12 Viktor Nedev feat(templates): improve the five starter website designs
+2c41376 2026-11-12 Viktor Nedev docs: pages of a site and the longer sketch sheet
+680fe72 2026-11-12 Viktor Nedev feat(api): add and delete pages of a site, joined by the menu of every page
+3dbf9ab 2026-11-12 Viktor Nedev revert(editor): restore the previous design
+593d397 2026-11-12 Viktor Nedev feat(editor): add workspace layouts, focus view and shared visual rules
+0fa8620 2026-11-12 Viktor Nedev docs: painting with the hand made easier
+8b8fae5 2026-11-12 Viktor Nedev feat(assistant): add website conversation, voice replies and artwork review previews
+b146449 2026-11-11 Viktor Nedev docs: the animated snail
+7911bd5 2026-11-10 Viktor Nedev docs: devlog for the loading screen
+8ffa6f8 2026-11-10 Viktor Nedev fix(assistant): recover image jobs from transient network and review failures
+e41d050 2026-11-10 Viktor Nedev feat(agent): check artwork quality and correct unwanted details before drawing
+2d5ae2e 2026-11-10 Viktor Nedev perf(agent): remove image backgrounds locally with a cached CPU model
+d26e3b1 2026-11-10 Viktor Nedev feat(studio): render artwork layers with voice edits and transparent PNG export
+cf7b83d 2026-11-10 Viktor Nedev feat(studio): start the snail with the editor and support voice drawing edits
+3cdbd32 2026-11-10 Victor G docs: trying the production setup on one computer
+d0a5bc9 2026-11-09 Victor G docs: deleting a project
+d7a5302 2026-11-09 Victor G docs(api): DELETE /projects/{projectId} for the owner
+c2f0c9a 2026-11-09 Victor G docs: limits on logins
+1f5067d 2026-11-09 Victor G docs(api): logins and registrations may answer 429 too_many_attempts
+72498f3 2026-11-09 Victor G docs: email
+cf2aa07 2026-11-09 Victor G docs: hosting
+5293dfc 2026-11-09 Victor G docs: GitHub Pages adapter
+c0fb0bf 2026-11-09 Victor G docs: demo publishing
+4181961 2026-11-09 Victor G docs: accessibility reports
+0c21c4b 2026-11-08 Victor G docs: AI helpers
+6311f4b 2026-11-08 Victor G docs: feature modules
+8d7b212 2026-11-08 Victor G docs: own domains
+91f06e9 2026-11-08 Victor G docs: webhooks
+dab2b99 2026-11-08 Victor G docs(api): the owner sees each webhook's signing secret
+c004fef 2026-11-08 Victor G docs: API keys
+f9b5de9 2026-11-07 Victor G docs: visitor stats (B13)
+8ca5059 2026-11-07 Victor G feat(api): the Management tab's forms - where messages go, the forms and their messages
+4d8119c 2026-11-07 Victor G docs: contact forms of published sites are connected
+a586a57 2026-11-07 Victor G docs: team invitations by secret link
+7ac6aa5 2026-11-07 Victor G feat(studio): /join/<secret> page that accepts an invitation to a team; contract for the invitation links
+8c08001 2026-11-07 Victor G docs: run the whole app locally, studio against the real API
+3939887 2026-11-07 Victor G feat(api): write, publish and schedule blog posts; a post goes online at once (B19)
+1bb6bbf 2026-11-07 Victor G feat(api): save a page's search and sharing texts as a version that restoring undoes
+72b5ba0 2026-11-07 Victor G feat(api): read a photo of a paper sketch through the vision service (A22)
+758463f 2026-11-07 v1zd0n feat(api): publish a site, keep its publications and restore one (#56)
+12c1a40 2026-10-29 Victor G feat(runtime): contact form module - submissions, owner email, list and CSV export (B11)
+2550937 2026-11-07 v1zd0n feat(runtime): public server for published sites - site keys, CORS, rate limits, spam checks (B10) (#47)
+fa544c5 2026-11-07 v1zd0n feat(api): sign in with the access token of a Supabase session (#52)
+355ad76 2026-11-05 Viktor Nedev feat(editor): the sections open from a column of big buttons, painting first
+1cbc284 2026-11-05 Viktor Nedev feat(wizard): a blank site with one press, straight in the editor
+8f7ba8d 2026-11-05 Viktor Nedev feat(wizard): a blank site, without a template
+777ae3d 2026-11-04 Viktor Nedev feat(landing): the name on the desk set like the title of the sign
+3d27d01 2026-11-04 Viktor Nedev feat(landing): more colours and more tools in the lettering
+73e13f9 2026-11-04 Viktor Nedev feat(landing): the inked name in a graphite line
+a7adcfe 2026-11-04 Viktor Nedev docs: the tools that letter the name, in the dev log
+abef040 2026-11-04 Viktor Nedev feat(landing): the tools on the desk letter the name and go back
+bf62d84 2026-11-04 Viktor Nedev docs: the flat name in the dev log
+21626fe 2026-11-04 Viktor Nedev feat(landing): the name drawn flat, filled with coral, snapped onto its shadow
+ef9ad72 2026-11-04 Viktor Nedev docs: the splash that brings the name to life, in the dev log
+118d9d0 2026-11-04 Viktor Nedev feat(landing): a sketched name that a splash of coral paint brings to life
+5267edb 2026-11-04 Viktor Nedev chore(studio): drop the graffiti font
+52a1d56 2026-11-04 Viktor Nedev docs: the graffiti name in the dev log
+113e50d 2026-11-04 Viktor Nedev feat(landing): the bucket pours one puddle and the name forms out of it as graffiti
+b194316 2026-11-04 Viktor Nedev chore(studio): add the Sedgwick Ave Display graffiti font
+5bf75e7 2026-11-03 Viktor Nedev docs: the sketched and poured name, and the page without a pause button
+0171bd3 2026-11-03 Viktor Nedev feat(landing): the name is sketched in pencil, then poured in coral enamel
+3bab1ec 2026-11-03 Viktor Nedev feat(landing): the sways rest by themselves, so the pause button goes
+cfcb5de 2026-11-02 Viktor Nedev docs: Sketchy's start page and page transitions in the spec and the dev log
+0ae3f80 2026-11-02 Viktor Nedev feat(landing): a bucket pours the name in red paint
+3f305d0 2026-11-02 Viktor Nedev feat(studio): the studio is called Sketchy
+ed0c679 2026-11-01 Viktor Nedev docs: drawing together in the dev log, and the order of the Supabase migrations
+4530f0f 2026-11-01 Viktor Nedev feat(studio): the ground of drawing together - rooms, their channel and direct connections
+6bb002b 2026-10-31 Viktor Nedev feat(studio): sign in with Supabase - e-mail and password, Google and GitHub - with a stand-in for tests
+64a319a 2026-10-30 Viktor Nedev feat(studio): the hand carries drawings and the voice moves them by name
+a63f44e 2026-10-29 Viktor Nedev feat(studio): the assistant draws on the site stroke by stroke, and its drawings move by words
+6b53b2b 2026-10-29 v1zd0n feat(agent): assistant base - tools that propose checked operations (B14) (#45)
+bfad7f2 2026-10-29 v1zd0n feat(runtime): feature module system - blocks, endpoints, panel data, settings (B9) (#43)
+545dad5 2026-10-29 v1zd0n feat(deploy): Vercel adapter (B12) (#44)
+0cba6ef 2026-10-29 v1zd0n feat(deploy): deploy interface with ZIP, own subdomain and Netlify adapters (B8) (#42)
+df5ee1b 2026-10-29 v1zd0n chore: commit-msg hook that removes AI credit lines (#41)
+740f48e 2026-10-29 Viktor Nedev feat(studio): the assistant's chat in place of the strip, and a handle for its width
+38dde07 2026-10-29 Viktor Nedev feat(studio): the assistant's snail in the corner of the strip
+029d64a 2026-10-28 Viktor Nedev feat(studio): a chat window for the assistant with the snail
+b7aca4f 2026-10-28 Viktor Nedev feat(studio): drawn icons in the editor
+fdc28be 2026-10-27 Viktor Nedev feat(studio): the sections take half the screen and are resizable
+1d5e0ee 2026-10-27 Viktor Nedev feat(studio): sections beside the site, and better painting with the hand
+69034ad 2026-10-26 Viktor Nedev feat(studio): a time machine for the page's history
+615be1c 2026-10-26 Viktor Nedev feat(studio): see the site through a visitor's eyes
+dfda3cb 2026-10-26 Viktor Nedev feat(studio): edit the site with pen gestures
+29848e7 2026-10-26 Viktor Nedev feat(studio): the sketch is read while it is drawn
+50f11a5 2026-10-25 Viktor Nedev feat(studio): blocks, sketch and painting in one place
+4cd54b5 2026-10-25 Viktor Nedev feat(studio): paint straight over the site
+96944ef 2026-10-24 v1zd0n feat(build): SEO files and tags (B7) (#39)
+3f57392 2026-10-24 v1zd0n feat(build): static site from a saved site (B6) (#38)
+c8b139d 2026-10-24 v1zd0n feat(api): picture uploads to S3 storage with smaller WebP versions (B5) (#37)
+6e8e1da 2026-10-24 v1zd0n feat(api): API base - auth, projects, pages, versions, roles (B2–B4) (#20)
+f738175 2026-10-24 Viktor Nedev feat(studio): drawn pictures may replace the icons of the tools and modes
+78441cf 2026-10-24 Viktor Nedev feat(studio): ready sections and bolder themes
+9d40511 2026-10-24 Viktor Nedev feat(studio): paint with particles, the hand in front of the camera and the voice
+cad1111 2026-10-24 Viktor Nedev feat(studio): the paint mode of the editor
+90b06e7 2026-10-24 Viktor Nedev feat(paint): the tools of a paint mode as pure drawing instructions
+b465154 2026-10-23 Viktor Nedev docs: the desk on every page, the menu pad, the rag and the paper ball in the spec, the fonts, the dev log and the picture plan
+f73e9ed 2026-10-22 Viktor Nedev docs: the atelier in the studio spec, the fonts, the dev log and its picture plan
+2b52b31 2026-10-22 Viktor Nedev docs: the editorial start page in the studio spec, the fonts and the dev log
+d646427 2026-10-22 Viktor Nedev docs: the CI fixes and the lighter start page in the dev log and the spec
+512d89b 2026-10-21 Viktor Nedev docs: the drawn start page in the studio spec, the fonts and the dev log
+5803598 2026-10-21 Viktor Nedev docs: the start page in the studio spec, the fonts, the film prompt and the dev log
+f6fe77b 2026-10-20 Viktor Nedev docs(api): the prompts and answers of the AI endpoints of the studio (A23–A25)
+e228f71 2026-10-20 Viktor Nedev docs: the blog editor in the studio spec, the statement, the dev log and the documentation chapter
+5b65e43 2026-10-20 Viktor Nedev feat(api): draft 0.11.0 – blog posts, pictures and two writing helpers
+2c8603e 2026-10-20 Viktor Nedev docs: test counts after the photo and the AI improvement
+f1f432b 2026-10-20 Viktor Nedev docs: improve with AI in the studio spec, the dev log and the documentation chapter
+4f8d74d 2026-10-20 Viktor Nedev docs(accuracy): with and without AI – 97.7 % and 97.3 % of the blocks right
+56212c5 2026-10-20 Viktor Nedev feat(api): draft 0.10.0 – improve a page drafted from a drawing with AI
+2f31fdd 2026-10-20 Viktor Nedev docs: photo of a paper sketch in the dev log and the documentation chapter
+24d83fd 2026-10-19 Viktor Nedev docs: photo of a paper sketch in the studio spec and the layout
+b12f090 2026-10-19 Viktor Nedev docs(accuracy): 20 photographed sketches, 96.7 % of the blocks right
+d353e94 2026-10-19 Viktor Nedev feat(api): draft 0.9.0 – read a photo of a paper sketch
+2e41a84 2026-10-19 Viktor Nedev docs: "Опиши страницата" in the studio spec, voice commands, screen reader protocol and dev log
+c44b1fd 2026-10-19 Viktor Nedev feat(api): draft 0.8.0 – optional AI rewrite of a page description
+0fe6d1c 2026-10-19 Viktor Nedev docs: chapter of Student A for the project documentation
+614c8e0 2026-10-19 Viktor Nedev docs: user testing page in the studio spec and the dev log
+a521826 2026-10-19 Viktor Nedev docs: user testing materials – invitation, consent, tasks, SUS in Bulgarian, observation sheet, results
+84b6873 2026-10-19 Viktor Nedev docs: sketch test set and accuracy report (A21)
+80c086e 2026-10-19 Viktor Nedev feat(sketch): evaluate command writing the accuracy report to docs/accuracy
+c389b0c 2026-10-19 Viktor Nedev docs: voice control (A20)
+5030153 2026-10-19 Viktor Nedev docs: accessibility pass (A19), statement and screen reader protocol
+36532a9 2026-10-19 Viktor Nedev ci: browser tests with axe as a required check
+95e4894 2026-10-19 Viktor Nedev docs(api): report accessibility problems (draft 0.7.0)
+8cc8bdb 2026-10-12 Viktor Nedev docs: assistant chat panel (A18)
+9f40f30 2026-10-12 Viktor Nedev docs(api): assistant chat endpoint and proposal format (draft 0.6.0)
+79842c1 2026-10-11 Viktor Nedev docs: Management tab (A17) and API draft 0.5.0
+f4ebe63 2026-10-11 Viktor Nedev feat(api): management endpoints for forms, publishing, SEO, domain, visits, team, keys, webhooks and modules
+529aa60 2026-10-11 Viktor Nedev docs: guided wizard and templates (A16)
+fab5983 2026-10-11 Viktor Nedev feat(api): where the messages of a site's forms go
+5f7f21c 2026-10-11 Viktor Nedev docs: did you mean (A15)
+a45245e 2026-10-11 Viktor Nedev docs: layout inference and turning sketches into pages (A14)
+f95f679 2026-10-11 Viktor Nedev docs: meaning rules and the legend (A13)
+66b6d2d 2026-10-11 Viktor Nedev docs: decisions about the new blocks
+448f80e 2026-10-11 Viktor Nedev docs: shape recognizer and template recorder (A12)
+5156702 2026-10-11 Viktor Nedev docs: stroke cleanup and grouping (A11)
+20beec7 2026-10-11 Viktor Nedev docs: drawing canvas (A10)
+20047d4 2026-10-11 v1zd0n Phase 0 and Phase 1: page format, blocks and the studio editor (#19)
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)
+f519628 2026-10-09 Victor G docs: project layout, tooling and templates
