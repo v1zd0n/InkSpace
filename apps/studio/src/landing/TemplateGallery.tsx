@@ -162,7 +162,14 @@ export function TemplateGallery() {
         const template = templates[id];
         return (
           <li key={id} className="line__item" style={{ '--i': index } as CSSProperties}>
-            <img className="line__pin" src={art.clothespin} alt="" width={73} height={262} />
+            <img
+              loading="lazy"
+              className="line__pin"
+              src={art.clothespin}
+              alt=""
+              width={73}
+              height={262}
+            />
             <figure className="polaroid">
               <span className="sheet" style={sheetStyle(template)} aria-hidden="true">
                 <span className="sheet__page">

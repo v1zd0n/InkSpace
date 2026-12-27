@@ -10,19 +10,37 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
+import { lazy } from 'react';
 
 import { i18n } from '../i18n';
-import { AdvancedPanel } from './panels/AdvancedPanel';
-import { DomainPanel } from './panels/DomainPanel';
-import { FormsPanel } from './panels/FormsPanel';
-import { ModulesPanel } from './panels/ModulesPanel';
-import { OverviewPanel } from './panels/OverviewPanel';
-import { PublishingPanel } from './panels/PublishingPanel';
-import { SeoPanel } from './panels/SeoPanel';
-import { TeamPanel } from './panels/TeamPanel';
-import { VisitorsPanel } from './panels/VisitorsPanel';
-import { ShopPanel } from './panels/ShopPanel';
 import { registerManagePanel } from './panels';
+
+// Each panel's code loads when the panel is first opened (the tab shows a loading sketch
+// meanwhile), so the start page and the projects list do not carry the Management tab.
+const AdvancedPanel = lazy(async () => ({
+  default: (await import('./panels/AdvancedPanel')).AdvancedPanel,
+}));
+const DomainPanel = lazy(async () => ({
+  default: (await import('./panels/DomainPanel')).DomainPanel,
+}));
+const FormsPanel = lazy(async () => ({
+  default: (await import('./panels/FormsPanel')).FormsPanel,
+}));
+const ModulesPanel = lazy(async () => ({
+  default: (await import('./panels/ModulesPanel')).ModulesPanel,
+}));
+const OverviewPanel = lazy(async () => ({
+  default: (await import('./panels/OverviewPanel')).OverviewPanel,
+}));
+const PublishingPanel = lazy(async () => ({
+  default: (await import('./panels/PublishingPanel')).PublishingPanel,
+}));
+const SeoPanel = lazy(async () => ({ default: (await import('./panels/SeoPanel')).SeoPanel }));
+const TeamPanel = lazy(async () => ({ default: (await import('./panels/TeamPanel')).TeamPanel }));
+const VisitorsPanel = lazy(async () => ({
+  default: (await import('./panels/VisitorsPanel')).VisitorsPanel,
+}));
+const ShopPanel = lazy(async () => ({ default: (await import('./panels/ShopPanel')).ShopPanel }));
 
 /** The Management tab's own panels, registered in the same slot feature modules use. */
 export function registerBuiltInPanels(): void {

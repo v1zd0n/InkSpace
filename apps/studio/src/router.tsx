@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
-import { AccessibilityPage } from './accessibility/AccessibilityPage';
 import {
   forgotPasswordAction,
   loginAction,
@@ -18,13 +17,7 @@ import {
   resetPasswordLoader,
 } from './auth/PasswordPages';
 import { RegisterPage } from './auth/RegisterPage';
-import { friendsAction, friendsLoader, inviteAction, inviteLoader } from './friends/friendsActions';
-import { FriendsPage } from './friends/FriendsPage';
-import { InvitePage } from './friends/InvitePage';
-import { editorLoader, editorShouldRevalidate } from './editor/editorLoader';
-import { HelpArticlePage, HelpPage } from './help/HelpPage';
 import { LandingPage } from './landing/LandingPage';
-import { PrivacyPage, TermsPage } from './legal/LegalPages';
 import { withPageTransitions } from './components/pageTransitions';
 import { AppLayout } from './layout/AppLayout';
 import { PublicLayout } from './layout/PublicLayout';
@@ -33,19 +26,8 @@ import { LoadingPage, NotFoundPage, ProjectErrorPage, RouteErrorPage } from './l
 import { registerBuiltInPanels } from './manage/builtInPanels';
 import { ManageLayout, manageRoutes } from './manage/ManagePages';
 import { paths } from './paths';
-import {
-  projectIndexLoader,
-  projectLoader,
-  projectRouteId,
-  projectsLoader,
-} from './projects/loaders';
-import { ProjectsPage } from './projects/ProjectsPage';
-import { joinTeamAction, joinTeamLoader } from './team/joinTeam';
-import { JoinTeamPage } from './team/JoinTeamPage';
+import { projectIndexLoader, projectLoader, projectRouteId } from './projects/loaders';
 import { ensureSession, guestOnlyMiddleware, requireUserMiddleware } from './session/session';
-import { PersonPage, personLoader } from './profile/PersonPage';
-import { profileAction, profileLoader } from './profile/profileActions';
-import { ProfilePage } from './profile/ProfilePage';
 
 /**
  * All studio routes:
@@ -80,7 +62,7 @@ registerBuiltInPanels();
 /**
  * A page whose code loads when it is first opened. The editor (painting, the sketch sheet,
  * the drawing assistant), rooms, the wizard and the lab tools are most of the studio's code;
- * the start page, login and the projects list should not wait for them.
+ * the start page should not wait for them, nor for the pages behind a link from it.
  */
 function later(load: () => Promise<ComponentType>) {
   return async () => ({ Component: await load() });
@@ -106,7 +88,9 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'accessibility',
-            Component: AccessibilityPage,
+            lazy: later(
+              async () => (await import('./accessibility/AccessibilityPage')).AccessibilityPage,
+            ),
             loader: async () => {
               await ensureSession();
               return null;
@@ -114,7 +98,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'privacy',
-            Component: PrivacyPage,
+            lazy: later(async () => (await import('./legal/LegalPages')).PrivacyPage),
             loader: async () => {
               await ensureSession();
               return null;
@@ -122,7 +106,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'terms',
-            Component: TermsPage,
+            lazy: later(async () => (await import('./legal/LegalPages')).TermsPage),
             loader: async () => {
               await ensureSession();
               return null;
@@ -130,7 +114,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'help',
-            Component: HelpPage,
+            lazy: later(async () => (await import('./help/HelpPage')).HelpPage),
             loader: async () => {
               await ensureSession();
               return null;
@@ -138,7 +122,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'help/:articleId',
-            Component: HelpArticlePage,
+            lazy: later(async () => (await import('./help/HelpPage')).HelpArticlePage),
             loader: async () => {
               await ensureSession();
               return null;
@@ -167,9 +151,13 @@ export const routes: RouteObject[] = [
           { path: 'auth/callback', Component: AuthCallbackPage, loader: authCallbackLoader },
           {
             path: 'invite/:code',
-            Component: InvitePage,
-            loader: inviteLoader,
-            action: inviteAction,
+            lazy: async () => {
+              const [{ InvitePage }, { inviteAction, inviteLoader }] = await Promise.all([
+                import('./friends/InvitePage'),
+                import('./friends/friendsActions'),
+              ]);
+              return { Component: InvitePage, loader: inviteLoader, action: inviteAction };
+            },
           },
         ],
       },
@@ -180,19 +168,42 @@ export const routes: RouteObject[] = [
           {
             Component: AppLayout,
             children: [
-              { path: 'projects', Component: ProjectsPage, loader: projectsLoader },
+              {
+                path: 'projects',
+                lazy: async () => {
+                  const [{ ProjectsPage }, { projectsLoader }] = await Promise.all([
+                    import('./projects/ProjectsPage'),
+                    import('./projects/loaders'),
+                  ]);
+                  return { Component: ProjectsPage, loader: projectsLoader };
+                },
+              },
               {
                 path: 'profile',
-                Component: ProfilePage,
-                loader: profileLoader,
-                action: profileAction,
+                lazy: async () => {
+                  const [{ ProfilePage }, { profileAction, profileLoader }] = await Promise.all([
+                    import('./profile/ProfilePage'),
+                    import('./profile/profileActions'),
+                  ]);
+                  return { Component: ProfilePage, loader: profileLoader, action: profileAction };
+                },
               },
-              { path: 'u/:username', Component: PersonPage, loader: personLoader },
+              {
+                path: 'u/:username',
+                lazy: async () => {
+                  const { PersonPage, personLoader } = await import('./profile/PersonPage');
+                  return { Component: PersonPage, loader: personLoader };
+                },
+              },
               {
                 path: 'friends',
-                Component: FriendsPage,
-                loader: friendsLoader,
-                action: friendsAction,
+                lazy: async () => {
+                  const [{ FriendsPage }, { friendsAction, friendsLoader }] = await Promise.all([
+                    import('./friends/FriendsPage'),
+                    import('./friends/friendsActions'),
+                  ]);
+                  return { Component: FriendsPage, loader: friendsLoader, action: friendsAction };
+                },
               },
               {
                 path: 'rooms/:roomId',
@@ -203,9 +214,17 @@ export const routes: RouteObject[] = [
               },
               {
                 path: 'join/:token',
-                Component: JoinTeamPage,
-                loader: joinTeamLoader,
-                action: joinTeamAction,
+                lazy: async () => {
+                  const [{ JoinTeamPage }, { joinTeamAction, joinTeamLoader }] = await Promise.all([
+                    import('./team/JoinTeamPage'),
+                    import('./team/joinTeam'),
+                  ]);
+                  return {
+                    Component: JoinTeamPage,
+                    loader: joinTeamLoader,
+                    action: joinTeamAction,
+                  };
+                },
               },
               {
                 path: 'new',
@@ -246,9 +265,18 @@ export const routes: RouteObject[] = [
               { index: true, loader: projectIndexLoader },
               {
                 path: 'edit',
-                lazy: later(async () => (await import('./editor/EditorPage')).EditorPage),
-                loader: editorLoader,
-                shouldRevalidate: editorShouldRevalidate,
+                lazy: async () => {
+                  const [{ EditorPage }, { editorLoader, editorShouldRevalidate }] =
+                    await Promise.all([
+                      import('./editor/EditorPage'),
+                      import('./editor/editorLoader'),
+                    ]);
+                  return {
+                    Component: EditorPage,
+                    loader: editorLoader,
+                    shouldRevalidate: editorShouldRevalidate,
+                  };
+                },
               },
               {
                 Component: AppLayout,

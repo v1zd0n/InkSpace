@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
 import { type ApiErrorBody, apiUrl } from '../api/client';
-import { i18n } from '../i18n';
+import { i18n, loadLanguage } from '../i18n';
 import type { MockDb } from './db';
 
 /**
@@ -39,6 +39,7 @@ export function improveHandlers(db: MockDb, delay: () => Promise<unknown>) {
         const body = requestSchema.safeParse(await request.json().catch(() => ({})));
         if (!body.success) return errorResponse(400, 'validation_failed');
         const { blocks, rules } = standInImprovement(body.data.draft);
+        await loadLanguage(body.data.language);
         const t = i18n.getFixedT(body.data.language);
         const notes = rules.length
           ? rules.map((rule) => t(`sketch.improve.rules.${rule}`))

@@ -14,7 +14,7 @@ import { useInbox } from '../friends/inbox';
 import { useSettingsTab, useVoiceStore } from '../editor/voice/voiceStore';
 import { autosaver, useSaveStatus } from '../editor/save/autosave';
 import { markWhatsNewSeen } from '../help/whatsNew';
-import { i18n } from '../i18n';
+import { i18n, loadLanguage } from '../i18n';
 import { channels } from '../rooms/roomChannel';
 import { useRoom } from '../rooms/roomSession';
 import { useSessionStore } from '../session/sessionStore';
@@ -29,7 +29,9 @@ import { useTour } from '../editor/tour/tourSteps';
 // and much longer when typecheck and lint run at the same time (as in CI).
 configure({ asyncUtilTimeout: 10_000 });
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Tests read English texts too (getFixedT('en')); the studio loads them only on a switch.
+  await loadLanguage('en');
   // A request without a mock handler fails the test instead of reaching the network.
   server.listen({ onUnhandledFrame: 'error' });
   // Like main.tsx: requests to the API say who sends them (the Supabase session).
