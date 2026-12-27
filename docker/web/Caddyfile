@@ -37,6 +37,14 @@
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# No other site may show the studio in a frame (clickjacking); X-Frame-Options says the
+		# same to older browsers. The previews of sites are srcdoc frames, which inherit this
+		# policy, so it only names what no preview needs: plugins (<object>, <embed>) and <base>.
+		Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+		X-Frame-Options SAMEORIGIN
+		# The camera and the microphone (voice, painting by hand) for the studio itself only;
+		# features it never uses for nobody.
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()"
 		-Server
 	}
 }
@@ -64,6 +72,11 @@
 		file_server
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# Everything else (index.html, sw.js, the icons, robots.txt, sitemap.xml, the manifest)
+		# keeps its name from one deploy to the next, so browsers and Cloudflare check it every
+		# time instead of keeping the old service worker and icons for hours after a deploy.
+		@named not path /assets/*
+		header @named Cache-Control "no-cache"
 	}
 }
 
