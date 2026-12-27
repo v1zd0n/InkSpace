@@ -6,7 +6,7 @@ Accessible website builder: draw a sketch (or speak), get a real site you can ed
 
 - pnpm workspaces + Turborepo, Node.js 24, TypeScript (strict)
 - apps/studio: Vite + React
-- services: Node (Fastify, PostgreSQL + Drizzle later); services/vision: Python, added later
+- services: Node (Fastify, PostgreSQL + Drizzle); services/vision: Python (FastAPI + OpenCV)
 - Vitest, ESLint (flat config), Prettier, lefthook
 
 ## Commands

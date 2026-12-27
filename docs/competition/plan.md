@@ -1,6 +1,41 @@
-# Plan: National autumn IT tournament „Джон Атанасов“ 2026
+# Plan: НОИТ 2026/2027 (and the past tournament „Джон Атанасов“)
 
-The project's name is **Inkspace** (see "Name" below).
+The project's name is **InkSpace** (see "Name" below).
+
+## НОИТ 2026/2027: what is next
+
+Source: „Регламент на НОИТ 2026-2027“. Category **XI–XII, Разпределени приложения**
+(protocol 6е). The idea is registered on edusoft.fmi.uni-sofia.bg.
+
+| Date          | What                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| by 15.12.2026 | The school committee checks the registration: bring a printout of the annotation                                                       |
+| by 25.02.2027 | The documentation (Приложение 1) and the declarations (Приложение 2 or 3, and 4) on paper to the school committee                      |
+| ~22.02.2027   | The site online and the test accounts working (at least a week before the regional round), **until 11.06.2027**                        |
+| by 01.03.2027 | Upload to edusoft: the archive from `node scripts/pack-noit.mjs`, the AI declaration (Приложение 5) with `AI/`, a scan of Приложение 4 |
+| by 06.03.2027 | Regional round: public defence                                                                                                         |
+| 17.04.2027    | The list of projects in the national round                                                                                             |
+| 08.05.2027    | National round: a one-hour **test** (50 % of the result) and a **20-minute defence** with questions                                    |
+
+What changed from the tournament:
+
+- **Приложение 5, the AI declaration, is new and mandatory.** Using AI without the detailed
+  description, or with gaps that stop it being checked, disqualifies the project. It is in
+  `AI/README.md`: fill in every `[попълнете]`, sign, and keep `AI/evidence` current
+  (`node scripts/ai-evidence.mjs`).
+- **The archive has a fixed structure** (Приложение 1). `scripts/pack-noit.mjs` builds it and
+  refuses when a required document is missing; `user-guide.pdf`, the presentation and the demo
+  video are given to it as options.
+- **The documentation** is a PDF named by the registration number: A4, Times New Roman 12, 1.5
+  lines, sections 1–4.7, and for each author the three names, ЕГН, phone, email, school and
+  class. There is no five-page limit.
+- **Test accounts for every role** (owner, editor, viewer): `docs/online-addresses.md`. The
+  editor and viewer accounts still have to be made on inkspace.app.
+- **Half of the result is a test** on IT: the syllabus and a sample test appear on the site by
+  21.12.2026.
+
+The rest of this file is the plan for the tournament „Джон Атанасов“ (4–6.12.2026). Its scoring
+notes are the same as НОИТ's protocol 6е.
 
 ## The competition in short
 

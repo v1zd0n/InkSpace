@@ -1,0 +1,67 @@
+50e50c7 2026-12-04 Viktor Nedev Build researched sites and give the snail a voice
+0f824f9 2026-12-04 Viktor Nedev Streamline snail site building and live voice
+16dc00c 2026-12-04 dependabot[bot] build(deps): bump the minor-and-patch group with 27 updates
+b5166ab 2026-12-03 Viktor Nedev fix(studio): keep shared paintings and improve room controls
+c8a7aef 2026-12-02 Viktor Nedev feat: a scene leans after the mouse, the snail builds in its own mood, words leave a breath before what follows, and the docs of the show
+fd08c27 2026-12-02 Viktor Nedev feat(studio): the snail sketches a site, paints its land at once, inks it in part by part, shows people around and paints four pictures together; other styles, a gallery, a replay and a conversation kept for no internet
+ae3ed05 2026-11-27 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 10 updates
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+e4a0c5d 2026-11-23 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 42 updates
+7a60f74 2026-11-23 Viktor Nedev feat(studio): add template interactions and product pages
+b9d9a3d 2026-11-23 Viktor Nedev feat(studio): personalize templates and open new sites in the editor
+b4b58e4 2026-11-19 Viktor Nedev fix(blocks): a plain part's edge is seen over the next part, and a card under a peeking sticker keeps to its words instead of running out of its column
+aa8830f 2026-11-18 Viktor Nedev fix(blocks): edges in a row lie over each other in order, a finer paper surface, the centred character behind its plaque and the marquee plaque inside a phone screen
+29f2ebc 2026-11-18 Viktor Nedev feat(blocks): scenes that open a site as a painted world, stickers, text bands, edges, surfaces and air for sections, and cards as objects of the world
+32b1a44 2026-11-18 Viktor Nedev feat(blocks): display, text and handwriting fonts with Cyrillic for sites with a character, and headings with a line above and a word written by hand
+403d7e9 2026-11-16 Viktor Nedev feat(pages): a drawing counts as a picture in the little preview of a site
+12f66c1 2026-11-16 Viktor Nedev feat(blocks): call the drawings block Илюстрация, apart from the paint mode, and keep its colours clear on a band of the main colour
+e8f9a3a 2026-11-16 Viktor Nedev feat(blocks): hand-drawn drawings that can draw themselves in, and sections that rise into view
+ba3f0ae 2026-11-16 Victor G fix(sketch): titles drawn side by side become columns
+dc90881 2026-11-14 Viktor Nedev feat(pages): a little picture of a site from its theme and home page
+43b6c9b 2026-11-13 Viktor Nedev feat(editor): add action search and transparency repair brushes
+daee435 2026-11-13 Viktor Nedev feat(api): rename, move and copy pages; every menu follows
+680fe72 2026-11-12 Viktor Nedev feat(api): add and delete pages of a site, joined by the menu of every page
+4b17958 2026-11-12 Viktor Nedev fix(paint): a pinch never opens the wheel of colours; only a clear V of two fingers does
+0fa8620 2026-11-12 Viktor Nedev docs: painting with the hand made easier
+8b8fae5 2026-11-12 Viktor Nedev feat(assistant): add website conversation, voice replies and artwork review previews
+ca89c10 2026-11-12 Viktor Nedev feat(paint): hand gestures and pinch that hold with the hand turned, hints and a look ahead
+d26e3b1 2026-11-10 Viktor Nedev feat(studio): render artwork layers with voice edits and transparent PNG export
+e8a41ab 2026-11-10 Viktor Nedev feat(agent): add free cloud drawing providers and validated artwork
+feabd45 2026-11-07 Victor G feat(content): the blog's post format, excerpt, address and safe HTML (B19)
+588cb0b 2026-11-01 Viktor Nedev feat(rooms): the guests draw over the owner's page as it is now
+a59a7ba 2026-11-01 Viktor Nedev feat(collab): shapes in the shared sketch, and each person changes only their own
+4530f0f 2026-11-01 Viktor Nedev feat(studio): the ground of drawing together - rooms, their channel and direct connections
+4c25a98 2026-10-29 Viktor Nedev feat(studio): drawn things over the painting that move, size, turn and restyle
+6f7a50c 2026-10-29 Viktor Nedev feat(paint): drawings – pictures of strokes that stay movable
+1d5e0ee 2026-10-27 Viktor Nedev feat(studio): sections beside the site, and better painting with the hand
+bbcdf08 2026-10-25 Viktor Nedev feat(blocks): a section can carry a drawing over it
+a15a4ce 2026-10-24 Viktor Nedev feat(blocks): design blocks for finished sites
+15a2cb1 2026-10-24 Viktor Nedev feat(paint): moods, gestures, loudness and a particle swarm for live painting
+90b06e7 2026-10-24 Viktor Nedev feat(paint): the tools of a paint mode as pure drawing instructions
+71668f1 2026-10-20 Viktor Nedev test(sketch): whole pages from drawings get 20 s on a busy machine
+75dcb2f 2026-10-20 Viktor Nedev feat(voice): voice commands of the post editor; the parser takes any set of commands
+9ed19a5 2026-10-20 Viktor Nedev feat(sketch): accuracy with and without AI in the report
+d5bfae7 2026-10-20 Viktor Nedev feat(sketch): what goes to an AI with a drawing, and how its answer is checked
+b12f090 2026-10-19 Viktor Nedev docs(accuracy): 20 photographed sketches, 96.7 % of the blocks right
+124fd97 2026-10-19 Viktor Nedev feat(sketch): photos of paper sketches apart in the accuracy report
+d353e94 2026-10-19 Viktor Nedev feat(api): draft 0.9.0 – read a photo of a paper sketch
+bb979b5 2026-10-19 Viktor Nedev feat(voice): say long texts in parts, tell when speaking ends, and stop
+873067d 2026-10-19 Viktor Nedev feat(a11y): describePage – the page in plain words, short or part by part
+63d70c3 2026-10-19 dependabot[bot] build(deps-dev): bump happy-dom from 20.14.6 to 21.0.3 (#24)
+80c086e 2026-10-19 Viktor Nedev feat(sketch): evaluate command writing the accuracy report to docs/accuracy
+179a22c 2026-10-19 Viktor Nedev feat(sketch): synthetic starting set, evaluation report and accuracy chart
+d92a7ea 2026-10-19 Viktor Nedev feat(sketch): test set format and accuracy metrics (precision, recall, confusion, tree edit distance)
+88e5b5e 2026-10-19 Viktor Nedev refactor(sketch): fixture sketches can be drawn with more shake, another seed or shifted
+1065bc1 2026-10-19 Viktor Nedev feat(voice): bilingual command grammar with a parser that survives recognition mistakes, and speech helpers
+20be149 2026-10-11 Viktor Nedev feat(sketch): palette shapes are certain blocks
+dbce192 2026-10-11 Viktor Nedev feat(sketch): layout inference from a sketch to a page
+f95f679 2026-10-11 Viktor Nedev docs: meaning rules and the legend (A13)
+dfe9c5a 2026-10-11 Viktor Nedev feat(sketch): meaning rules that turn shapes into blocks
+d9ae408 2026-10-11 Viktor Nedev feat(blocks): navigation, video and contact form blocks
+448f80e 2026-10-11 Viktor Nedev docs: shape recognizer and template recorder (A12)
+22b008d 2026-10-11 Viktor Nedev feat(sketch): shape recognizer with $P, ShortStraw and simple geometry
+5156702 2026-10-11 Viktor Nedev docs: stroke cleanup and grouping (A11)
+3f88629 2026-10-11 Viktor Nedev feat(sketch): stroke cleanup and grouping into glyphs
+4ed9059 2026-10-11 Viktor Nedev feat(sketch): stroke format and drawing canvas model
+20047d4 2026-10-11 v1zd0n Phase 0 and Phase 1: page format, blocks and the studio editor (#19)
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)

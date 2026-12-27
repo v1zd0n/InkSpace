@@ -1,0 +1,30 @@
+16dc00c 2026-12-04 dependabot[bot] build(deps): bump the minor-and-patch group with 27 updates
+e3df8f1 2026-12-03 Viktor Nedev feat(deploy): pushing a site to its GitHub repository: one commit, people's files kept, relative addresses, a licence
+5c703fb 2026-12-03 Viktor Nedev fix(build): the site check no longer takes the parts of a drawing inside the CSS for missing files
+8155763 2026-11-29 v1zd0n feat(deploy): a Cloudflare adapter that sends a site to the sites Worker as one bundle, so a publish is one KV write; forms, status and deploy are reserved names
+ae3ed05 2026-11-27 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 10 updates
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+e4a0c5d 2026-11-23 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 42 updates
+89157a9 2026-11-23 Viktor Nedev feat(api): POST /projects/{id}/github-repository puts the site in a new GitHub repository
+1bd23ec 2026-11-23 Viktor Nedev feat(deploy): a new GitHub repository with the site, made with the signed-in person's token
+32b1a44 2026-11-18 Viktor Nedev feat(blocks): display, text and handwriting fonts with Cyrillic for sites with a character, and headings with a line above and a word written by hand
+19ae5d2 2026-11-14 Viktor Nedev feat(build): check the built site for links that lead nowhere, missing headings and heavy pages
+d9e09e5 2026-11-13 Viktor Nedev feat(manage): a picture for sharing drawn from the site's name and colours, and how a shared link looks
+fa1e364 2026-11-13 Viktor Nedev feat(build): every published site gets its own icon and manifest, and a 404 page with its menu
+ad5f4ab 2026-11-09 Victor G feat(runtime): send email through SMTP (nodemailer)
+a2b6db7 2026-11-09 Victor G feat(deploy): GitHub Pages adapter - one commit with exactly the site's files, only new contents uploaded
+213bb27 2026-11-07 Victor G feat(build): bodyEnd option - trusted HTML at the end of every page
+ec46c91 2026-11-07 Victor G feat(runtime): visits module - counts opened pages with no cookies or personal data (B13)
+4d8119c 2026-11-07 Victor G docs: contact forms of published sites are connected
+df1ebd1 2026-11-07 Victor G feat(runtime): a page for plain form posts, the form id in the address, exports for the API
+3321762 2026-11-07 Victor G feat(build): the blog's list and a page for each published post (B19)
+758463f 2026-11-07 v1zd0n feat(api): publish a site, keep its publications and restore one (#56)
+c604a6a 2026-11-07 Victor G docs(runtime): one list each for the rules and what is out of scope
+12c1a40 2026-10-29 Victor G feat(runtime): contact form module - submissions, owner email, list and CSV export (B11)
+2550937 2026-11-07 v1zd0n feat(runtime): public server for published sites - site keys, CORS, rate limits, spam checks (B10) (#47)
+bfad7f2 2026-10-29 v1zd0n feat(runtime): feature module system - blocks, endpoints, panel data, settings (B9) (#43)
+545dad5 2026-10-29 v1zd0n feat(deploy): Vercel adapter (B12) (#44)
+0cba6ef 2026-10-29 v1zd0n feat(deploy): deploy interface with ZIP, own subdomain and Netlify adapters (B8) (#42)
+96944ef 2026-10-24 v1zd0n feat(build): SEO files and tags (B7) (#39)
+3f57392 2026-10-24 v1zd0n feat(build): static site from a saved site (B6) (#38)
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)

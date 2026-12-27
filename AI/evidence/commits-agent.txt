@@ -1,0 +1,39 @@
+50e50c7 2026-12-04 Viktor Nedev Build researched sites and give the snail a voice
+0f824f9 2026-12-04 Viktor Nedev Streamline snail site building and live voice
+16dc00c 2026-12-04 dependabot[bot] build(deps): bump the minor-and-patch group with 27 updates
+00eeaa8 2026-12-02 Viktor Nedev feat(agent): a lost connection does not lose a place in the painting queue, and no site welcomes people to itself
+fd08c27 2026-12-02 Viktor Nedev feat(studio): the snail sketches a site, paints its land at once, inks it in part by part, shows people around and paints four pictures together; other styles, a gallery, a replay and a conversation kept for no internet
+1b35e81 2026-12-02 Viktor Nedev feat(agent): the snail tells what it thought of before it writes, offers other styles, draws in the sections, shows its character twice and paints four pictures at once with the freest model
+ae3ed05 2026-11-27 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 10 updates
+311bf6a 2026-11-26 Victor G chore: the project is called InkSpace
+c43c9b6 2026-11-24 Viktor Nedev feat(deploy): the snail runs on the server: its own agent service that only the API reaches (the API's assistant proxy points at it), its status for the studio through the web server, and the keys it needs in the hosting guide
+e4a0c5d 2026-11-23 dependabot[bot] build(deps): bump the minor-and-patch group across 1 directory with 42 updates
+cc5984e 2026-11-23 Viktor Nedev feat(assistant): add continuous conversation and video animation support
+3bc3043 2026-11-21 Viktor Nedev fix(agent): whether a cut-out is one piece is counted from its transparency, not asked of the vision model, which called a clean cut-out of a cat several panels
+401b53c 2026-11-21 Viktor Nedev fix(agent): a site's picture is no longer refused for a missing small detail: the vision model names each clear defect and the code decides, a cut-out's white is not a panel, and a ready-made site's character stays the same animal when it is painted for one site (a cat had become a bicycle)
+355580c 2026-11-21 Viktor Nedev chore(agent,studio): why a picture of a site failed is logged (the server's log, and the browser's console while developing)
+ca75bdb 2026-11-19 Viktor Nedev fix(agent,studio): a picture of a site is painted as a job the studio asks about every few seconds, so a long wait in the free queue is no longer cut off after five minutes (a browser stops one long request), and a moment without a connection is waited out
+7a8bec6 2026-11-19 Viktor Nedev fix(agent): the snail no longer fails to make a site when the free model slips: words are written three sections at a time, a part it cannot write is made from what the person said, a wrong value is mended or asked once more, a site without a name yet is called by what it is, and its world is named in Bulgarian
+ab19413 2026-11-19 Viktor Nedev feat(agent): a ready-made site's picture can be painted again for one site: its subject is first written for the site, keeping the world and the composition, and never asks for anything painted as letters
+c0db7a1 2026-11-19 Viktor Nedev fix(agent): the two fonts of each of the snail's directions agree on the Bulgarian forms of the letters, with every font and with only the plain ones, so a page never mixes them
+0c07f30 2026-11-18 Viktor Nedev fix(agent): the words of a page get room for the model's thinking, and a page it fails to write is asked again, then left out instead of stopping the site
+7c0e8d6 2026-11-18 Viktor Nedev fix(agent,studio): a site keeps an opening made from the brief when the model cannot write one, and a failed site says so in its own words
+9e555b7 2026-11-18 Viktor Nedev fix(studio,agent): the snail's site opens beside the blocks, and its words are written as a Bulgarian copywriter would, with the level shown
+eb88a96 2026-11-18 Viktor Nedev fix(agent): the snail makes a whole site with the real model: one round of questions, blank fields and copied choices cleaned, only real contact details, one page unless there is more to say, and patience with the free tier
+884a770 2026-11-18 Viktor Nedev feat(agent): a site is made in conversation (questions, then the proposal) and each of its pictures is painted on its own route, checked and with its sketch lines
+34d0541 2026-11-18 Viktor Nedev feat(agent): the snail designs a whole site: sixteen design directions, worlds found like a designer finds them, sections built in code with rhythm, and a taste check of the words
+7ad3ea0 2026-11-18 Viktor Nedev feat(agent): the art command follows a job sent before a stop instead of sending it again, and lets more pictures wait at once
+53a467e 2026-11-18 Viktor Nedev feat(agent): the sketch lines of a finished picture, in the order a hand draws them, for the snail to draw before it colours
+863a54e 2026-11-18 Viktor Nedev feat(agent): paint the pictures of sites on AI Horde from a manifest: eight tried styles, candidates side by side, the chosen one as WebP
+43b6c9b 2026-11-13 Viktor Nedev feat(editor): add action search and transparency repair brushes
+b237fcd 2026-11-13 Viktor Nedev feat: add editor libraries, saved site versions and scoped edits
+8b8fae5 2026-11-12 Viktor Nedev feat(assistant): add website conversation, voice replies and artwork review previews
+635d818 2026-11-12 Viktor Nedev fix(assistant): preserve subject details when removing backgrounds
+8ffa6f8 2026-11-10 Viktor Nedev fix(assistant): recover image jobs from transient network and review failures
+e41d050 2026-11-10 Viktor Nedev feat(agent): check artwork quality and correct unwanted details before drawing
+2d5ae2e 2026-11-10 Viktor Nedev perf(agent): remove image backgrounds locally with a cached CPU model
+28b2200 2026-11-10 Viktor Nedev feat(agent): default to isolated SDXL subjects with verified transparency
+98d8d45 2026-11-10 Viktor Nedev feat(agent): generate painted illustrations with free AI Horde models
+e8a41ab 2026-11-10 Viktor Nedev feat(agent): add free cloud drawing providers and validated artwork
+6b53b2b 2026-10-29 v1zd0n feat(agent): assistant base - tools that propose checked operations (B14) (#45)
+e48c458 2026-10-09 v1zd0n chore: scaffold monorepo, tooling and CI (#1)
