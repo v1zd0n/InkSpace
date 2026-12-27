@@ -108,7 +108,7 @@ describe('start page', () => {
     await screen.findByRole('heading', { level: 1, name: heroTitle });
 
     const gallery = screen.getByRole('region', { name: 'Истински сайтове от първия ден.' });
-    const figures = within(gallery).getAllByRole('figure');
+    const figures = await within(gallery).findAllByRole('figure');
     expect(figures.map((figure) => within(figure).getByRole('strong').textContent)).toEqual([
       'Блог',
       'Портфолио',

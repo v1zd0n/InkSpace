@@ -10,7 +10,7 @@ import {
   PenLine,
   Shapes,
 } from 'lucide-react';
-import { type CSSProperties, useId, useRef } from 'react';
+import { type CSSProperties, lazy, Suspense, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -27,8 +27,15 @@ import { LandingMotionProvider, useLandingMotion } from './motion';
 import { useOffscreenRest } from './offscreen';
 import { PaperFlight } from './PaperPlane';
 import { useReveal } from './reveal';
-import { SketchPlayground } from './SketchPlayground';
-import { TemplateGallery } from './TemplateGallery';
+
+// The drawing playground and the template gallery bring the block renderer, the themes and the
+// sketch tools. They are far below the first screen, so their code loads after the page shows.
+const SketchPlayground = lazy(async () => ({
+  default: (await import('./SketchPlayground')).SketchPlayground,
+}));
+const TemplateGallery = lazy(async () => ({
+  default: (await import('./TemplateGallery')).TemplateGallery,
+}));
 
 const order = (index: number) => ({ '--i': index }) as CSSProperties;
 
@@ -136,7 +143,14 @@ const audiences = [
 function Pin({ index, tied = true }: { index: number; tied?: boolean }) {
   return (
     <>
-      <img className="pin" src={pins[index % pins.length]} alt="" width={41} height={71} />
+      <img
+        loading="lazy"
+        className="pin"
+        src={pins[index % pins.length]}
+        alt=""
+        width={41}
+        height={71}
+      />
       {tied && <span className="pin__knot" data-pin />}
     </>
   );
@@ -184,7 +198,9 @@ function Landing() {
       >
         <div className="wrap">
           <DeskHead id={id('playground')} name="playground" />
-          <SketchPlayground />
+          <Suspense>
+            <SketchPlayground />
+          </Suspense>
         </div>
       </section>
 
@@ -202,7 +218,7 @@ function Landing() {
           <ul className="tools" data-reveal>
             {features.map(({ key, image }, index) => (
               <li key={key} className="tool" style={order(index)}>
-                <img className="tool__object" src={image} alt="" />
+                <img loading="lazy" className="tool__object" src={image} alt="" />
                 <svg
                   className="tool__string"
                   viewBox="0 0 40 56"
@@ -227,7 +243,14 @@ function Landing() {
           <ol className="ways" data-reveal>
             {ways.map(({ key, icon: Icon }, index) => (
               <li key={key} className="way card" style={order(index)}>
-                <img className="way__tape" src={washi[index]} alt="" width={1000} height={240} />
+                <img
+                  loading="lazy"
+                  className="way__tape"
+                  src={washi[index]}
+                  alt=""
+                  width={1000}
+                  height={240}
+                />
                 <span className="way__no" aria-hidden="true">
                   {numbered(index)}
                 </span>
@@ -274,7 +297,14 @@ function Landing() {
                 {audiences.map(({ key, image }, index) => (
                   <li key={key} className="person" style={order(index)}>
                     <Pin index={index} />
-                    <img className="person__photo" src={image} alt="" width={208} height={222} />
+                    <img
+                      loading="lazy"
+                      className="person__photo"
+                      src={image}
+                      alt=""
+                      width={208}
+                      height={222}
+                    />
                     <span className="person__name">{t(`landing.who.items.${key}`)}</span>
                   </li>
                 ))}
@@ -301,11 +331,13 @@ function Landing() {
           <div className="gallery-head">
             <DeskHead id={id('output')} name="output" />
             <div className="masterpiece">
-              <img src={art.monaLisa} alt="" width={379} height={404} />
+              <img loading="lazy" src={art.monaLisa} alt="" width={379} height={404} />
               <p className="hand masterpiece__note">{t('landing.output.masterpiece')}</p>
             </div>
           </div>
-          <TemplateGallery />
+          <Suspense>
+            <TemplateGallery />
+          </Suspense>
         </div>
       </section>
 
@@ -322,8 +354,22 @@ function Landing() {
           <div className="faq__side">
             <DeskHead id={id('faq')} name="faq" />
             <div className="faq__desk" aria-hidden="true">
-              <img className="faq__catalog" src={art.cardCatalog} alt="" width={741} height={664} />
-              <img className="faq__envelope" src={art.envelope} alt="" width={169} height={158} />
+              <img
+                loading="lazy"
+                className="faq__catalog"
+                src={art.cardCatalog}
+                alt=""
+                width={741}
+                height={664}
+              />
+              <img
+                loading="lazy"
+                className="faq__envelope"
+                src={art.envelope}
+                alt=""
+                width={169}
+                height={158}
+              />
             </div>
           </div>
           <FaqCards />
@@ -333,8 +379,8 @@ function Landing() {
       <section data-chapter className="chapter finale" aria-labelledby={id('cta')}>
         <div className="wrap finale__wrap">
           <div className="finale__sheet paper" data-reveal>
-            <img className="tape tape--left" src={art.washiGreen} alt="" />
-            <img className="tape tape--right" src={art.washiCoral} alt="" />
+            <img loading="lazy" className="tape tape--left" src={art.washiGreen} alt="" />
+            <img loading="lazy" className="tape tape--right" src={art.washiCoral} alt="" />
             <h2 id={id('cta')} className="finale__title">
               {t('landing.cta.title')}
             </h2>
@@ -342,11 +388,32 @@ function Landing() {
             <StartActions large />
             <div className="stamp" aria-hidden="true">
               <span className="stamp__mark">{t('landing.cta.stamp')}</span>
-              <img className="stamp__tool" src={art.stamp} alt="" width={128} height={119} />
+              <img
+                loading="lazy"
+                className="stamp__tool"
+                src={art.stamp}
+                alt=""
+                width={128}
+                height={119}
+              />
             </div>
           </div>
-          <img className="finale__brush" src={art.paintBrush} alt="" width={492} height={481} />
-          <img className="finale__fine-brush" src={art.fineBrush} alt="" width={504} height={520} />
+          <img
+            loading="lazy"
+            className="finale__brush"
+            src={art.paintBrush}
+            alt=""
+            width={492}
+            height={481}
+          />
+          <img
+            loading="lazy"
+            className="finale__fine-brush"
+            src={art.fineBrush}
+            alt=""
+            width={504}
+            height={520}
+          />
         </div>
       </section>
 

@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, type RouteObject } from 'react-router';
 
 import { listModules } from '../api/manage';
 import { PageHeading } from '../components/PageHeading';
+import { LoadingSketch } from '../layout/LoadingSketch';
 import { ProjectNav } from '../layout/ProjectNav';
 import { paths } from '../paths';
 import { useProjectData } from '../projects/loaders';
@@ -70,7 +71,9 @@ export function ManageLayout() {
           </ul>
         </nav>
         <div className="manage-content">
-          <Outlet />
+          <Suspense fallback={<LoadingSketch />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>
