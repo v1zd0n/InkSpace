@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   defaultLanguage,
@@ -99,6 +99,21 @@ describe('i18n', () => {
     expect(i18n.t('auth.login.title')).toBe('Log in');
     expect(document.documentElement.lang).toBe('en');
     expect(readSavedLanguage(window.localStorage)).toBe('en');
+  });
+
+  it('loads the English texts only on the switch, with plain language if it is on', async () => {
+    vi.resetModules();
+    const fresh = await import('./index');
+    expect(fresh.i18n.hasResourceBundle('en', 'translation')).toBe(false);
+
+    fresh.setPlainLanguage(true);
+    await fresh.setLanguage('en', null);
+    expect(fresh.i18n.t('editor.publish')).toBe('Put the site online');
+    expect(fresh.i18n.t('auth.login.title')).toBe('Log in');
+    fresh.setPlainLanguage(false);
+    expect(fresh.i18n.t('editor.publish')).toBe('Publish');
+    await fresh.setLanguage('bg', null);
+    expect(fresh.i18n.t('editor.publish')).toBe('Публикувай');
   });
 });
 
