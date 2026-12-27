@@ -11,16 +11,20 @@ const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 /**
  * D1 as the Worker uses it (prepare, bind, all, first, run, batch) on an in-memory SQLite with the
  * real schema. `queries` lists the SQL of every statement run, so a test can see what a visit
- * costs.
+ * costs, and `plans` how SQLite runs each one. Like D1, it never runs ANALYZE, so SQLite plans
+ * without statistics as it does there.
  */
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
   db.exec(schema);
   const queries = [];
+  const plans = [];
   const statement = (sql, params = []) => ({
     bind: (...args) => statement(sql, args),
     execute() {
       queries.push(sql);
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params);
+      plans.push({ sql, steps: plan.map((step) => step.detail) });
       return { results: db.prepare(sql).all(...params) };
     },
     all: async () => statement(sql, params).execute(),
@@ -30,6 +34,7 @@ function fakeD1() {
   return {
     db,
     queries,
+    plans,
     prepare: (sql) => statement(sql),
     batch: async (list) => list.map((item) => item.execute()),
   };
@@ -97,12 +102,19 @@ describe('buildSummary', () => {
 });
 
 describe('runChecks', () => {
-  it('keeps each check, counts its half hour and leaves the summary for the page', async () => {
+  it('adds each check to its half hour, keeps the last one and leaves the summary', async () => {
     const env = environment({ forms: 502 });
     await runChecks(env, T0 + MINUTE);
     await runChecks(env, T0 + 6 * MINUTE);
 
-    expect(env.DB.db.prepare('SELECT COUNT(*) AS n FROM checks').get().n).toBe(8);
+    expect(
+      env.DB.db.prepare('SELECT service, ok, code, ts FROM latest ORDER BY service').all(),
+    ).toEqual([
+      { service: 'api', ok: 1, code: 200, ts: T0 + 6 * MINUTE },
+      { service: 'forms', ok: 0, code: 502, ts: T0 + 6 * MINUTE },
+      { service: 'sites', ok: 1, code: 200, ts: T0 + 6 * MINUTE },
+      { service: 'studio', ok: 1, code: 200, ts: T0 + 6 * MINUTE },
+    ]);
     expect(
       env.DB.db.prepare('SELECT service, start, checks, ok FROM buckets ORDER BY service').all(),
     ).toEqual([
@@ -128,14 +140,35 @@ describe('runChecks', () => {
     expect(summary.services.find((s) => s.id === 'studio')).toMatchObject({ ok: false, code: 0 });
   });
 
-  it('forgets checks after 30 days and half hours after 8', async () => {
+  it('starts a new half hour, and forgets half hours after 8 days', async () => {
     const env = environment();
     await runChecks(env, T0);
+    await runChecks(env, T0 + BUCKET);
+    expect(env.DB.db.prepare('SELECT COUNT(*) AS n FROM buckets').get().n).toBe(8);
     await runChecks(env, T0 + 9 * DAY);
-    expect(env.DB.db.prepare('SELECT COUNT(*) AS n FROM buckets').get().n).toBe(4);
-    expect(env.DB.db.prepare('SELECT COUNT(*) AS n FROM checks').get().n).toBe(8);
-    await runChecks(env, T0 + 31 * DAY);
-    expect(env.DB.db.prepare('SELECT MIN(ts) AS ts FROM checks').get().ts).toBe(T0 + 9 * DAY);
+    expect(env.DB.db.prepare('SELECT DISTINCT start FROM buckets').all()).toEqual([
+      { start: bucketOf(T0 + 9 * DAY) },
+    ]);
+  });
+
+  it('never scans a table: every row it reads is looked up by an index', async () => {
+    const env = environment({ api: 500 });
+    // A week of checks, so a scan would have rows to read.
+    for (let ts = T0; ts < T0 + 7 * DAY; ts += 5 * MINUTE) await runChecks(env, ts);
+    env.DB.plans.length = 0;
+    await runChecks(env, T0 + 7 * DAY);
+    await worker.fetch(new Request('https://status.inkspace.app/'), env);
+
+    const scans = env.DB.plans.flatMap(({ sql, steps }) =>
+      steps
+        .filter((step) => step.startsWith('SCAN') && !/^SCAN (latest|CONSTANT ROW)/.test(step))
+        .map((step) => `${step} in ${sql}`),
+    );
+    expect(scans).toEqual([]);
+    // The half hours of the last week, and no more.
+    expect(env.DB.db.prepare('SELECT COUNT(*) AS n FROM buckets').get().n).toBeLessThanOrEqual(
+      4 * 8 * 48 + 4,
+    );
   });
 
   it('reads half-hour totals to make the summary, never the checks in bulk', async () => {
@@ -148,20 +181,23 @@ describe('runChecks', () => {
 });
 
 describe('the schema', () => {
-  it('counts the half hours of checks kept before the totals existed, and again to no effect', () => {
+  it('drops the old table of all checks, keeps the totals and can run again', () => {
     const db = new DatabaseSync(':memory:');
-    db.exec(schema);
-    const now = Date.now();
-    const insert = db.prepare(
-      'INSERT INTO checks (ts, service, ok, code, ms) VALUES (?, ?, ?, 0, 0)',
-    );
-    insert.run(bucketOf(now) + 1, 'api', 1);
-    insert.run(bucketOf(now) + 2, 'api', 0);
-    insert.run(bucketOf(now) - 10 * DAY, 'api', 1);
+    // The database as it was until December 2026.
+    db.exec(`CREATE TABLE checks (ts INTEGER, service TEXT, ok INTEGER, code INTEGER, ms INTEGER);
+      CREATE TABLE buckets (service TEXT NOT NULL, start INTEGER NOT NULL,
+        checks INTEGER NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (service, start));
+      INSERT INTO checks VALUES (${T0}, 'api', 1, 200, 40);
+      INSERT INTO buckets VALUES ('api', ${T0}, 6, 6);`);
     db.exec(schema);
     db.exec(schema);
-    expect(db.prepare('SELECT start, checks, ok FROM buckets').all()).toEqual([
-      { start: bucketOf(now), checks: 2, ok: 1 },
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all()
+      .map((row) => row.name);
+    expect(tables).toEqual(['buckets', 'latest', 'summary']);
+    expect(db.prepare('SELECT service, start, checks, ok FROM buckets').all()).toEqual([
+      { service: 'api', start: T0, checks: 6, ok: 6 },
     ]);
   });
 });

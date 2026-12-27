@@ -1,7 +1,11 @@
-// The data of the status page (worker.js): the checks, their half-hour totals and the summary a
-// visit shows. D1 counts every row a query reads (5 million a day on the free plan), so a visit
-// reads one row: the summary, made after each check. Making it reads the half-hour totals of
-// the last week (at most 4 × 336 rows), never the checks themselves.
+// The data of the status page (worker.js): the last check of each service, the half-hour totals
+// and the summary a visit shows. D1 counts every row a query reads, index rows too (5 million a
+// day on the free plan), so no query here may read more than it needs:
+//   - a check adds itself to its half hour's totals (one row) and replaces its service's last
+//     check (one row), instead of counting the half hour again from a table of all checks;
+//   - making the summary reads the half-hour totals of the last week (at most 4 × 336 rows);
+//   - a visit reads one row, the summary.
+// status.test.js fails when a query scans a table instead of looking rows up by an index.
 
 export const DAY = 24 * 60 * 60 * 1000;
 /** A bar of the page: half an hour. */
@@ -93,34 +97,27 @@ export function emptySummary(env) {
 }
 
 /**
- * Checks every service, keeps the results (checks: 30 days, half-hour totals: 8 days) and makes
- * the summary the page shows. This half hour's totals are counted again from its own checks
- * (at most 6 per service), so a check that runs twice changes nothing.
+ * Checks every service, adds the results to their half hour's totals (kept 8 days), keeps each
+ * service's last check and makes the summary the page shows.
  */
 export async function runChecks(env, now = Date.now()) {
   const list = services(env);
   const results = await Promise.all(list.map(async (s) => ({ s, r: await check(env, s) })));
   const start = bucketOf(now);
   await env.DB.batch([
-    ...results.map(({ s, r }) =>
-      env.DB.prepare('INSERT INTO checks (ts, service, ok, code, ms) VALUES (?, ?, ?, ?, ?)').bind(
-        now,
-        s.id,
-        r.ok ? 1 : 0,
-        r.code,
-        r.ms,
-      ),
-    ),
-    env.DB.prepare(
-      'INSERT OR REPLACE INTO buckets (service, start, checks, ok) SELECT service, ?, COUNT(*), SUM(ok) FROM checks WHERE ts >= ? GROUP BY service',
-    ).bind(start, start),
-    env.DB.prepare('DELETE FROM checks WHERE ts < ?').bind(now - 30 * DAY),
+    ...results.flatMap(({ s, r }) => [
+      env.DB.prepare(
+        'INSERT INTO buckets (service, start, checks, ok) VALUES (?, ?, 1, ?) ' +
+          'ON CONFLICT (service, start) DO UPDATE SET checks = checks + 1, ok = ok + excluded.ok',
+      ).bind(s.id, start, r.ok ? 1 : 0),
+      env.DB.prepare(
+        'INSERT OR REPLACE INTO latest (service, ok, code, ms, ts) VALUES (?, ?, ?, ?, ?)',
+      ).bind(s.id, r.ok ? 1 : 0, r.code, r.ms, now),
+    ]),
     env.DB.prepare('DELETE FROM buckets WHERE start < ?').bind(start - 8 * DAY),
   ]);
   const [latest, buckets] = await env.DB.batch([
-    env.DB.prepare(
-      'SELECT service, ok, code, ms, ts FROM checks WHERE ts = (SELECT MAX(ts) FROM checks)',
-    ),
+    env.DB.prepare('SELECT service, ok, code, ms, ts FROM latest ORDER BY ts DESC'),
     env.DB.prepare('SELECT service, start, checks, ok FROM buckets WHERE start > ?').bind(
       start - 7 * DAY,
     ),

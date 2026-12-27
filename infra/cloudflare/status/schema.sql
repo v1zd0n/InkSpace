@@ -1,20 +1,18 @@
 -- The status page's data (infra/cloudflare/status). Apply it after changing it (the Deploy
 -- workflow does, before it updates the Worker); it is safe to run again.
 
--- Every check: one row per service every 5 minutes, kept for 30 days.
-CREATE TABLE IF NOT EXISTS checks (
-  ts INTEGER NOT NULL,
-  service TEXT NOT NULL,
+-- The last check of each service: four rows, replaced by every check.
+CREATE TABLE IF NOT EXISTS latest (
+  service TEXT PRIMARY KEY,
   ok INTEGER NOT NULL,
   code INTEGER NOT NULL,
-  ms INTEGER NOT NULL
+  ms INTEGER NOT NULL,
+  ts INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS checks_ts ON checks (ts);
-CREATE INDEX IF NOT EXISTS checks_service_ts ON checks (service, ts);
 
--- Each half hour of checks per service: how many ran and how many passed. The Worker counts the
--- current half hour again after every check; the page's bars and uptimes come from here, so
--- nothing reads the checks in bulk. Kept for 8 days.
+-- Each half hour of checks per service: how many ran and how many passed. Every check adds
+-- itself here, so nothing ever counts checks again; the page's bars and uptimes come from here.
+-- Kept for 8 days.
 CREATE TABLE IF NOT EXISTS buckets (
   service TEXT NOT NULL,
   start INTEGER NOT NULL,
@@ -30,10 +28,8 @@ CREATE TABLE IF NOT EXISTS summary (
   json TEXT NOT NULL
 );
 
--- The half hours of the checks already kept (the last 8 days). Running it again changes
--- nothing: each half hour is counted from its checks.
-INSERT OR REPLACE INTO buckets (service, start, checks, ok)
-SELECT service, (ts / 1800000) * 1800000, COUNT(*), SUM(ok)
-FROM checks
-WHERE ts >= CAST(strftime('%s', 'now') AS INTEGER) * 1000 - 8 * 86400000
-GROUP BY service, ts / 1800000;
+-- Until December 2026 every check was also kept in `checks` for 30 days, and each check counted
+-- its half hour again from it. D1 never runs ANALYZE, so that count read the whole table through
+-- the (service, ts) index: about 34,000 rows every 5 minutes, over the daily limit. Nothing
+-- reads `checks` now.
+DROP TABLE IF EXISTS checks;
