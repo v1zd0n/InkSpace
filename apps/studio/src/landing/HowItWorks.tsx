@@ -77,7 +77,14 @@ function StationArt({ step }: { step: HowStep }) {
     return (
       <span className="station__art" aria-hidden="true">
         <DrawnSheet />
-        <img className="station__pencil" src={art.pencilGraphite} alt="" width={347} height={62} />
+        <img
+          loading="lazy"
+          className="station__pencil"
+          src={art.pencilGraphite}
+          alt=""
+          width={347}
+          height={62}
+        />
       </span>
     );
   }
@@ -104,7 +111,7 @@ function StationArt({ step }: { step: HowStep }) {
   return (
     <span className="station__art" aria-hidden="true">
       <span className="station__tablet">
-        <img src={art.tablet} alt="" width={782} height={621} />
+        <img loading="lazy" src={art.tablet} alt="" width={782} height={621} />
         <span className="station__screen">
           <MiniSite delays={[0.3, 0.5, 0.7, 0.9]} />
         </span>
@@ -162,6 +169,7 @@ export function HowItWorks({ head, legendHead }: { head: ReactNode; legendHead: 
           {sketchSymbols.map((kind, index) => (
             <li key={kind} className="legend__card card" style={{ '--i': index } as CSSProperties}>
               <img
+                loading="lazy"
                 className="legend__tape"
                 src={washi[index % washi.length]}
                 alt=""

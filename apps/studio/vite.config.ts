@@ -20,6 +20,7 @@ import { realApiTarget } from './src/mocks/realApi';
 import { createHub, type HubClient } from './src/mocks/realtime/hub';
 import { createMockSupabase } from './src/mocks/supabase/index';
 import { isRoomMember } from './src/mocks/supabase/rooms';
+import { fontPreloadTags } from './src/seo/fontPreloads';
 import { publicOrigin, robotsTxt, sitemapPaths, sitemapXml, withSeoHead } from './src/seo/files';
 import { standInPath } from './src/supabase/standIn';
 import { readToken } from './src/supabase/token';
@@ -397,6 +398,12 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       seo(env),
+      // The first screen's fonts load with the page, not after the style sheet (src/seo/fontPreloads.ts).
+      {
+        name: 'ssb-font-preloads',
+        apply: 'build',
+        transformIndexHtml: (_html, ctx) => fontPreloadTags(Object.keys(ctx.bundle ?? {})),
+      },
       ...(!drawingProxy && mode !== 'test' ? [drawingAssistant(env)] : []),
       // Serves the mock service worker script during `vite dev` only; production builds never get it.
       { ...msw({ mode: 'worker-only' }), apply: 'serve' },
@@ -417,6 +424,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: { proxy: drawingRoutes },
+    build: {
+      // The drawn icons (src/art/icons) are each small enough to be inlined, but there are many,
+      // and one eager glob would put all of them into the first script as base64. As files they
+      // load only when shown, and the browser keeps them.
+      assetsInlineLimit: (file: string) => (file.includes('/src/art/icons/') ? false : undefined),
+    },
     test: {
       // Like a browser, happy-dom prints failed requests ("GET … 401 (Unauthorized)"); many tests
       // check such failures on purpose, so those lines are expected.
