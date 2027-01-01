@@ -43,7 +43,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "html-validate": "^11.30.0",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "vitest": "^5.1.2"
   }
 }
