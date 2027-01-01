@@ -284,8 +284,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/rubik':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/tenor-sans':
         specifier: 5.3.1
         version: 5.3.1
@@ -746,8 +746,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/rubik':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/tenor-sans':
         specifier: 5.3.1
         version: 5.3.1
@@ -1710,8 +1710,8 @@ packages:
   '@fontsource/pt-serif@5.3.1':
     resolution: {integrity: sha512-WHWFBg0mjGgXO/bhlkWl00CEhB+fCnbp7Jf9mWNiOW82uywFhhTtAkUH7S3lIyMPW+SUdvSp1BtFP3gsrZevpQ==}
 
-  '@fontsource/rubik@5.3.1':
-    resolution: {integrity: sha512-QU6umDA1tqXYF9ryLhGa7VzA2BIV6fsALfEICmj4B89N+x4cT9utW07gm1JE0raPl3FqPfbnrXoLUGEKNaiksA==}
+  '@fontsource/rubik@6.0.0':
+    resolution: {integrity: sha512-8JiXJNVQnO4VYMlQIf8MP6mlexm9rT6MmrKojjO+xLRTjmTAxm6xBIRrQQrWoRT7WechtWUok5NbbzMZT06FvQ==}
 
   '@fontsource/tenor-sans@5.3.1':
     resolution: {integrity: sha512-hWRAlW1ewCDfaX6RirxdLUyj9INV6MmhXUhcRC9zdnCzWLnrTI63kqZhRdBbNaWFjkRpJ34+5QGhzylQ2lUK5w==}
@@ -5914,7 +5914,7 @@ snapshots:
 
   '@fontsource/pt-serif@5.3.1': {}
 
-  '@fontsource/rubik@5.3.1': {}
+  '@fontsource/rubik@6.0.0': {}
 
   '@fontsource/tenor-sans@5.3.1': {}
 
